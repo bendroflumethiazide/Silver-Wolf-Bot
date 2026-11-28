@@ -7,7 +7,7 @@ import { kvGet, kvSet } from "@/lib/db";
 import {
   advance, ASSUMED, at, autoSpot, battle, buy, buyXp, chooseEnvironment, combineBag, deployed, enemyPower, equip, lineupValue, openOre, units,
   moveUnit, newRun, nodeKind, nodeKinds, objectives, pickEncounter, pickStrategy, pickSupply, rankGain, refresh, RULES, runBonds, sell, skipSupply, teamPower, teamSize,
-  affixesOf, canSellItems, countdownOf, enemyFactors, isFrenzied, fightOdds, itemPrice, maxHpOf, strategyDifficultyOf, refreshCostOf, sellItem, toggleLock, unitPower, xpToNext, type NodeKind, type RunState, type Spot, type Unit, type Zone,
+  affixesOf, canSellItems, cardUses, countdownOf, gardenItem, gmAction, gmConsole, weakened, enemyFactors, isFrenzied, fightOdds, itemPrice, maxHpOf, strategyDifficultyOf, refreshCostOf, sellItem, toggleLock, unitPower, xpToNext, type NodeKind, type RunState, type Spot, type Unit, type Zone,
   ahaStats, choosePlotArmor, equipAha, gradeRulesOf, rerollEnvironments, rerollSupply, pickTea, placedBondStates, refreshStrategy, settle, useSwap as swapProtagonist,
 } from "@/lib/currencywars/run";
 import { boxOptions, openBox, specialNode } from "@/lib/currencywars/escapade";
@@ -316,7 +316,8 @@ export function RunSim({ pack }: { pack: CwPack }) {
   const prep = run.phase === "prep";
   const odds = pack.odds.find((o) => o.level === run.level)?.odds ?? [1, 0, 0, 0, 0];
   const kind = nodeKind(run);
-  const enemy = prep ? enemyPower(run, pack) : 0;
+  // Shown after the Cracking Chip's weakening and the GM Console's enemy HP setting.
+  const enemy = prep ? enemyPower(run, pack) * (1 - weakened(run)) * ((gmConsole(run)?.hp ?? 100) / 100) : 0;
   const chance = prep && tp ? (kind === "Reward" ? 1 : fights?.win ?? 0) : 0;
   const av = countdownOf(run, kind);
   const selUnit = sel?.kind === "unit" ? at(run, sel.spot) : null;
@@ -477,8 +478,25 @@ export function RunSim({ pack }: { pack: CwPack }) {
               const idle = tp.idle.length;
               return (
                 <Verbose>
-                  <p className="text-[11px] text-faint">Enemy difficulty level {f.level} ({f.rank}{f.fromStrategies ? `, +${f.fromStrategies} from Strategies` : ""}): ATK +{Math.round(f.boost.atk)}% · HP +{Math.round(f.boost.hp)}% · SPD +{Math.round(f.boost.spd)}%{fights ? ` · in ${ODDS_RUNS} test fights: ${Math.round(fights.cleared * 100)}% cleared on average, ${fights.falls.toFixed(1)} knock-downs` : ""}{idle ? <span className="text-rose-300"> · {idle} idle (wrong position, no strength there)</span> : null}</p>
+                  <p className="text-[11px] text-faint">Enemy difficulty level {f.level} ({f.rank}{f.fromStrategies ? `, +${f.fromStrategies} from Strategies` : ""}): ATK +{Math.round(f.boost.atk)}% · HP +{Math.round(f.boost.hp)}% · SPD +{Math.round(f.boost.spd)}%{weakened(run) > 0 ? <span className="text-emerald-300"> · Weakened by the Cracking Chip: enemy Max HP, DMG and SPD −{Math.round(weakened(run) * 100)}%</span> : null}{fights ? ` · in ${ODDS_RUNS} test fights: ${Math.round(fights.cleared * 100)}% cleared on average, ${fights.falls.toFixed(1)} knock-downs` : ""}{idle ? <span className="text-rose-300"> · {idle} idle (wrong position, no strength there)</span> : null}</p>
                 </Verbose>
+              );
+            })()}
+            {prep && (() => {
+              const gm = gmConsole(run);
+              if (!gm) return null;
+              return (
+                <div role="group" aria-label="GM Console" className="flex flex-wrap items-center gap-1.5 rounded-lg border border-fuchsia-400/40 bg-fuchsia-500/[0.06] px-2.5 py-1.5 text-xs">
+                  <CwImg kind="item" name="Administrator Glo⬛!?" size={22} />
+                  <b className="text-text">GM Console</b>
+                  <span className="text-muted">Enemy HP this combat</span>
+                  <Button size="sm" variant="ghost" aria-label="Lower enemy HP" disabled={gm.hp <= 50} onClick={() => update((s) => gmAction(s, "hp-"))}>−</Button>
+                  <b className="w-10 text-center text-text">{gm.hp}%</b>
+                  <Button size="sm" variant="ghost" aria-label="Raise enemy HP" disabled={gm.hp >= 200} onClick={() => update((s) => gmAction(s, "hp+"))}>+</Button>
+                  <Button size="sm" variant="ghost" disabled={gm.gold <= 0} onClick={() => update((s) => gmAction(s, "gold"))}>+1 gold ({gm.gold} left)</Button>
+                  <Button size="sm" variant="ghost" disabled={gm.heals <= 0} onClick={() => update((s) => gmAction(s, "heal"))}>Quick Heal +9</Button>
+                  <Button size="sm" variant="ghost" disabled={gm.ores <= 0} onClick={() => update((s) => gmAction(s, "ore"))}>Crystal Ore ({gm.ores} left)</Button>
+                </div>
               );
             })()}
             {zoneRow("on", "On-Field", "grid-cols-4 max-w-[22rem]")}
@@ -531,16 +549,19 @@ export function RunSim({ pack }: { pack: CwPack }) {
               const name = run.bag[sel.index];
               const sp = specialItem(name);
               const kindOf = itemKind(pack, name);
-              const hint = sp?.use === "box" ? `Choose the ${name === "Basic Weapon Box" ? "basic" : name === "Privilege Weapon Box" ? "privileged" : "advanced"} equipment inside:` : sp?.use === "projector" ? "Tap a character to copy them (1-star copy to the bench)." : sp?.use === "plotArmor" ? "Tap a deployed character to give them Plot Armor." : sp?.use === "wrench" ? "Tap a character to take off all their equipment." : sp?.use === "furnace" ? "Tap a character to reroll all their equipment, or tap an item here to reroll it." : sp?.use === "privilege" ? "Tap a character (their first advanced item) or an advanced item here to make it privileged." : sp?.use === "token" ? "Tap a character for one of their recommended advanced items." : kindOf === "basic" || kindOf === "gem" ? "Tap a character to equip it (it combines with a matching item they hold), or tap another item here to combine them." : "Tap a character to equip it.";
+              const hint = sp?.use === "box" ? (name.startsWith("Hacking Console") ? "Choose a Hacking Component for Silver Wolf LV.999:" : `Choose the ${name === "Basic Weapon Box" ? "basic" : name === "Privilege Weapon Box" ? "privileged" : "advanced"} equipment inside:`)
+                : sp?.use === "garden" ? "Used on the Beast Garden (the Bond must be active)."
+                : name === "Astropolis Privilege Card" ? `Tap a character (their first advanced item) or an advanced item here to make it privileged. Uses left: ${cardUses(run)} (+1 for every 15 Store refreshes).` : sp?.use === "projector" ? "Tap a character to copy them (1-star copy to the bench)." : sp?.use === "plotArmor" ? "Tap a deployed character to give them Plot Armor." : sp?.use === "wrench" ? "Tap a character to take off all their equipment." : sp?.use === "furnace" ? "Tap a character to reroll all their equipment, or tap an item here to reroll it." : sp?.use === "privilege" ? "Tap a character (their first advanced item) or an advanced item here to make it privileged." : sp?.use === "token" ? "Tap a character for one of their recommended advanced items." : kindOf === "basic" || kindOf === "gem" ? "Tap a character to equip it (it combines with a matching item they hold), or tap another item here to combine them." : "Tap a character to equip it.";
               return (
                 <ItemDetail pack={pack} name={name} owned={run.bag.filter((_, i) => i !== sel.index)} needs={needs} onClose={() => setSel(null)} hint={hint}
                   actions={sp?.use === "box" ? <>{boxOptions(run, pack, name).map((b) => <Button key={b} size="sm" variant="ghost" onClick={() => { update((s) => openBox(s, pack, sel.index, b)); setSel(null); }}><ItemIcon pack={pack} name={b} size={14} /> {b}</Button>)}</>
+                    : sp?.use === "garden" ? <Button size="sm" variant="ghost" onClick={() => { update((s) => gardenItem(s, pack, sel.index)); setSel(null); }}>Use on the Beast Garden</Button>
                     : canSellItems(run) && itemPrice(pack, name) !== null ? <Button size="sm" variant="ghost" onClick={() => { update((s) => sellItem(s, pack, sel.index)); setSel(null); }}><Coins size={12} /> Sell +{itemPrice(pack, name)} (Equipment Liquidation)</Button> : undefined} />
               );
             })()}
-            {peek && !sel && <ItemDetail pack={pack} name={peek} owned={run.bag} needs={needs} onClose={() => setPeek(null)} />}
+            {peek && !sel && <ItemDetail pack={pack} name={peek} owned={run.bag} needs={needs} onClose={() => setPeek(null)} hint={peek === "Coin of Whimsy" ? `Charge: ${run.rule?.whimsy ?? 0} (1 per enemy defeated while Cipher is deployed).` : undefined} />}
             {selUnit && sel?.kind === "unit" && (
-              <CharacterCard pack={pack} name={selUnit.name} cost={selUnit.cost} stars={selUnit.stars} items={[...selUnit.items, ...(selUnit.dice ?? [])]} place={sel.spot.zone}
+              <CharacterCard pack={pack} name={selUnit.name} cost={selUnit.cost} stars={selUnit.stars} items={[...selUnit.items, ...(selUnit.dice ?? []), ...(selUnit.name === "Cipher" ? ["Coin of Whimsy"] : [])]} place={sel.spot.zone}
                 plotArmor={plotOf(run).holders.find((h) => h.uid === selUnit.uid && !h.disabled)?.option ?? null}
                 onBond={(b) => setBondPeek(bondPeek === b ? null : b)} bondOpen={bondPeek} onItem={(it) => { setPeek(it); setSel(null); }} onClose={() => setSel(null)}
                 extra={selUnit.npc ? <p className="text-xs text-muted">Squad member: no strength of its own; its Emblems count for Bonds.</p> : <p className="text-xs text-muted">Strength here: On-Field <b className="text-text">{Math.round(unitPower(selUnit, "on", pack))}</b> · Off-Field <b className="text-text">{Math.round(unitPower(selUnit, "off", pack))}</b>{selUnit.dice?.length ? ` · Whatever Dice: ${selUnit.dice.join(", ")}` : ""}{simple ? "" : " · tap a slot to move it there"}</p>}

@@ -63,7 +63,13 @@ export function statLine(line: string, privileged = false): Partial<Stats> {
   return out;
 }
 
-export interface ItemCtx { place: "on" | "off"; stars: number; boss: boolean; privileged?: boolean }
+export interface ItemCtx {
+  place: "on" | "off"; stars: number; boss: boolean; privileged?: boolean;
+  /** The wearer's cost; "Restaurant Star Rating" (total stars of deployed The Grand Restaurant characters) and whether that Bond is at 4. */
+  cost?: number; rating?: number; meal4?: boolean;
+  /** Script Equipment pieces the squad has (Stellaron Hunters); Hidden MMR this fight; a Bond with 4+ characters is active. */
+  scripts?: number; mmr?: number; bigBond?: boolean;
+}
 export interface ItemEffect { self: Partial<Stats>; squad: Partial<Stats>; notes: string[] }
 
 const NUM = String.raw`([\d.]+)%?(?:\/([\d.]+)%?)?`;
@@ -91,6 +97,33 @@ export const EMBLEM_PASSIVE: Record<string, Passive> = {
   "Defender Emblem": () => ({ self: { dmg: 0.1 }, squad: { mit: 0.08 }, note: "Shield for on-field allies at the start; DMG from its Shield" }),
 };
 
+/** How Meal and Hacking Components' effects that depend on fight events average out (the wiki gives the effect, not how often). */
+export const COMPONENT_ASSUMED = { meatballsHp: 0.05, cakeHeal: 0.05, potatoShare: 1 / 3, bigBondShare: 0.5, elationWeight: 0.5 } as const;
+type Dyn = (ctx: ItemCtx) => { self?: Partial<Stats>; squad?: Partial<Stats>; note?: string };
+const R = (ctx: ItemCtx) => ctx.rating ?? 0;
+/** Elation Cartridges: "Elation +X% and Elation DMG Amplification +Y%" as a multiplier on the squad's Elation DMG. */
+export const elationCartridge = (items: readonly string[]) => (items.includes("Elation Cartridge+") ? (1 + 0.6 * COMPONENT_ASSUMED.elationWeight) * 1.3 : items.includes("Elation Cartridge") ? (1 + 0.4 * COMPONENT_ASSUMED.elationWeight) * 1.2 : 1);
+/** Awesome Shades: DMG Amplification by the Hidden MMR reached (180 / 240 / 300). */
+const shades = (tiers: number[]) => (ctx: ItemCtx) => { const m = ctx.mmr ?? 0; const k = m >= 300 && tiers[2] ? 2 : m >= 240 ? 1 : m >= 180 ? 0 : -1; return k >= 0 ? { self: { dmg: tiers[Math.min(k, tiers.length - 1)] }, note: `Hidden MMR ${m}: +${Math.round(tiers[Math.min(k, tiers.length - 1)] * 100)}% DMG` } : {}; };
+/** Fight effects of Meal Components (The Grand Restaurant) and Hacking Components (Silver Wolf LV.999), from the wiki's Equipment page. */
+export const COMPONENTS: Record<string, Dyn> = {
+  "Braised Meatballs": (c) => ({ self: { hp: COMPONENT_ASSUMED.meatballsHp * (c.meal4 ? 2 : 1), dmg: 0.08 * R(c) * 0.5 }, note: `Basic ATK/Skill DMG +${8 * R(c)}% (Restaurant Star Rating ${R(c)}); Max HP grows when hit` }),
+  "Butterfly Pea Cake": (c) => ({ self: { dmg: 0.2 + 0.06 * R(c) + (c.meal4 ? 0.6 : 0) }, squad: { mit: COMPONENT_ASSUMED.cakeHeal * (c.meal4 ? 2 : 1) }, note: `+${Math.round((0.2 + 0.06 * R(c) + (c.meal4 ? 0.6 : 0)) * 100)}% DMG; heals on-field allies after a kill` }),
+  "Maze Roasted Sweet Potato": (c) => ({ squad: { dmg: (0.2 + 0.04 * R(c)) * COMPONENT_ASSUMED.potatoShare }, note: `an ally gets +${Math.round((0.2 + 0.04 * R(c)) * 100)}% DMG for 3 turns; a bite each node (XP and Squad HP)` }),
+  "World-Saving Braised Noodles": (c) => { const k = c.meal4 ? Math.max(1, c.cost ?? 1) : 1; return c.place === "on" ? { self: { on: (0.2 + 0.06 * R(c)) * k }, note: `On-Field Strength +${Math.round((0.2 + 0.06 * R(c)) * k * 100)}%` } : { squad: { dmg: (0.08 + 0.02 * R(c)) * k }, note: `squad DMG +${Math.round((0.08 + 0.02 * R(c)) * k * 100)}%` }; },
+  "Celebrity SoulGlad": (c) => ({ self: { dmg: 0.2 + 0.06 * R(c) + (c.meal4 && c.stars >= 3 ? 0.8 : 0) }, note: `+${Math.round((0.2 + 0.06 * R(c) + (c.meal4 && c.stars >= 3 ? 0.8 : 0)) * 100)}% DMG; 1/2-cost wearers may copy themselves each node` }),
+  "Party Combo": (c) => ({ self: { lucky: 0.2 }, squad: { lucky: 0.025 * R(c), luckyDmg: c.meal4 && c.bigBond ? 0.6 * COMPONENT_ASSUMED.bigBondShare : 0 }, note: `squad Lucky Strike Rate +${(2.5 * R(c)).toFixed(1)}%` }),
+  "Virus Firewall Lv. 1": () => ({ squad: { dmg: 0.35 }, note: "all enemies: Fragility (+35% DMG taken)" }),
+  "Virus Firewall Lv. 2": () => ({ squad: { dmg: 0.5 }, note: "all enemies: Super Fragility (+50% DMG taken)" }),
+  "Virus Firewall Lv. 3": () => ({ squad: { dmg: 0.5, mit: 0.3 }, note: "all enemies: Super Fragility (+50% DMG taken) and Super Weaken (−30% DMG dealt)" }),
+  "Awesome Shades Lv. 1": shades([0.15, 0.3]),
+  "Awesome Shades Lv. 2": shades([0.2, 0.4, 0.6]),
+  "Awesome Shades Lv. 3": shades([0.25, 0.5, 0.75]),
+  "Stellaron Hunter Cartridge": (c) => ({ self: { on: 0.12 * (c.scripts ?? 0) }, note: `${c.scripts ?? 0} Script Equipment: On-Field Strength +${12 * (c.scripts ?? 0)}%` }),
+  "Stellaron Hunter Cartridge+": (c) => ({ self: { on: 0.18 * (c.scripts ?? 0) }, note: `${c.scripts ?? 0} Script Equipment: On-Field Strength +${18 * (c.scripts ?? 0)}%` }),
+  "Coin of Whimsy": () => ({}),
+};
+
 /** One item's stats and passive. */
 export function itemEffect(pack: CwPack, name: string, ctx: ItemCtx): ItemEffect {
   const eq = pack.equipment;
@@ -99,7 +132,15 @@ export function itemEffect(pack: CwPack, name: string, ctx: ItemCtx): ItemEffect
   const basic = eq?.basic.find((b) => b.name === name);
   if (basic) { for (const l of basic.stats.split(" · ")) add("self", statLine(l)); return out; }
   const sp = specialItem(name);
-  if (sp) { if (sp.stats) add("self", sp.stats); else if (sp.kind === "component" && name !== "Imploding Singularity") add("self", { str: sp.power ?? 0.15 }); return out; }
+  if (sp) {
+    const dyn = COMPONENTS[name]?.(ctx);
+    if (sp.lines || dyn) {
+      for (const l of sp.lines ?? []) add("self", statLine(l));
+      if (dyn) { if (dyn.self) add("self", dyn.self); if (dyn.squad) add("squad", dyn.squad); if (dyn.note) out.notes.push(dyn.note); }
+    } else if (sp.stats) add("self", sp.stats);
+    else if (sp.kind === "component" && name !== "Imploding Singularity") add("self", { str: sp.power ?? 0.15 });
+    return out;
+  }
   // Privileged equipment: the advanced item's second (privileged) values.
   if (isPrivileged(name)) return itemEffect(pack, baseItem(name), { ...ctx, privileged: true });
   const em = eq?.emblems?.find((e) => e.name === name);
@@ -191,6 +232,8 @@ export interface Summon {
 export const SUMMON_ASSUMED = {
   crimsonThornsSpd: 200, starskiffSpd: 100, svarogSpd: 90, chimeraSpd: 100, summonSpd: 110, ahaSpd: 100,
   maxChimeras: 5,
+  /** A chimera's strength per star above 1 while the Beast Garden is below 7 (at 7 the wiki gives +150% multiplier and +40 SPD per star). */
+  chimeraStarMult: 1.5,
 } as const;
 
 export interface BondCtx {
@@ -200,6 +243,9 @@ export interface BondCtx {
   nodes: number;
   /** Extra Chimera Energy from Strategies. */
   chimeraEnergy?: number;
+  /** Chimera Projectors used (more chimeras) and Trick Snacks used (stars above 1). */
+  chimeraExtra?: number;
+  chimeraStar?: number;
   /** AV limit of this fight. */
   av: number;
   boss: boolean;
@@ -309,8 +355,11 @@ export function bondEffect(pack: CwPack, b: BondState, ctx: BondCtx): BondEffect
     }
     case "Beast Garden": {
       const per = lvl >= 7 ? 2 : lvl >= 5 ? 3 : 4;
-      const n = Math.min(SUMMON_ASSUMED.maxChimeras, Math.floor((ctx.nodes + (ctx.chimeraEnergy ?? 0)) / per));
-      for (let i = 0; i < n; i++) out.summons.push({ name: `Chimera ${i + 1}`, bond: name, emoji: "🦄", spd: SUMMON_ASSUMED.chimeraSpd + (lvl >= 7 ? 40 : 0), share: 0.025 * (lvl >= 7 ? 2.5 : 1) * (lvl >= 10 ? 2 : 1), note: `recruited with Chimera Energy (1 per node, ${per} per chimera)` });
+      // Chimera Projectors add chimeras; Trick Snacks raise their star rating (Beast Garden 7: each star +150% multiplier and +40 SPD).
+      const n = Math.min(SUMMON_ASSUMED.maxChimeras, Math.floor((ctx.nodes + (ctx.chimeraEnergy ?? 0)) / per)) + (ctx.chimeraExtra ?? 0);
+      const stars = 1 + (ctx.chimeraStar ?? 0);
+      const starMult = lvl >= 7 ? 1 + 1.5 * stars : SUMMON_ASSUMED.chimeraStarMult ** (stars - 1);
+      for (let i = 0; i < n; i++) out.summons.push({ name: `Chimera ${i + 1}`, bond: name, emoji: "🦄", spd: SUMMON_ASSUMED.chimeraSpd + (lvl >= 7 ? 40 * stars : 0), share: 0.025 * starMult * (lvl >= 10 ? 2 : 1), note: `${stars}-star · recruited with Chimera Energy (1 per node, ${per} per chimera)` });
       break;
     }
     case "Summon": {

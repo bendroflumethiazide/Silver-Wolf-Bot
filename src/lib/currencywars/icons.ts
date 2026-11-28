@@ -16,6 +16,9 @@ export function cwIcon(kind: IconKind, name: string): string | null {
   if (hit) return url(kind, hit);
   let m: RegExpExecArray | null;
   if (kind === "item" && name.endsWith(": Privilege")) return cwIcon("item", name.slice(0, -": Privilege".length));
+  // The 3-star Stellaron Hunter Cartridge shares the 2-star one's picture; Silver Wolf LV.999's console shows her.
+  if (kind === "item" && name.endsWith("+")) return cwIcon("item", name.slice(0, -1));
+  if (kind === "item" && name.startsWith("Hacking Console")) return cwIcon("character", "Silver Wolf LV.999");
   if (kind === "bond" && name.includes(": ")) return cwIcon("bond", name.replace(/: .*$/, ""));
   if (kind === "strategy") {
     if ((m = /^(.+ Emblem)(?: Set)?$/.exec(name))) return cwIcon("item", m[1]);

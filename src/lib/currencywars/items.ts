@@ -141,7 +141,7 @@ export function describe(pack: CwPack, name: string): { kind: ItemKind; kindLabe
     return { kind, kindLabel: `Crystal Ore · ${tier}`, summary: "Tap to open. Ores hold Gold Coins, characters or equipment; rarer ores hold more.", details: ORE_REWARDS[tier].map((r) => `${Math.round(r.weight * 100)}%: ${r.label} (guess)`), users: [] };
   }
   const sp = specialItem(name);
-  if (sp) return { kind, kindLabel: `${sp.kind === "component" ? "Component" : "Consumable"} · ${sp.source}`, summary: sp.text, details: sp.verified ? [] : ["(Wording partly assumed: the wiki doesn't give every detail.)"], users: sp.only ? [sp.only] : [] };
+  if (sp) return { kind, kindLabel: `${sp.kind === "component" ? "Component" : "Consumable"} · ${sp.source}`, summary: sp.text, details: [...(sp.lines?.length ? [sp.lines.join(" · ")] : []), ...(sp.verified ? [] : ["(Wording partly assumed: the wiki doesn't give every detail.)"])], users: sp.only ? [sp.only] : sp.onlyBond ? [`"${sp.onlyBond}" characters`] : [] };
   return { kind, kindLabel: "Item", summary: "", details: [], users: [] };
 }
 

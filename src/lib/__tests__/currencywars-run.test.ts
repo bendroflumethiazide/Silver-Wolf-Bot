@@ -12,13 +12,15 @@ import { cardNames, cleanWikitext, parseCharInfo, parseRareEquipment, parseDiffi
 import {
   addToBag, affixesOf, costMedian, countdownOf, effectCoverage, levelUp, strategyDifficultyOf, unitBase, maxHpOf, receive, refreshCostOf, sellItem,
   ASSUMED, advance, applyEffect, enterNode, refreshStrategy, gradeRulesOf, ahaStar, equipAha, promoteAeonAha, placedBondStates, rerollEnvironments, openOre, skipSupply, teamSize, battle, buy, buyXp, chooseEnvironment, combineBag, deployed, enemyPower, equip, merge, moveUnit, newRun,
+  buildFight, cardUses, gardenItem, gmAction, gmConsole, ITEM_ASSUMED, weakened,
   nodeKind, nodeKinds, objectives, pickStrategy, pickSupply, recipe, refresh, RULES, sell, teamPower, toggleLock, unitPower, units, type RunState, pickTea, choosePlotArmor, settle, useSwap, nextInterlude,
 } from "../currencywars/run";
 import { chooseProtagonist, eligible, refreshPlot, refreshPrice, changeProtagonist, plotOf, plotOptions, PLOT_ARMOR_CONFIG } from "../currencywars/plotArmor";
 import { buyTsr, expressPower, refreshTsr, tsrIncome, tsrOf, priceOf, tsrGood, TSR_GOODS } from "../currencywars/trailblazeStore";
 import { COMPANIONS } from "../currencywars/voyageCompanions";
 import { boxOptions, openBox, shiftEarlier } from "../currencywars/escapade";
-import { EMBLEM_PASSIVE, itemEffect, levelStats, powerMult, zeroStats } from "../currencywars/combat";
+import { COMPONENTS, elationCartridge, EMBLEM_PASSIVE, itemEffect, levelStats, powerMult, zeroStats } from "../currencywars/combat";
+import { HACKING_LEVELS, MEAL_NAMES, specialItem } from "../currencywars/specialItems";
 import { offerGrades, shiftGrade } from "../currencywars/strategyGrades";
 import { abilityCard } from "../currencywars/abilities";
 import { KIT_ACTIONS, kitCoverage, kitEffect, starValue } from "../currencywars/kits";
@@ -1244,8 +1246,10 @@ describe("4.7 Plot Armor", () => {
 
   it("Roll-Call: 5 members give one Imagenae: Plot Armor (not a protagonist); 7 boost Plot Armor holders", () => {
     const five = at47(["Pearl", "Sparxie", "Evanescia", "Silver Wolf LV.999", "Ashveil"], { variants: { "Phantasmoon Games": "Phantasmoon Games: Roll-Call" } });
-    const got = settle(five, P47);
-    expect(got.bag).toEqual(["Phantasmoon: Plot Armor"]);
+    const got0 = settle(five, P47);
+    // (Silver Wolf LV.999's first deployment also opens her console.)
+    expect(got0.bag).toEqual(["Phantasmoon: Plot Armor", "Hacking Console Lv. 1"]);
+    const got = { ...got0, bag: ["Phantasmoon: Plot Armor"] };
     expect(settle(JSON.parse(JSON.stringify({ ...got, bag: [] })), P47).bag).toEqual([]); // never twice
     const using = equip(got, P47, 0, { zone: "on", index: 0 });
     expect(using.phase).toBe("plotArmor");
@@ -1664,7 +1668,7 @@ describe("Elation in a run", () => {
     const withKnife = { ...s, aha: { items: ["Roller Skates", "Roller Skates", "Folding Knife"] } };
     const synth = equipAha(withKnife, PE, 0);
     expect(synth.aha!.items).toContain("Firestorm Surge");
-    expect(synth.bag).toEqual([]);
+    expect(synth.bag).toEqual(["Hacking Console Lv. 1", "Hacking Console Lv. 2"]); // Silver Wolf LV.999 was deployed at 2 stars
     const tp = teamPower(synth, PE);
     expect(tp.elation.active).toBe(true);
     expect(tp.elationPower).toBeGreaterThan(0);
@@ -1908,8 +1912,10 @@ describe("Named Environment and Strategy rules (rules.ts) and consumables", () =
     expect(effectCoverage(P47, "Growth Fund", "Provides 36 Gold Coin(s) when you reach level 9.").status).toBe("full");
     expect(effectCoverage(P47, "Holiday Giftbox", "Gain a random massive reward.").status).toBe("none");
     const part = effectCoverage(P47, "Chimera Growth Log", "When the Store levels up, obtains 2 \"Chimera Energy\" and 6 Gold Coins. Obtains 1 \"Welt\" and 1 \"Chimera Projector.\"");
-    expect(part.status).toBe("partial");
-    expect(part.missing).toEqual(["Chimera Projector"]);
+    // The Chimera Projector is a real item now (used on the Beast Garden), so the whole text is simulated.
+    expect(part.status).toBe("full");
+    expect(part.applied.join(" ")).toMatch(/Chimera Projector/);
+    expect(effectCoverage(P47, "Gift of Destiny", "Obtains 1 \"Surprise Box.\" Open it after a fairly long wait to obtain a massive reward.").status).not.toBe("full");
   });
 
   it("conditional grants wait for their condition: The Sunken Arena, Diamond Dealer, Stars To Stars, Value Investing", () => {
@@ -2139,3 +2145,261 @@ describe("Character kits as actions in the battle engine", () => {
   });
 });
 
+
+// ---- 4.7 items: Meal Components, Hacking Components, Coin of Whimsy, Astropolis Privilege Card, garden items.
+const NEW49: [string, number][] = [["Mydei", 3], ["Castorice", 4], ["Cyrene", 5], ["Phainon", 5], ["Cipher", 3], ["Anaxa", 2], ["Hyacine", 2], ["Topaz & Numby", 2], ["Yao Guang", 3], ["Aventurine • Waveflair", 4]];
+const lv = (count: number, effect = "x") => ({ count, effect, tier: "bronze" as const });
+const P49: CwPack = {
+  ...P47,
+  characters: [...P47.characters, ...NEW49.map(([name, cost]) => ({ name, cost }))],
+  bonds: [
+    ...P47.bonds,
+    { name: "The Grand Restaurant", category: "Faction", members: ["Mydei", "Castorice", "Cyrene", "Phainon"], summary: "", levels: [lv(2, "Obtains the first Meal Component"), lv(3, "Obtains the second Meal Component"), lv(4, "Meal Components activate extra bonuses, becoming even tastier!")] },
+    { name: "Beast Garden", category: "Faction", members: ["Cipher", "Anaxa", "Hyacine", "Mydei"], summary: "", levels: [lv(3, '30% On-Field/Off-Field Strength. For every 4 point(s) of "Chimera Energy," a chimera can be recruited.')] },
+    { name: "Elation", category: "School", members: ["Sparxie", "Silver Wolf LV.999", "Evanescia"], summary: "", levels: [lv(3), lv(5)] },
+  ],
+  info: { ...P47.info, ...Object.fromEntries(NEW49.map(([name, cost]) => [name, { cost, field: "both" as const, roles: [], bonds: [], onField: STR[cost], offField: STR[cost], hp: [0, 30, 60] }])) },
+};
+const u49 = (uid: number, name: string, stars: 1 | 2 | 3 = 1, items: string[] = []) => ({ uid, name, cost: P49.characters.find((c) => c.name === name)!.cost, stars, items });
+function at49(on: ReturnType<typeof u49>[], extra: Partial<RunState> = {}): RunState {
+  const s = chooseEnvironment(newRun(P49, "t49", "A0-1", { companion: "Sundove", variant: "sd-gift" }), P49, 0);
+  return { ...s, phase: "prep", level: 10, gold: 50, on: [...on.slice(0, 4), ...Array(4).fill(null)].slice(0, 4), off: [...on.slice(4, 10), ...Array(6).fill(null)].slice(0, 6), bench: Array(9).fill(null), bag: [], node: 3, ...extra };
+}
+/** Fights the current node (a Combat node) `n` times in a row, staying on it. */
+const fightN = (s: RunState, n: number) => { let out = s; for (let i = 0; i < n; i++) out = { ...battle({ ...out, phase: "prep" }, P49), phase: "prep" }; return out; };
+
+describe("4.7 items: Meal Components (The Grand Restaurant)", () => {
+  it("today's menu serves the first dish at Bond 2 and the second at Bond 3; both stay the same all run", () => {
+    const two = settle(at49([u49(1, "Mydei"), u49(2, "Castorice")]), P49);
+    const first = two.bag.filter((i) => MEAL_NAMES.includes(i));
+    expect(first).toHaveLength(1);
+    expect(settle(two, P49).bag.filter((i) => MEAL_NAMES.includes(i))).toEqual(first); // once only
+    const three = settle({ ...two, on: [u49(1, "Mydei"), u49(2, "Castorice"), u49(3, "Cyrene"), null] }, P49);
+    const both = three.bag.filter((i) => MEAL_NAMES.includes(i));
+    expect(both).toHaveLength(2);
+    expect(both[0]).toBe(first[0]);
+    expect(new Set(both).size).toBe(2);
+    // Straight to Bond 3: the same two dishes.
+    expect(settle(at49([u49(1, "Mydei"), u49(2, "Castorice"), u49(3, "Cyrene")]), P49).bag.filter((i) => MEAL_NAMES.includes(i))).toEqual(both);
+  });
+
+  it("only The Grand Restaurant characters can equip a Meal Component", () => {
+    const s = at49([u49(1, "Mydei"), u49(2, "Welt")], { bag: ["Party Combo", "Party Combo"] });
+    expect(equip(s, P49, 0, { zone: "on", index: 1 }).on[1]!.items).toEqual([]);
+    expect(equip(s, P49, 0, { zone: "on", index: 1 }).note).toMatch(/Grand Restaurant/);
+    expect(equip(s, P49, 0, { zone: "on", index: 0 }).on[0]!.items).toEqual(["Party Combo"]);
+  });
+
+  it("dishes carry their wiki stats and grow with the Restaurant Star Rating; Bond 4 adds the extra bonus", () => {
+    const fx = (rating: number, meal4 = false) => itemEffect(P49, "Butterfly Pea Cake", { place: "on", stars: 1, boss: false, rating, meal4 });
+    expect(fx(0).self.on).toBeCloseTo(0.4);
+    expect(fx(0).self.off).toBeCloseTo(0.4);
+    expect(fx(0).self.dmg).toBeCloseTo(0.2);
+    expect(fx(4).self.dmg).toBeCloseTo(0.2 + 0.24);
+    expect(fx(4, true).self.dmg).toBeCloseTo(0.2 + 0.24 + 0.6);
+    // World-Saving Braised Noodles: On-Field Strength for an on-field wearer, squad DMG from an off-field one; ×cost at Bond 4.
+    const noodles = (place: "on" | "off", meal4: boolean) => itemEffect(P49, "World-Saving Braised Noodles", { place, stars: 1, boss: false, rating: 5, meal4, cost: 4 });
+    expect(noodles("on", false).self.on).toBeCloseTo(0.5);
+    expect(noodles("on", true).self.on).toBeCloseTo(2);
+    expect(noodles("off", false).squad.dmg).toBeCloseTo(0.18);
+    expect(noodles("off", false).self.lucky).toBeCloseTo(0.15);
+    for (const m of MEAL_NAMES) { expect(COMPONENTS[m]).toBeTypeOf("function"); expect(specialItem(m)!.onlyBond).toBe("The Grand Restaurant"); }
+  });
+
+  it("the Star Rating is the total stars of the deployed Grand Restaurant characters", () => {
+    const team = (stars: 1 | 2 | 3) => at49([u49(1, "Mydei", stars, ["Celebrity SoulGlad"]), u49(2, "Castorice", stars)]);
+    const power = (s: RunState) => teamPower(s, P49).per.find((p) => p.name === "Mydei")!.stats.dmg;
+    // 20% + 6% × rating: rating 2 → 32%, rating 6 → 56%.
+    expect(power(team(3)) - power(team(1))).toBeCloseTo(0.06 * 4);
+  });
+
+  it("Maze Roasted Sweet Potato: a bite on entering a node gives 2 XP and 2 squad HP, three times until a Reward node", () => {
+    const s0 = { ...at49([u49(1, "Mydei", 1, ["Maze Roasted Sweet Potato"]), u49(2, "Castorice")]), hp: 50, node: 0 };
+    const bites = (s: RunState) => s.rule?.potato ?? 0;
+    let s = enterNode(s0, P49);
+    expect(bites(s)).toBe(1);
+    expect(s.hp).toBe(52);
+    expect(s.log.some((l) => /Sweet Potato: a bite/.test(l))).toBe(true);
+    for (let i = 0; i < 4; i++) s = enterNode({ ...s, phase: "prep", layout: undefined }, P49);
+    expect(bites(s)).toBeLessThanOrEqual(3);
+  });
+});
+
+describe("4.7 items: Silver Wolf LV.999's console and Hacking Components", () => {
+  const sw = (stars: 1 | 2 | 3 = 1, items: string[] = []) => u49(1, "Silver Wolf LV.999", stars, items);
+
+  it("the console opens on her first deployment and at 2 and 3 stars", () => {
+    const one = settle(at49([sw(1), u49(2, "Welt")]), P49);
+    expect(one.bag).toEqual(["Hacking Console Lv. 1"]);
+    expect(settle(one, P49).bag).toEqual(["Hacking Console Lv. 1"]);
+    const three = settle({ ...one, on: [sw(3), u49(2, "Welt"), null, null] }, P49);
+    expect(three.bag).toEqual(["Hacking Console Lv. 1", "Hacking Console Lv. 2", "Hacking Console Lv. 3"]);
+    // On the bench she hasn't been deployed yet.
+    expect(settle(at49([u49(2, "Welt")], { bench: [sw(1), ...Array(8).fill(null)] }), P49).bag).toEqual([]);
+  });
+
+  it("each console offers 3 Hacking Components of its level; only Silver Wolf LV.999 can equip them", () => {
+    const s = { ...at49([sw(1), u49(2, "Welt")]), bag: ["Hacking Console Lv. 1", "Hacking Console Lv. 2", "Hacking Console Lv. 3"] };
+    for (const l of [1, 2, 3] as const) {
+      const opts = boxOptions(s, P49, `Hacking Console Lv. ${l}`);
+      expect(opts).toHaveLength(3);
+      expect(new Set(opts).size).toBe(3);
+      expect(opts.every((o) => HACKING_LEVELS[l].includes(o))).toBe(true);
+    }
+    expect(HACKING_LEVELS[1]).toHaveLength(4);
+    expect(HACKING_LEVELS[2]).toHaveLength(8);
+    expect(HACKING_LEVELS[3]).toHaveLength(9);
+    const pick = boxOptions(s, P49, "Hacking Console Lv. 1")[0];
+    const opened = openBox(s, P49, 0, pick);
+    expect(opened.bag[0]).toBe(pick);
+    expect(equip(opened, P49, 0, { zone: "on", index: 1 }).note).toMatch(/only be equipped by Silver Wolf LV\.999/);
+    expect(equip(opened, P49, 0, { zone: "on", index: 0 }).on[0]!.items).toEqual([pick]);
+  });
+
+  it("every Hacking Component has its SPD line; Virus Firewall makes enemies take more DMG", () => {
+    expect(itemEffect(P49, "Virus Firewall Lv. 1", { place: "on", stars: 1, boss: false }).self.spd).toBeCloseTo(0.1);
+    expect(itemEffect(P49, "Virus Firewall Lv. 1", { place: "on", stars: 1, boss: false }).squad.dmg).toBeCloseTo(0.35);
+    expect(itemEffect(P49, "Virus Firewall Lv. 3", { place: "on", stars: 1, boss: false }).squad).toMatchObject({ dmg: 0.5, mit: 0.3 });
+    const plain = teamPower(at49([sw(1), u49(2, "Welt")]), P49).power;
+    const wall = teamPower(at49([sw(1, ["Virus Firewall Lv. 2"]), u49(2, "Welt")]), P49).power;
+    expect(wall).toBeGreaterThan(plain * 1.3);
+    const glo = itemEffect(P49, "Administrator Glo⬛!?", { place: "on", stars: 1, boss: false }).self;
+    expect(glo).toMatchObject({ on: 0.99, lucky: 0.99, luckyDmg: 0.99, spd: 0.99, dmg: 0.99, mit: 0.99 });
+  });
+
+  it("Awesome Shades add DMG Amplification as Hidden MMR passes 180 / 240 / 300", () => {
+    const dmg = (name: string, mmr: number) => itemEffect(P49, name, { place: "on", stars: 1, boss: false, mmr }).self.dmg ?? 0;
+    expect([100, 180, 240, 300].map((m) => dmg("Awesome Shades Lv. 1", m))).toEqual([0, 0.15, 0.3, 0.3]);
+    expect([100, 180, 240, 300].map((m) => dmg("Awesome Shades Lv. 2", m))).toEqual([0, 0.2, 0.4, 0.6]);
+    expect([100, 180, 240, 300].map((m) => dmg("Awesome Shades Lv. 3", m))).toEqual([0, 0.25, 0.5, 0.75]);
+    expect(itemEffect(P49, "Awesome Shades Lv. 3", { place: "on", stars: 1, boss: false }).self.luckyDmg).toBeCloseTo(0.4);
+  });
+
+  it("Stellaron Hunter Cartridge: On-Field Strength per Script Equipment; the + versions add a Bond", () => {
+    const on = (name: string, scripts: number) => itemEffect(P49, name, { place: "on", stars: 1, boss: false, scripts }).self.on ?? 0;
+    expect(on("Stellaron Hunter Cartridge", 2)).toBeCloseTo(0.24);
+    expect(on("Stellaron Hunter Cartridge+", 3)).toBeCloseTo(0.54);
+    const bond = (s: RunState, name: string) => placedBondStates(s, P49).find((b) => b.bond.name === name)?.count ?? 0;
+    // Welt + Pearl are Stellaron Hunters in the fixture; Silver Wolf joins them with the cartridge.
+    const base = at49([sw(1), u49(2, "Welt"), u49(3, "Pearl")]);
+    const plus = at49([sw(1, ["Stellaron Hunter Cartridge+"]), u49(2, "Welt"), u49(3, "Pearl")]);
+    expect(bond(plus, "Stellaron Hunters")).toBe(bond(base, "Stellaron Hunters") + 1);
+    expect(elationCartridge(["Elation Cartridge"])).toBeGreaterThan(1.2);
+    expect(elationCartridge(["Elation Cartridge+"])).toBeGreaterThan(elationCartridge(["Elation Cartridge"]));
+    expect(elationCartridge([])).toBe(1);
+  });
+
+  it("Cracking Chip: Lv. 3 weakens every node by 16%; Lv. 1 marks a later node every 2 battles, twice at most", () => {
+    const lv3 = at49([sw(1, ["Cracking Chip Lv. 3"]), u49(2, "Welt")]);
+    expect(weakened(lv3)).toBeCloseTo(0.16);
+    const hp = (s: RunState) => { const f = buildFight(s, P49, teamPower(s, P49), nodeKind(s), createRng("x")); return { hp: f.input.enemies.reduce((n, e) => n + e.hp, 0), atk: f.input.enemies[0].atk, spd: f.input.enemies[0].spd }; };
+    const plain = hp(at49([sw(1), u49(2, "Welt")]));
+    const weak = hp(lv3);
+    expect(weak.atk / plain.atk).toBeCloseTo(0.84);
+    expect(weak.spd / plain.spd).toBeCloseTo(0.84);
+    expect(weak.hp).toBeLessThan(plain.hp);
+    const s = fightN(at49([sw(1, ["Cracking Chip Lv. 1"]), u49(2, "Welt")]), 8);
+    const marks = Object.entries(s.rule ?? {}).filter(([k, v]) => k.startsWith("weak:") && v === 8);
+    expect(marks).toHaveLength(2);
+    const [p, n] = marks[0][0].slice(5).split("-").map(Number);
+    expect(weakened({ ...s, plane: p, node: n })).toBeCloseTo(0.08);
+  });
+
+  it("Data Copier: a 1-star copy every 3 battles (Lv. 3: a teammate's duplicate every battle)", () => {
+    const count = (s: RunState, name: string) => [...units(s), ...(s.waiting ?? [])].filter((u) => u.name === name).reduce((n, u) => n + 3 ** (u.stars - 1), 0);
+    const s0 = at49([sw(1, ["Data Copier Lv. 1"]), u49(2, "Welt")]);
+    expect(count(fightN(s0, 2), "Silver Wolf LV.999")).toBe(1);
+    expect(count(fightN(s0, 3), "Silver Wolf LV.999")).toBe(2);
+    const s3 = fightN(at49([sw(1, ["Data Copier Lv. 3"]), u49(2, "Welt")]), 2);
+    expect(count(s3, "Welt")).toBe(3);
+  });
+
+  it("Phantasmoon Game Cartridge: a Phantasmoon Games character every 2 battles (3-cost or lower unless +)", () => {
+    const s = fightN(at49([sw(1, ["Phantasmoon Game Cartridge"]), u49(2, "Welt")]), 4);
+    const joined = s.log.filter((l) => /^Phantasmoon Game Cartridge: /.test(l));
+    expect(joined).toHaveLength(2);
+    for (const l of joined) { const name = /: (.+) joins/.exec(l)![1]; expect(P49.characters.find((c) => c.name === name)!.cost).toBeLessThanOrEqual(3); }
+  });
+
+  it("Trotter Virus turns some non-Boss fights into Trotter fights (the + version more often)", () => {
+    const hits = (item: string) => { let n = 0; for (let i = 0; i < 60; i++) { const s = battle({ ...at49([sw(1, [item]), u49(2, "Welt")]), seed: `tv${i}` }, P49); if (s.last?.trotter) n++; } return n; };
+    const a = hits("Trotter Virus"), b = hits("Trotter Virus+");
+    expect(a).toBeGreaterThan(0);
+    expect(b).toBeGreaterThan(a);
+    expect(ITEM_ASSUMED.trotterVirusPlus).toBeGreaterThan(ITEM_ASSUMED.trotterVirus);
+  });
+
+  it("the GM Console: enemy HP 50–200% for this combat, 9 Gold Coins and 3 Crystal Ores per run, Quick Heal 9", () => {
+    const s0 = { ...at49([sw(1, ["Administrator Glo⬛!?"]), u49(2, "Welt")]), hp: 40 };
+    expect(gmConsole(at49([sw(1), u49(2, "Welt")]))).toBeNull();
+    expect(gmConsole(s0)).toMatchObject({ hp: 100, gold: 9, ores: 3 });
+    let s = s0;
+    for (let i = 0; i < 12; i++) s = gmAction(s, "gold");
+    expect(s.gold).toBe(s0.gold + 9);
+    for (let i = 0; i < 5; i++) s = gmAction(s, "ore");
+    expect(s.bag.filter((i) => isOre(i))).toHaveLength(3);
+    s = gmAction(gmAction(s, "heal"), "heal");
+    expect(s.hp).toBe(49);
+    for (let i = 0; i < 5; i++) s = gmAction(s, "hp-");
+    expect(gmConsole(s)!.hp).toBe(50);
+    const total = (x: RunState) => buildFight(x, P49, teamPower(x, P49), nodeKind(x), createRng("x")).input.enemies.reduce((n, e) => n + e.hp, 0);
+    expect(total(s) / total(s0)).toBeCloseTo(0.5);
+    for (let i = 0; i < 9; i++) s = gmAction(s, "hp+");
+    expect(gmConsole(s)!.hp).toBe(200);
+  });
+});
+
+describe("4.7 items: Coin of Whimsy, Astropolis Privilege Card, Chimera Projector and Trick Snack", () => {
+  it("Coin of Whimsy: Cipher gains Charge per enemy defeated, DMG per 10 Charge and gold before a Boss node", () => {
+    const s0 = at49([u49(1, "Cipher"), u49(2, "Welt", 3), u49(3, "Kafka", 3)]);
+    const after = battle(s0, P49);
+    expect(after.rule?.whimsy).toBe(after.last!.timeline!.kills);
+    expect(after.rule!.whimsy).toBeGreaterThan(0);
+    const dmg = (s: RunState) => teamPower(s, P49).per.find((p) => p.name === "Cipher")!.stats;
+    expect(dmg(s0).lucky - dmg(at49([u49(1, "Welt"), u49(2, "Cipher")])).lucky).toBeCloseTo(0);
+    expect(dmg({ ...s0, rule: { whimsy: 40 } }).dmg - dmg(s0).dmg).toBeCloseTo(4 * 0.005);
+    // Entering the Boss node of the plane: 1 gold per 15 Charge.
+    const bossNode = nodeKinds(0, s0).indexOf("Boss");
+    const before = { ...s0, node: bossNode - 1, rule: { whimsy: 47 }, phase: "result" as const };
+    const entered = advance(before, P49);
+    expect(entered.log.some((l) => /Coin of Whimsy: 47 Charge → \+3 gold/.test(l))).toBe(true);
+  });
+
+  it("Astropolis Privilege Card: stays in the bag, 1 use, +1 for every 15 Store refreshes", () => {
+    const adv = P49.equipment!.advanced[0].name;
+    const s0 = { ...at49([u49(1, "Welt", 1, [adv]), u49(2, "Pearl", 1, [adv])]), bag: ["Astropolis Privilege Card"] };
+    expect(cardUses(s0)).toBe(1);
+    const used = equip(s0, P49, 0, { zone: "on", index: 0 });
+    expect(used.on[0]!.items).toEqual([`${adv}: Privilege`]);
+    expect(used.bag).toEqual(["Astropolis Privilege Card"]);
+    expect(cardUses(used)).toBe(0);
+    const blocked = equip(used, P49, 0, { zone: "on", index: 1 });
+    expect(blocked.on[1]!.items).toEqual([adv]);
+    expect(blocked.note).toMatch(/no uses left/);
+    const later = { ...used, stats: { ...used.stats, refreshes: used.stats.refreshes + 15 } };
+    expect(cardUses(later)).toBe(1);
+    expect(equip(later, P49, 0, { zone: "on", index: 1 }).on[1]!.items).toEqual([`${adv}: Privilege`]);
+    // On an item in the bag too.
+    const inBag = combineBag({ ...s0, bag: ["Astropolis Privilege Card", adv] }, P49, 0, 1);
+    expect(inBag.bag).toEqual(["Astropolis Privilege Card", `${adv}: Privilege`]);
+  });
+
+  it("Chimera Projector adds a chimera and Trick Snack raises their stars; both need the Beast Garden", () => {
+    const garden = at49([u49(1, "Cipher"), u49(2, "Anaxa"), u49(3, "Hyacine"), u49(4, "Mydei")], { bag: ["Chimera Projector", "Trick Snack", "Trick Snack", "Trick Snack"], node: 4 });
+    expect(nodeKind(garden)).toBe("Supply");
+    const chimeras = (s: RunState) => teamPower(s, P49).summons.filter((m) => m.name.startsWith("Chimera"));
+    const none = at49([u49(1, "Welt")], { bag: ["Chimera Projector"] });
+    expect(gardenItem(none, P49, 0).bag).toEqual(["Chimera Projector"]);
+    expect(gardenItem(none, P49, 0).note).toMatch(/Beast Garden/);
+    const n0 = chimeras(garden).length;
+    const more = gardenItem(garden, P49, 0);
+    expect(chimeras(more).length).toBe(n0 + 1);
+    expect(more.bag).toEqual(["Trick Snack", "Trick Snack", "Trick Snack"]);
+    const fed = gardenItem(more, P49, 0);
+    expect(chimeras(fed)[0].power).toBeGreaterThan(chimeras(more)[0].power);
+    expect(chimeras(fed)[0].note).toMatch(/^2-star/);
+    const max = gardenItem(gardenItem(fed, P49, 0), P49, 0);
+    expect(max.bag).toEqual(["Trick Snack"]); // 3-star is the limit
+    expect(max.note).toMatch(/already 3-star/);
+  });
+});

@@ -2,6 +2,7 @@
  * Escapade (Version 4.7): one random Voyage Companion per run, its effect, Backstage Tea Break and
  * Pearliefin's Treasury. Companion data and which parts are assumed: voyageCompanions.ts.
  */
+import { HACKING_LEVELS } from "./specialItems";
 import { createRng } from "../warp/simulator";
 import { emblemBond, oreName } from "./items";
 import {
@@ -468,8 +469,16 @@ export function talentRefill(s: RunState, pack: CwPack, slot: number, cost: numb
 /** What a Weapon Box offers: every basic piece (Basic), or 3 random advanced / privileged pieces (stable until one is opened). */
 export function boxOptions(s: RunState, pack: CwPack, box: string): string[] {
   if (box === "Basic Weapon Box") return (pack.equipment?.basic ?? []).map((b) => b.name);
-  if (box !== "Advanced Weapon Box" && box !== "Privilege Weapon Box") return [];
   const rng = createRng(`${s.seed}:${box}:${s.rule?.boxes ?? 0}`);
+  // Silver Wolf LV.999's console: 3 random Hacking Components of that level (the choice of 3 is assumed).
+  const console = /^Hacking Console Lv\. ([123])$/.exec(box);
+  if (console) {
+    const pool = [...HACKING_LEVELS[Number(console[1]) as 1 | 2 | 3]];
+    const out: string[] = [];
+    while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
+    return out;
+  }
+  if (box !== "Advanced Weapon Box" && box !== "Privilege Weapon Box") return [];
   const pool = [...(pack.equipment?.advanced ?? []).map((a) => a.name)];
   const out: string[] = [];
   while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(rng() * pool.length), 1)[0]);
