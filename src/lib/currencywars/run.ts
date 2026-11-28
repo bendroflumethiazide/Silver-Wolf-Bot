@@ -2089,9 +2089,21 @@ export function openOre(s0: RunState, pack: CwPack, bagIndex: number): RunState 
 const STRENGTH_FALLBACK: Record<number, number[]> = { 1: [100, 160, 220], 2: [125, 190, 260], 3: [140, 220, 300], 4: [175, 270, 450], 5: [200, 320, 2000] };
 
 /** A unit's strength from its wiki page alone: On-/Off-Field Strength at its star and HP bonus. */
+const PERMANSOR = "Dan Heng • Permansor Terrae";
+/**
+ * A character's wiki info. Dan Heng • Permansor Terrae has no page of his own: Dan Heng • Imbibitor Lunae's page gives him
+ * the same HP and SPD, On-Field Strength 100/160/200 and Off-Field Strength equal to Imbibitor Lunae's On-Field (200/320/2000).
+ */
+export function infoOf(pack: CwPack, name: string): CwCharInfo | undefined {
+  const own = pack.info?.[name];
+  if (own || name !== PERMANSOR) return own;
+  const il = pack.info?.["Dan Heng • Imbibitor Lunae"];
+  return il ? { ...il, field: "off", onField: [100, 160, 200], offField: il.onField } : undefined;
+}
+
 export function unitBase(u: Unit, place: "on" | "off", pack: CwPack): number {
   if (u.npc) return 0;
-  const info: CwCharInfo | undefined = pack.info?.[u.name];
+  const info: CwCharInfo | undefined = infoOf(pack, u.name);
   const i = u.stars - 1;
   const aeon = u.name === "Aeon ★ Aha" ? (u.cost >= 7 ? 2 : u.cost >= 5 ? 1.25 : 1) : 1;
   return aeon * (info ? ((place === "on" ? info.onField : info.offField)[i] ?? 0) * (1 + ((info.hp[i] ?? 0) / 100) * MODEL.hpWeight) : costMedian(pack, u.cost)[i]);
@@ -2426,7 +2438,7 @@ export function buildFight(s: RunState, pack: CwPack, tp: ReturnType<typeof team
   // Bond summons, the Astral Express and Mr. Yang's Belobog Robot fight alongside the squad: a helper's strength is per 100 Action Value, so a faster one hits lighter and more often.
   const helper = (name: string, powerPer100: number, summon: NonNullable<FighterIn["summon"]>, cost = 3): FighterIn => ({ name, cost, stars: 1, place: "on", hit: summon.spd ? (powerPer100 * 100) / summon.spd : powerPer100, spd: 0, maxHp: 1, mit: 0, lucky: 0, luckyDmg: 0, summon });
   for (const m of tp.summons) {
-    if (m.character) { const info = pack.info?.[m.character.name]; const c = m.character; allies.push({ name: c.name, cost: c.cost, stars: c.stars, place: c.place, hit: m.power * squadMult, spd: (info?.spd?.[c.stars - 1] ?? 0) / 100, maxHp: (ENGINE_ASSUMED.allyHp.base + ENGINE_ASSUMED.allyHp.perCost * c.cost) * (1 + (info?.hp[c.stars - 1] ?? 0) / 100), mit: 0, lucky: 0, luckyDmg: 0, profile: profileOf(info, c.name, c.stars, c.place, c.cost) }); }
+    if (m.character) { const info = infoOf(pack, m.character.name); const c = m.character; allies.push({ name: c.name, cost: c.cost, stars: c.stars, place: c.place, hit: m.power * squadMult, spd: (info?.spd?.[c.stars - 1] ?? 0) / 100, maxHp: (ENGINE_ASSUMED.allyHp.base + ENGINE_ASSUMED.allyHp.perCost * c.cost) * (1 + (info?.hp[c.stars - 1] ?? 0) / 100), mit: 0, lucky: 0, luckyDmg: 0, profile: profileOf(info, c.name, c.stars, c.place, c.cost) }); }
     else allies.push(helper(m.name, m.power * squadMult, { emoji: m.emoji, bond: m.bond, spd: m.spd, note: m.note }));
   }
   if (tp.express.bonus > 0) allies.push(helper("Astral Express", squadHit * tp.express.bonus, { emoji: "🚂", bond: "Trailblaze Silver Rail", spd: tp.express.spd, note: tp.express.spd ? `${tp.express.spd} SPD` : "crashes in at the start" }, 5));

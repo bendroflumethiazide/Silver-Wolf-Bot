@@ -35,6 +35,21 @@ export function enemyBoost(steps: CwDifficulty[] | undefined, level: number, pla
     if (p[1] && p[0] && p[2] && (p[1].atk > Math.max(p[0].atk, p[2].atk) * 1.5 || p[1].atk < Math.min(p[0].atk, p[2].atk) * 0.5)) p[1].atk = (p[0].atk + p[2].atk) / 2;
     return { level: d.difficulty, ...p[plane] };
   }).sort((a, b) => a.level - b.level);
+  // Every boost only rises with the level. A row that dips below the one before it is a slip on the wiki (4.7: A6-7 and A6-8 list
+  // Plane 2 and 3 values below A6-6's); such a value is replaced by one between its neighbours (HP geometrically, like the table).
+  for (const k of ["atk", "hp", "spd"] as const) {
+    for (let i = 1; i < rows.length; i++) {
+      if (rows[i][k] >= rows[i - 1][k]) continue;
+      let j = i + 1;
+      while (j < rows.length && rows[j][k] < rows[i - 1][k]) j++;
+      const lo = rows[i - 1], hi = rows[j];
+      for (let m = i; m < j; m++) {
+        const f = hi ? (rows[m].level - lo.level) / (hi.level - lo.level) : 0;
+        rows[m][k] = !hi ? lo[k] : k === "hp" ? (1 + lo.hp / 100) ** (1 - f) * (1 + hi.hp / 100) ** f * 100 - 100 : lo[k] + (hi[k] - lo[k]) * f;
+      }
+      i = j - 1;
+    }
+  }
   // No table in the data pack (older downloads): about what the table's first levels give per level.
   if (!rows.length) return { atk: level, hp: 4.5 * level, spd: level };
   if (level <= rows[0].level) return rows[0];

@@ -81,6 +81,36 @@ See docs/08-roadmap.md → "Next tasks".
 - Prydwen blocks automated access (Cloudflare) and its content isn't licensed, so nothing is copied; the user supplied screenshots for layout reference.
 - SU offer odds and Currency Wars shop slot counts aren't published; the simulators state their assumptions.
 
+## 2026-11-28 · 1.13.1 Currency Wars bug sweep
+
+Every part of Currency Wars was pushed through the real engine on real wiki data by scripts, then clicked through in the browser.
+
+### What was checked
+- **Characters:** all 60, at 1/2/3 stars, On- and Off-Field, alone and in a squad, on Combat and Boss nodes (360 cases): strength, fight profile, kit, a simulated fight and a battle each.
+- **Items:** all 126 (8 basic, 36 advanced and their privileged versions, 21 Emblems, 3 gems, 58 special items and consumables): picture, description, equip rules, stats, team strength before/after, a fight; all 100 recipes in the bag and on a character, both orders; every consumable used as intended; every Weapon Box, console and ore.
+- **Plans:** all 72 Investment Environments and 298 Strategies picked in a full bot run each, with the run state checked after every step; every character or item a plan names was checked to arrive.
+- **Plot Armor:** all 17 options on three protagonists, refresh prices, selling and benching a protagonist.
+- **Enemy affixes:** all 43, alone on Combat, Encounter and Boss nodes (with their effect on the fight measured), and 300 random sets of four.
+- **Bonds:** all 36 at every level (108 cases). **Voyage Companions:** all 47 variants, three runs each. **Advantage Layout:** each of the 43 nodes and all together. **Trailblaze Store:** all 42 goods.
+- **Battle replay:** 617 fights: the viewer's replay always ends the way the result says.
+- **Random play:** 620 runs, about 58,000 random actions (including nonsense ones and save/load round trips) with the state frozen against accidental mutation: no crashes, no broken states, no soft locks.
+
+### Bugs found and fixed
+- **Plans lost their item.** The wiki writes `Obtains 1 "Lucky Star." The ally squad gains…`; the full stop inside the quotes hid the sentence break, so a rule for the second sentence swallowed the first. Lucky Star / Folding Knife / Peace Pistol Blessing, Rookie Veterans (2 Intern Projectors), Good Fortune Token: Prismatic (the first token), Complete Disassembly (Molecular Solvent), Diamonds Are Eternal (Red Gem) and Renegotiation: Gold (Basic Weapon Box) now give it. Intern Development Plan's unnamed item is now reported as not simulated instead of silently skipped.
+- **Dan Heng • Permansor Terrae never joined** on real data: the wiki's character list has no entry for him, and the code looked him up there. He now joins Off-Field with the numbers from Dan Heng • Imbibitor Lunae's page.
+- **Dan Heng • Imbibitor Lunae** was treated as usable Off-Field (the wiki lists "On/Off Field" because of Permansor Terrae), where he has no strength; he is On-Field only now, in auto-placement, the team builder, the roster and his card.
+- **Aeon ★ Aha** arrived at 7-cost (the list's final cost); it now joins at 4-cost and ascends to 5 and 7.
+- **Missed merges:** Plot Twist and Mr. Yang's Black Hole Turbulence could leave three copies of the same star unmerged; Turbulence also left components on a character who can't wear them.
+- **Moving a character to a slot that doesn't exist** added a slot to the row (not reachable by clicking, but unsafe).
+- The Trailblaze Store's two Projectors had no picture.
+
+### Checked and left as they are
+- Evanescia and Trailblazer (Elation) have no wiki page; the five Plot Armor Bonds and seven Voyage Companions have no picture.
+- "Stalled on Repeat" rarely triggers because enemies seldom reach 7 actions in a simulated fight; Emblem Codex still gives a random Emblem (the wiki doesn't say what it offers); Talent Bundle, Holiday Giftbox and Strength Through Setbacks stay "not simulated".
+
+### Test results
+- typecheck ✓ · lint ✓ · unit **298/298** (7 new regression tests) · E2E on both builds: see below.
+
 ## 2026-11-28 · 1.13.0 A real battle engine, enemies and affixes, kits as actions, the missing items
 
 Done in six segments, each tested and committed on its own.

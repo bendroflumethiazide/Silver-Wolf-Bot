@@ -337,7 +337,8 @@ export function bondEffect(pack: CwPack, b: BondState, ctx: BondCtx): BondEffect
     }
     case "Twin Dragons' Call": {
       const dhil = mine.find((u) => u.name === "Dan Heng • Imbibitor Lunae");
-      const pt = pack.characters.find((c) => c.name === "Dan Heng • Permansor Terrae");
+      // The wiki's character list doesn't include Dan Heng • Permansor Terrae (he has no page of his own): same cost as Imbibitor Lunae.
+      const pt = pack.characters.find((c) => c.name === "Dan Heng • Permansor Terrae") ?? (dhil ? { name: "Dan Heng • Permansor Terrae", cost: dhil.cost } : undefined);
       if (dhil && pt && !mine.some((u) => u.name === pt.name)) {
         const stars = Math.min(3, dhil.stars) as 1 | 2 | 3;
         out.summons.push({ name: pt.name, bond: name, emoji: "🐉", spd: 100, share: 0, character: { name: pt.name, cost: pt.cost, stars, place: "off" }, note: `copies ${stars} of Dan Heng • Imbibitor Lunae's equipment` });

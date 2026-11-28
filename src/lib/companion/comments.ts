@@ -122,7 +122,7 @@ export function dataVersionComment(local: string | null, remote: string | null):
 }
 
 /** The newest app update. Silver Wolf announces it on the home page only. */
-export const LATEST_UPDATE = { version: "1.13.0", title: "Currency Wars 2.0 Rework", href: "/currency-wars" } as const;
+export const LATEST_UPDATE = { version: "1.13.1", title: "Currency Wars 2.0 Rework", href: "/currency-wars" } as const;
 
 export function latestUpdateComment(): Comment {
   return {

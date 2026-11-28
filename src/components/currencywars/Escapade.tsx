@@ -23,8 +23,11 @@ export function mergeCollection(c: CwCollection, run: RunState): CwCollection {
   const id = `${run.seed}|${run.rank}`;
   const add = (map: Record<string, string[]>, key: string) => (map[key]?.includes(id) ? map : { ...map, [key]: [...(map[key] ?? []), id].slice(-200) });
   let out = c;
-  if (run.escapade?.revealed) out = { ...out, companions: add(out.companions, run.escapade.companion), variants: add(out.variants, run.escapade.variant) };
-  for (const h of run.plotArmor?.holders ?? []) out = { ...out, plotArmor: add(out.plotArmor, h.option), protagonists: add(out.protagonists, h.name) };
+  // Returns `c` itself when the run adds nothing: the caller saves and re-renders only on a real change
+  // (a fresh object every time made the screen re-render and write to storage in an endless loop).
+  const put = (field: keyof CwCollection, key: string) => { const next = add(out[field], key); if (next !== out[field]) out = { ...out, [field]: next }; };
+  if (run.escapade?.revealed) { put("companions", run.escapade.companion); put("variants", run.escapade.variant); }
+  for (const h of run.plotArmor?.holders ?? []) { put("plotArmor", h.option); put("protagonists", h.name); }
   return out;
 }
 

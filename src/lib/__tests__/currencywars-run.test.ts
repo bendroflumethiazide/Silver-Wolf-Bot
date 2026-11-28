@@ -6,6 +6,7 @@ import { enemyBoost } from "../currencywars/enemies";
 import { bondNames, membersOf, trackedMatches } from "../currencywars/bonds";
 import { characterStats, itemBoosts, parseStatLine } from "../currencywars/stats";
 import { gearStatus, recommendedFor } from "../../components/currencywars/RecommendedGear";
+import { mergeCollection } from "../../components/currencywars/Escapade";
 import { craftableNow, fillUnknown, gearMark, gearNeeds } from "../currencywars/gear";
 import { combinations, combineResult, describe as describeItem, goldOreName, isOre, oreName } from "../currencywars/items";
 import { cwIcon } from "../currencywars/icons";
@@ -13,7 +14,7 @@ import { cardNames, cleanWikitext, fieldOf, parseCharInfo, parseRareEquipment, p
 import {
   addToBag, affixesOf, costMedian, countdownOf, effectCoverage, levelUp, strategyDifficultyOf, unitBase, maxHpOf, receive, refreshCostOf, sellItem,
   ASSUMED, advance, applyEffect, enterNode, refreshStrategy, gradeRulesOf, ahaStar, equipAha, promoteAeonAha, placedBondStates, rerollEnvironments, openOre, skipSupply, teamSize, battle, buy, buyXp, chooseEnvironment, combineBag, deployed, enemyPower, equip, merge, moveUnit, newRun,
-  buildFight, cardUses, pickChoice, gardenItem, gmAction, gmConsole, ITEM_ASSUMED, weakened,
+  buildFight, cardUses, infoOf, pickChoice, gardenItem, gmAction, gmConsole, ITEM_ASSUMED, weakened,
   nodeKind, nodeKinds, objectives, pickStrategy, pickSupply, recipe, refresh, RULES, sell, teamPower, toggleLock, unitPower, units, type RunState, pickTea, choosePlotArmor, settle, useSwap, nextInterlude,
 } from "../currencywars/run";
 import { chooseProtagonist, eligible, refreshPlot, refreshPrice, changeProtagonist, plotOf, plotOptions, PLOT_ARMOR_CONFIG } from "../currencywars/plotArmor";
@@ -2498,7 +2499,6 @@ describe("Choices the game gives you, Network Ascension and the Surprise Box", (
 });
 
 describe("Bug sweep (1.13.1): fixes found by checking every character, item, plan, Plot Armor option and affix", () => {
-  const strat = (name: string, effect: string) => ({ name, rarity: "Gold" as const, effect, planes: [1, 2, 3] });
 
   it("a plan's item isn't lost when a named rule handles its second sentence (the wiki writes 'X.\" The…')", () => {
     const blessing = 'Obtains 1 "Folding Knife." The ally squad gains 30% On-Field Strength and 5% DMG Amplification.';
@@ -2550,6 +2550,52 @@ describe("Bug sweep (1.13.1): fixes found by checking every character, item, pla
     expect(all).toHaveLength(1);
     expect(all[0].stars).toBe(3);
     expect(plotOf(done).holders.filter((h) => !h.disabled).map((h) => h.uid)).toEqual([all[0].uid]);
+  });
+
+  it("Dan Heng • Permansor Terrae joins even though the wiki's character list and pages don't include him", () => {
+    // The real wiki data: no list entry and no page for Permansor Terrae; his numbers are on Imbibitor Lunae's page.
+    const real: CwPack = { ...P48, characters: P48.characters.filter((c) => c.name !== "Dan Heng • Permansor Terrae"), info: Object.fromEntries(Object.entries(P48.info!).filter(([n]) => n !== "Dan Heng • Permansor Terrae")) };
+    const s = { ...at47(["Dan Heng • Imbibitor Lunae", "Welt"]), on: [{ uid: 1, name: "Dan Heng • Imbibitor Lunae", cost: 5, stars: 2 as const, items: [] }, null, null, null], off: Array(6).fill(null) };
+    const tp = teamPower(s, real);
+    const pt = tp.summons.find((m) => m.name === "Dan Heng • Permansor Terrae")!;
+    expect(pt.character).toMatchObject({ name: "Dan Heng • Permansor Terrae", cost: 5, stars: 2, place: "off" });
+    // Off-Field Strength = Imbibitor Lunae's On-Field Strength at the same star (wiki: 200 / 320 / 2000 for both).
+    expect(pt.power).toBeCloseTo(unitBase({ uid: 9, name: "Dan Heng • Imbibitor Lunae", cost: 5, stars: 2, items: [] }, "on", real));
+    expect(infoOf(real, "Dan Heng • Permansor Terrae")).toMatchObject({ field: "off", onField: [100, 160, 200] });
+    expect(infoOf(real, "Nobody")).toBeUndefined();
+  });
+
+  it("a rank row that dips below the row before it (a slip in the wiki's table) is smoothed between its neighbours", () => {
+    const row = (id: string, difficulty: number, p: [number, number, number][]) => ({ id, rank: "A6 Test", difficulty, effects: [], planes: p.map(([atk, hp, spd]) => ({ atk, hp, spd })) });
+    // The 4.7 table: A6-7 and A6-8 list Plane 2 and 3 below A6-6's values; A3-3 has "SPD 4" for 14.
+    const table = [
+      row("A6-6", 48, [[48, 557, 38], [53, 766, 48], [58, 1040, 58]]),
+      row("A6-7", 49, [[49, 583, 39], [50, 657, 45], [54, 879, 54]]),
+      row("A6-8", 50, [[50, 611, 40], [55, 657, 50], [60, 879, 60]]),
+      row("A6-9", 51, [[51, 639, 41], [56, 891, 51], [61, 1227, 61]]),
+    ];
+    for (const plane of [0, 1, 2]) for (const k of ["atk", "hp", "spd"] as const) {
+      const v = [48, 49, 50, 51].map((lv) => enemyBoost(table, lv, plane)[k]);
+      for (let i = 1; i < v.length; i++) expect(v[i]).toBeGreaterThanOrEqual(v[i - 1]);
+    }
+    expect(enemyBoost(table, 49, 1)).toMatchObject({ atk: 54, spd: 49 });
+    expect(enemyBoost(table, 49, 1).hp).toBeGreaterThan(766);
+    expect(enemyBoost(table, 49, 1).hp).toBeLessThan(891);
+    // Correct rows are returned as written.
+    expect(enemyBoost(table, 49, 0)).toMatchObject({ atk: 49, hp: 583, spd: 39 });
+    expect(enemyBoost(table, 51, 2)).toMatchObject({ atk: 61, hp: 1227, spd: 61 });
+  });
+
+  it("the companion collection returns the same object when a run adds nothing (it used to loop: re-render, save, repeat)", () => {
+    const run = { ...at47(["Welt"]), escapade: { companion: "Sundove", variant: "sd-gift", revealed: true, history: [], done: [] }, plotArmor: { ...plotOf(at47(["Welt"])), holders: [{ uid: 500, name: "Welt", option: "lead", source: "protagonist" as const, plane: 0 }] } } as RunState;
+    const empty = { companions: {}, variants: {}, plotArmor: {}, protagonists: {} };
+    const once = mergeCollection(empty, run);
+    expect(once).not.toBe(empty);
+    expect(Object.keys(once.companions)).toEqual(["Sundove"]);
+    expect(Object.keys(once.plotArmor)).toEqual(["lead"]);
+    // The same run again changes nothing, and says so by identity.
+    expect(mergeCollection(once, run)).toBe(once);
+    expect(mergeCollection(empty, { ...run, escapade: { ...run.escapade!, revealed: false }, plotArmor: undefined } as RunState)).toBe(empty);
   });
 
   it("the Trailblaze Store's Projectors have pictures (they share the plain Projectors')", () => {
