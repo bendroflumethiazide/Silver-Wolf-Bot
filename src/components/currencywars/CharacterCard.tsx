@@ -7,6 +7,7 @@ import type { CwPack } from "@/lib/currencywars/sim";
 import { cx } from "../ui";
 import { ItemIcon, Portrait } from "./shared";
 import { useSimple } from "./simple";
+import { profileOf, profileSummary } from "@/lib/currencywars/profiles";
 
 /** Category label colours (the same everywhere in the app). */
 export const LABEL_TONE: Record<string, string> = {
@@ -76,6 +77,7 @@ export function CharacterCard({ pack, name, cost, stars, items, place, plotArmor
             </div>
           </div>
           {card.desc && <p className={cx("mt-2 text-[13px] leading-snug text-text/90", simple && "line-clamp-3")}>{card.desc}</p>}
+          {place !== "bench" && info && (() => { const f = profileSummary(profileOf(info, name, stars, place, cost)); return f.length ? <p className="mt-1.5 text-[11px] text-violet-200">In a fight: {f.join(" · ")}</p> : null; })()}
           {!simple && card.energy ? <p className="mt-1 text-[11px] text-faint">{card.energy} Energy</p> : null}
         </div>
       )}

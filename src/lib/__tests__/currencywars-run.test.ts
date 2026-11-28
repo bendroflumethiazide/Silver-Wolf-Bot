@@ -21,7 +21,8 @@ import { boxOptions, openBox, shiftEarlier } from "../currencywars/escapade";
 import { EMBLEM_PASSIVE, itemEffect, levelStats, powerMult, zeroStats } from "../currencywars/combat";
 import { offerGrades, shiftGrade } from "../currencywars/strategyGrades";
 import { abilityCard } from "../currencywars/abilities";
-import { kitCoverage, kitEffect, starValue } from "../currencywars/kits";
+import { KIT_ACTIONS, kitCoverage, kitEffect, starValue } from "../currencywars/kits";
+import { profileOf, profileSummary } from "../currencywars/profiles";
 import { emptyLayout, lockReason, payRun, resetLayout, syncSeason, unlockNode, advNode } from "../currencywars/advantage";
 import { ahaSpeed, PUNCHLINE, simulateElation, type ElationUnit } from "../currencywars/elation";
 import { bondVariants, withVariants, type CwPack } from "../currencywars/sim";
@@ -1709,13 +1710,16 @@ describe("character kits in combat", () => {
     expect(tribbie.squad.dmg).toBeCloseTo(0.3 * 0.6, 5);
   });
 
-  it("named summons become units; immediate actions speed the squad; shields count once", () => {
+  it("named summons become units; immediate actions and shields become real actions in the fight", () => {
     const topaz = kitEffect(kitInfo([["Debt Collection", "Talent (Change)", "At the start of combat, summons Numby. When Numby takes action, additionally launches a Follow-Up ATK."]]) as never, "Topaz & Numby", 2, "on");
     expect(topaz.summons.map((x) => x.name)).toEqual(["Numby"]);
     const sunday = kitEffect(kitInfo([["Benison", "Skill (Change)", "Enables designated on-field ally character and their summon to immediately take action, increases their DMG dealt by 30%/45%/60%/75%."]]) as never, "Sunday", 1, "off");
-    expect(sunday.squad.spd).toBeGreaterThan(0);
+    // "Immediately take action" is now a real action in the fight: the profile advances an ally's turn.
+    expect(sunday.profile.advance).toBeGreaterThan(0);
     const aven = kitEffect(kitInfo([["A", "Skill (Change)", "Provides a shield to all on-field allies."], ["B", "Talent (Change)", "Provides all on-field allies with a Shield."]]) as never, "Aventurine", 1, "on");
-    expect(aven.squad.mit).toBeCloseTo(0.12 + 0.12 * 0.15, 5); // one shield (0.12), however many lines mention it
+    // Shields are real in the fight (they absorb DMG), however many lines mention them.
+    expect(aven.profile.shield).toBe(KIT_ACTIONS.shield);
+    expect(aven.squad.mit ?? 0).toBe(0);
     expect(kitCoverage(aven).modelled).toBe(2);
   });
 
@@ -2094,6 +2098,44 @@ describe("Enemy difficulty levels and affixes", () => {
     const env = chooseEnvironment({ ...s0, offers: { environments: [{ name: "Flank Destruction", effect: "Start with disabling one enemy's affixes that have already spawned." }] } }, P47, 0);
     expect(env.affixOff).toEqual(s0.affixes);
     expect(affixesOf(env).active).toEqual([]);
+  });
+});
+
+describe("Character kits as actions in the battle engine", () => {
+  const kit = (rows: [string, string, string][], energy?: number) => ({ ...(kitInfo(rows) as object), summaries: [{ name: "Card", types: ["Talent"], desc: "", energy }] }) as never;
+  it("a kit's text becomes its fight profile", () => {
+    const kafka = profileOf(kit([["Caressing Moonlight", "Skill (Change)", "Deals Lightning DMG equal to 80% of ATK to all enemies."], ["Gentle but Cruel", "Talent (Change)", "After an ally attacks, launches a Follow-Up ATK. Inflicts Shock: enemies take Lightning DoT at the start of each turn."]], 120), "Kafka", 2, "on");
+    expect(kafka).toMatchObject({ aoe: true, dot: KIT_ACTIONS.dot, followUp: KIT_ACTIONS.followUp, ult: { cost: 120 } });
+    const luocha = profileOf(kit([["Prayer", "Skill (Change)", "Restores HP for all on-field allies."]]), "Luocha", 1, "on");
+    expect(luocha.heal).toBe(KIT_ACTIONS.heal);
+    expect(luocha.ult).toBeUndefined(); // no Energy cost on the page: no card ability to cast
+    const clara = profileOf(kit([["Because We're Family", "Talent (Change)", "After being attacked, Svarog deals a Counter to the attacker."]]), "Clara", 1, "on");
+    expect(clara.counter).toEqual(KIT_ACTIONS.counter);
+    expect(profileSummary(kafka)).toEqual(expect.arrayContaining(["DoT", "Follow-Up ATK", "attacks hit all enemies"]));
+    expect(profileOf(kit([["X", "Talent (Change)", "Something happens."]], 9), "X", 1, "on").ult).toBeUndefined(); // 9 is a charge count, not Energy
+  });
+
+  it("kits change how a fight goes: AoE is better against waves, single target against a boss; DoT keeps ticking; a healer prevents knock-downs", () => {
+    const wavesOf = () => Array.from({ length: 6 }, (_, i) => fe(`W${i}`, 1e6, { wave: 1 }));
+    const run = (profile: object, enemies: EnemyIn[]) => simulateFight({ allies: [fa("K", 100, 0.5, { profile })], enemies, limit: 300, reviveCost: 15, boss: false, flat: true }, createRng("kit")).dealt[0];
+    expect(run({ aoe: true }, wavesOf())).toBeGreaterThan(run({}, wavesOf()) * 2);
+    expect(run({ aoe: true }, [fe("Boss", 1e6, { boss: true })])).toBeLessThan(run({}, [fe("Boss", 1e6, { boss: true })]));
+    expect(run({ dot: KIT_ACTIONS.dot }, [fe("Fast", 1e6, { spd: 200 })])).toBeGreaterThan(run({ dot: KIT_ACTIONS.dot }, [fe("Slow", 1e6, { spd: 60 })]));
+    const foes = () => [fe("Brute", 1e6, { atk: 600, spd: 200 })];
+    const alone = simulateFight({ allies: [fa("A", 1)], enemies: foes(), limit: 300, reviveCost: 15, boss: false, flat: true }, createRng("h"));
+    const healed = simulateFight({ allies: [fa("A", 1), fa("Healer", 1, 1, { place: "off", profile: { heal: 0.4 } })], enemies: foes(), limit: 300, reviveCost: 15, boss: false, flat: true }, createRng("h"));
+    expect(healed.falls).toBeLessThan(alone.falls);
+    expect(healed.events.some((e) => e.kind === "heal")).toBe(true);
+  });
+
+  it("Follow-Up ATKs answer the squad's attacks, Counters answer the enemy's, and Blade's knock-downs cost no Action Value", () => {
+    const fu = simulateFight({ allies: [fa("Hitter", 10, 1), fa("FUA", 10, 0, { profile: { followUp: { every: 2, mult: 1 } } })], enemies: [fe("Wall", 1e6)], limit: 300, reviveCost: 15, boss: false, flat: true }, createRng("f"));
+    expect(fu.events.some((e) => /Follow-Up ATK/.test(e.text ?? ""))).toBe(true);
+    const ct = simulateFight({ allies: [fa("Tank", 10, 0, { profile: { counter: { mult: 1 } } })], enemies: [fe("Wall", 1e6, { spd: 200 })], limit: 300, reviveCost: 15, boss: false, flat: true }, createRng("c"));
+    expect(ct.events.some((e) => /Counter/.test(e.text ?? ""))).toBe(true);
+    const blade = simulateFight({ allies: [fa("Blade", 1, 0, { maxHp: 50, profile: { noPenalty: true } })], enemies: [fe("Brute", 1e6, { atk: 500, spd: 200 })], limit: 300, reviveCost: 35, boss: false }, createRng("k"));
+    expect(blade.falls).toBeGreaterThan(0);
+    expect(blade.penalty).toBe(0);
   });
 });
 

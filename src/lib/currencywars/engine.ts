@@ -80,6 +80,8 @@ export interface Profile {
   execute?: number;
   /** Enemies prefer to attack this character. */
   taunt?: boolean;
+  /** A killing blow on this character takes nothing off the countdown (Blade). */
+  noPenalty?: boolean;
 }
 
 export interface FighterIn {
@@ -336,10 +338,11 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     if (affix.has("Heavy Footfall")) a.next += a.gap * 0.08;
     if (affix.has("Magma Bombardment")) a.burn.push({ dmg: a.f.maxHp * 0.12, turns: 3 });
     if (a.hp <= 0) {
-      falls++; penalty += input.reviveCost;
+      const cost = a.f.profile?.noPenalty ? 0 : input.reviveCost;
+      falls++; penalty += cost;
       events.push({ t: t + 0.01, kind: "fall", to: a.id, text: `${a.f.name} falls` });
       a.hp = a.f.maxHp; a.burn = [];
-      events.push({ t: t + 0.02, kind: "revive", to: a.id, amount: a.f.maxHp, av: input.reviveCost, text: `${a.f.name} revives at full HP (−${input.reviveCost} Action Value)` });
+      events.push({ t: t + 0.02, kind: "revive", to: a.id, amount: a.f.maxHp, av: cost, text: cost ? `${a.f.name} revives at full HP (−${cost} Action Value)` : `${a.f.name} revives at full HP` });
       if (affix.has("Cryogenic Hibernation")) a.frozen = 2;
     }
     // Counters: whoever has one answers an attack on an on-field ally.

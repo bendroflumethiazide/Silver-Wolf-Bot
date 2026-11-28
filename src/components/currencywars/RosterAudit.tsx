@@ -6,6 +6,7 @@ import { abilityCard } from "@/lib/currencywars/abilities";
 import { bondsOf } from "@/lib/currencywars/bonds";
 import { ELATION_KITS } from "@/lib/currencywars/elation";
 import { kitCoverage, kitEffect, type Coverage } from "@/lib/currencywars/kits";
+import { profileOf, profileSummary } from "@/lib/currencywars/profiles";
 import type { CwPack } from "@/lib/currencywars/sim";
 import { cx, Panel } from "../ui";
 import { AbilityTags } from "./CharacterCard";
@@ -29,7 +30,7 @@ export function RosterAudit({ pack }: { pack: CwPack }) {
     const views = places.map((p) => {
       const card = abilityCard(info, p, c.cost);
       const kit = kitEffect(info, c.name, 2, p, c.cost);
-      return { p, card, kit, cov: kitCoverage(kit) };
+      return { p, card, kit, cov: kitCoverage(kit), fights: profileSummary(profileOf(info, c.name, 2, p, c.cost)) };
     });
     const lines = views.reduce((n, v) => n + v.cov.lines, 0) || 1;
     const covered = views.reduce((n, v) => n + v.cov.modelled + v.cov.elation + v.cov.strength, 0);
@@ -41,7 +42,7 @@ export function RosterAudit({ pack }: { pack: CwPack }) {
   return (
     <Panel title={`Roster audit · ${rows.length} characters`} actions={<label className="flex items-center gap-1 text-xs"><Search size={12} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find" aria-label="Find a character" className="w-32" /></label>}>
       <Verbose>
-        <p className="mb-2 text-xs text-muted">Each character&apos;s Currency Wars abilities (from their wiki page) by position. Every ability line is classified: <b className="text-emerald-300">modelled</b> (a team/battle effect the simulator applies), <b className="text-[#ffb3a5]">Elation engine</b>, <b className="text-sky-300">in their strength</b> (their own damage and self-buffs are part of the wiki On/Off-Field Strength), or <b className="text-text">not modelled</b>.</p>
+        <p className="mb-2 text-xs text-muted">Each character&apos;s Currency Wars abilities (from their wiki page) by position. Every ability line is classified: <b className="text-emerald-300">modelled</b> (a team effect, or an action the battle engine plays out: area attacks, DoT, Follow-Up ATK, Counter, stacks, Toughness, heals, shields, Energy), <b className="text-[#ffb3a5]">Elation engine</b>, <b className="text-sky-300">in their strength</b> (their own damage and self-buffs are part of the wiki On/Off-Field Strength), or <b className="text-text">not modelled</b>.</p>
       </Verbose>
       <div className="mb-3 flex h-2 overflow-hidden rounded-full" aria-label="Roster coverage">
         {(["modelled", "elation", "strength", "other"] as Coverage[]).map((s) => <span key={s} className={STATUS[s].tone} style={{ width: `${(by(s) / Math.max(1, total)) * 100}%` }} title={`${STATUS[s].label}: ${by(s)}`} />)}
@@ -67,6 +68,7 @@ export function RosterAudit({ pack }: { pack: CwPack }) {
                   <div key={v.p}>
                     <p className="mb-1 flex flex-wrap items-center gap-2 text-xs"><b>{v.p === "on" ? "On-Field" : "Off-Field"}</b>{v.card && <><span className="text-muted">{v.card.name}</span><AbilityTags size="sm" labels={v.card.labels} /></>}</p>
                     {v.card?.desc && <p className="mb-1 text-[11px] text-muted">{v.card.desc}</p>}
+                    <p className="mb-1 text-[11px] text-violet-200">In a fight: {v.fights.length ? v.fights.join(" · ") : "plain attacks"}</p>
                     {(v.kit.summons.length > 0 || Object.keys(v.kit.squad).length > 0) && <p className="mb-1 text-[11px] text-emerald-300">Applies: {[...Object.entries(v.kit.squad).map(([k, x]) => `squad ${k} +${Math.round((x ?? 0) * 100)}%`), ...v.kit.summons.map((sm) => `summon ${sm.name}`)].join(" · ")}</p>}
                     <ul className="space-y-0.5 text-[11px]">
                       {v.kit.lines.map((l, i) => (
