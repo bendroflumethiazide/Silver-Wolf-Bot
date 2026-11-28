@@ -10,15 +10,18 @@
 import { createRng } from "../warp/simulator";
 import type { CwAdvancedItem, CwCharInfo, CwNamed, CwStrategy, StrategyRarity } from "./parse";
 import { combatRules, RULE_ASSUMED, RULE_INFO, ruleHandled, type CombatUnit } from "./rules";
+import { ENGINE_ASSUMED, profileFactor, simulateFight, type EnemyIn, type FighterIn, type FightIn } from "./engine";
+import { ENEMY_ASSUMED, enemyBoost } from "./enemies";
+import { profileOf } from "./profiles";
 import { baseItem, combineResult, emblemBond, goldOreName, isOre, isPrivileged, itemKind, privileged, WISHPOWER_REWARDS, wishOreLevel, wishOreName, ORE_DROP_ODDS, ORE_REWARDS, ORE_TIERS, oreGold, oreName, oreTier, type OreTier } from "./items";
 import { membersOf } from "./bonds";
 import { boardBonds, bondVariants, copiesFor, rollShop, withVariants, type CwPack } from "./sim";
-import { buildTimeline, type Timeline, type TlKind } from "./timeline";
+import type { Timeline, TlKind } from "./timeline";
 import { GRADES, offerGrades, shiftGrade, startingRefreshes, type Grade, type GradeRules, type OfferMeta, type PendingSelection } from "./strategyGrades";
 import { kitEffect } from "./kits";
 import { advantageStats } from "./advantage";
 import { AHA, simulateElation, type AhaState, type ElationResult } from "./elation";
-import { addStats, bondEffect, itemEffect, powerMult, zeroStats, type BondCtx, type Stats, type Summon } from "./combat";
+import { addStats, bondEffect, itemEffect, offenseMult, powerMult, zeroStats, type BondCtx, type Stats, type Summon } from "./combat";
 import { specialItem } from "./specialItems";
 import { afterCombat, expressPower, nodeTp, storeStats, syncTsrLevel, TSR_BOND, tsrOf, type TsrState } from "./trailblazeStore";
 import {
@@ -58,6 +61,12 @@ export const RULES = {
   hpLoss: [[5, 10], [10, 15], [15, 20]],
   /** Action Value per node in Voyage Into the Canvas, [combat/encounter, boss] per plane. Two cycles each. */
   actionValue: [[150, 180], [125, 150], [100, 150]],
+  /**
+   * "There are two cycles allotted for every combat and boss node" (wiki): the countdown is two cycles of the table's
+   * Action Value. The wiki also calls 100 Action Value "1 Cycle" (Ultimate Instant), so whether the second cycle is
+   * the table value or 100 isn't certain; Strategies that pay per 30 remaining Action Value (up to 4 times) fit this reading.
+   */
+  cycles: 2,
   supplyOffers: 5,
   strategyOffers: 3,
   environmentOffers: 3,
@@ -110,6 +119,8 @@ export const MODEL = {
   /** Win chance = 1 / (1 + e^(-steepness × (ratio − 1))). */
   steepness: 6,
   enemyScale: 1.0,
+  /** Enemy strength by node type (a boss is one target that takes every hit in full; waves waste overkill). */
+  kind: { combat: 0.8, boss: 1.5 },
   /** Expected player level at the start, at each plane's boss. */
   levelCurve: [3, 6, 8, 9],
 } as const;
@@ -1458,7 +1469,7 @@ export function pickStrategy(s0: RunState, pack: CwPack, index: number): RunStat
   const [s1, rng] = step(s0);
   const meta = s0.offers.strategyMeta;
   // The grade the card showed is the grade that counts (Silver Age / Visionary picks add no difficulty).
-  const difficulty = meta?.free || gradeRulesOf(s1).fixed === "Silver" ? 0 : RULES.strategyDifficulty[st.rarity];
+  const difficulty = meta?.free || gradeRulesOf(s1).fixed === "Silver" ? 0 : strategyDifficultyOf(s1.rank, st.rarity);
   const owned = [...s1.strategies, st];
   const bonusGold = (s1.goldPerStrategy ?? 0) * owned.length;
   const [s2, applied] = applyEffect({ ...s1, strategies: owned, gold: s1.gold + bonusGold, extraDifficulty: s1.extraDifficulty + difficulty }, pack, st.effect, rng, st.name);
@@ -1957,7 +1968,7 @@ export function teamPower(s: RunState, pack: CwPack) {
   const placed = placedOf(s);
   const kind = nodeKind(s);
   const boss = kind === "Boss" || kind === "Encounter";
-  const av = kind === "Reward" ? null : RULES.actionValue[s.plane]?.[kind === "Boss" ? 1 : 0] ?? null;
+  const av = countdownOf(s, kind);
   const ctx = { singularity: s.escapade?.singularity, boss };
   const fighters = placed.filter((x) => !x.u.npc);
   const items = new Map(placed.map((x) => [x.u.uid, unitItems(x.u, x.place, pack, ctx)]));
@@ -2076,27 +2087,134 @@ export function enemyPower(s: RunState, pack: CwPack, kind: NodeKind = nodeKind(
   const star = 1 + 0.9 * (g / (totalNodes - 1));
   const odds = pack.odds.find((o) => o.level === Math.round(level))?.odds ?? [1, 0, 0, 0, 0];
   const unit = odds.reduce((n, p, c) => n + p * avgStrength(pack, c + 1, star), 0);
-  const kindMult: Record<NodeKind, number> = { Reward: 0.3, Strategy: 0.95, Combat: 0.95, Supply: 0, Encounter: s.encounter === "hard" ? (s.advantage?.includes("risk-hedging") ? 1.15 : ASSUMED.encounter.hard.power) : ASSUMED.encounter.easy.power, Boss: 1.15 };
+  const kindMult: Record<NodeKind, number> = { Reward: 0.3, Strategy: MODEL.kind.combat, Combat: MODEL.kind.combat, Supply: 0, Encounter: MODEL.kind.combat * (s.encounter === "hard" ? (s.advantage?.includes("risk-hedging") ? 1.15 : ASSUMED.encounter.hard.power) : ASSUMED.encounter.easy.power), Boss: MODEL.kind.boss };
   const third = kind === "Combat" && nodeKinds(s.plane, s).lastIndexOf("Combat") === s.node ? 1.1 : 1;
-  const rankStep = pack.difficulty?.find((d) => d.id === s.rank);
-  const hpBoost = rankStep?.planes[s.plane]?.hp ?? 0;
-  // Easy Mode (−3) and Difficulty Modifier (−4 at Encounter/Boss nodes) lower the difficulty Strategies added, to 0 at least.
-  const cut = (owns(s, "Easy Mode") ? 3 : 0) + ((kind === "Encounter" || kind === "Boss") && owns(s, "Difficulty Modifier") ? 4 : 0);
-  const diff = (1 + hpBoost / 100) ** 0.2 * (1 + 0.03 * Math.max(0, s.extraDifficulty - cut));
+  // Enemy HP follows the wiki's difficulty table at this node's level (rank step + Strategy difficulty), softened by ENEMY_ASSUMED.hpExponent.
+  const diff = (1 + enemyBoost(pack.difficulty, enemyLevel(s, pack, kind), s.plane).hp / 100) ** ENEMY_ASSUMED.hpExponent;
   const elite = kind === "Combat" && nodeKinds(s.plane, s).lastIndexOf("Combat") === s.node;
   const companion = s.escapade ? (s.escapade.enemyMult ?? 1) * (s.escapade.variant === "bw-weaken" && elite ? ESCAPADE_ASSUMED.weakenedMult : 1) : 1;
   return level * unit * 1.15 * kindMult[kind] * third * diff * MODEL.enemyScale * companion;
 }
 
-/** What makes up an enemy's strength at this node (shown next to the win chance). */
+/** The enemy's difficulty level at this node and its stat boosts from the wiki's table (shown next to the win chance). */
 export function enemyFactors(s: RunState, pack: CwPack, kind: NodeKind = nodeKind(s)) {
-  const rankStep = pack.difficulty?.find((d) => d.id === s.rank);
-  const hp = rankStep?.planes[s.plane]?.hp ?? 0;
-  const cut = (owns(s, "Easy Mode") ? 3 : 0) + ((kind === "Encounter" || kind === "Boss") && owns(s, "Difficulty Modifier") ? 4 : 0);
-  return { rank: s.rank, rankHp: hp, rankMult: (1 + hp / 100) ** 0.2, strategyDifficulty: Math.max(0, s.extraDifficulty - cut), strategyMult: 1 + 0.03 * Math.max(0, s.extraDifficulty - cut), kind };
+  const level = enemyLevel(s, pack, kind);
+  const base = pack.difficulty?.find((d) => d.id === s.rank)?.difficulty ?? 1;
+  return { rank: s.rank, level, fromStrategies: level - base, boost: enemyBoost(pack.difficulty, level, s.plane), kind };
 }
 
 export const winChance = (power: number, enemy: number) => (enemy <= 0 ? 1 : 1 / (1 + Math.exp(-MODEL.steepness * (power / enemy - 1))));
+
+/** Enemy difficulty levels a Strategy adds: 0/1/3 for Silver/Gold/Prismatic, 0/3/9 from A7 (wiki difficulty table). */
+export const strategyDifficultyOf = (rank: string, rarity: StrategyRarity) => RULES.strategyDifficulty[rarity] * (rankNumber(rank) >= 7 ? 3 : 1);
+
+/** Enemy difficulty level at this node: the rank step's level plus what Strategies added (Easy Mode / Difficulty Modifier take some off). */
+export function enemyLevel(s: RunState, pack: CwPack, kind: NodeKind = nodeKind(s)): number {
+  const step = pack.difficulty?.find((d) => d.id === s.rank);
+  const cut = (owns(s, "Easy Mode") ? 3 : 0) + ((kind === "Encounter" || kind === "Boss") && owns(s, "Difficulty Modifier") ? 4 : 0);
+  return (step?.difficulty ?? 1) + Math.max(0, s.extraDifficulty - cut);
+}
+
+/** Countdown (Action Value) of a node, or null for Reward nodes. */
+export function countdownOf(s: RunState, kind: NodeKind = nodeKind(s)): number | null {
+  return kind === "Reward" ? null : (RULES.actionValue[s.plane]?.[kind === "Boss" ? 1 : 0] ?? 150) * RULES.cycles;
+}
+
+/**
+ * Everything the battle engine needs for the fight at this node: the squad (each character's hit, SPD, HP, Energy and
+ * kit profile from their stats), summons and helpers, Elation hits, and the enemies with their HP, ATK and SPD.
+ */
+export function buildFight(s: RunState, pack: CwPack, tp: ReturnType<typeof teamPower>, kind: NodeKind, rng: () => number, trotter = false) {
+  const boss = kind === "Boss";
+  const limit = countdownOf(s, kind);
+  const level = enemyLevel(s, pack, kind);
+  const boost = enemyBoost(pack.difficulty, level, s.plane);
+  const companion = s.escapade ? (s.escapade.variant === "bw-weaken" && kind === "Combat" && nodeKinds(s.plane, s).lastIndexOf("Combat") === s.node ? ESCAPADE_ASSUMED.weakenedMult : 1) : 1;
+  const enemySpd = (t: "normal" | "elite" | "boss") => ENEMY_ASSUMED.spd[t] * (1 + boost.spd / 100) * (companion < 1 ? companion : 1);
+  const placed = [...s.on.map((u) => ({ u, place: "on" as const })), ...s.off.map((u) => ({ u, place: "off" as const }))].filter((x): x is { u: Unit; place: "on" | "off" } => !!x.u && !x.u.npc);
+  const holders = new Set(plotOf(s).holders.filter((h) => !h.disabled).map((h) => h.uid));
+  // DMG_SCALE only makes the numbers read like the game's (a 1-cost hits for about a thousand); it scales DMG and enemy HP alike.
+  const squadMult = (1 + tp.elation.repellency * 0.5) * ENGINE_ASSUMED.dmgScale;
+  const allies: FighterIn[] = placed.map((x) => {
+    const per = tp.per.find((p) => p.uid === x.u.uid);
+    const info = pack.info?.[x.u.name];
+    const st = per?.stats ?? zeroStats();
+    const hpAmp = (info?.hp[x.u.stars - 1] ?? 0) / 100;
+    const spd = (info?.spd?.[x.u.stars - 1] ?? 0) / 100 + st.spd;
+    const profile = profileOf(info, x.u.name, x.u.stars, x.place, x.u.cost);
+    const pm = powerMult(st, x.place);
+    const raw = per && pm > 0 ? (per.power * offenseMult(st, x.place)) / pm / (info ? 1 + hpAmp * MODEL.hpWeight : 1) : 0;
+    const factor = profileFactor(profile, { limit, spd, boss, enemySpd: enemySpd(boss ? "boss" : "normal"), energy: st.energy });
+    return { name: x.u.name, cost: x.u.cost, stars: x.u.stars, place: x.place, hit: (raw * squadMult) / factor, spd, maxHp: (ENGINE_ASSUMED.allyHp.base + ENGINE_ASSUMED.allyHp.perCost * x.u.cost) * Math.max(0.3, 1 + hpAmp + st.hp),
+      mit: st.mit, lucky: st.lucky, luckyDmg: st.luckyDmg, energy: st.energy, brk: st.brk, support: st.support, items: x.u.items.length, plotArmor: holders.has(x.u.uid), profile, idle: !per || per.power <= 0 };
+  });
+  const squadHit = allies.reduce((n, a) => n + a.hit, 0);
+  // Bond summons, the Astral Express and Mr. Yang's Belobog Robot fight alongside the squad: a helper's strength is per 100 Action Value, so a faster one hits lighter and more often.
+  const helper = (name: string, powerPer100: number, summon: NonNullable<FighterIn["summon"]>, cost = 3): FighterIn => ({ name, cost, stars: 1, place: "on", hit: summon.spd ? (powerPer100 * 100) / summon.spd : powerPer100, spd: 0, maxHp: 1, mit: 0, lucky: 0, luckyDmg: 0, summon });
+  for (const m of tp.summons) {
+    if (m.character) { const info = pack.info?.[m.character.name]; const c = m.character; allies.push({ name: c.name, cost: c.cost, stars: c.stars, place: c.place, hit: m.power * squadMult, spd: (info?.spd?.[c.stars - 1] ?? 0) / 100, maxHp: (ENGINE_ASSUMED.allyHp.base + ENGINE_ASSUMED.allyHp.perCost * c.cost) * (1 + (info?.hp[c.stars - 1] ?? 0) / 100), mit: 0, lucky: 0, luckyDmg: 0, profile: profileOf(info, c.name, c.stars, c.place, c.cost) }); }
+    else allies.push(helper(m.name, m.power * squadMult, { emoji: m.emoji, bond: m.bond, spd: m.spd, note: m.note }));
+  }
+  if (tp.express.bonus > 0) allies.push(helper("Astral Express", squadHit * tp.express.bonus, { emoji: "🚂", bond: "Trailblaze Silver Rail", spd: tp.express.spd, note: tp.express.spd ? `${tp.express.spd} SPD` : "crashes in at the start" }, 5));
+  if (tp.robot) allies.push(helper("Belobog Robot", squadHit * tp.robot.bonus, { emoji: "🤖", bond: "Mr. Yang", spd: tp.robot.spd, note: `${tp.robot.mult}% base DMG` }, 4));
+  // Elation: Aha takes part as an attacker; Elation Skills, Punchline and Certified Banger happen at their own times.
+  const el: ElationResult = tp.elation;
+  let scripted: NonNullable<FightIn["scripted"]> = [];
+  let notes: NonNullable<FightIn["notes"]> = [];
+  if (el.active && kind !== "Reward") {
+    const ahaIndex = allies.length;
+    allies.push({ name: "Aha", cost: 5, stars: 1, place: "on", hit: 0, spd: 0, maxHp: 1, mit: 0, lucky: 0, luckyDmg: 0, summon: { emoji: "🎭", bond: "Elation", spd: Math.round(el.ahaSpd), note: `${el.instants} Aha Instant${el.instants === 1 ? "" : "s"}`, scripted: true } });
+    const idx = (uid?: number) => (uid === undefined ? ahaIndex : placed.findIndex((x) => x.u.uid === uid));
+    scripted = el.events.filter((e) => (e.kind === "hit" || e.kind === "lucky") && (e.amount ?? 0) > 0).map((e) => ({ t: e.t, ally: idx(e.uid), amount: e.amount! * ENGINE_ASSUMED.dmgScale, lucky: e.lucky, text: e.text.replace(/: [\d.]+(?=$| \()/, ""), all: /all enemies/i.test(e.text) })).filter((x) => x.ally >= 0);
+    notes = el.events.filter((e) => e.kind !== "hit" && e.kind !== "lucky").map((e) => ({ t: e.t, kind: e.kind as TlKind, text: e.text, punchline: e.punchline, turn: e.kind === "aha" ? ahaIndex : e.kind === "elation" ? idx(e.uid) : undefined }));
+  }
+  // Enemies: the node's strength becomes HP over the countdown; ATK and SPD rise with the difficulty level (enemies.ts).
+  const oppData = pack.opponents?.find((o) => o.name === s.nodeOpponent);
+  const strength = enemyPower(s, pack, kind) * (trotter ? ESCAPADE_ASSUMED.trotterMult : 1) * (tp.rules?.enemyMult ?? 1);
+  const totalHp = strength * ((limit ?? ENEMY_ASSUMED.openCountdown) / 100) * ENEMY_ASSUMED.hpScale * ENGINE_ASSUMED.dmgScale;
+  const atk = (t: "normal" | "elite" | "boss") => ENEMY_ASSUMED.refHp * ENEMY_ASSUMED.atkShare[t] * ENEMY_ASSUMED.atkByPlane[s.plane] * (1 + boost.atk / 100) * (kind === "Reward" ? 0.3 : 1) * (kind === "Encounter" && s.encounter === "hard" ? 1.2 : 1) * (companion < 1 ? companion : 1);
+  const lastCombat = kind === "Combat" && nodeKinds(s.plane, s).lastIndexOf("Combat") === s.node;
+  let enemies: EnemyIn[];
+  let enemyNames: string[];
+  if (boss) {
+    const name = oppData?.bosses.join(" + ") ?? "Boss";
+    enemyNames = oppData ? [name] : [];
+    enemies = [{ name, boss: true, hp: totalHp, atk: atk("boss"), spd: enemySpd("boss"), wave: 1, phases: s.plane === 2 ? 3 : 2 }];
+  } else {
+    const count = kind === "Reward" ? 4 : 5 + (lastCombat ? 1 : 0);
+    const list = Array.from({ length: count }, (_, k) => {
+      const elite = lastCombat && k >= 4;
+      const names = elite ? oppData?.elites : oppData?.normals;
+      return { name: names?.length ? names[Math.floor(rng() * names.length)] : kind === "Reward" ? "Independent Venture" : "Enemy", elite };
+    });
+    const waves = 2, perWave = Math.ceil(list.filter((e) => !e.elite).length / waves);
+    const weights = list.map((e) => (e.elite ? ENEMY_ASSUMED.weight.elite : ENEMY_ASSUMED.weight.normal));
+    const sum = weights.reduce((a, b) => a + b, 0);
+    let normals = 0;
+    enemies = list.map((e, k) => ({ name: e.name, elite: e.elite || undefined, hp: (totalHp * weights[k]) / sum, atk: atk(e.elite ? "elite" : "normal"), spd: enemySpd(e.elite ? "elite" : "normal"), wave: e.elite ? waves : Math.min(waves, Math.floor(normals++ / perWave) + 1) }));
+    enemyNames = !oppData ? [] : kind === "Reward" ? ["Independent Venture"] : [...new Set(list.map((e) => e.name))];
+  }
+  const input: FightIn = {
+    allies, enemies, limit, boss,
+    reviveCost: Math.max(0, (rankNumber(s.rank) >= 3 ? 35 : 15) - (s.advantage?.includes("action-recovery") ? 10 : 0) - (tp.rules?.reviveCut ?? 0)),
+    scripted, notes, idleItems: s.bag.filter((i) => !specialItem(i) && !isOre(i)).length, summoned: tp.kits.reduce((n, k) => n + k.kit.summons.length, 0),
+  };
+  return { input, placed, enemyNames, level, boost };
+}
+
+/** How this fight goes when replayed `n` times with different luck: the share won, and averages. */
+export function fightOdds(s: RunState, pack: CwPack, n = 30, tp: ReturnType<typeof teamPower> = teamPower(s, pack)) {
+  const kind = nodeKind(s);
+  if (kind === "Reward" || !deployed(s).length) return { win: kind === "Reward" ? 1 : 0, cleared: 1, falls: 0, end: 0 };
+  let win = 0, cleared = 0, falls = 0, end = 0;
+  for (let i = 0; i < n; i++) {
+    const rng = createRng(`${s.seed}:${s.tick}:odds:${i}`);
+    const out = simulateFight(buildFight(s, pack, tp, kind, rng).input, rng);
+    if (out.won) win++;
+    cleared += out.cleared; falls += out.falls; end += out.end;
+  }
+  return { win: win / n, cleared: cleared / n, falls: falls / n, end: end / n };
+}
 
 /** Fight the current node, then pay out gold and XP. */
 export function battle(s0: RunState, pack: CwPack): RunState {
@@ -2116,15 +2234,18 @@ export function battle(s0: RunState, pack: CwPack): RunState {
   const trotterRng = createRng(`${s.seed}:trotter:${s.tick}`);
   const trotter = enemyMods(s, kind, false, trotterRng).trotter || (!!s.advantage?.includes("fauna") && kind !== "Boss" && kind !== "Reward" && trotterRng() < 0.15);
   const enemy = enemyPower(s, pack, kind) * (trotter ? ESCAPADE_ASSUMED.trotterMult : 1) * (tp.rules?.enemyMult ?? 1);
-  const chance = kind === "Reward" ? 1 : winChance(power, enemy);
-  let won = kind === "Reward" || rng() < chance;
+  const boss = kind === "Boss";
+  // The fight itself decides the result (engine.ts). The chance shown is how often this fight is won when replayed.
+  const chance = kind === "Reward" ? 1 : fightOdds(s, pack, 24, tp).win;
+  const setup = buildFight(s, pack, tp, kind, rng, trotter);
+  const timeline = simulateFight(setup.input, rng);
+  let won = kind === "Reward" || timeline.won;
   // Woof Woof Dan: the first failed fight (per plane, or from a plane on) becomes a Perfect Clear.
   const saved = !won && woofSave(s);
   if (saved) { won = true; s = spendWoofSave(s); }
-  const boss = kind === "Boss";
   const base = RULES.hpLoss[s.plane][boss ? 1 : 0];
-  const cleared = won ? 1 : Math.max(0.05, Math.min(0.95, (power / Math.max(1, enemy)) * 0.9));
-  const hpLost = won ? 0 : Math.round((base + Math.round((1 - cleared) * base)) * (s.advantage?.includes("safety") ? 0.9 : 1) * (owns(s, "Cost of Expansion") ? 2 : 1) * (owns(s, "Resolution: Planet of Entertainment") ? 2 : 1)) + (owns(s, "Obstinate") ? 5 : 0);
+  const cleared = won ? 1 : Math.max(0.05, Math.min(0.95, timeline.cleared));
+  const hpLost = (won ? 0 : Math.round((base + Math.round((1 - cleared) * base)) * (s.advantage?.includes("safety") ? 0.9 : 1) * (owns(s, "Cost of Expansion") ? 2 : 1) * (owns(s, "Resolution: Planet of Entertainment") ? 2 : 1)) + (owns(s, "Obstinate") ? 5 : 0)) + timeline.squadHpHits;
   // Obstinate: a lost fight keeps the win streak.
   const streak = kind === "Reward" ? s.streak : won ? s.streak + 1 : owns(s, "Obstinate") ? s.streak : 0;
   const interest = Math.min(s.interestCap, Math.floor(s.gold / RULES.interestPer));
@@ -2151,45 +2272,9 @@ export function battle(s0: RunState, pack: CwPack): RunState {
   }
   const gold = { base: ASSUMED.baseIncome, streak: streakGold, interest, drops };
   const earned = gold.base + gold.streak + gold.interest + gold.drops;
-  const oppData = pack.opponents?.find((o) => o.name === s.nodeOpponent);
-  const enemies = !oppData ? [] : boss ? [oppData.bosses.join(" + ")] : kind === "Reward" ? ["Independent Venture"] : sample(rng, oppData.normals, 2).concat(nodeKinds(s.plane, s).lastIndexOf("Combat") === s.node ? sample(rng, oppData.elites, 1) : []);
-  const placed = [...s.on.map((u) => ({ u, place: "on" as const })), ...s.off.map((u) => ({ u, place: "off" as const }))].filter((x): x is { u: Unit; place: "on" | "off" } => !!x.u && !x.u.npc);
-  const perOf = (uid: number) => tp.per.find((p) => p.uid === uid);
-  // Bond summons, the Astral Express and Mr. Yang's Belobog Robot fight alongside the squad (and show on the turn order).
-  type Helper = { name: string; cost: number; stars: 1 | 2 | 3; power: number; place: "on" | "off"; spd: number; summon?: { emoji: string; bond: string; spd: number; note?: string; scripted?: boolean } };
-  const helpers: Helper[] = [];
-  const squad = tp.per.reduce((n, p) => n + p.power, 0);
-  for (const m of tp.summons) {
-    if (m.character) helpers.push({ name: m.character.name, cost: m.character.cost, stars: m.character.stars, power: m.power, place: m.character.place, spd: pack.info?.[m.character.name]?.spd?.[m.character.stars - 1] ?? 0 });
-    else helpers.push({ name: m.name, cost: 3, stars: 1, power: m.power, place: "on", spd: 0, summon: { emoji: m.emoji, bond: m.bond, spd: m.spd, note: m.note } });
-  }
-  if (tp.express.bonus > 0) helpers.push({ name: "Astral Express", cost: 5, stars: 1, power: squad * tp.express.bonus, place: "on", spd: 0, summon: { emoji: "🚂", bond: "Trailblaze Silver Rail", spd: tp.express.spd, note: tp.express.spd ? `${tp.express.spd} SPD` : "crashes in at the start" } });
-  if (tp.robot) helpers.push({ name: "Belobog Robot", cost: 4, stars: 1, power: squad * tp.robot.bonus, place: "on", spd: 0, summon: { emoji: "🤖", bond: "Mr. Yang", spd: tp.robot.spd, note: `${tp.robot.mult}% base DMG` } });
-  // Elation: Aha takes part as an attacker; Elation Skills, Punchline and Certified Banger show in the fight.
+  const enemies = setup.enemyNames;
   const el: ElationResult = tp.elation;
-  let scripted: { t: number; ally: number; weight: number; text?: string; lucky?: boolean }[] = [];
-  let notes: { t: number; kind: TlKind; text: string; punchline?: number; turn?: number }[] = [];
-  if (el.active && kind !== "Reward") {
-    const ahaIndex = placed.length + helpers.length;
-    helpers.push({ name: "Aha", cost: 5, stars: (Math.max(1, tp.ahaStar) as 1), power: 1, place: "on", spd: 0, summon: { emoji: "🎭", bond: "Elation", spd: Math.round(el.ahaSpd), note: `${el.instants} Aha Instant${el.instants === 1 ? "" : "s"}`, scripted: true } });
-    const idx = (uid?: number) => (uid === undefined ? ahaIndex : placed.findIndex((x) => x.u.uid === uid));
-    scripted = el.events.filter((e) => (e.kind === "hit" || e.kind === "lucky") && (e.amount ?? 0) > 0).map((e) => ({ t: e.t, ally: idx(e.uid), weight: e.amount!, lucky: e.lucky })).filter((x) => x.ally >= 0);
-    notes = el.events.filter((e) => e.kind !== "hit" && e.kind !== "lucky").map((e) => ({ t: e.t, kind: e.kind as TlKind, text: e.text, punchline: e.punchline, turn: e.kind === "aha" ? ahaIndex : e.kind === "elation" ? idx(e.uid) : undefined }));
-    if (el.ore) ores.push(randomOre(s.plane, rng));
-  }
-  const foes = kind === "Boss" ? [{ name: enemies[0] ?? "Boss", boss: true }]
-    : Array.from({ length: kind === "Reward" ? 4 : 5 + (nodeKinds(s.plane, s).lastIndexOf("Combat") === s.node ? 1 : 0) }, (_, k) => {
-      const elite = kind !== "Reward" && nodeKinds(s.plane, s).lastIndexOf("Combat") === s.node && k >= 4;
-      const list = elite ? oppData?.elites : oppData?.normals;
-      return { name: list?.length ? list[k % list.length] : kind === "Reward" ? "Independent Venture" : "Enemy", elite };
-    });
-  const timeline = buildTimeline({
-    allies: [...placed.map((x) => ({ name: x.u.name, cost: x.u.cost, stars: x.u.stars, power: perOf(x.u.uid)?.power ?? 0, place: x.place, spd: (pack.info?.[x.u.name]?.spd?.[x.u.stars - 1] ?? 0) + 100 * (perOf(x.u.uid)?.spd ?? 0) })), ...helpers],
-    enemies: foes, waves: kind === "Boss" ? 1 : 2, won, cleared, ratio: power / Math.max(1, enemy),
-    limit: kind === "Reward" ? null : RULES.actionValue[s.plane][boss ? 1 : 0], bossPhases: s.plane === 2 ? 3 : 2,
-    reviveCost: Math.max(0, (rankNumber(s.rank) >= 3 ? 35 : 15) - (s.advantage?.includes("action-recovery") ? 10 : 0) - (tp.rules?.reviveCut ?? 0)),
-    scripted, notes,
-  }, rng);
+  if (el.active && kind !== "Reward" && el.ore) ores.push(randomOre(s.plane, rng));
   if (s.oreOnKill) for (let k = 0; k < timeline.kills; k++) if (rng() < s.oreOnKill) ores.push(randomOre(s.plane, rng));
   if (trotter && won) ores.push(oreName("Blue"));
   const report: BattleReport = { kind, won, chance, power, enemy, cleared, hpLost, gold, xp: ASSUMED.xpPerBattle, opponent: s.nodeOpponent, enemies, item, ores, timeline, saved, trotter, express: tp.express.collisions ? { collisions: tp.express.collisions, bonus: tp.express.bonus } : undefined,

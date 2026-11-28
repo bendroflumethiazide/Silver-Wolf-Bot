@@ -7,7 +7,7 @@ import { kvGet, kvSet } from "@/lib/db";
 import {
   advance, ASSUMED, at, autoSpot, battle, buy, buyXp, chooseEnvironment, combineBag, deployed, enemyPower, equip, lineupValue, openOre, units,
   moveUnit, newRun, nodeKind, nodeKinds, objectives, pickEncounter, pickStrategy, pickSupply, rankGain, refresh, RULES, runBonds, sell, skipSupply, teamPower, teamSize,
-  canSellItems, enemyFactors, itemPrice, maxHpOf, refreshCostOf, sellItem, toggleLock, unitPower, winChance, xpToNext, type NodeKind, type RunState, type Spot, type Unit, type Zone,
+  canSellItems, countdownOf, enemyFactors, fightOdds, itemPrice, maxHpOf, strategyDifficultyOf, refreshCostOf, sellItem, toggleLock, unitPower, xpToNext, type NodeKind, type RunState, type Spot, type Unit, type Zone,
   ahaStats, choosePlotArmor, equipAha, gradeRulesOf, rerollEnvironments, rerollSupply, pickTea, placedBondStates, refreshStrategy, settle, useSwap as swapProtagonist,
 } from "@/lib/currencywars/run";
 import { boxOptions, openBox, specialNode } from "@/lib/currencywars/escapade";
@@ -35,6 +35,8 @@ import { BondList, BondMembers, CharCard, COST_CARD, CwImg, ItemIcon, OddsBar, P
 import { BondTracker, TrackMark, useTracked } from "./tracking";
 import { useSimple, Verbose } from "./simple";
 
+/** How many test fights the win chance is measured over. */
+const ODDS_RUNS = 40;
 const RUN_KEY = "cwRun";
 const NODE_ICON: Record<NodeKind, LucideIcon> = { Reward: Gift, Strategy: Flag, Combat: Swords, Supply: Package, Encounter: Dices, Boss: Skull };
 const NODE_LABEL: Record<NodeKind, string> = { Reward: "Reward", Strategy: "Strategy + Combat", Combat: "Combat", Supply: "Supply", Encounter: "Encounter", Boss: "Boss" };
@@ -257,6 +259,8 @@ export function RunSim({ pack }: { pack: CwPack }) {
   const quit = () => { setRun(null); setSel(null); void kvSet(RUN_KEY, null); };
 
   const tp = useMemo(() => (run ? teamPower(run, pack) : null), [run, pack]);
+  // The win chance is the share of simulated fights won (the engine replays this fight with different luck).
+  const fights = useMemo(() => (run && tp && run.phase === "prep" && nodeKind(run) !== "Reward" ? fightOdds(run, pack, ODDS_RUNS, tp) : null), [run, pack, tp]);
   const tsrLevel = useMemo(() => (run ? placedBondStates(run, pack).find((b) => b.bond.name === TSR_BOND)?.count ?? 0 : 0), [run, pack]);
   const collection = useCollection(run);
   const simple = useSimple();
@@ -293,8 +297,8 @@ export function RunSim({ pack }: { pack: CwPack }) {
   const odds = pack.odds.find((o) => o.level === run.level)?.odds ?? [1, 0, 0, 0, 0];
   const kind = nodeKind(run);
   const enemy = prep ? enemyPower(run, pack) : 0;
-  const chance = prep && tp ? (kind === "Reward" ? 1 : winChance(tp.power, enemy)) : 0;
-  const av = RULES.actionValue[run.plane]?.[kind === "Boss" ? 1 : 0];
+  const chance = prep && tp ? (kind === "Reward" ? 1 : fights?.win ?? 0) : 0;
+  const av = countdownOf(run, kind);
   const selUnit = sel?.kind === "unit" ? at(run, sel.spot) : null;
 
   const canManage = prep || run.phase === "supply";
@@ -371,7 +375,7 @@ export function RunSim({ pack }: { pack: CwPack }) {
               {run.offers.strategies?.map((st, i) => {
                 const why = whyText(meta?.why[i]);
                 const canRefresh = !!meta?.refreshable && (meta.refreshes > 0 || (!!meta.perOption && !meta.perOption[i]));
-                const diff = meta?.free || rules.fixed === "Silver" ? 0 : RULES.strategyDifficulty[st.rarity];
+                const diff = meta?.free || rules.fixed === "Silver" ? 0 : strategyDifficultyOf(run.rank, st.rarity);
                 return (
                   <div key={st.name} className={cx("cw-grade flex flex-col rounded-xl border bg-gradient-to-b to-transparent", RARITY_CARD[st.rarity])} data-grade={st.rarity}>
                     <button type="button" onClick={() => update((s) => pickStrategy(s, pack, i))} aria-label={`${st.rarity} strategy ${st.name}`} className="flex-1 p-4 text-left hover:brightness-125">
@@ -444,7 +448,7 @@ export function RunSim({ pack }: { pack: CwPack }) {
           <div className="glass space-y-3 p-3">
             {prep && (
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-                <span>Next: <b className="text-text">{NODE_LABEL[kind]}</b>{run.nodeOpponent ? ` vs ${run.nodeOpponent}` : ""}{kind !== "Reward" && av ? ` · ${av} Action Value × 2 cycles` : ""}{run.encounter ? ` (${run.encounter})` : ""}</span>
+                <span>Next: <b className="text-text">{NODE_LABEL[kind]}</b>{run.nodeOpponent ? ` vs ${run.nodeOpponent}` : ""}{kind !== "Reward" && av ? ` · countdown ${av} Action Value (2 cycles)` : ""}{run.encounter ? ` (${run.encounter})` : ""}</span>
                 {tp && <span>Strength <b className="text-text">{Math.round(tp.power)}</b>{tp.bonus > 0 && <span className="text-cyan"> (+{Math.round(tp.bonus * 100)}% bonds)</span>} vs enemy <b className="text-text">{Math.round(enemy)}</b> · win chance ≈ <b className={chance >= 0.6 ? "text-ok" : chance >= 0.4 ? "text-amber-300" : "text-bad"}>{Math.round(chance * 100)}%</b></span>}
               </div>
             )}
@@ -453,7 +457,7 @@ export function RunSim({ pack }: { pack: CwPack }) {
               const idle = tp.idle.length;
               return (
                 <Verbose>
-                  <p className="text-[11px] text-faint">Enemy: {NODE_LABEL[kind]} on plane {run.plane + 1} · rank {f.rank} (+{f.rankHp}% enemy HP → ×{f.rankMult.toFixed(2)}){f.strategyDifficulty ? ` · Strategy difficulty +${f.strategyDifficulty} (×${f.strategyMult.toFixed(2)})` : ""}{tp.elationPower > 0 ? ` · your Elation ${Math.round(tp.elationPower)}` : ""}{idle ? <span className="text-rose-300"> · {idle} idle (wrong position, no strength there)</span> : null}</p>
+                  <p className="text-[11px] text-faint">Enemy difficulty level {f.level} ({f.rank}{f.fromStrategies ? `, +${f.fromStrategies} from Strategies` : ""}): ATK +{Math.round(f.boost.atk)}% · HP +{Math.round(f.boost.hp)}% · SPD +{Math.round(f.boost.spd)}%{fights ? ` · in ${ODDS_RUNS} test fights: ${Math.round(fights.cleared * 100)}% cleared on average, ${fights.falls.toFixed(1)} knock-downs` : ""}{idle ? <span className="text-rose-300"> · {idle} idle (wrong position, no strength there)</span> : null}</p>
                 </Verbose>
               );
             })()}

@@ -38,6 +38,13 @@ export function powerMult(s: Stats, place: "on" | "off"): number {
   return Math.max(0, strength) * (1 + soft) * (1 + s.dealt);
 }
 
+/** DMG multiplier of one action for the battle engine: strength and DMG bonuses only (SPD, HP, Mitigation, Energy and Lucky Strikes are played out in the fight). */
+export function offenseMult(s: Stats, place: "on" | "off"): number {
+  const strength = 1 + (place === "on" ? s.on : s.off) + s.str;
+  const soft = s.dmg >= 0 ? s.dmg / (1 + s.dmg / EFFECT_WEIGHTS.softCap) : s.dmg;
+  return Math.max(0, strength) * Math.max(0.1, 1 + soft) * (1 + s.dealt);
+}
+
 const KEY: Record<StatKey, keyof Stats> = {
   onField: "on", offField: "off", dmgAmp: "dmg", basicAmp: "dmg", skillAmp: "dmg", ultAmp: "dmg", fuaAmp: "dmg", dotAmp: "dmg", breakAmp: "dmg", elationAmp: "dmg",
   mitigation: "mit", luckyRate: "lucky", luckyDmg: "luckyDmg", spdAmp: "spd", healing: "support", shield: "support", hpAmp: "hp", breakEff: "brk", initialEnergy: "energy",

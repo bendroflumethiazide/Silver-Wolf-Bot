@@ -1,0 +1,53 @@
+/**
+ * Enemy stats for the battle engine.
+ *
+ * VERIFIED (HSR Wiki, "Currency Wars: Voyage Into the Canvas/Opponent"): every rank step has an "enemy difficulty"
+ * level (A0-1 = 1 … A8-20 = 89) and enemy stat boosts per plane (ATK %, HP %, SPD %). Gold and Prismatic Strategies
+ * add difficulty levels (1/3; 3/9 from A7), so they move enemies up this same table.
+ * ASSUMED (ENEMY_ASSUMED): enemies' base ATK and SPD by type (the wiki gives only the boosts), how a node's enemy
+ * strength becomes HP, how HP is split between normal and elite enemies, and `hpExponent`: the wiki's HP boosts are
+ * applied as (1 + boost)^hpExponent because this simulator's economy doesn't reproduce the real game's strength growth.
+ */
+import type { CwDifficulty } from "./parse";
+
+export const ENEMY_ASSUMED = {
+  /** Enemy HP = node strength × countdown / 100 × this. */
+  hpScale: 0.95,
+  hpExponent: 0.3,
+  /** Base ATK as a share of a 3-cost ally's base HP, by type; and how it grows by plane. */
+  atkShare: { normal: 0.14, elite: 0.22, boss: 0.32 },
+  atkByPlane: [1, 1.25, 1.5],
+  refHp: 1400,
+  spd: { normal: 95, elite: 105, boss: 115 },
+  /** HP weights within a wave. */
+  weight: { normal: 1, elite: 2.5 },
+  /** A fight with no countdown uses this for enemy HP. */
+  openCountdown: 100,
+} as const;
+
+export interface Boost { atk: number; hp: number; spd: number }
+
+/** Stat boosts (in percent) at an enemy difficulty level on a plane, interpolated between the wiki's rank steps. */
+export function enemyBoost(steps: CwDifficulty[] | undefined, level: number, plane: number): Boost {
+  const rows = (steps ?? []).filter((d) => d.difficulty > 0 && d.planes[plane]).map((d) => {
+    const p = d.planes.map((x) => ({ ...x }));
+    // The wiki has a few typos (e.g. A4-1 Plane 2 "ATK 146%"): a plane's ATK lies between its neighbours'.
+    if (p[1] && p[0] && p[2] && (p[1].atk > Math.max(p[0].atk, p[2].atk) * 1.5 || p[1].atk < Math.min(p[0].atk, p[2].atk) * 0.5)) p[1].atk = (p[0].atk + p[2].atk) / 2;
+    return { level: d.difficulty, ...p[plane] };
+  }).sort((a, b) => a.level - b.level);
+  // No table in the data pack (older downloads): about what the table's first levels give per level.
+  if (!rows.length) return { atk: level, hp: 4.5 * level, spd: level };
+  if (level <= rows[0].level) return rows[0];
+  const last = rows[rows.length - 1];
+  // Past the table's last level (Strategies at the top rank, or a short table): keep growing at the table's last pace.
+  if (level >= last.level) {
+    const prev = rows[rows.length - 2];
+    const n = level - last.level, span = prev ? last.level - prev.level : 1;
+    const hpStep = prev ? ((1 + last.hp / 100) / (1 + prev.hp / 100)) ** (1 / span) : 1.045;
+    return { atk: last.atk + n * (prev ? (last.atk - prev.atk) / span : 1), spd: last.spd + n * (prev ? (last.spd - prev.spd) / span : 1), hp: (1 + last.hp / 100) * hpStep ** n * 100 - 100 };
+  }
+  const hi = rows.findIndex((r) => r.level >= level), a = rows[hi - 1], b = rows[hi];
+  const f = (level - a.level) / (b.level - a.level);
+  // HP grows geometrically along the table; ATK and SPD linearly.
+  return { atk: a.atk + (b.atk - a.atk) * f, spd: a.spd + (b.spd - a.spd) * f, hp: (1 + a.hp / 100) ** (1 - f) * (1 + b.hp / 100) ** f * 100 - 100 };
+}

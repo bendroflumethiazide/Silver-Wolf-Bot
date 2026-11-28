@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildTimeline, hpAt, turnOrder, turnsOf } from "../currencywars/timeline";
+import { hpAt, turnOrder, turnsOf } from "../currencywars/timeline";
+import { profileFactor, simulateFight, type EnemyIn, type FighterIn } from "../currencywars/engine";
 import { bondNames, membersOf, trackedMatches } from "../currencywars/bonds";
 import { characterStats, itemBoosts, parseStatLine } from "../currencywars/stats";
 import { gearStatus, recommendedFor } from "../../components/currencywars/RecommendedGear";
@@ -546,32 +547,71 @@ describe("emblems, gems and Crystal Ores", () => {
   });
 });
 
-describe("battle timeline", () => {
-  const allies = [{ name: "Kafka", cost: 5, stars: 2 as const, power: 600, place: "on" as const }, { name: "Pearl", cost: 1, stars: 1 as const, power: 0, place: "on" as const }];
-  const foes = Array.from({ length: 5 }, (_, i) => ({ name: `Grunt ${i}` }));
-  it("a win ends with every enemy at 0 HP before the limit, and idle allies never act", () => {
-    const tl = buildTimeline({ allies, enemies: foes, waves: 2, won: true, cleared: 1, ratio: 1.3, limit: 150, bossPhases: 2, reviveCost: 15 }, createRng("w"));
+/** A fighter / enemy for engine tests. */
+const fa = (name: string, hit: number, spd = 0, extra: Partial<FighterIn> = {}): FighterIn => ({ name, cost: 3, stars: 2, place: "on", hit, spd, maxHp: 1500, mit: 0, lucky: 0, luckyDmg: 0, ...extra });
+const fe = (name: string, hp: number, extra: Partial<EnemyIn> = {}): EnemyIn => ({ name, hp, atk: 100, spd: 100, wave: 1, ...extra });
+const waves5 = (hp: number) => Array.from({ length: 5 }, (_, i) => fe(`Grunt ${i}`, hp, { wave: i < 3 ? 1 : 2 }));
+
+describe("battle engine: the fight decides the result", () => {
+  it("a win ends with every enemy at 0 HP before the countdown; idle allies never act; waves come in turn", () => {
+    const tl = simulateFight({ allies: [fa("Kafka", 600), fa("Pearl", 0, 0, { idle: true })], enemies: waves5(200), limit: 300, reviveCost: 15, boss: false }, createRng("w"));
     const end = hpAt(tl, tl.end);
+    expect(tl.won).toBe(true);
     expect(tl.units.filter((u) => u.side === "enemy").every((u) => end.get(u.id) === 0)).toBe(true);
-    expect(tl.end).toBeLessThan(150);
+    expect(tl.end).toBeLessThan(300);
     expect(tl.kills).toBe(5);
     expect(tl.events.some((e) => e.kind === "wave")).toBe(true);
     expect(tl.events.filter((e) => e.kind === "hit" && e.from === "a1")).toHaveLength(0);
     expect(tl.events.every((e, i) => i === 0 || tl.events[i - 1].t <= e.t)).toBe(true);
   });
-  it("a loss runs out of Action Value with the same share cleared", () => {
-    const tl = buildTimeline({ allies, enemies: foes, waves: 2, won: false, cleared: 0.4, ratio: 0.6, limit: 125, bossPhases: 2, reviveCost: 15 }, createRng("l"));
-    const end = hpAt(tl, tl.end);
-    const enemies = tl.units.filter((u) => u.side === "enemy");
-    const max = enemies.reduce((n, u) => n + u.maxHp, 0), left = enemies.reduce((n, u) => n + (end.get(u.id) ?? 0), 0);
-    expect(tl.end).toBe(125);
-    expect(1 - left / max).toBeCloseTo(0.4, 1);
+  it("a loss runs out of Action Value, and the share cleared is the HP actually removed", () => {
+    const tl = simulateFight({ allies: [fa("Welt", 100)], enemies: waves5(200), limit: 250, reviveCost: 15, boss: false, flat: true }, createRng("l"));
+    expect(tl.won).toBe(false);
+    expect(tl.end).toBe(250);
+    // Two turns (AV 100 and 200) of 100 DMG against 1,000 HP.
+    expect(tl.cleared).toBeCloseTo(0.2, 5);
     expect(tl.events.at(-1)!.text).toBe("Out of Action Value");
   });
-  it("a boss breaks through its phases on a win", () => {
-    const tl = buildTimeline({ allies, enemies: [{ name: "Big Boss", boss: true }], waves: 1, won: true, cleared: 1, ratio: 1.2, limit: 150, bossPhases: 3, reviveCost: 35 }, createRng("b"));
-    expect(tl.events.filter((e) => e.kind === "phase")).toHaveLength(2);
-    expect(tl.events.some((e) => e.kind === "kill")).toBe(true);
+  it("more strength, more SPD or an Ultimate wins a fight that was lost", () => {
+    const foes = () => [fe("Big Boss", 1000, { boss: true, phases: 3 })];
+    const run = (a: FighterIn) => simulateFight({ allies: [a], enemies: foes(), limit: 300, reviveCost: 15, boss: true, flat: true }, createRng("b"));
+    expect(run(fa("A", 150)).won).toBe(false); // turns at 100 and 200 (the third would land exactly on the buzzer, with Ultimate Instant ×2 from AV 200)
+    expect(run(fa("A", 400)).won).toBe(true);
+    expect(run(fa("A", 150, 1)).won).toBe(true); // SPD 200: five turns
+    const boss = run(fa("A", 400));
+    expect(boss.events.filter((e) => e.kind === "phase")).toHaveLength(2);
+    expect(boss.events.some((e) => e.kind === "kill")).toBe(true);
+  });
+  it("a killing blow revives the character at once and takes Action Value off the countdown", () => {
+    const tl = simulateFight({ allies: [fa("Glass", 1, 0, { maxHp: 50 })], enemies: [fe("Brute", 1e6, { atk: 500, spd: 200 })], limit: 300, reviveCost: 35, boss: false }, createRng("k"));
+    expect(tl.falls).toBeGreaterThan(0);
+    expect(tl.penalty).toBe(35 * tl.falls);
+    expect(tl.end).toBeCloseTo(300 - tl.penalty, 5);
+    expect(tl.events.some((e) => e.kind === "revive" && e.av === 35)).toBe(true);
+  });
+  it("sustain protects the clock: mitigation and shields mean fewer knock-downs", () => {
+    const foes = () => [fe("Brute", 1e6, { atk: 700, spd: 250 })];
+    const bare = simulateFight({ allies: [fa("A", 1)], enemies: foes(), limit: 300, reviveCost: 15, boss: false, flat: true }, createRng("s"));
+    const tanky = simulateFight({ allies: [fa("A", 1, 0, { mit: 0.6 })], enemies: foes(), limit: 300, reviveCost: 15, boss: false, flat: true }, createRng("s"));
+    const shielded = simulateFight({ allies: [fa("A", 1), fa("B", 1, 0, { place: "off", profile: { shield: 0.5 } })], enemies: foes(), limit: 300, reviveCost: 15, boss: false, flat: true }, createRng("s"));
+    expect(tanky.falls).toBeLessThan(bare.falls);
+    expect(shielded.falls).toBeLessThan(bare.falls);
+  });
+  it("Energy fills as a character acts and their Ultimate fires when it's full", () => {
+    const tl = simulateFight({ allies: [fa("Caster", 10, 1, { profile: { ult: { cost: 120, aoe: true } } })], enemies: [fe("Dummy", 1e6)], limit: 300, reviveCost: 15, boss: false, flat: true }, createRng("u"));
+    // Starts at 60 (half), +30 per action: full after 2 actions → Ultimate on the 3rd turn, and again 4 turns later.
+    expect(tl.ultimates).toBe(1);
+    expect(tl.events.find((e) => e.kind === "ultimate")!.t).toBeCloseTo(150, 0);
+  });
+  it("a kit is normalised against the real fight: same total DMG as a plain attacker when the fight lasts the countdown", () => {
+    for (const profile of [{ ult: { cost: 100, aoe: false } }, { ramp: { per: 0.2, max: 1 } }, { dot: { share: 0.5, turns: 2 } }]) {
+      const f = profileFactor(profile, { limit: 300, spd: 0.5, boss: true });
+      expect(f).toBeGreaterThan(1);
+      const run = (a: FighterIn) => simulateFight({ allies: [a], enemies: [fe("Boss", 1e7, { boss: true, phases: 1, atk: 1 })], limit: 300, reviveCost: 0, boss: false, flat: true }, createRng("n")).dealt[0];
+      expect(run(fa("K", 100 / f, 0.5, { profile })) / run(fa("P", 100, 0.5))).toBeGreaterThan(0.7);
+      expect(run(fa("K", 100 / f, 0.5, { profile })) / run(fa("P", 100, 0.5))).toBeLessThan(1.3);
+    }
+    expect(profileFactor({}, { limit: 300, spd: 0, boss: false })).toBe(1);
   });
 });
 
@@ -690,8 +730,7 @@ describe("Bond Tracking and bond members", () => {
 });
 
 describe("turn order", () => {
-  const allies = [{ name: "Kafka", cost: 5, stars: 2 as const, power: 600, place: "on" as const }, { name: "Welt", cost: 1, stars: 1 as const, power: 200, place: "on" as const }];
-  const tl = buildTimeline({ allies, enemies: Array.from({ length: 4 }, (_, i) => ({ name: `Grunt ${i}` })), waves: 2, won: true, cleared: 1, ratio: 1.2, limit: 150, bossPhases: 2, reviveCost: 15 }, createRng("turns"));
+  const tl = simulateFight({ allies: [fa("Kafka", 300, 0.5), fa("Welt", 100)], enemies: [fe("G0", 400), fe("G1", 400), fe("G2", 400, { wave: 2 }), fe("G3", 400, { wave: 2 })], limit: 300, reviveCost: 15, boss: false }, createRng("turns"));
   it("records allies' and enemies' turns in order", () => {
     expect(tl.turns!.length).toBeGreaterThan(4);
     expect(tl.turns!.every((x, i) => i === 0 || tl.turns![i - 1].t <= x.t)).toBe(true);
@@ -1023,9 +1062,10 @@ describe("4.7 Trailblaze Silver Rail: Trailblaze Power and the Trailblaze Store"
     const ex = expressPower(s, 150);
     expect(ex.collisions).toBe(4);
     const fought = battle(s, P47);
-    expect(fought.last!.express!.collisions).toBe(4);
+    // The fight uses the node's whole countdown (two cycles), so the Express crashes in more often than in 150 Action Value.
+    expect(fought.last!.express!.collisions).toBeGreaterThanOrEqual(4);
     expect(fought.last!.timeline!.units.some((x) => x.name === "Astral Express")).toBe(true);
-    expect(fought.tsr!.tp - s.tsr!.tp).toBe(75 + 5 * 4);
+    expect(fought.tsr!.tp - s.tsr!.tp).toBe(75 + 5 * fought.last!.express!.collisions);
   });
 
   it("Bond level 10 grants 500 TP and Forward IV exactly once", () => {
@@ -1954,19 +1994,11 @@ describe("Wrenches, Weapon Boxes, Wishpower, Owlbert and the waiting area", () =
 });
 
 describe("Battle realism: Action Value turns, idle characters, balance", () => {
-  const ally = (name: string, spd: number, power = 100) => ({ name, cost: 2, stars: 1 as const, power, place: "on" as const, spd });
-  const fight = (allies: ReturnType<typeof ally>[], won = true) => buildTimeline({ allies, enemies: [{ name: "E1" }, { name: "E2" }], waves: 1, won, cleared: won ? 1 : 0.5, ratio: won ? 2 : 0.8, limit: 150, bossPhases: 2, reviveCost: 15 }, createRng("t"));
-
   it("turns follow Action Value: one every 10000 / SPD, so faster characters act more", () => {
-    const tl = fight([ally("Slow", 0), ally("Fast", 200)], false);
+    const tl = simulateFight({ allies: [fa("Slow", 1), fa("Fast", 1, 2)], enemies: [fe("Wall", 1e6)], limit: 150, reviveCost: 15, boss: false, flat: true }, createRng("t"));
     const n = (name: string) => (tl.turns ?? []).filter((t) => t.id === tl.units.find((u) => u.name === name)!.id).length;
     expect(n("Slow")).toBe(1); // 100 SPD → AV 100 in a 150-AV fight
     expect(n("Fast")).toBe(4); // 300 SPD → every 33.3 AV
-  });
-
-  it("a quick win still lets every acting character take a turn", () => {
-    const tl = fight([ally("A", 0), ally("B", 0), ally("C", 50)]);
-    for (const u of tl.units.filter((x) => x.side === "ally")) expect((tl.turns ?? []).some((t) => t.id === u.id)).toBe(true);
   });
 
   it("a character without a wiki page uses its cost tier's median strength", () => {

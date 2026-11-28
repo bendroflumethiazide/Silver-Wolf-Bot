@@ -98,7 +98,7 @@ function TurnOrder({ tl, t, showAv }: { tl: Timeline; t: number; showAv: boolean
   );
 }
 
-/** Watch a fight play out. The outcome is already decided; this shows how it went. */
+/** Watch a fight play out, turn by turn, exactly as the battle engine simulated it. */
 export function BattleView({ timeline, title, onDone }: { timeline: Timeline; title: string; onDone: () => void }) {
   const [t, setT] = useState(0);
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1);
@@ -133,7 +133,9 @@ export function BattleView({ timeline, title, onDone }: { timeline: Timeline; ti
   const summons = timeline.units.filter((u) => u.summon);
   const enemies = timeline.units.filter((u) => u.side === "enemy" && (u.wave ?? 1) <= wave);
   const waves = Math.max(1, ...timeline.units.map((u) => u.wave ?? 1));
-  const avLeft = timeline.limit === null ? null : Math.max(0, timeline.limit - t);
+  // Killing blows (and Time Assassins) take Action Value off the countdown.
+  const lostAv = timeline.events.reduce((n, e) => n + (e.t <= t ? e.av ?? 0 : 0), 0);
+  const avLeft = timeline.limit === null ? null : Math.max(0, timeline.limit - lostAv - t);
   // Elation: live Punchline, the Aha Instant banner and who is using an Elation Skill.
   const elationEvents = timeline.events.filter((e) => e.punchline !== undefined && e.t <= t);
   const punchline = elationEvents.length ? elationEvents[elationEvents.length - 1].punchline : undefined;
@@ -156,7 +158,7 @@ export function BattleView({ timeline, title, onDone }: { timeline: Timeline; ti
     }>
       <div className="mb-3 grid gap-2 text-xs sm:grid-cols-3">
         <span className="flex items-center gap-1.5"><FastForward size={13} className="text-cyan" /> Elapsed <b className="font-mono text-text">{fmt(t / AV_PER_SECOND)}</b></span>
-        <span>{avLeft === null ? <>No time limit (Reward node)</> : <>Action Value left <b className="font-mono text-text">{Math.ceil(avLeft)}</b> / {timeline.limit}</>}</span>
+        <span>{avLeft === null ? <>No time limit (Reward node)</> : <>Action Value left <b className="font-mono text-text">{Math.ceil(avLeft)}</b> / {timeline.limit}{lostAv > 0 && <span className="text-rose-300"> (−{lostAv} from knock-downs)</span>}</>}</span>
         <span>{waves > 1 ? `Wave ${Math.min(wave, waves)} of ${waves}` : enemies.some((e) => e.boss) ? "Boss fight" : " "}</span>
       </div>
       {hasElation && (
@@ -183,10 +185,10 @@ export function BattleView({ timeline, title, onDone }: { timeline: Timeline; ti
         </div>
       </div>
       <div className="mt-3 min-h-[5.5rem] rounded-lg border border-line bg-black/20 p-2 text-[11px]" aria-live="polite">
-        {lastHit && !done && <p className="text-muted">{name(lastHit.from)} hits {name(lastHit.to)} for <b className="text-text">{lastHit.amount?.toLocaleString()}</b></p>}
+        {lastHit && !done && <p className="text-muted">{name(lastHit.from)} hits {name(lastHit.to)} for <b className="text-text">{Math.round(lastHit.amount ?? 0).toLocaleString()}</b></p>}
         {feed.map((e, i) => <p key={`${e.t}-${i}`} className={cx(e.kind === "end" ? (timeline.won ? "font-semibold text-ok" : "font-semibold text-bad") : e.kind === "fall" ? "text-rose-300" : e.kind === "phase" || e.kind === "ultimate" ? "text-fuchsia-300" : e.lucky ? "font-semibold text-yellow-300" : e.kind === "aha" || e.kind === "elation" ? "font-semibold text-[#ffb3a5]" : e.kind === "punchline" || e.kind === "banger" ? "text-[#f0a597]" : "text-faint")}>{e.text}</p>)}
       </div>
-      <Verbose><p className="mt-2 text-[10px] text-faint">A replay of the simulated result, not the game&apos;s real battle engine. Summons act on their own SPD. Revives cost Action Value in the game; the bar here doesn&apos;t move for them.</p></Verbose>
+      <Verbose><p className="mt-2 text-[10px] text-faint">This is the simulator&apos;s own turn-by-turn fight (not the game&apos;s engine): everyone acts every 10000 / SPD Action Value, Energy fills toward each character&apos;s ability, a knock-down revives the character and takes Action Value off the countdown. Enemy base stats and hit sizes are assumptions; see the guide.</p></Verbose>
     </Panel>
     </div>
   );
