@@ -7,7 +7,7 @@ import { kvGet, kvSet } from "@/lib/db";
 import {
   advance, ASSUMED, at, autoSpot, battle, buy, buyXp, chooseEnvironment, combineBag, deployed, enemyPower, equip, lineupValue, openOre, units,
   moveUnit, newRun, nodeKind, nodeKinds, objectives, pickEncounter, pickStrategy, pickSupply, rankGain, refresh, RULES, runBonds, sell, skipSupply, teamPower, teamSize,
-  canSellItems, countdownOf, enemyFactors, fightOdds, itemPrice, maxHpOf, strategyDifficultyOf, refreshCostOf, sellItem, toggleLock, unitPower, xpToNext, type NodeKind, type RunState, type Spot, type Unit, type Zone,
+  affixesOf, canSellItems, countdownOf, enemyFactors, isFrenzied, fightOdds, itemPrice, maxHpOf, strategyDifficultyOf, refreshCostOf, sellItem, toggleLock, unitPower, xpToNext, type NodeKind, type RunState, type Spot, type Unit, type Zone,
   ahaStats, choosePlotArmor, equipAha, gradeRulesOf, rerollEnvironments, rerollSupply, pickTea, placedBondStates, refreshStrategy, settle, useSwap as swapProtagonist,
 } from "@/lib/currencywars/run";
 import { boxOptions, openBox, specialNode } from "@/lib/currencywars/escapade";
@@ -34,6 +34,7 @@ import { Badge, Button, cx, Modal, Notice, Panel } from "../ui";
 import { BondList, BondMembers, CharCard, COST_CARD, CwImg, ItemIcon, OddsBar, Portrait, WhoFaces } from "./shared";
 import { BondTracker, TrackMark, useTracked } from "./tracking";
 import { useSimple, Verbose } from "./simple";
+import { affix } from "@/lib/currencywars/affixes";
 
 /** How many test fights the win chance is measured over. */
 const ODDS_RUNS = 40;
@@ -92,7 +93,7 @@ function Hud({ run }: { run: RunState }) {
             const Icon = special === "teaBreak" ? Coffee : special === "treasury" ? Library : NODE_ICON[real];
             const label = special === "teaBreak" ? "Backstage Tea Break" : special === "treasury" ? "Pearliefin's Treasury" : NODE_LABEL[real];
             return (
-              <li key={i} title={`${i + 1}. ${label}${i === plotAt ? " · Plot Armor selection" : ""}`} className={cx("relative flex h-7 w-7 items-center justify-center rounded-md border", i < run.node ? "border-line text-faint opacity-50" : i === run.node ? "border-cyan bg-cyan/15 text-cyan" : "border-line text-muted", real === "Boss" && i >= run.node && "border-rose-400/60 text-rose-300", special && "border-amber-300/60 text-amber-300")}>
+              <li key={i} title={`${i + 1}. ${label}${i === plotAt ? " · Plot Armor selection" : ""}${isFrenzied(run, i) ? " · Frenzied (enemies enhanced)" : ""}`} className={cx("relative flex h-7 w-7 items-center justify-center rounded-md border", isFrenzied(run, i) && i >= run.node && "ring-2 ring-red-500/80", i < run.node ? "border-line text-faint opacity-50" : i === run.node ? "border-cyan bg-cyan/15 text-cyan" : "border-line text-muted", real === "Boss" && i >= run.node && "border-rose-400/60 text-rose-300", special && "border-amber-300/60 text-amber-300")}>
                 <Icon size={14} aria-hidden /><span className="sr-only">{label}{i === run.node ? " (now)" : ""}{i === plotAt ? ", Plot Armor selection" : ""}</span>
                 {i === plotAt && i >= run.node && <Crown size={10} className="absolute -right-1 -top-1 text-fuchsia-300" aria-hidden />}
               </li>
@@ -114,6 +115,7 @@ function Hud({ run }: { run: RunState }) {
         {run.tsr && <span className="cw-pill" title="Trailblaze Power"><span className="flex items-center gap-1.5"><CwImg kind="resource" name="Trailblaze Power" size={18} fallback={<Zap size={14} className="text-amber-300" />} /> <b>{run.tsr.tp}</b> TP</span></span>}
         {plotOf(run).holders.some((h) => !h.disabled) && <span className="flex items-center gap-1.5" title="Plot Armor holders"><Crown size={14} className="text-fuchsia-300" /> {plotOf(run).holders.filter((h) => !h.disabled).map((h) => h.name).join(", ")}</span>}
       </div>
+      <AffixList run={run} />
     </div>
   );
 }
@@ -122,6 +124,24 @@ function Hud({ run }: { run: RunState }) {
 function Meter({ value, tone, label }: { value: number; tone: string; label: string }) {
   const v = Math.max(0, Math.min(1, value));
   return <span className="mt-1 block h-1 overflow-hidden rounded-full bg-white/10" role="meter" aria-label={label} aria-valuenow={Math.round(v * 100)} aria-valuemin={0} aria-valuemax={100}><span className={cx("block h-full rounded-full transition-[width]", tone)} style={{ width: `${v * 100}%` }} /></span>;
+}
+
+/** This run's enemy affixes (from A2): names as chips, effects on tap. Disabled ones are struck through. */
+function AffixList({ run }: { run: RunState }) {
+  if (!run.affixes?.length) return null;
+  const on = affixesOf(run).active;
+  return (
+    <details className="text-xs" aria-label="Enemy affixes">
+      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-1.5">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-rose-300">Affixes</span>
+        {run.affixes.map((a) => <span key={a} className={cx("rounded border px-1.5 py-0.5 text-[10px]", on.includes(a) ? "border-rose-400/50 bg-rose-500/10 text-rose-100" : "border-white/10 text-faint line-through")}>{a}</span>)}
+        <span className="text-[10px] text-faint">tap for effects</span>
+      </summary>
+      <ul className="mt-1.5 space-y-1">
+        {run.affixes.map((a) => { const d = affix(a); return <li key={a} className={on.includes(a) ? "text-muted" : "text-faint line-through"}><b className="text-text">{a}:</b> {d?.text}{d?.approx && <span className="text-faint"> (Simulator: {d.approx}.)</span>}</li>; })}
+      </ul>
+    </details>
+  );
 }
 
 function UnitTile({ u, place, pack, selected, onClick, label, crowned, turbulence }: { u: Unit | null; place: Zone; pack: CwPack; selected: boolean; onClick: () => void; label: string; crowned?: boolean; turbulence?: boolean }) {
@@ -543,7 +563,7 @@ export function RunSim({ pack }: { pack: CwPack }) {
             <div className="grid grid-cols-5 gap-1.5">
               {run.shop.map((slot, i) => slot
                 ? <CharCard key={i} pack={pack} name={slot.name} cost={slot.cost} stars={slot.stars} onClick={() => update((s) => buy(s, pack, i))} disabled={run.gold < slot.cost * (slot.stars === 2 ? 3 : 1)} footer={slot.cost * (slot.stars === 2 ? 3 : 1)} highlight={deployed(run).concat(run.bench.filter(Boolean) as Unit[]).some((u) => u.name === slot.name)} />
-                : <span key={i} className="rounded-xl border border-dashed border-line/60" />)}
+                : <span key={i} className="flex items-center justify-center rounded-xl border border-dashed border-line/60 text-[10px] text-faint">{run.rule?.soldOut === i + 1 ? "Sold Out" : ""}</span>)}
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <Button onClick={() => update((s) => buyXp(s, pack))} disabled={run.level >= ASSUMED.maxLevel}><span className="flex flex-col items-start leading-tight"><span className="text-xs">Buy XP · <Coins size={11} className="inline text-amber-300" /> {run.xpCost}</span><span className="text-[10px] text-faint">Lv.{run.level} {xpToNext(run.level) ? `${run.xp}/${xpToNext(run.level)}` : "max"}</span></span></Button>

@@ -12,6 +12,7 @@ import type { CwAdvancedItem, CwCharInfo, CwNamed, CwStrategy, StrategyRarity } 
 import { combatRules, RULE_ASSUMED, RULE_INFO, ruleHandled, type CombatUnit } from "./rules";
 import { ENGINE_ASSUMED, profileFactor, simulateFight, type EnemyIn, type FighterIn, type FightIn } from "./engine";
 import { ENEMY_ASSUMED, enemyBoost } from "./enemies";
+import { activeAffixes, AFFIX_ASSUMED, affixStats, rollAffixes } from "./affixes";
 import { profileOf } from "./profiles";
 import { baseItem, combineResult, emblemBond, goldOreName, isOre, isPrivileged, itemKind, privileged, WISHPOWER_REWARDS, wishOreLevel, wishOreName, ORE_DROP_ODDS, ORE_REWARDS, ORE_TIERS, oreGold, oreName, oreTier, type OreTier } from "./items";
 import { membersOf } from "./bonds";
@@ -267,6 +268,11 @@ export interface RunState {
   chimeraEnergy?: number;
   /** Counters and flags of named Environment/Strategy rules (rules.ts), by key. */
   rule?: Record<string, number>;
+  /** Enemy affixes of this run (from A2), in order; `affixOff` are disabled ones (Flank Destruction). */
+  affixes?: string[];
+  affixOff?: string[];
+  /** Frenzied nodes per plane (from A7, and Malicious Frenzy). */
+  frenzy?: number[][];
   /** Characters you were given while the bench was full; they take the next free slots. */
   waiting?: Unit[];
   /** Names a named rule tracks (Value Investing's character). */
@@ -789,6 +795,12 @@ function runTriggerText(s: RunState, pack: CwPack, t: Trigger, rng: () => number
 
 // --------------------------------------------------------------------------------------------- named rules (rules.ts)
 
+/** Affixes in effect this run (Star-Siphoning Devil and Flank Destruction switch some off). */
+export const affixesOf = (s: Pick<RunState, "affixes" | "affixOff">) => activeAffixes(s.affixes ?? [], s.affixOff ?? []);
+const hasAffix = (s: Pick<RunState, "affixes" | "affixOff">, name: string) => !!s.affixes?.length && affixesOf(s).active.includes(name);
+/** Whether the current node is frenzied. */
+export const isFrenzied = (s: Pick<RunState, "frenzy" | "plane" | "node">, node = s.node) => !!s.frenzy?.[s.plane]?.includes(node);
+
 /** Whether this run has an Environment or Strategy of that name. */
 export const owns = (s: Pick<RunState, "environment" | "strategies">, name: string) => s.environment?.name === name || s.strategies.some((x) => x.name === name);
 const ruleN = (s: RunState, k: string) => s.rule?.[k] ?? 0;
@@ -797,8 +809,24 @@ const setRule = (s: RunState, k: string, v: number): RunState => ({ ...s, rule: 
 export const ruleSince = (s: RunState, name: string) => Math.max(0, ruleN(s, "nodes") - ruleN(s, `at:${name}`));
 /** Mark that gold was spent at this node (Cut Costs & Increase Revenue, Deposit Returns). */
 const spent = (s: RunState): RunState => (ruleN(s, "spent") ? s : setRule(s, "spent", 1));
+/** Short Supply: a 10% chance that one Store slot is "Sold Out" (rule.soldOut = slot + 1). */
+function soldOut(s: RunState, rng: () => number): RunState {
+  if (!hasAffix(s, "Short Supply")) return s;
+  if (rng() >= 0.1) return ruleN(s, "soldOut") ? setRule(s, "soldOut", 0) : s;
+  const i = Math.floor(rng() * s.shop.length);
+  const shop = [...s.shop]; shop[i] = null;
+  return setRule({ ...s, shop }, "soldOut", i + 1);
+}
+/** Treasure to Trash: the first advanced equipment synthesized each plane has a 50% chance to become a Trash Bag. */
+function trashed(s: RunState, pack: CwPack, item: string, rng: () => number): [RunState, string] {
+  if (!hasAffix(s, "Treasure to Trash") || itemKind(pack, item) !== "advanced" || ruleN(s, `ttt:${s.plane}`)) return [s, item];
+  const marked = setRule(s, `ttt:${s.plane}`, 1);
+  return rng() < 0.5 ? [log(marked, `Treasure to Trash: ${item} became a Trash Bag.`), "Trash Bag"] : [marked, item];
+}
 /** Store refresh price (Long-Term Gains lowers it to 1 after 30 paid refreshes). */
-export const refreshCostOf = (s: RunState) => (owns(s, "Long-Term Gains") && ruleN(s, "paidRefresh") >= 30 ? 1 : RULES.refreshCost);
+export const refreshCostOf = (s: RunState) => (owns(s, "Long-Term Gains") && ruleN(s, "paidRefresh") >= 30 ? 1
+  // Funding Crisis: 3 Gold Coins until 30 refreshes or Level 9.
+  : hasAffix(s, "Funding Crisis") && s.stats.refreshes < 30 && s.level < 9 ? 3 : RULES.refreshCost);
 /** Last Supply node of the run (Final Payment). */
 const lastSupply = (s: RunState) => { const p = RULES.planes.length - 1; return s.plane === p && s.node === nodeKinds(p, s).lastIndexOf("Supply"); };
 
@@ -878,6 +906,12 @@ function ruleOnPick(s0: RunState, pack: CwPack, name: string, rng: () => number)
       const after = name === "Recycling Program" ? 5 : 4;
       s = { ...s, triggers: [...(s.triggers ?? []), { on: "node", after, text: "Obtains 1 random basic equipment.", source: name }] };
       got.push(`a basic item after ${after} nodes`);
+      break;
+    }
+    case "Flank Destruction": {
+      const on = affixesOf(s).active;
+      if (on.length) { const a = pickOne(rng, on); s = { ...s, affixOff: [...(s.affixOff ?? []), a] }; got.push(`disabled the "${a}" affix`); }
+      else got.push("no affix to disable at this rank");
       break;
     }
     case "Owlbert, Emissary of Gold": case "Owlbert, Emissary of Emblems": case "Owlbert, Emissary of Environmental Preservation":
@@ -1049,7 +1083,8 @@ export function newRun(pack: CwPack, seed: string, rank: string, opts: { compani
   const rng = createRng(`${seed}:start`);
   let s: RunState = {
     seed, tick: 0, rank, plane: 0, node: 0, phase: "environment",
-    hp: RULES.startHp, gold: ASSUMED.startGold, level: ASSUMED.startLevel, xp: 0, streak: 0,
+    // From A5 the squad starts with 80 HP (difficulty table).
+    hp: rankNumber(rank) >= 5 ? 80 : RULES.startHp, gold: ASSUMED.startGold, level: ASSUMED.startLevel, xp: 0, streak: 0,
     interestCap: RULES.interestCap, xpCost: RULES.xpCost, xpPerNode: 0, freeRefreshes: 0, forcedRarity: null, planeGold: null, twoStarShop: false, extraDifficulty: 0,
     shop: Array(RULES.shopSlots).fill(null), locked: false,
     on: Array(ASSUMED.onFieldSlots).fill(null), off: Array(ASSUMED.offFieldSlots).fill(null), bench: Array(RULES.benchSlots).fill(null),
@@ -1074,6 +1109,15 @@ export function newRun(pack: CwPack, seed: string, rank: string, opts: { compani
     let u: Unit; [s, u] = makeUnit(s, c.name, c.cost);
     s = gain(s, u) ?? s;
   }
+  // Affixes (from A2) and frenzied nodes (from A7; Malicious Frenzy adds one per plane).
+  const affixRng = createRng(`${seed}:affix`);
+  const affixes = rollAffixes(rankNumber(rank), affixRng);
+  if (affixes.length) {
+    s = log({ ...s, affixes }, `Affixes: ${affixes.join(", ")}.`);
+    if (affixes.includes("Bad Start")) s = log({ ...s, hp: s.hp - 20 }, "Bad Start: −20 Squad HP.");
+  }
+  const frenzyCount = (rankNumber(rank) >= 7 ? AFFIX_ASSUMED.frenzyNodesFromA7 : 0) + (affixesOf(s).active.includes("Malicious Frenzy") ? 1 : 0);
+  if (frenzyCount) s = { ...s, frenzy: RULES.planes.map((kinds) => sample(affixRng, kinds.map((k, i) => (k === "Combat" || k === "Strategy" || k === "Encounter" ? i : -1)).filter((i) => i >= 0), Math.min(2, frenzyCount))) };
   // Difficulty table (4.7): A0–A5 matches start with a Precision Disassembly Wrench, A6+ with a Disassembly Wrench.
   s = { ...s, bag: [...s.bag, rankNumber(rank) >= 6 ? "Disassembly Wrench" : "Precision Disassembly Wrench"] };
   // Start the three on the field so a first battle isn't empty.
@@ -1147,7 +1191,7 @@ export function enterNode(s0: RunState, pack: CwPack): RunState {
   s = rollDice(s, pack);
   s = ruleOnNode(s, pack, kind, rng);
   // The store refreshes at the start of every node. Lock keeps it for the next node only (tutorial "Store"), then releases.
-  if (!s.locked) s = { ...s, shop: rollShopSlots(s, pack, rng), shopNote: "refreshed" };
+  if (!s.locked) s = soldOut({ ...s, shop: rollShopSlots(s, pack, rng), shopNote: "refreshed" }, rng);
   else s = log({ ...s, locked: false, shopNote: "kept" }, "Store kept by Lock for this node (lock released).");
   const opp = kind === "Boss" ? s.opponents[s.plane] ?? s.opponents[0] : s.opponents.length ? pickOne(rng, s.opponents) : "";
   s = { ...s, nodeOpponent: opp ?? "", encounter: null, last: null, interlude: undefined };
@@ -1598,6 +1642,7 @@ export function refresh(s0: RunState, pack: CwPack): RunState {
   const lucky = !free && owns(s, "Probability Event") && rng() < 0.5;
   const paid = !free && !lucky;
   let out: RunState = { ...s, gold: paid ? s.gold - cost : s.gold, freeRefreshes: free ? s.freeRefreshes - 1 : s.freeRefreshes, shop: rollShopSlots(s, pack, rng), stats: { ...s.stats, refreshes: s.stats.refreshes + 1 } };
+  out = soldOut(out, rng);
   if (free && ruleN(out, "chaos") > 0) out = setRule(out, "chaos", ruleN(out, "chaos") - 1);
   if (lucky) out = log(out, "Probability Event: free refresh.");
   if (owns(out, "Combine Like Terms")) { const names = out.shop.filter((x): x is ShopSlot => !!x).map((x) => x.name); if (names.some((n, i) => names.indexOf(n) !== i)) out = log({ ...out, gold: out.gold + 1 }, "Combine Like Terms: +1 gold."); }
@@ -1632,6 +1677,8 @@ export function buyXp(s0: RunState, pack?: CwPack): RunState {
   const [s, rng] = step(s0);
   let out = levelUp({ ...s, gold: struggle ? s.gold : s.gold - s.xpCost, hp: struggle ? s.hp - 6 : s.hp, stats: { ...s.stats, xpBought: s.stats.xpBought + 1 } }, ASSUMED.xpPerBuy + xpBonus(s));
   if (!struggle) out = spent(out);
+  // Growing Pains: from level 8, each Experience purchase loses 1 more Gold Coin.
+  if (hasAffix(out, "Growing Pains") && s.level >= 8 && out.gold > 0) out = log({ ...out, gold: out.gold - 1 }, "Growing Pains: −1 gold.");
   // Promotion Quota: a random shop character becomes one costing 1 more.
   if (pack && owns(out, "Promotion Quota")) {
     const slots = out.shop.map((x, i) => (x && x.cost < 5 ? i : -1)).filter((i) => i >= 0);
@@ -1698,7 +1745,9 @@ export function equip(s0: RunState, pack: CwPack, bagIndex: number, spot: Spot):
     if (items.length >= RULES.itemsPerUnit) return note(s0, `${u.name} already holds ${RULES.itemsPerUnit} items.`);
     items = [...items, item];
   }
-  const [s] = step(s0);
+  const [sA, rngE] = step(s0);
+  let s = sA;
+  if (made) { const [s2, m2] = trashed(s, pack, made, rngE); if (m2 !== made) { const was = made; items = items.map((x) => (x === was ? m2 : x)); made = m2; } s = s2; }
   let bag = s.bag.filter((_, i) => i !== bagIndex);
   let fused: string | null = null;
   // Fortune's Favor: synthesizing advanced equipment gives a Good Fortune Token instead.
@@ -1775,9 +1824,10 @@ export function combineBag(s0: RunState, pack: CwPack, i: number, j: number): Ru
   const r0 = a && b && i !== j && isComponent(pack, a) && isComponent(pack, b) ? combineResult(pack, a, b) : null;
   const r = r0 && solvent(s0, pack, r0);
   if (!r) return note(s0, "Those two don't combine.");
-  const [s] = step(s0);
-  const favor = itemKind(pack, r) === "advanced" && owns(s, "Fortune's Favor");
-  return afterSynthesis(log({ ...s, bag: [...s.bag.filter((_, k) => k !== i && k !== j), favor ? "Good Fortune Token" : r] }, `${a} + ${b} → ${r}.`), [a, b].filter((x) => isBasic(pack, x)));
+  const [s1, rngT] = step(s0);
+  const [s, made] = trashed(s1, pack, r, rngT);
+  const favor = itemKind(pack, made) === "advanced" && owns(s, "Fortune's Favor");
+  return afterSynthesis(log({ ...s, bag: [...s.bag.filter((_, k) => k !== i && k !== j), favor ? "Good Fortune Token" : made] }, `${a} + ${b} → ${made}.`), [a, b].filter((x) => isBasic(pack, x)));
 }
 
 /** Phases when you can open ores (any time you're in the run, not on its end screen). */
@@ -2117,7 +2167,11 @@ export function enemyLevel(s: RunState, pack: CwPack, kind: NodeKind = nodeKind(
 
 /** Countdown (Action Value) of a node, or null for Reward nodes. */
 export function countdownOf(s: RunState, kind: NodeKind = nodeKind(s)): number | null {
-  return kind === "Reward" ? null : (RULES.actionValue[s.plane]?.[kind === "Boss" ? 1 : 0] ?? 150) * RULES.cycles;
+  if (kind === "Reward") return null;
+  const base = (RULES.actionValue[s.plane]?.[kind === "Boss" ? 1 : 0] ?? 150) * RULES.cycles;
+  // Showdown Impending: Boss −30, Encounter +20. Satisfying Brawl: Combat −30, Boss +20.
+  const d = (hasAffix(s, "Showdown Impending") ? (kind === "Boss" ? -30 : kind === "Encounter" ? 20 : 0) : 0) + (hasAffix(s, "Satisfying Brawl") ? (kind === "Boss" ? 20 : kind === "Combat" || kind === "Strategy" ? -30 : 0) : 0);
+  return Math.max(50, base + d);
 }
 
 /**
@@ -2129,8 +2183,11 @@ export function buildFight(s: RunState, pack: CwPack, tp: ReturnType<typeof team
   const limit = countdownOf(s, kind);
   const level = enemyLevel(s, pack, kind);
   const boost = enemyBoost(pack.difficulty, level, s.plane);
+  const { active, siphoned } = affixesOf(s);
+  const frenzied = isFrenzied(s);
+  const mods = (type: "normal" | "elite" | "boss") => affixStats(active, siphoned, { type, plane: s.plane, bossNode: boss, frenzied });
   const companion = s.escapade ? (s.escapade.variant === "bw-weaken" && kind === "Combat" && nodeKinds(s.plane, s).lastIndexOf("Combat") === s.node ? ESCAPADE_ASSUMED.weakenedMult : 1) : 1;
-  const enemySpd = (t: "normal" | "elite" | "boss") => ENEMY_ASSUMED.spd[t] * (1 + boost.spd / 100) * (companion < 1 ? companion : 1);
+  const enemySpd = (t: "normal" | "elite" | "boss") => ENEMY_ASSUMED.spd[t] * (1 + boost.spd / 100) * (companion < 1 ? companion : 1) * mods(t).spd;
   const placed = [...s.on.map((u) => ({ u, place: "on" as const })), ...s.off.map((u) => ({ u, place: "off" as const }))].filter((x): x is { u: Unit; place: "on" | "off" } => !!x.u && !x.u.npc);
   const holders = new Set(plotOf(s).holders.filter((h) => !h.disabled).map((h) => h.uid));
   // DMG_SCALE only makes the numbers read like the game's (a 1-cost hits for about a thousand); it scales DMG and enemy HP alike.
@@ -2172,14 +2229,14 @@ export function buildFight(s: RunState, pack: CwPack, tp: ReturnType<typeof team
   const oppData = pack.opponents?.find((o) => o.name === s.nodeOpponent);
   const strength = enemyPower(s, pack, kind) * (trotter ? ESCAPADE_ASSUMED.trotterMult : 1) * (tp.rules?.enemyMult ?? 1);
   const totalHp = strength * ((limit ?? ENEMY_ASSUMED.openCountdown) / 100) * ENEMY_ASSUMED.hpScale * ENGINE_ASSUMED.dmgScale;
-  const atk = (t: "normal" | "elite" | "boss") => ENEMY_ASSUMED.refHp * ENEMY_ASSUMED.atkShare[t] * ENEMY_ASSUMED.atkByPlane[s.plane] * (1 + boost.atk / 100) * (kind === "Reward" ? 0.3 : 1) * (kind === "Encounter" && s.encounter === "hard" ? 1.2 : 1) * (companion < 1 ? companion : 1);
+  const atk = (t: "normal" | "elite" | "boss") => ENEMY_ASSUMED.refHp * ENEMY_ASSUMED.atkShare[t] * ENEMY_ASSUMED.atkByPlane[s.plane] * (1 + boost.atk / 100) * (kind === "Reward" ? 0.3 : 1) * (kind === "Encounter" && s.encounter === "hard" ? 1.2 : 1) * (companion < 1 ? companion : 1) * mods(t).dmg;
   const lastCombat = kind === "Combat" && nodeKinds(s.plane, s).lastIndexOf("Combat") === s.node;
   let enemies: EnemyIn[];
   let enemyNames: string[];
   if (boss) {
     const name = oppData?.bosses.join(" + ") ?? "Boss";
     enemyNames = oppData ? [name] : [];
-    enemies = [{ name, boss: true, hp: totalHp, atk: atk("boss"), spd: enemySpd("boss"), wave: 1, phases: s.plane === 2 ? 3 : 2 }];
+    enemies = [{ name, boss: true, hp: totalHp * mods("boss").hp, atk: atk("boss"), spd: enemySpd("boss"), wave: 1, phases: s.plane === 2 ? 3 : 2 }];
   } else {
     const count = kind === "Reward" ? 4 : 5 + (lastCombat ? 1 : 0);
     const list = Array.from({ length: count }, (_, k) => {
@@ -2191,15 +2248,23 @@ export function buildFight(s: RunState, pack: CwPack, tp: ReturnType<typeof team
     const weights = list.map((e) => (e.elite ? ENEMY_ASSUMED.weight.elite : ENEMY_ASSUMED.weight.normal));
     const sum = weights.reduce((a, b) => a + b, 0);
     let normals = 0;
-    enemies = list.map((e, k) => ({ name: e.name, elite: e.elite || undefined, hp: (totalHp * weights[k]) / sum, atk: atk(e.elite ? "elite" : "normal"), spd: enemySpd(e.elite ? "elite" : "normal"), wave: e.elite ? waves : Math.min(waves, Math.floor(normals++ / perWave) + 1) }));
+    enemies = list.map((e, k) => ({ name: e.name, elite: e.elite || undefined, hp: ((totalHp * weights[k]) / sum) * mods(e.elite ? "elite" : "normal").hp, atk: atk(e.elite ? "elite" : "normal"), spd: enemySpd(e.elite ? "elite" : "normal"), wave: e.elite ? waves : Math.min(waves, Math.floor(normals++ / perWave) + 1) }));
+    // Affix enemies in Combat nodes: a Time Assassin (its attacks take 7 off the countdown) and a Squad Life Assassin (2 Squad HP per attack).
+    if (kind === "Combat" || kind === "Strategy") {
+      const one = totalHp / sum;
+      if (active.includes("Time Assassin") && rng() < AFFIX_ASSUMED.timeAssassinChance) enemies.push({ name: "Time Assassin", hp: one, atk: 0, spd: enemySpd("normal"), wave: 1, assassin: "time" });
+      if (active.includes("Squad Life Assassin")) enemies.push({ name: "Squad Life Assassin", hp: one, atk: 0, spd: enemySpd("normal"), wave: 1, assassin: "squad" });
+    }
     enemyNames = !oppData ? [] : kind === "Reward" ? ["Independent Venture"] : [...new Set(list.map((e) => e.name))];
   }
   const input: FightIn = {
     allies, enemies, limit, boss,
     reviveCost: Math.max(0, (rankNumber(s.rank) >= 3 ? 35 : 15) - (s.advantage?.includes("action-recovery") ? 10 : 0) - (tp.rules?.reviveCut ?? 0)),
-    scripted, notes, idleItems: s.bag.filter((i) => !specialItem(i) && !isOre(i)).length, summoned: tp.kits.reduce((n, k) => n + k.kit.summons.length, 0),
+    affixes: active,
+    // Malevolent Smirk drains Punchline after enemy attacks: Elation DMG −20% (Punchline is simulated before the fight).
+    scripted: active.includes("Malevolent Smirk") ? scripted.map((x) => ({ ...x, amount: x.amount * 0.8 })) : scripted, notes, idleItems: s.bag.filter((i) => !specialItem(i) && !isOre(i)).length, summoned: tp.kits.reduce((n, k) => n + k.kit.summons.length, 0),
   };
-  return { input, placed, enemyNames, level, boost };
+  return { input, placed, enemyNames, level, boost, frenzied };
 }
 
 /** How this fight goes when replayed `n` times with different luck: the share won, and averages. */
@@ -2245,7 +2310,9 @@ export function battle(s0: RunState, pack: CwPack): RunState {
   if (saved) { won = true; s = spendWoofSave(s); }
   const base = RULES.hpLoss[s.plane][boss ? 1 : 0];
   const cleared = won ? 1 : Math.max(0.05, Math.min(0.95, timeline.cleared));
-  const hpLost = (won ? 0 : Math.round((base + Math.round((1 - cleared) * base)) * (s.advantage?.includes("safety") ? 0.9 : 1) * (owns(s, "Cost of Expansion") ? 2 : 1) * (owns(s, "Resolution: Planet of Entertainment") ? 2 : 1)) + (owns(s, "Obstinate") ? 5 : 0)) + timeline.squadHpHits;
+  // Minimum progress (Boss nodes from A3, Encounter nodes from A4): falling short costs more Squad HP.
+  const short = !won && cleared < AFFIX_ASSUMED.minProgress && ((boss && rankNumber(s.rank) >= 3) || (kind === "Encounter" && rankNumber(s.rank) >= 4)) ? AFFIX_ASSUMED.minProgressPenalty : 1;
+  const hpLost = (won ? 0 : Math.round(short * (base + Math.round((1 - cleared) * base)) * (s.advantage?.includes("safety") ? 0.9 : 1) * (owns(s, "Cost of Expansion") ? 2 : 1) * (owns(s, "Resolution: Planet of Entertainment") ? 2 : 1)) + (owns(s, "Obstinate") ? 5 : 0)) + timeline.squadHpHits;
   // Obstinate: a lost fight keeps the win streak.
   const streak = kind === "Reward" ? s.streak : won ? s.streak + 1 : owns(s, "Obstinate") ? s.streak : 0;
   const interest = Math.min(s.interestCap, Math.floor(s.gold / RULES.interestPer));

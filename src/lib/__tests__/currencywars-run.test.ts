@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { hpAt, turnOrder, turnsOf } from "../currencywars/timeline";
 import { profileFactor, simulateFight, type EnemyIn, type FighterIn } from "../currencywars/engine";
+import { activeAffixes, affix, affixStats } from "../currencywars/affixes";
+import { enemyBoost } from "../currencywars/enemies";
 import { bondNames, membersOf, trackedMatches } from "../currencywars/bonds";
 import { characterStats, itemBoosts, parseStatLine } from "../currencywars/stats";
 import { gearStatus, recommendedFor } from "../../components/currencywars/RecommendedGear";
@@ -8,7 +10,7 @@ import { craftableNow, fillUnknown, gearMark, gearNeeds } from "../currencywars/
 import { combinations, combineResult, describe as describeItem, goldOreName, isOre, oreName } from "../currencywars/items";
 import { cardNames, cleanWikitext, parseCharInfo, parseRareEquipment, parseDifficulty, parseEnvironments, parseEquipment, parseOpponents, parseStrategies, wikiTableRows } from "../currencywars/parse";
 import {
-  addToBag, costMedian, effectCoverage, levelUp, unitBase, maxHpOf, receive, refreshCostOf, sellItem,
+  addToBag, affixesOf, costMedian, countdownOf, effectCoverage, levelUp, strategyDifficultyOf, unitBase, maxHpOf, receive, refreshCostOf, sellItem,
   ASSUMED, advance, applyEffect, enterNode, refreshStrategy, gradeRulesOf, ahaStar, equipAha, promoteAeonAha, placedBondStates, rerollEnvironments, openOre, skipSupply, teamSize, battle, buy, buyXp, chooseEnvironment, combineBag, deployed, enemyPower, equip, merge, moveUnit, newRun,
   nodeKind, nodeKinds, objectives, pickStrategy, pickSupply, recipe, refresh, RULES, sell, teamPower, toggleLock, unitPower, units, type RunState, pickTea, choosePlotArmor, settle, useSwap, nextInterlude,
 } from "../currencywars/run";
@@ -2023,6 +2025,75 @@ describe("Battle realism: Action Value turns, idle characters, balance", () => {
     }
     expect(EMBLEM_PASSIVE["Counter Emblem"]({ place: "on", stars: 1, boss: false }).self?.dmg).toBeGreaterThan(0);
     expect(EMBLEM_PASSIVE["Counter Emblem"]({ place: "off", stars: 1, boss: false }).squad?.dmg).toBeGreaterThan(0);
+  });
+});
+
+describe("Enemy difficulty levels and affixes", () => {
+  it("enemy stats follow the wiki table by difficulty level; Strategies add levels", () => {
+    const steps = [{ id: "A0-1", rank: "A0", difficulty: 1, effects: [], planes: [{ atk: 1, hp: 4, spd: 1 }, { atk: 1, hp: 5, spd: 1 }, { atk: 1, hp: 5, spd: 1 }] }, { id: "A1-1", rank: "A1", difficulty: 6, effects: [], planes: [{ atk: 6, hp: 27, spd: 5 }, { atk: 7, hp: 31, spd: 6 }, { atk: 7, hp: 36, spd: 7 }] }];
+    expect(enemyBoost(steps, 1, 0)).toMatchObject({ atk: 1, hp: 4, spd: 1 });
+    expect(enemyBoost(steps, 6, 0)).toMatchObject({ atk: 6, hp: 27, spd: 5 });
+    const mid = enemyBoost(steps, 3, 0);
+    expect(mid.atk).toBeCloseTo(3, 5);
+    expect(mid.hp).toBeGreaterThan(4); expect(mid.hp).toBeLessThan(27);
+    expect(enemyBoost(steps, 9, 0).hp).toBeGreaterThan(27); // past the table: keeps growing
+    expect(strategyDifficultyOf("A3-1", "Prismatic")).toBe(3);
+    expect(strategyDifficultyOf("A7-1", "Prismatic")).toBe(9);
+    expect(strategyDifficultyOf("A7-1", "Silver")).toBe(0);
+  });
+
+  it("ranks get 0/1/2/3/4 affixes (A0/A2/A4/A6/A8), one of them an Enhancement; A5+ starts with 80 Squad HP", () => {
+    expect(newRun(P47, "a", "A0-1").affixes ?? []).toEqual([]);
+    for (const [rank, n] of [["A2-1", 1], ["A4-1", 2], ["A6-1", 3], ["A8-1", 4]] as const) {
+      const a = newRun(P47, "aff", rank).affixes!;
+      expect(a).toHaveLength(n);
+      expect(new Set(a).size).toBe(n);
+      expect(a.some((x) => affix(x)?.enhancement)).toBe(true);
+    }
+    expect(newRun(P47, "hp", "A4-1").hp).toBeGreaterThanOrEqual(80);
+    const a5 = newRun(P47, "hp", "A5-1");
+    expect(a5.hp).toBe(a5.affixes!.includes("Bad Start") ? 60 : 80);
+    expect(newRun(P47, "f", "A7-1").frenzy!.every((nodes) => nodes.length >= 1)).toBe(true);
+  });
+
+  it("Star-Siphoning Devil switches off affixes to its left (not Corrosion ones) and empowers Boss nodes", () => {
+    const { active, siphoned } = activeAffixes(["Lost Luck", "Corrosion: Follower Enhancement", "Star-Siphoning Devil", "Enervation"]);
+    expect(active).toEqual(["Corrosion: Follower Enhancement", "Star-Siphoning Devil", "Enervation"]);
+    expect(siphoned).toBe(1);
+    expect(affixStats(active, siphoned, { type: "boss", plane: 0, bossNode: true, frenzied: false })).toMatchObject({ hp: 1.3, spd: 1.3, dmg: 1.3 });
+    expect(affixStats(["Follower Enhancement", "Third Plane Enhancement"], 0, { type: "normal", plane: 2, bossNode: false, frenzied: false }).hp).toBeCloseTo(1.2 * 1.3, 5);
+    expect(affixStats(["Boss Enhancement"], 0, { type: "normal", plane: 0, bossNode: false, frenzied: false })).toMatchObject({ hp: 1, spd: 1 });
+  });
+
+  it("affixes act in the fight: Enervation, Frontend Shutdown, Get Out of Jail Free Card, Time Assassin, Squad Life Assassin", () => {
+    const base = (affixes: string[], allies = [fa("A", 100, 0, { items: 1 })], enemies = [fe("Wall", 1e6)]) => simulateFight({ allies, enemies, limit: 300, reviveCost: 15, boss: false, flat: true, affixes }, createRng("af"));
+    const plain = base([]).dealt[0];
+    expect(base(["Enervation"]).dealt[0]).toBeCloseTo(plain * 0.8, 3);
+    expect(base(["Differential Treatment"]).dealt[0]).toBeCloseTo(plain * 0.9, 3);
+    // Frontend Shutdown: the first attack deals 1.
+    expect(base(["Frontend Shutdown"]).dealt[0]).toBeLessThan(plain - 90);
+    const jail = base(["Get Out of Jail Free Card"], [fa("A", 1000)], [fe("Small", 500)]);
+    expect(jail.events.some((e) => /Get Out of Jail/.test(e.text ?? ""))).toBe(true);
+    const time = base([], [fa("A", 1)], [fe("Wall", 1e6), fe("Time Assassin", 1e6, { assassin: "time", atk: 0 })]);
+    expect(time.penalty).toBeGreaterThanOrEqual(7);
+    expect(time.end).toBeCloseTo(300 - time.penalty, 5);
+    const life = base([], [fa("A", 1)], [fe("Squad Life Assassin", 1e6, { assassin: "squad", atk: 0 })]);
+    expect(life.squadHpHits).toBeGreaterThanOrEqual(2);
+  });
+
+  it("run-level affixes: Funding Crisis, Growing Pains, countdown changes; Flank Destruction disables one", () => {
+    const s = { ...at47(["Welt"]), level: 5, affixes: ["Funding Crisis", "Growing Pains", "Showdown Impending", "Satisfying Brawl"] };
+    expect(refreshCostOf(s)).toBe(3);
+    expect(refreshCostOf({ ...s, level: 9 })).toBe(RULES.refreshCost);
+    const xp = buyXp({ ...s, level: 8, xp: 0, gold: 20 }, P47);
+    expect(xp.gold).toBe(20 - s.xpCost - 1);
+    const bossNode = RULES.planes[0].indexOf("Boss"), combatNode = RULES.planes[0].indexOf("Combat");
+    expect(countdownOf({ ...s, plane: 0, node: bossNode })).toBe(RULES.actionValue[0][1] * RULES.cycles - 30 + 20);
+    expect(countdownOf({ ...s, plane: 0, node: combatNode })).toBe(RULES.actionValue[0][0] * RULES.cycles - 30);
+    const s0 = { ...newRun(P47, "flank", "A2-1") };
+    const env = chooseEnvironment({ ...s0, offers: { environments: [{ name: "Flank Destruction", effect: "Start with disabling one enemy's affixes that have already spawned." }] } }, P47, 0);
+    expect(env.affixOff).toEqual(s0.affixes);
+    expect(affixesOf(env).active).toEqual([]);
   });
 });
 
