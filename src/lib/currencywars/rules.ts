@@ -26,6 +26,15 @@ export const RULE_ASSUMED = {
   eidolonStr: 0.1,
   /** A "4-star" character (Faster-Than-Light Promotion) as 3-star strength × this (there is no 4-star table). */
   fourStar: 1.5,
+  /** Network Ascension: Faction/School Bonds needed for the first reward, how much the target rises, and the rewards (the wiki gives none of them). */
+  networkAscension: { start: 2, step: 1, rewards: [
+    { gold: 4, items: ["basic"] }, { gold: 6, items: ["Blue Crystal Ore"] }, { gold: 8, items: ["Advanced Weapon Box"] },
+    { gold: 10, items: ["Gold Crystal Ore"] }, { gold: 12, items: ["Privilege Weapon Box"] },
+  ] as { gold: number; items: string[] }[] },
+  /** Gift of Destiny's Surprise Box: the "massive reward" inside isn't listed on the wiki. */
+  surpriseBox: { gold: 30, items: ["Prismatic Crystal Ore", "Gold Crystal Ore", "Privilege Weapon Box"] },
+  /** Aha is Amused: how many equipment templates you choose from ("1 out of multiple choices"). */
+  ahaTemplates: 3,
   /** A typical Ultimate's Energy (to turn "% of Max Energy" into Energy points). */
   maxEnergy: 120,
   /** Energy from defeating enemies (Tactical Eyepiece): 25% of Max Energy per kill, a few kills per fight. */
@@ -276,7 +285,9 @@ export const RULE_INFO: Record<string, RuleInfo> = {
   "Recycling Program": { label: "sold characters' advanced items break into basics; a basic item after 5 nodes", handled: ALL },
   "Recycling Program+": { label: "sold characters' advanced items break into basics; a basic item after 4 nodes", handled: ALL },
   "Fortune's Favor": { label: "synthesizing advanced equipment gives a Good Fortune Token instead", handled: [/When synthesizing and obtaining/i] },
-  "Aha is Amused": { label: "Aha +40% DMG", handled: [/When the "Elation" Bond is activated/i, /Replaces Aha's equipment template/i], approx: "Aha's equipment choice isn't modelled" },
+  "Aha is Amused": { label: "Aha +40% DMG; you choose Aha's equipment template", handled: [/When the "Elation" Bond is activated/i, /Replaces Aha's equipment template/i], approx: "1 of 3 templates assumed" },
+  "Network Ascension": { label: "a reward each time enough Faction/School Bonds are active in a battle (2 first, then 1 more each time)", handled: [/After activating 2 non-independent Bonds/i, /Thereafter, every time the objective/i], approx: "the rewards and the step aren't on the wiki" },
+  "Gift of Destiny": { label: "a Surprise Box that opens after 12 nodes (1 sooner per fight won)", handled: ALL, approx: "its contents aren't on the wiki" },
   "Personnel Changes": { label: "rightmost 3 bench characters reroll each node", handled: [/When entering a new Node, the 3 characters/i] },
   "Combine Like Terms": { label: "+1 gold when a refresh shows a pair", handled: [/When refreshing the Store, if 2 identical/i] },
   "Cleared With No DMG Taken": { label: "+1 gold after a fight with no knock-downs", handled: [/After combat, if no character was knocked down/i] },
@@ -302,7 +313,7 @@ export const RULE_INFO: Record<string, RuleInfo> = {
   "Struggle Protocol": { label: "XP costs 6 HP; +50 HP after bosses", handled: ALL },
   "Ace in the Hole": { label: "survive at 40 HP once, +30 XP, +80 gold", handled: ALL },
   "Interastral Peace Insurance": { label: "gold = HP lost; +10 HP after combat", handled: ALL },
-  "Exclusive Endorsement": { label: "its components become the chosen advanced item", handled: ALL, approx: "the item is picked at random from 3" },
+  "Exclusive Endorsement": { label: "choose 1 of 3 advanced items; its components become that item", handled: ALL },
   "Procurement Specialist: Prismatic": { label: "every 5 refreshes: 5 of your leftmost bench character's cost", handled: ALL },
   "Procurement Specialist: Gold": { label: "every 7 refreshes: 5 of your leftmost bench character's cost", handled: ALL },
   "Good Fortune Token: Prismatic": { label: "a Good Fortune Token every 4 nodes", handled: [/Each time after entering 4 Node/i] },

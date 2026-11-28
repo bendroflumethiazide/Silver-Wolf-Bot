@@ -7,7 +7,7 @@ import { kvGet, kvSet } from "@/lib/db";
 import {
   advance, ASSUMED, at, autoSpot, battle, buy, buyXp, chooseEnvironment, combineBag, deployed, enemyPower, equip, lineupValue, openOre, units,
   moveUnit, newRun, nodeKind, nodeKinds, objectives, pickEncounter, pickStrategy, pickSupply, rankGain, refresh, RULES, runBonds, sell, skipSupply, teamPower, teamSize,
-  affixesOf, canSellItems, cardUses, countdownOf, gardenItem, gmAction, gmConsole, weakened, enemyFactors, isFrenzied, fightOdds, itemPrice, maxHpOf, strategyDifficultyOf, refreshCostOf, sellItem, toggleLock, unitPower, xpToNext, type NodeKind, type RunState, type Spot, type Unit, type Zone,
+  affixesOf, canSellItems, cardUses, countdownOf, gardenItem, gmAction, gmConsole, pickChoice, weakened, enemyFactors, isFrenzied, fightOdds, itemPrice, maxHpOf, strategyDifficultyOf, refreshCostOf, sellItem, toggleLock, unitPower, xpToNext, type NodeKind, type RunState, type Spot, type Unit, type Zone,
   ahaStats, choosePlotArmor, equipAha, gradeRulesOf, rerollEnvironments, rerollSupply, pickTea, placedBondStates, refreshStrategy, settle, useSwap as swapProtagonist,
 } from "@/lib/currencywars/run";
 import { boxOptions, openBox, specialNode } from "@/lib/currencywars/escapade";
@@ -365,6 +365,28 @@ export function RunSim({ pack }: { pack: CwPack }) {
         : { mood: chance >= 0.6 ? "smug" : "neutral", line: prep ? `${NODE_LABEL[kind]} next|I give u ${Math.round(chance * 100)}%${tp?.idle.length ? `|${tp.idle[0]} is IDLE there btw` : ""}` : "Pick one|Choices matter", facts: [`Seed ${run.seed}, ${run.rank}.`] }} />}
 
       <Hud run={run} />
+      {run.choices?.length ? (() => {
+        const c = run.choices[0];
+        return (
+          <section role="region" aria-label="Your choice" className="rounded-xl border border-amber-300/50 bg-amber-400/[0.06] p-3">
+            <h3 className="text-sm font-semibold text-text">{c.title}: choose 1 of {c.options.length}{run.choices.length > 1 ? <span className="ml-2 text-xs font-normal text-muted">({run.choices.length - 1} more after this)</span> : null}</h3>
+            <p className="mt-0.5 text-xs text-muted">{c.kind === "token" ? "The Good Fortune Token gives one of this character's recommended advanced equipment." : c.kind === "endorse" ? "For the rest of the run, the basic equipment this item is made of arrives as the item itself." : "Aha fights with this set; drag matching basic equipment onto Aha to synthesize it."}</p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {c.options.map((o, i) => {
+                const parts = c.kind === "aha" ? o.split(" + ") : [o];
+                const adv = c.kind !== "aha" ? pack.equipment?.advanced.find((a) => a.name === o) : undefined;
+                return (
+                  <button key={`${o}-${i}`} type="button" onClick={() => update((s) => pickChoice(s, pack, i))} className="flex flex-col justify-start rounded-lg border border-line bg-black/20 p-2 text-left text-xs hover:border-amber-300/70">
+                    <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-text">{parts.map((x, k) => <span key={k} className="flex items-center gap-1"><ItemIcon pack={pack} name={x} size={18} />{x}</span>)}</span>
+                    {adv && <span className="mt-1 block text-muted">{adv.stats.join(" · ")}</span>}
+                    {adv && <span className="mt-0.5 block text-faint">Made from {adv.recipe.join(" + ")}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })() : null}
       {run.note && <p role="status" className={cx("rounded-lg border px-3 py-2 text-sm", run.note.startsWith("Opened") ? "border-cyan/40 bg-cyan/10 text-cyan" : "border-amber-300/40 bg-amber-300/10 text-amber-100")}>{run.note}</p>}
 
       {run.escapade && !run.escapade.revealed && run.phase !== "over" && <CompanionReveal run={run} onDone={() => update((s) => (s.escapade ? { ...s, escapade: { ...s.escapade, revealed: true } } : s))} />}
@@ -551,6 +573,7 @@ export function RunSim({ pack }: { pack: CwPack }) {
               const kindOf = itemKind(pack, name);
               const hint = sp?.use === "box" ? (name.startsWith("Hacking Console") ? "Choose a Hacking Component for Silver Wolf LV.999:" : `Choose the ${name === "Basic Weapon Box" ? "basic" : name === "Privilege Weapon Box" ? "privileged" : "advanced"} equipment inside:`)
                 : sp?.use === "garden" ? "Used on the Beast Garden (the Bond must be active)."
+                : sp?.use === "timer" ? `Opens by itself in ${run.rule?.surprise ?? 0} node(s); every fight you win takes 1 more off.`
                 : name === "Astropolis Privilege Card" ? `Tap a character (their first advanced item) or an advanced item here to make it privileged. Uses left: ${cardUses(run)} (+1 for every 15 Store refreshes).` : sp?.use === "projector" ? "Tap a character to copy them (1-star copy to the bench)." : sp?.use === "plotArmor" ? "Tap a deployed character to give them Plot Armor." : sp?.use === "wrench" ? "Tap a character to take off all their equipment." : sp?.use === "furnace" ? "Tap a character to reroll all their equipment, or tap an item here to reroll it." : sp?.use === "privilege" ? "Tap a character (their first advanced item) or an advanced item here to make it privileged." : sp?.use === "token" ? "Tap a character for one of their recommended advanced items." : kindOf === "basic" || kindOf === "gem" ? "Tap a character to equip it (it combines with a matching item they hold), or tap another item here to combine them." : "Tap a character to equip it.";
               return (
                 <ItemDetail pack={pack} name={name} owned={run.bag.filter((_, i) => i !== sel.index)} needs={needs} onClose={() => setSel(null)} hint={hint}

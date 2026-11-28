@@ -7,7 +7,7 @@
 
 import type { Stats } from "./combat";
 
-export type SpecialUse = "projector" | "plotArmor" | "box" | "equip" | "wrench" | "furnace" | "privilege" | "token" | "garden";
+export type SpecialUse = "projector" | "plotArmor" | "box" | "equip" | "wrench" | "furnace" | "privilege" | "token" | "garden" | "timer";
 
 export interface SpecialItem {
   name: string;
@@ -146,6 +146,8 @@ export const SPECIAL_ITEMS: Record<string, SpecialItem> = Object.fromEntries(([
     text: "Silver Wolf LV.999's console at 3 stars: choose a Hacking Component (1 of 3 here, assumed)." },
   { name: "Astropolis Privilege Card", kind: "consumable", use: "privilege", reusable: true, verified: true, source: "Astropolis Merchant Guild (5)",
     text: "Drag onto a piece of advanced equipment to use it, turning it into the corresponding privileged equipment. It initially has a set number of uses (1 assumed here). Grants 1 additional use for every 15 Store refresh(es)." },
+  { name: "Surprise Box", kind: "consumable", use: "timer", verified: false, source: "Gift of Destiny",
+    text: "The present opens after 12 Node(s). After a perfect victory in combat, additionally reduces the countdown by 1. (The wiki doesn't list what's inside; here: 30 Gold Coins, a Prismatic and a Gold Crystal Ore and a Privilege Weapon Box.)" },
   { name: "Chimera Projector", kind: "consumable", use: "garden", verified: true, source: "Chimera Growth Log",
     text: "Drag and drop onto the Beast Garden to use. Select 1 exclusive chimera for a character and obtain a 1-Star Copy of it. (Here: one more chimera fights for you.)" },
   { name: "Trick Snack", kind: "consumable", use: "garden", verified: true, source: "Beast Garden",

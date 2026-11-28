@@ -122,19 +122,21 @@ export function dataVersionComment(local: string | null, remote: string | null):
 }
 
 /** The newest app update. Silver Wolf announces it on the home page only. */
-export const LATEST_UPDATE = { version: "1.12.0", title: "Currency Wars 2.0 Rework", href: "/currency-wars" } as const;
+export const LATEST_UPDATE = { version: "1.13.0", title: "Currency Wars 2.0 Rework", href: "/currency-wars" } as const;
 
 export function latestUpdateComment(): Comment {
   return {
     mood: "hyped",
-    line: `Latest update: ${LATEST_UPDATE.title}|Every Investment Environment and Strategy actually does what it says now. I checked all of them|Elation's in. Aha Instants, Punchline, Certified Banger, Lucky Strikes|Advantage Layout, Phantasmal Orbs, Wrenches, Smelting Furnace, privileged gear|Real pictures for everything now. Items, characters, Bonds. Finally looks like the game|Turns run on Action Value. Fast people act more, nobody just stands there|The few the wiki won't explain are tagged, not made up|Go break it. I already did`,
+    line: `Latest update: ${LATEST_UPDATE.title}|Battles are real fights now. Turn by turn, Energy, Ultimates, Weakness Break, waves, boss phases|Win chance = the same fight replayed 40 times. No more made-up percentages|Enemies got their real difficulty levels and all 43 affixes. A8 hurts|Every kit fights like itself. DoT ticks, follow-ups, counters, heals, shields|My console works. Hacking Components, and yes the GM Console. Don't tell anyone|Meal Components, Coin of Whimsy, the Astropolis card, Trick Snack. All in|You actually choose now. Good Fortune Token, Exclusive Endorsement, Aha's gear|What the wiki won't say is labelled as assumed, not hidden|Go break it. I already did`,
     facts: [
       `Version ${LATEST_UPDATE.version}: ${LATEST_UPDATE.title}.`,
-      "Investment Environments 70/72 and Strategies 285/298 fully simulated; the rest are tagged in the Investments tab.",
-      "Strategy grades fixed (Silver < Gold < Prismatic), Strategy refresh keeps the grade.",
-      "All 58 characters' kits audited; ability labels like the game's.",
-      "Elation engine, Advantage Layout with Phantasmal Orbs, Aeon ★ Aha, consumables and privileged equipment.",
-      "Pictures for items, characters, Bonds and Investments; Weapon Boxes; battle turns by Action Value.",
+      "Turn-by-turn battle engine: Action Value turns, Energy and card abilities, Toughness and Weakness Break, waves, boss phases, revives that cost countdown.",
+      "Win chance is the share of 40 simulated fights won; the fight you watch decides the result.",
+      "Enemy difficulty levels from the wiki's table (ATK, HP, SPD by rank and Strategy rarity) and all 43 affixes from A2.",
+      "All 58 characters' kits act in the fight (DoT, follow-up, counter, ramp, break, heal, shield, Energy, advance).",
+      "New items: 6 Meal Components, 21 Hacking Components with Silver Wolf LV.999's console, Coin of Whimsy, Astropolis Privilege Card, Chimera Projector, Trick Snack.",
+      "Choices for the Good Fortune Token, Exclusive Endorsement and Aha's template; Network Ascension and the Surprise Box.",
+      "Investment Environments 72/72 and Strategies 290/298 fully simulated; the rest are tagged in the Investments tab.",
     ],
     action: { label: "Play Currency Wars", href: LATEST_UPDATE.href },
   };

@@ -279,6 +279,8 @@ export interface RunState {
   ruleText?: Record<string, string>;
   /** "Exclusive Endorsement": its components arrive as this advanced item. */
   endorsed?: { item: string; parts: [string, string] };
+  /** Choices waiting for the player: a Good Fortune Token's item, Exclusive Endorsement's item, Aha's equipment template. */
+  choices?: Choice[];
 }
 
 /** Squad Max HP (100, or more after Strategies that raise it). */
@@ -492,7 +494,7 @@ const CONDITIONAL = /^(when|after|each|every|if|upon|whenever|in |during|at the 
 const NUM: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
 const toNum = (x: string | undefined) => (x === undefined ? 1 : NUM[x.toLowerCase()] ?? (Number(x) || 1));
 /** Items the simulator doesn't model (named in the log instead of silently ignored). */
-const UNMODELLED = /Surprise Box|Owlbert|massive reward/i;
+const UNMODELLED = /Owlbert|massive reward/i;
 
 /**
  * Apply the parts of an Environment/Strategy text the simulator understands; returns what it applied.
@@ -845,9 +847,16 @@ function ruleOnPick(s0: RunState, pack: CwPack, name: string, rng: () => number)
     case "Interastral Peace Insurance": { const g = maxHpOf(s) - s.hp; s = { ...s, gold: s.gold + g }; got.push(`+${g} gold`); break; }
     case "Exclusive Endorsement": {
       const pick = sample(rng, pack.equipment?.advanced ?? [], 3);
-      if (pick.length) { const a = pickOne(rng, pick); s = { ...s, endorsed: { item: a.name, parts: [...a.recipe] as [string, string] } }; got.push(`${a.name} (from ${pick.map((x) => x.name).join(", ")})`); }
+      if (pick.length) { s = ask(s, { kind: "endorse", title: "Exclusive Endorsement", options: pick.map((x) => x.name) }); got.push(`choose from ${pick.map((x) => x.name).join(", ")}`); }
       break;
     }
+    case "Aha is Amused": {
+      // Aha is already here: the new template replaces the basic pieces Aha still holds.
+      const basics = (s.aha?.items ?? []).filter((x) => itemKind(pack, x) === "basic").length;
+      if (basics) s = ask(s, { kind: "aha", title: "Aha's equipment template", options: ahaTemplates(s, pack, basics) });
+      break;
+    }
+    case "Gift of Destiny": s = setRule({ ...s, bag: [...s.bag, "Surprise Box"] }, "surprise", 12); got.push("Surprise Box (opens in 12 nodes)"); break;
     case "Inequivalent Exchange": { const hp = s.hp; s = { ...s, hp: Math.max(1, Math.min(maxHpOf(s), s.gold)), gold: hp }; got.push(`HP ${s.hp}, gold ${s.gold}`); break; }
     case "Longtermism": case "Longtermism+": { const g = name === "Longtermism" ? 7 : 9; s = setRule(setRule({ ...s, gold: s.gold + g }, "longterm", 3), "longtermGold", g); got.push(`+${g} gold`); break; }
     case "Hyperinflation": s = setRule(setRule({ ...s, gold: 0 }, "hyper", s.gold + 70), "hyperIn", 5); got.push(`−${s0.gold} gold now, ${s0.gold + 70} after 5 nodes`); break;
@@ -1033,9 +1042,32 @@ function wishpower(s: RunState, pack: CwPack, won: boolean): RunState {
 }
 
 /** After a fight: named rules that pay out or heal (before the run can end). */
-function ruleAfterFight(s0: RunState, pack: CwPack, ctx: { kind: NodeKind; won: boolean; avLeft: number; idle: number; bonds: number; last: boolean; falls: number; maxPower: number }): RunState {
+/** Gift of Destiny's Surprise Box: the countdown drops by `by`; at 0 it opens (contents assumed: RULE_ASSUMED.surpriseBox). */
+function tickSurprise(s0: RunState, by: number): RunState {
+  if (!s0.bag.includes("Surprise Box") || ruleN(s0, "surprise") <= 0) return s0;
+  const left = Math.max(0, ruleN(s0, "surprise") - by);
+  const s = setRule(s0, "surprise", left);
+  if (left > 0) return s;
+  const i = s.bag.indexOf("Surprise Box");
+  const r = RULE_ASSUMED.surpriseBox;
+  return log({ ...s, gold: s.gold + r.gold, bag: [...s.bag.filter((_, k) => k !== i), ...r.items] }, `Gift of Destiny: the Surprise Box opens: +${r.gold} gold, ${r.items.join(", ")}.`);
+}
+
+function ruleAfterFight(s0: RunState, pack: CwPack, ctx: { kind: NodeKind; won: boolean; avLeft: number; idle: number; bonds: number; groupBonds: number; last: boolean; falls: number; maxPower: number }): RunState {
   let s = s0;
   const say = (line: string) => { s = log(s, line); };
+  if (ctx.kind !== "Reward" && ctx.won) s = tickSurprise(s, 1);
+  // Network Ascension: enough Faction/School ("non-independent") Bonds active in one battle pays a reward; the target then rises.
+  if (ctx.kind !== "Reward" && owns(s, "Network Ascension")) {
+    const na = RULE_ASSUMED.networkAscension;
+    const done = ruleN(s, "netAsc");
+    if (ctx.groupBonds >= na.start + na.step * done) {
+      const r = na.rewards[Math.min(done, na.rewards.length - 1)];
+      const items = r.items.map((x) => (x === "basic" ? randomBasicName(pack, createRng(`${s.seed}:netAsc:${done}`)) : x)).filter((x): x is string => !!x);
+      s = setRule(addToBag({ ...s, gold: s.gold + r.gold }, items), "netAsc", done + 1);
+      say(`Network Ascension: ${ctx.groupBonds} Bonds active (needed ${na.start + na.step * done}) → +${r.gold} gold, ${items.join(", ")}. Next reward at ${na.start + na.step * (done + 1)} Bonds.`);
+    }
+  }
   if (s.hp <= 0 && owns(s, "Ace in the Hole") && !ruleN(s, "ace")) { s = setRule(levelUp({ ...s, hp: 40, gold: s.gold + 80 }, 30), "ace", 1); say("Ace in the Hole: immune to the final blow, HP 40, +30 XP, +80 gold."); }
   if (s.hp <= 0) return s;
   if (ctx.kind !== "Reward") {
@@ -1191,6 +1223,7 @@ export function enterNode(s0: RunState, pack: CwPack): RunState {
   s = rollDice(s, pack);
   s = ruleOnNode(s, pack, kind, rng);
   s = itemsOnNode(s, pack, kind, rng);
+  s = tickSurprise(s, 1);
   // The store refreshes at the start of every node. Lock keeps it for the next node only (tutorial "Store"), then releases.
   if (!s.locked) s = soldOut({ ...s, shop: rollShopSlots(s, pack, rng), shopNote: "refreshed" }, rng);
   else s = log({ ...s, locked: false, shopNote: "kept" }, "Store kept by Lock for this node (lock released).");
@@ -1504,7 +1537,9 @@ export function settle(s0: RunState, pack: CwPack): RunState {
   if (!out.aha && count("Elation") && ahaStar(out, pack)) {
     const rng = createRng(`${out.seed}:aha`);
     const items = [randomBasic(pack, rng), randomBasic(pack, rng), randomBasic(pack, rng)].filter((x): x is string => !!x);
-    out = note(log({ ...out, aha: { items } }, `Aha descends into the preparation area with ${items.join(", ")}.`), "Aha joined: drag equipment onto Aha to synthesize THEIR gear.");
+    // Aha is Amused: you choose Aha's template instead of getting a random one.
+    if (owns(out, "Aha is Amused")) out = ask(log({ ...out, aha: { items: [] } }, "Aha descends into the preparation area."), { kind: "aha", title: "Aha's equipment template", options: ahaTemplates(out, pack, 3) });
+    else out = note(log({ ...out, aha: { items } }, `Aha descends into the preparation area with ${items.join(", ")}.`), "Aha joined: drag equipment onto Aha to synthesize THEIR gear.");
   }
   return out;
 }
@@ -1856,6 +1891,7 @@ export function equip(s0: RunState, pack: CwPack, bagIndex: number, spot: Spot):
   }
   if (sp?.use === "box") return note(s0, `Tap the ${item} in Items to choose what's inside.`);
   if (sp?.use === "garden") return gardenItem(s0, pack, bagIndex);
+  if (sp?.use === "timer") return note(s0, `The ${item} opens by itself in ${ruleN(s0, "surprise")} node(s).`);
   if (sp && (sp.use === "wrench" || sp.use === "furnace" || sp.use === "privilege" || sp.use === "token")) return applyTool(s0, pack, bagIndex, spot);
   if (sp?.only && sp.only !== u.name) return note(s0, `${item} can only be equipped by ${sp.only}.`);
   if (sp?.onlyBond && !runBonds(s0, pack).some((b) => b.name === sp.onlyBond && b.members.includes(u.name))) return note(s0, `${item} can only be equipped by "${sp.onlyBond}" characters.`);
@@ -1887,6 +1923,31 @@ export function equip(s0: RunState, pack: CwPack, bagIndex: number, spot: Spot):
   const out0 = { ...s, [spot.zone]: zone, bag };
   const out = fused ? log(out0, `Fusion Summon: ${u.name}'s two ${baseItem(fused)} → ${fused}.`) : out0;
   return made ? afterSynthesis(log(out, `${u.name}: ${item} combined into ${made}.`), [u.items.find((x) => isComponent(pack, x) && combineResult(pack, x, item)) ?? item, item].filter((x) => isBasic(pack, x))) : out;
+}
+
+/** Something the game lets you choose: 1 of a Good Fortune Token's recommended items, 1 of Exclusive Endorsement's 3 items, 1 of Aha's templates. */
+export interface Choice { kind: "token" | "endorse" | "aha"; title: string; options: string[] }
+const ask = (s: RunState, c: Choice): RunState => note({ ...s, choices: [...(s.choices ?? []), c] }, `${c.title}: choose 1 of ${c.options.length}.`);
+/** Aha's equipment templates to choose from (Aha is Amused): sets of `size` random basic pieces. */
+function ahaTemplates(s: RunState, pack: CwPack, size: number): string[] {
+  const rng = createRng(`${s.seed}:ahaTemplate:${s.tick}`);
+  const out = new Set<string>();
+  for (let k = 0; k < 40 && out.size < RULE_ASSUMED.ahaTemplates; k++) out.add(Array.from({ length: size }, () => randomBasic(pack, rng)).filter((x): x is string => !!x).sort().join(" + "));
+  return [...out];
+}
+export function pickChoice(s0: RunState, pack: CwPack, index: number): RunState {
+  const c = s0.choices?.[0];
+  const pick = c?.options[index];
+  if (!c || !pick || s0.phase === "over") return s0;
+  const [s1] = step(s0);
+  const s: RunState = { ...s1, choices: s1.choices!.slice(1), note: null };
+  if (c.kind === "token") return log({ ...s, bag: [...s.bag, pick] }, `${c.title}: chose ${pick}.`);
+  if (c.kind === "endorse") {
+    const a = pack.equipment?.advanced.find((x) => x.name === pick);
+    return a ? log({ ...s, endorsed: { item: a.name, parts: [...a.recipe] as [string, string] } }, `Exclusive Endorsement: ${a.name}. ${a.recipe.join(" and ")} now arrive as ${a.name}.`) : s;
+  }
+  const kept = (s.aha?.items ?? []).filter((x) => itemKind(pack, x) !== "basic");
+  return log({ ...s, aha: { items: [...kept, ...pick.split(" + ")] } }, `Aha is Amused: Aha's equipment template is ${pick}.`);
 }
 
 /** Consumables used on a character: Disassembly Wrench, Smelting Furnace, Special Privilege Card, Good Fortune Token (wiki). */
@@ -1922,8 +1983,8 @@ function applyTool(s0: RunState, pack: CwPack, bagIndex: number, spot: Spot): Ru
   // Good Fortune Token: one of the character's recommended advanced equipment (up to 4).
   const rec = (pack.equipment?.advanced ?? []).filter((a) => a.users.includes(u.name)).slice(0, 4).map((a) => a.name);
   if (!rec.length) return note(s0, `The wiki lists no recommended equipment for ${u.name}.`);
-  const got = pickOne(rng, rec);
-  return log({ ...s1, bag: [...bag, got] }, `${tool}: ${got} (recommended for ${u.name}; you'd choose 1 of ${rec.length}, random here).`);
+  if (rec.length === 1) return log({ ...s1, bag: [...bag, rec[0]] }, `${tool}: ${rec[0]} (the one recommended item for ${u.name}).`);
+  return ask(log({ ...s1, bag }, `${tool}: used on ${u.name}.`), { kind: "token", title: `Good Fortune Token (${u.name})`, options: rec });
 }
 
 /** After synthesizing equipment: Mummicat's refund, Power Refresh's 2 free refreshes. */
@@ -2515,7 +2576,7 @@ export function battle(s0: RunState, pack: CwPack): RunState {
     s = itemsAfterFight(s, pack, timeline.kills, rng);
   }
   const finalNode = s.plane === RULES.planes.length - 1 && s.node === nodeKinds(s.plane, s).length - 1;
-  s = ruleAfterFight(s, pack, { kind, won, avLeft: won && timeline.limit ? Math.max(0, timeline.limit - timeline.end) : 0, idle: tp.idle.length + deployed(s).filter((u) => u.npc).length, bonds: tp.bonds.length, last: finalNode, falls: timeline.events.filter((e) => e.kind === "fall").length, maxPower: Math.max(0, ...tp.per.map((p) => p.power)) });
+  s = ruleAfterFight(s, pack, { kind, won, avLeft: won && timeline.limit ? Math.max(0, timeline.limit - timeline.end) : 0, idle: tp.idle.length + deployed(s).filter((u) => u.npc).length, bonds: tp.bonds.length, groupBonds: tp.bonds.filter((b) => b.bond.category === "Faction" || b.bond.category === "School").length, last: finalNode, falls: timeline.events.filter((e) => e.kind === "fall").length, maxPower: Math.max(0, ...tp.per.map((p) => p.power)) });
   // Advantage Layout after-fight effects.
   // Safety first: at 0 HP the run is over unless the Safety Mechanism catches it; healing never revives.
   if (adv.includes("safety") && s.hp <= 0 && !(s.advantageUsed ?? []).includes("safety")) s = log({ ...s, hp: 1, advantageUsed: [...(s.advantageUsed ?? []), "safety"] }, "Safety Mechanism: squad HP stays at 1.");

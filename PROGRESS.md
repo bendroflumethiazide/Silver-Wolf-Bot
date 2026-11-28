@@ -81,6 +81,29 @@ See docs/08-roadmap.md → "Next tasks".
 - Prydwen blocks automated access (Cloudflare) and its content isn't licensed, so nothing is copied; the user supplied screenshots for layout reference.
 - SU offer odds and Currency Wars shop slot counts aren't published; the simulators state their assumptions.
 
+## 2026-11-28 · 1.13.0 A real battle engine, enemies and affixes, kits as actions, the missing items
+
+Done in six segments, each tested and committed on its own.
+
+- **Battle engine** (`engine.ts`): the fight is simulated turn by turn and decides the result. Everyone acts every 10000 / SPD Action Value; Energy fills (30 per action, 10 when hit) and fires the card ability at its wiki Energy cost; enemies have Toughness and can be Weakness Broken; waves, boss phases (2, or 3 on the last plane), Ultimate Instant, knock-downs that cost countdown (15 Action Value, 35 from A3). Damage stays anchored to the wiki's Strength numbers: a character's kit changes *how* the damage arrives, and a reference fight (`profileFactor`) keeps the total the same. **Win chance** is the share of 40 replays of the same fight that are won.
+- **Enemies** (`enemies.ts`): the wiki's difficulty table drives enemy ATK, HP and SPD by level (rank step + Strategy rarity: Gold +1, Prismatic +3; ×3 from A7). Enemies attack, bosses and elites use area attacks, and the squad can be knocked down.
+- **Affixes** (`affixes.ts`): all 43 from the wiki, rolled from A2 (1/2/3/4 at A2/A4/A6/A8, one an Enhancement), shown on the run screen and applied in the fight; A5+ starts with 80 squad HP; frenzied nodes from A7; minimum progress on Boss (A3) and Encounter (A4) nodes.
+- **Kits as actions** (`kits.ts`, `profiles.ts`): each character's ability text becomes a fight profile (card ability, area attacks, DoT, follow-up, counter, ramp, break, heal, shield, Energy for allies, action advance, HP cost, execute, taunt). The Roster tab and character card show "In a fight: …".
+- **New items**: 6 Meal Components (The Grand Restaurant: today's menu at Bond 2 and 3, Star Rating scaling, the Bond 4 bonus); Silver Wolf LV.999's console on first deployment and at 2 and 3 stars with all 21 Hacking Components (Data Copier, Virus Firewall, Cracking Chip, Awesome Shades, Trotter Virus, the three Cartridges, Administrator Glo and its GM Console); Cipher's Coin of Whimsy; the Astropolis Privilege Card (recharges every 15 Store refreshes); Chimera Projector and Trick Snack (used on the Beast Garden).
+- **Choices and gaps**: the Good Fortune Token, Exclusive Endorsement and Aha is Amused now ask you to choose; Network Ascension pays its rewards; Gift of Destiny's Surprise Box counts down and opens. Coverage: Environments **72/72**, Strategies **290/298** fully simulated.
+
+### Assumed (the wiki doesn't give these; all are named constants)
+- `RULES.cycles = 2`: the countdown is read as the node's Action Value × 2 cycles.
+- `ENGINE_ASSUMED`: base SPD 100, ally HP, Energy per action / per hit, card ability ×3, Toughness, Break delay and DMG, area-attack shares.
+- `ENEMY_ASSUMED`: enemy base SPD and ATK shares, `hpScale`, `hpExponent` (how much of the table's HP % counts), calibrated so a simple bot clears A0 ≈ 98%, A2 ≈ 93%, A4 ≈ 50%, A6 ≈ 10%, A8 ≈ 0%.
+- `KIT_ACTIONS`: sizes of DoT, follow-up, counter, ramp, heal and shield where the ability text gives no number the engine can use directly.
+- `AFFIX_ASSUMED`, `COMPONENT_ASSUMED`, `ITEM_ASSUMED`: Time Assassin chance, frenzy size, Trotter Virus chance (15% / 30%), the Astropolis card's first use (1), the GM Console's heal once per node, the console's choice of 1 of 3.
+- `RULE_ASSUMED`: Network Ascension's rewards and +1 step, the Surprise Box's contents, 3 Aha templates.
+- Evanescia and Trailblazer (Elation) have no wiki page yet (cost-median strength); Trick Snack has no listed source.
+
+### Test results
+- typecheck ✓ · lint ✓ · unit **291/291** · E2E **14/14** on the server build and the static web edition · balance on real wiki data over 40 seeded runs per rank: A0 98%, A2 93%, A4 53%, A6 10% cleared by a simple bot.
+
 ## 2026-11-27 · 1.12.0 Real pictures, Wrenches from the start, Weapon Boxes, battle realism
 
 - **Pictures** (supplied by the owner from the HSR Wiki, `public/cw`, credited in THIRD_PARTY_NOTICES): every equipment piece, Emblem, gem, Trash Bag, consumable and Weapon Box; all 60 characters plus Peppy and Dan Heng • Permansor Terrae; 29 Bonds; Investment Environments and Strategies (Gold/Prismatic versions share their base picture, "X's Invitation" uses the X Emblem, "X Index Funds" the X Bond); 4 Voyage Companions; Gold Coin, Trailblaze Power, Phantasmal Orb; Punchline, Aha Instant, Astral Express. Privileged equipment gets a gold frame.

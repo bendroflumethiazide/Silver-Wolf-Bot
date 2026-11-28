@@ -12,7 +12,7 @@ import { cardNames, cleanWikitext, parseCharInfo, parseRareEquipment, parseDiffi
 import {
   addToBag, affixesOf, costMedian, countdownOf, effectCoverage, levelUp, strategyDifficultyOf, unitBase, maxHpOf, receive, refreshCostOf, sellItem,
   ASSUMED, advance, applyEffect, enterNode, refreshStrategy, gradeRulesOf, ahaStar, equipAha, promoteAeonAha, placedBondStates, rerollEnvironments, openOre, skipSupply, teamSize, battle, buy, buyXp, chooseEnvironment, combineBag, deployed, enemyPower, equip, merge, moveUnit, newRun,
-  buildFight, cardUses, gardenItem, gmAction, gmConsole, ITEM_ASSUMED, weakened,
+  buildFight, cardUses, pickChoice, gardenItem, gmAction, gmConsole, ITEM_ASSUMED, weakened,
   nodeKind, nodeKinds, objectives, pickStrategy, pickSupply, recipe, refresh, RULES, sell, teamPower, toggleLock, unitPower, units, type RunState, pickTea, choosePlotArmor, settle, useSwap, nextInterlude,
 } from "../currencywars/run";
 import { chooseProtagonist, eligible, refreshPlot, refreshPrice, changeProtagonist, plotOf, plotOptions, PLOT_ARMOR_CONFIG } from "../currencywars/plotArmor";
@@ -1915,7 +1915,9 @@ describe("Named Environment and Strategy rules (rules.ts) and consumables", () =
     // The Chimera Projector is a real item now (used on the Beast Garden), so the whole text is simulated.
     expect(part.status).toBe("full");
     expect(part.applied.join(" ")).toMatch(/Chimera Projector/);
-    expect(effectCoverage(P47, "Gift of Destiny", "Obtains 1 \"Surprise Box.\" Open it after a fairly long wait to obtain a massive reward.").status).not.toBe("full");
+    const gift = effectCoverage(P47, "Gift of Destiny", "Immediately receives a \"Surprise Box.\" The present opens after 12 Node(s). After a perfect victory in combat, additionally reduces the countdown by 1.");
+    expect(gift.status).toBe("full");
+    expect(gift.applied.join(" ")).toMatch(/contents aren't on the wiki/);
   });
 
   it("conditional grants wait for their condition: The Sunken Arena, Diamond Dealer, Stars To Stars, Value Investing", () => {
@@ -2401,5 +2403,95 @@ describe("4.7 items: Coin of Whimsy, Astropolis Privilege Card, Chimera Projecto
     const max = gardenItem(gardenItem(fed, P49, 0), P49, 0);
     expect(max.bag).toEqual(["Trick Snack"]); // 3-star is the limit
     expect(max.note).toMatch(/already 3-star/);
+  });
+});
+
+describe("Choices the game gives you, Network Ascension and the Surprise Box", () => {
+  const advNames = ["Alpha Blade", "Beta Shield", "Gamma Ring", "Delta Core", "Epsilon Coat"];
+  const PC: CwPack = { ...P49, equipment: { ...P49.equipment!, advanced: advNames.map((name, i) => ({ name, tags: [], stats: ["DMG Amplification 10%"], effect: "", users: i < 3 ? ["Welt"] : i === 3 ? ["Pearl"] : [], recipe: ["Folding Knife", "Roller Skates"] as [string, string] })) } };
+  const strat = (name: string, effect: string) => ({ name, rarity: "Prismatic" as const, effect, planes: [1, 2, 3] });
+  const pick = (s: RunState, pack: CwPack, name: string, effect: string) => pickStrategy({ ...s, phase: "strategy", offers: { strategies: [strat(name, effect)] } }, pack, 0);
+
+  it("Good Fortune Token: you choose 1 of the character's recommended advanced equipment", () => {
+    const s = at49([u49(1, "Welt"), u49(2, "Pearl"), u49(3, "Natasha")], { bag: ["Good Fortune Token", "Good Fortune Token", "Good Fortune Token"] });
+    const used = equip(s, PC, 0, { zone: "on", index: 0 });
+    expect(used.bag).toEqual(["Good Fortune Token", "Good Fortune Token"]);
+    expect(used.choices).toEqual([{ kind: "token", title: "Good Fortune Token (Welt)", options: ["Alpha Blade", "Beta Shield", "Gamma Ring"] }]);
+    const chosen = pickChoice(used, PC, 2);
+    expect(chosen.bag).toEqual(["Good Fortune Token", "Good Fortune Token", "Gamma Ring"]);
+    expect(chosen.choices).toEqual([]);
+    expect(pickChoice(used, PC, 7)).toBe(used); // not an option
+    // One recommended item: no choice to make. None: the token stays.
+    const one = equip(s, PC, 0, { zone: "on", index: 1 });
+    expect(one.bag).toContain("Delta Core");
+    expect(one.choices ?? []).toEqual([]);
+    expect(equip(s, PC, 0, { zone: "on", index: 2 }).bag).toHaveLength(3);
+  });
+
+  it("Exclusive Endorsement: choose 1 of 3 advanced items; its components then arrive as that item", () => {
+    const s = pick(at49([u49(1, "Welt")]), PC, "Exclusive Endorsement", "Choose 1 from 3 advanced equipment. In this run, when you obtain its component basic equipment, you will obtain the advanced equipment instead.");
+    const c = s.choices![0];
+    expect(c.kind).toBe("endorse");
+    expect(c.options).toHaveLength(3);
+    expect(new Set(c.options).size).toBe(3);
+    expect(s.endorsed).toBeUndefined();
+    expect(addToBag(s, ["Folding Knife"]).bag).toContain("Folding Knife"); // nothing changes until you choose
+    const chosen = pickChoice(s, PC, 1);
+    expect(chosen.endorsed).toEqual({ item: c.options[1], parts: ["Folding Knife", "Roller Skates"] });
+    expect(addToBag(chosen, ["Folding Knife"]).bag.at(-1)).toBe(c.options[1]);
+    expect(effectCoverage(PC, "Exclusive Endorsement", "Choose 1 from 3 advanced equipment. In this run, when you obtain its component basic equipment, you will obtain the advanced equipment instead.").status).toBe("full");
+  });
+
+  it("Aha is Amused: you choose Aha's equipment template when Aha descends (or swap the basic pieces Aha still holds)", () => {
+    const pe = (uid: number, name: string) => ({ uid, name, cost: PE.characters.find((c) => c.name === name)!.cost, stars: 2 as const, items: [] as string[] });
+    const amused = strat("Aha is Amused", 'When the "Elation" Bond is activated, Aha gains 40% DMG Amplification. Replaces Aha\'s equipment template with a 1 out of multiple choices template. Obtain 1 "Basic Weapon Box."');
+    const team = { on: [pe(1, "Silver Wolf LV.999"), pe(2, "Aventurine • Waveflair"), pe(3, "Sparkle"), null], off: [pe(4, "Sparxie"), pe(5, "Yao Guang"), null, null, null, null] };
+    const s = settle(at47([], { plane: 1, node: 0, ...team, strategies: [amused] }), PE);
+    expect(s.aha!.items).toEqual([]);
+    const c = s.choices!.find((x) => x.kind === "aha")!;
+    expect(c.options.length).toBeGreaterThan(0);
+    expect(c.options.length).toBeLessThanOrEqual(3);
+    for (const o of c.options) expect(o.split(" + ")).toHaveLength(3);
+    const chosen = pickChoice({ ...s, choices: [c] }, PE, 0);
+    expect(chosen.aha!.items).toEqual(c.options[0].split(" + "));
+    // Picked after Aha arrived: the new template replaces the basic pieces, advanced equipment stays.
+    const late = pick({ ...settle(at47([], { plane: 1, node: 0, ...team }), PE), aha: { items: ["Firestorm Surge", "Roller Skates", "Folding Knife"] } }, PE, amused.name, amused.effect);
+    const lc = late.choices!.find((x) => x.kind === "aha")!;
+    for (const o of lc.options) expect(o.split(" + ")).toHaveLength(2);
+    const swapped = pickChoice({ ...late, choices: [lc] }, PE, 0);
+    expect(swapped.aha!.items).toEqual(["Firestorm Surge", ...lc.options[0].split(" + ")]);
+  });
+
+  it("Network Ascension: a reward when enough Faction/School Bonds are active in a battle; the target then rises", () => {
+    const na = strat("Network Ascension", "Obtain 1 random Emblem(s). After activating 2 non-independent Bonds in a single battle, obtain a reward. Thereafter, every time the objective is achieved, the number of activated Bonds required to claim the next reward increases, and the rewards become more bountiful.");
+    const two = at49([u49(1, "Welt", 3), u49(2, "Pearl", 3), u49(3, "Natasha", 3), u49(4, "Luocha", 3)], { strategies: [na] });
+    expect(teamPower(two, P49).bonds.filter((b) => b.bond.category !== "Unique")).toHaveLength(2);
+    const first = battle(two, P49);
+    expect(first.rule?.netAsc).toBe(1);
+    expect(first.log.some((l) => /Network Ascension: 2 Bonds active \(needed 2\) → \+4 gold/.test(l))).toBe(true);
+    const again = battle({ ...first, phase: "prep" }, P49);
+    expect(again.rule?.netAsc).toBe(1); // now 3 Bonds are needed
+    const one = battle(at49([u49(1, "Welt", 3), u49(2, "Pearl", 3)], { strategies: [na] }), P49);
+    expect(one.rule?.netAsc ?? 0).toBe(0);
+    const cov = effectCoverage(P49, na.name, na.effect);
+    expect(cov.missing).toEqual([]);
+  });
+
+  it("Gift of Destiny: the Surprise Box opens after 12 nodes, one sooner for every fight won", () => {
+    const text = 'Immediately receives a "Surprise Box." The present opens after 12 Node(s). After a perfect victory in combat, additionally reduces the countdown by 1.';
+    const [s0] = applyEffect(at49([u49(1, "Kafka", 3), u49(2, "Welt", 3)]), P49, text, createRng("g"), "Gift of Destiny");
+    expect(s0.bag).toEqual(["Surprise Box"]);
+    expect(s0.rule?.surprise).toBe(12);
+    expect(equip(s0, P49, 0, { zone: "on", index: 0 }).note).toMatch(/opens by itself in 12/);
+    const entered = enterNode({ ...s0, node: 4 }, P49);
+    expect(entered.rule?.surprise).toBe(11);
+    const won = battle(s0, P49);
+    expect(won.last!.won).toBe(true);
+    expect(won.rule?.surprise).toBe(11);
+    // The last tick opens it.
+    const opened = battle({ ...s0, rule: { ...s0.rule, surprise: 1 } }, P49);
+    expect(opened.bag).not.toContain("Surprise Box");
+    expect(opened.bag).toEqual(expect.arrayContaining(["Prismatic Crystal Ore", "Gold Crystal Ore", "Privilege Weapon Box"]));
+    expect(opened.log.some((l) => /the Surprise Box opens: \+30 gold/.test(l))).toBe(true);
   });
 });
