@@ -8,7 +8,8 @@ import { characterStats, itemBoosts, parseStatLine } from "../currencywars/stats
 import { gearStatus, recommendedFor } from "../../components/currencywars/RecommendedGear";
 import { craftableNow, fillUnknown, gearMark, gearNeeds } from "../currencywars/gear";
 import { combinations, combineResult, describe as describeItem, goldOreName, isOre, oreName } from "../currencywars/items";
-import { cardNames, cleanWikitext, parseCharInfo, parseRareEquipment, parseDifficulty, parseEnvironments, parseEquipment, parseOpponents, parseStrategies, wikiTableRows } from "../currencywars/parse";
+import { cwIcon } from "../currencywars/icons";
+import { cardNames, cleanWikitext, fieldOf, parseCharInfo, parseRareEquipment, parseDifficulty, parseEnvironments, parseEquipment, parseOpponents, parseStrategies, wikiTableRows } from "../currencywars/parse";
 import {
   addToBag, affixesOf, costMedian, countdownOf, effectCoverage, levelUp, strategyDifficultyOf, unitBase, maxHpOf, receive, refreshCostOf, sellItem,
   ASSUMED, advance, applyEffect, enterNode, refreshStrategy, gradeRulesOf, ahaStar, equipAha, promoteAeonAha, placedBondStates, rerollEnvironments, openOre, skipSupply, teamSize, battle, buy, buyXp, chooseEnvironment, combineBag, deployed, enemyPower, equip, merge, moveUnit, newRun,
@@ -2493,5 +2494,67 @@ describe("Choices the game gives you, Network Ascension and the Surprise Box", (
     expect(opened.bag).not.toContain("Surprise Box");
     expect(opened.bag).toEqual(expect.arrayContaining(["Prismatic Crystal Ore", "Gold Crystal Ore", "Privilege Weapon Box"]));
     expect(opened.log.some((l) => /the Surprise Box opens: \+30 gold/.test(l))).toBe(true);
+  });
+});
+
+describe("Bug sweep (1.13.1): fixes found by checking every character, item, plan, Plot Armor option and affix", () => {
+  const strat = (name: string, effect: string) => ({ name, rarity: "Gold" as const, effect, planes: [1, 2, 3] });
+
+  it("a plan's item isn't lost when a named rule handles its second sentence (the wiki writes 'X.\" The…')", () => {
+    const blessing = 'Obtains 1 "Folding Knife." The ally squad gains 30% On-Field Strength and 5% DMG Amplification.';
+    const [s, applied] = applyEffect(at49([u49(1, "Welt")]), P49, blessing, createRng("b"), "Folding Knife Blessing");
+    expect(s.bag).toEqual(["Folding Knife"]);
+    expect(applied.join(" | ")).toMatch(/\+30% On-Field Strength/);
+    const [rv] = applyEffect(at49([u49(1, "Welt")]), P49, 'Gains 2 "Intern Projector." The first time you simultaneously have 2 3-star 1-cost characters, gains 1 "Perfect Projector(s)."', createRng("r"), "Rookie Veterans");
+    expect(rv.bag).toEqual(["Intern Projector", "Intern Projector"]);
+    const [gft] = applyEffect(at49([u49(1, "Welt")]), P49, 'Obtains 1 "Good Fortune Token." Each time after entering 4 Node(s), obtains 1 "Good Fortune Token."', createRng("g"), "Good Fortune Token: Prismatic");
+    expect(gft.bag).toEqual(["Good Fortune Token"]);
+    // An item the wiki hasn't named is reported, never invented.
+    const idp = effectCoverage(P49, "Intern Development Plan", 'Obtain 1 "Unknown." After entering 4 new node(s), obtain another 2 "Unknown." On/Off-Field Strength of ally 1-Cost characters increase by 8%.');
+    expect(idp.status).toBe("partial");
+    expect(idp.missing).toEqual(["an item the wiki hasn't named"]);
+  });
+
+  it("moving a character to a slot that doesn't exist does nothing (rows keep 4 / 6 / 9 slots)", () => {
+    const s = at49([u49(1, "Welt"), u49(2, "Pearl")]);
+    for (const to of [{ zone: "on" as const, index: 4 }, { zone: "off" as const, index: 6 }, { zone: "bench" as const, index: 99 }, { zone: "on" as const, index: -1 }]) {
+      const moved = moveUnit(s, { zone: "on", index: 0 }, to);
+      expect(moved).toBe(s);
+    }
+    expect(moveUnit(s, { zone: "on", index: 0 }, { zone: "on", index: 3 }).on.map((u) => u?.name ?? null)).toEqual([null, "Pearl", null, "Welt"]);
+  });
+
+  it("a character listed On/Off Field with no Off-Field Strength is On-Field only (Dan Heng • Imbibitor Lunae)", () => {
+    expect(fieldOf({ field: "both", onField: [200, 320, 2000], offField: [0, 0, 0] })).toBe("on");
+    expect(fieldOf({ field: "both", onField: [0, 0, 0], offField: [150, 240, 330] })).toBe("off");
+    expect(fieldOf({ field: "both", onField: [100, 160, 220], offField: [150, 240, 330] })).toBe("both");
+    expect(fieldOf({ field: "off", onField: [100, 160, 220], offField: [150, 240, 330] })).toBe("off");
+    expect(fieldOf(undefined)).toBeUndefined();
+  });
+
+  it("Aeon ★ Aha joins at the infobox's 4-cost (the roster lists the final 7-cost) and ascends from there", () => {
+    const PA4: CwPack = { ...P49, info: { ...P49.info, "Aeon ★ Aha": { ...P49.info!["Aeon ★ Aha"], cost: 4 } } };
+    expect(PA4.characters.find((c) => c.name === "Aeon ★ Aha")!.cost).toBe(7);
+    const [s] = applyEffect({ ...at49([u49(1, "Welt")]), level: 3 }, PA4, 'Obtains 1 "Aeon ★ Aha."', createRng("a"), "Test");
+    const aha = units(s).find((u) => u.name === "Aeon ★ Aha")!;
+    expect(aha.cost).toBe(4);
+    expect(units(settle({ ...s, level: 5 }, PA4)).find((u) => u.name === "Aeon ★ Aha")!.cost).toBe(5);
+  });
+
+  it("Plot Twist merges when it makes a third copy, and the Plot Armor follows the merged character", () => {
+    const base = at47(["Feixiao"], { node: 8, bench: [u47(601, "Feixiao", 2), u47(602, "Feixiao", 2), ...Array(7).fill(null)] });
+    let s = chooseProtagonist({ ...base, phase: "plotArmor", plotArmor: { ...plotOf(base), current: { stage: "protagonist", plane: 0, options: [], refreshes: 0 } } }, P47, 500);
+    s = { ...s, plotArmor: { ...s.plotArmor!, current: { ...s.plotArmor!.current!, options: ["twist", "pay"] } } };
+    const done = choosePlotArmor(s, P47, 0);
+    const all = units(done).filter((u) => u.name === "Feixiao");
+    expect(all).toHaveLength(1);
+    expect(all[0].stars).toBe(3);
+    expect(plotOf(done).holders.filter((h) => !h.disabled).map((h) => h.uid)).toEqual([all[0].uid]);
+  });
+
+  it("the Trailblaze Store's Projectors have pictures (they share the plain Projectors')", () => {
+    expect(cwIcon("item", "Trailblaze: Staff Projector")).toBe(cwIcon("item", "Staff Projector"));
+    expect(cwIcon("item", "Trailblaze: Perfect Projector")).toBe(cwIcon("item", "Perfect Projector"));
+    expect(cwIcon("item", "Staff Projector")).toBeTruthy();
   });
 });

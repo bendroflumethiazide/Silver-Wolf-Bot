@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { WolfComment } from "@/components/SilverWolf";
 import { kvGet, kvSet } from "@/lib/db";
 import { unitPower } from "@/lib/currencywars/run";
-import type { CwCharacter, CwField } from "@/lib/currencywars/parse";
+import { fieldOf, type CwCharacter, type CwField } from "@/lib/currencywars/parse";
 import { boardBonds, boardGold, bondVariants, chanceToSee, rollShop, withVariants, type BoardUnit, type CwPack } from "@/lib/currencywars/sim";
 import { createRng } from "@/lib/warp/simulator";
 import { Button, cx, Empty, Modal, Notice, Panel } from "../ui";
@@ -34,7 +34,7 @@ export function TeamBuilder({ pack }: { pack: CwPack }) {
   const costOf = (n: string) => roster.find((c) => c.name === n)?.cost ?? 1;
   const costs = [...new Set(roster.map((c) => c.cost))].sort((a, b) => a - b);
   const needle = q.trim().toLowerCase();
-  const shown = roster.filter((c) => (cost === "all" || c.cost === cost) && (field === "all" || info(c.name)?.field === field)
+  const shown = roster.filter((c) => (cost === "all" || c.cost === cost) && (field === "all" || fieldOf(info(c.name)) === field)
     && (!needle || c.name.toLowerCase().includes(needle) || bondsOf(pack, c.name).some((b) => b.toLowerCase().includes(needle))));
   const [rules, setRules] = useState<Record<string, string>>({});
   const [sheet, setSheet] = useState<{ name: string; stars: number; place: "on" | "off" } | null>(null);
@@ -42,10 +42,10 @@ export function TeamBuilder({ pack }: { pack: CwPack }) {
   const bonds = useMemo(() => boardBonds(board, withVariants(pack.bonds, rules)), [board, pack.bonds, rules]);
   const shopRoster = useMemo(() => roster.filter((c) => c.cost <= 5), [roster]);
   const shop = useMemo(() => (pack.odds.length ? rollShop(pack.odds, level, shopRoster, createRng(`${seed}:${level}:${rolls}`)) : []), [pack.odds, level, shopRoster, seed, rolls]);
-  const add = (c: CwCharacter) => { if (!board.some((u) => u.name === c.name)) void setBoard([...board, { name: c.name, stars: 1, place: defaultPlace(info(c.name)?.field) }]); };
+  const add = (c: CwCharacter) => { if (!board.some((u) => u.name === c.name)) void setBoard([...board, { name: c.name, stars: 1, place: defaultPlace(fieldOf(info(c.name))) }]); };
   const odds = pack.odds.find((o) => o.level === level)?.odds ?? [];
   const active = bonds.filter((b) => b.active);
-  const placeOf = (u: BoardUnit) => u.place ?? defaultPlace(info(u.name)?.field);
+  const placeOf = (u: BoardUnit) => u.place ?? defaultPlace(fieldOf(info(u.name)));
   const strength = (u: BoardUnit) => unitPower({ uid: 0, name: u.name, cost: costOf(u.name), stars: u.stars, items: [] }, placeOf(u), pack);
   const near = bonds.find((b) => !b.active && b.next);
 
@@ -64,7 +64,7 @@ export function TeamBuilder({ pack }: { pack: CwPack }) {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm">{u.name}</span>
                     {recommendedFor(pack, u.name, place).length > 0 && <span className="flex items-center gap-0.5" title={`Recommended: ${recommendedFor(pack, u.name, place).join(", ")}`} aria-label={`Recommended: ${recommendedFor(pack, u.name, place).join(", ")}`}>{recommendedFor(pack, u.name, place).map((it) => <ItemIcon key={it} pack={pack} name={it} size={11} />)}</span>}
-                    <span className="flex items-center gap-1 text-[10px] text-faint"><FieldTag field={info(u.name)?.field} />{pack.info ? (s ? `strength ${Math.round(s)}` : <span className="text-rose-300">won&apos;t act here</span>) : null}</span>
+                    <span className="flex items-center gap-1 text-[10px] text-faint"><FieldTag field={fieldOf(info(u.name))} />{pack.info ? (s ? `strength ${Math.round(s)}` : <span className="text-rose-300">won&apos;t act here</span>) : null}</span>
                   </span>
                   <button type="button" onClick={() => setBoard(board.map((x) => (x.name === u.name ? { ...x, place: place === "on" ? "off" : "on" } : x)))} className="rounded-md border border-line px-1.5 py-0.5 text-[10px] text-muted hover:text-text">{place === "on" ? "→ Off" : "→ On"}</button>
                   <div className="flex rounded-md border border-line" role="radiogroup" aria-label={`${u.name} stars`}>

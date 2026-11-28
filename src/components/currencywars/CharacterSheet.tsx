@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldOf } from "@/lib/currencywars/parse";
 import { AbilityTags } from "./CharacterCard";
 import { normalizeLabel } from "@/lib/currencywars/abilities";
 import { ThumbsUp, ChevronDown, Coins, Crown, Crosshair, Heart, Hexagon, PlusCircle, ShieldHalf, Sparkle, Sword, Wind, Zap, type LucideIcon } from "lucide-react";
@@ -60,7 +61,7 @@ export function CharacterSheet({ pack, name, stars: initialStars = 1, items = []
             <h3 className="truncate text-base font-semibold">{name}</h3>
             <span className={cx("flex items-center gap-1 font-semibold", COST_TEXT[cost])}><Coins size={14} />{cost}</span>
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-1"><FieldTag field={info.field} />{info.roles.map((r) => <Badge key={r} tone="gold">{r}</Badge>)}</div>
+          <div className="mt-1 flex flex-wrap items-center gap-1"><FieldTag field={fieldOf(info) ?? info.field} />{info.roles.map((r) => <Badge key={r} tone="gold">{r}</Badge>)}</div>
           <div className="mt-1.5 flex flex-wrap gap-1">
             {bondsOf(pack, name).map((b) => <button key={b} type="button" onClick={() => setBond(bond === b ? null : b)} aria-expanded={bond === b} className={cx("rounded border px-1.5 py-0.5 text-[11px]", bond === b ? "border-cyan text-cyan" : "border-line text-muted hover:text-text")}>{b}</button>)}
           </div>

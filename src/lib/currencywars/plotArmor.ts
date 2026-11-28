@@ -23,7 +23,7 @@
  */
 import { createRng } from "../warp/simulator";
 import { oreName } from "./items";
-import { deployed, gain, levelUp, log, makeUnit, nodeKinds, note, randomBasicName, randomEmblemName, step, type RunState, type Unit } from "./run";
+import { deployed, gain, levelUp, log, makeUnit, merge, nodeKinds, note, randomBasicName, randomEmblemName, step, type RunState, type Unit } from "./run";
 import type { CwPack } from "./sim";
 
 export const PLOT_ARMOR_RULES = {
@@ -245,7 +245,9 @@ export function choosePlot(s0: RunState, pack: CwPack, index: number): RunState 
   let p: PlotArmorState = { ...plotOf(s), current: undefined, holders: [...plotOf(s).holders, holder], done: cur.stage === "protagonist" ? [...plotOf(s).done, cur.plane] : plotOf(s).done };
   const label = `${holder.source === "imagenae" ? "Imagenae: Plot Armor" : holder.source === "swap" ? "Swapped-in protagonist" : `Protagonist ${p.done.length}`} ${unit.name}: ${opt.name}${applied.length ? ` (${applied.join(", ")})` : ""}${difficulty ? `, enemy difficulty +${difficulty}` : free && opt.difficulty ? " (no extra difficulty: Bubble Wolf)" : ""}.`;
   p = hist(p, s, { kind: holder.source === "imagenae" ? "imagenae" : holder.source === "swap" ? "swap" : "select", text: label });
-  return log(withPlot({ ...s, extraDifficulty: s.extraDifficulty + difficulty }, p), label);
+  const done = log(withPlot({ ...s, extraDifficulty: s.extraDifficulty + difficulty }, p), label);
+  // Plot Twist can make a third copy of a star rating: merge it (the Plot Armor follows the merged character).
+  return opt.id === "twist" ? merge(done) : done;
 }
 
 /** "New Cast Performance": hand a protagonist's Plot Armor to another deployed character. */

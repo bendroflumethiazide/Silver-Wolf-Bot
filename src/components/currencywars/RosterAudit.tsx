@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldOf } from "@/lib/currencywars/parse";
 import { CheckCircle2, CircleDashed, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { abilityCard } from "@/lib/currencywars/abilities";
@@ -26,7 +27,8 @@ export function RosterAudit({ pack }: { pack: CwPack }) {
   const [open, setOpen] = useState<string | null>(null);
   const rows = useMemo(() => pack.characters.filter((c) => pack.info?.[c.name]).map((c) => {
     const info = pack.info![c.name];
-    const places = (info.field === "both" ? ["on", "off"] : [info.field]) as ("on" | "off")[];
+    const field = fieldOf(info) ?? info.field;
+    const places = (field === "both" ? ["on", "off"] : [field]) as ("on" | "off")[];
     const views = places.map((p) => {
       const card = abilityCard(info, p, c.cost);
       const kit = kitEffect(info, c.name, 2, p, c.cost);

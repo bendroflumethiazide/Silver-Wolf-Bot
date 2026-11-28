@@ -1,5 +1,6 @@
 "use client";
 
+import { fieldOf } from "@/lib/currencywars/parse";
 import { Coins, Crown, Shield, Swords, ThumbsUp, X } from "lucide-react";
 import { abilityCard } from "@/lib/currencywars/abilities";
 import { bondsOf } from "@/lib/currencywars/bonds";
@@ -57,7 +58,7 @@ export function CharacterCard({ pack, name, cost, stars, items, place, plotArmor
             <span className="flex shrink-0 items-center gap-1 text-amber-200" title="Cost"><Coins size={14} />{cost}</span>
           </div>
           <div className="mt-1 flex flex-wrap items-center justify-between gap-1.5">
-            <span className="flex items-center gap-1 text-xs text-muted"><Shield size={12} aria-hidden />{info ? POSITION[info.field] : "—"}</span>
+            <span className="flex items-center gap-1 text-xs text-muted"><Shield size={12} aria-hidden />{info ? POSITION[fieldOf(info) ?? info.field] : "—"}</span>
             <span className="flex flex-wrap gap-1">{(info?.roles ?? []).map((r) => <span key={r} className="rounded-sm bg-amber-500/25 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">{r}</span>)}</span>
           </div>
         </div>

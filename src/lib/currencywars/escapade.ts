@@ -2,11 +2,11 @@
  * Escapade (Version 4.7): one random Voyage Companion per run, its effect, Backstage Tea Break and
  * Pearliefin's Treasury. Companion data and which parts are assumed: voyageCompanions.ts.
  */
-import { HACKING_LEVELS } from "./specialItems";
+import { HACKING_LEVELS, specialItem } from "./specialItems";
 import { createRng } from "../warp/simulator";
 import { emblemBond, oreName } from "./items";
 import {
-  deployed, gain, levelUp, log, makeUnit, nodeKinds, note, randomAdvancedName, randomBasicName, randomEmblemName, shopRosterOf, step, units,
+  deployed, gain, levelUp, log, makeUnit, merge, nodeKinds, note, randomAdvancedName, randomBasicName, randomEmblemName, shopRosterOf, step, units,
   type NodeKind, type RunState, type Unit,
 } from "./run";
 import type { CwPack } from "./sim";
@@ -357,7 +357,16 @@ export function onEnterNode(s0: RunState, pack: CwPack, rng: () => number, highe
     if (at !== null && at !== undefined && s.bench[at] && !s.bench[at]!.npc) {
       const old = s.bench[at]!;
       const pool = shopRosterOf(pack).filter((c) => c.cost === old.cost && c.name !== old.name);
-      if (pool.length) { const c = pickOne(rng, pool); const bench = [...s.bench]; bench[at] = { ...old, name: c.name }; s = record({ ...s, bench }, `Black Hole Turbulence turned ${old.name} into ${c.name}.`); }
+      if (pool.length) {
+        const c = pickOne(rng, pool);
+        // Components only the old character could wear (Silver Wolf LV.999's, King Pom-Pom's, Meal Components) go back to Items.
+        const bonds = (n: string) => pack.bonds.filter((b) => b.members.includes(n)).map((b) => b.name);
+        const fits = (it: string) => { const sp = specialItem(it); return !sp || ((!sp.only || sp.only === c.name) && (!sp.onlyBond || bonds(c.name).includes(sp.onlyBond))); };
+        const bench = [...s.bench]; bench[at] = { ...old, name: c.name, items: old.items.filter(fits) };
+        s = record({ ...s, bench, bag: [...s.bag, ...old.items.filter((it) => !fits(it))] }, `Black Hole Turbulence turned ${old.name} into ${c.name}.`);
+        // The new character may be the third copy of a star rating.
+        s = merge(s);
+      }
     }
     s = patch(s, { turbulence: Math.floor(rng() * s.bench.length) });
   }

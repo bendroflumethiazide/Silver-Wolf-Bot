@@ -311,6 +311,17 @@ export function parseDifficulty(wikitext: string): CwDifficulty[] {
 
 export type CwField = "on" | "off" | "both";
 export interface CwAbility { name: string; types: string[]; effect: string }
+/**
+ * Where a character can really fight: the infobox position, narrowed when the strength table has nothing on one side
+ * (Dan Heng • Imbibitor Lunae is listed "On/Off Field" because Dan Heng • Permansor Terrae joins Off-Field, but he
+ * himself has no Off-Field Strength).
+ */
+export function fieldOf(info: { field: CwField; onField: number[]; offField: number[] } | null | undefined): CwField | undefined {
+  if (!info) return undefined;
+  if (info.field !== "both") return info.field;
+  const on = info.onField.some((x) => x > 0), off = info.offField.some((x) => x > 0);
+  return on && !off ? "on" : off && !on ? "off" : "both";
+}
 export interface CwCharInfo {
   cost: number;
   field: CwField;

@@ -8,7 +8,7 @@
  * turn-by-turn battle.
  */
 import { createRng } from "../warp/simulator";
-import type { CwAdvancedItem, CwCharInfo, CwNamed, CwStrategy, StrategyRarity } from "./parse";
+import { fieldOf, type CwAdvancedItem, type CwCharInfo, type CwNamed, type CwStrategy, type StrategyRarity } from "./parse";
 import { combatRules, RULE_ASSUMED, RULE_INFO, ruleHandled, type CombatUnit } from "./rules";
 import { ENGINE_ASSUMED, profileFactor, simulateFight, type EnemyIn, type FighterIn, type FightIn } from "./engine";
 import { ENEMY_ASSUMED, enemyBoost } from "./enemies";
@@ -326,9 +326,12 @@ export const teamSize = (s: RunState) => ASSUMED.teamSize(s.level) + wealthGems(
 export const xpToNext = (level: number) => ASSUMED.levelXp[level] ?? 0;
 export const lineupValue = (s: RunState) => deployed(s).reduce((n, u) => n + u.cost * copiesFor(u.stars), 0);
 const shopRoster = (pack: CwPack) => pack.characters.filter((c) => c.cost <= 5);
+const AEON = "Aeon ★ Aha";
 const costOf = (pack: CwPack, name: string) => pack.characters.find((c) => c.name === name)?.cost ?? 1;
 
-export function makeUnit(s: RunState, name: string, cost: number, stars: 1 | 2 | 3 = 1, items: string[] = []): [RunState, Unit] {
+export function makeUnit(s: RunState, name: string, cost0: number, stars: 1 | 2 | 3 = 1, items: string[] = []): [RunState, Unit] {
+  // Aeon ★ Aha joins at 4-cost (the roster lists the final 7-cost), or at the cost your Aeon ★ Aha has already reached.
+  const cost = name === AEON ? units(s).find((u) => u.name === AEON)?.cost ?? Math.min(cost0, 4) : cost0;
   return [{ ...s, nextUid: s.nextUid + 1 }, { uid: s.nextUid, name, cost, stars, items }];
 }
 
@@ -501,7 +504,10 @@ const UNMODELLED = /Owlbert|massive reward/i;
  * `source` is the Environment/Strategy name (an "X Emblem" strategy whose item the wiki lists as
  * "Unknown" grants the X Emblem). Parts it can't model are listed as "not simulated: …".
  */
-export function applyEffect(s: RunState, pack: CwPack, text0: string, rng: () => number, source = ""): [RunState, string[]] {
+export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => number, source = ""): [RunState, string[]] {
+  // The wiki puts the full stop inside the quotes ('Obtains 1 "Lucky Star." The ally squad…'): move it out, so every
+  // parser below sees two sentences (a named rule for the second one used to swallow the first one's item).
+  const text0 = raw.replace(/"([^"]*?)([,.])"/g, '"$1"$2');
   // Plot Armor and Strategy-grade investments first; their sentences are then left out of the general parser.
   const [plotState, plotApplied, handled] = plotInvestment(s, text0, source);
   const [gradeState, gradeApplied, gradeHandled] = strategyInvestment(plotState, pack, text0, source, rng);
@@ -1645,6 +1651,8 @@ export function sell(s0: RunState, spot: Spot, pack?: CwPack): RunState {
 /** Move or swap. Deploying from the bench needs a free team slot (team size = level). */
 export function moveUnit(s0: RunState, from: Spot, to: Spot): RunState {
   const a = at(s0, from), b = at(s0, to);
+  // A slot that doesn't exist is no destination (it would add a slot to the row).
+  if (!(to.index >= 0 && to.index < s0[to.zone].length)) return s0;
   if (!a || (from.zone === to.zone && from.index === to.index)) return s0;
   if ((a.bound && to.zone === "bench") || (b?.bound && from.zone === "bench")) return note(s0, "Lifetime Employment: characters who fought stay on the field.");
   const deploying = from.zone === "bench" && to.zone !== "bench" && !b;
@@ -1658,7 +1666,7 @@ export function moveUnit(s0: RunState, from: Spot, to: Spot): RunState {
 /** Best free spot for a unit by its wiki position (on-field, off-field or either). */
 export function autoSpot(s: RunState, pack: CwPack, u: Unit): Spot | null {
   if (deployed(s).length >= teamSize(s)) return null;
-  const field = pack.info?.[u.name]?.field ?? "both";
+  const field = fieldOf(pack.info?.[u.name]) ?? "both";
   const order: ("on" | "off")[] = field === "off" ? ["off", "on"] : field === "on" ? ["on", "off"] : ["on", "off"];
   for (const zone of order) {
     if (field !== "both" && zone !== order[0]) continue;
