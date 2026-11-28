@@ -93,15 +93,20 @@ Every part of Currency Wars was pushed through the real engine on real wiki data
 - **Enemy affixes:** all 43, alone on Combat, Encounter and Boss nodes (with their effect on the fight measured), and 300 random sets of four.
 - **Bonds:** all 36 at every level (108 cases). **Voyage Companions:** all 47 variants, three runs each. **Advantage Layout:** each of the 43 nodes and all together. **Trailblaze Store:** all 42 goods.
 - **Battle replay:** 617 fights: the viewer's replay always ends the way the result says.
+- **On screen:** three whole runs clicked through in the browser (easy rank, hard rank, phone layout), every tab with every button clicked once on desktop and phone (all 43 Advantage nodes unlocked, every Roster row and Equipment cell opened), and all 60 character sheets at every star and ability tab (309 views each on desktop and phone): no errors, no "NaN"/"undefined" text, no broken pictures, no storage writes while idle.
+- **Ranks:** all 68 rank steps (starting HP, Wrench, affix count, frenzied nodes, enemy boosts rising with the rank), the five run-level affixes, recommended equipment for every character.
 - **Random play:** 620 runs, about 58,000 random actions (including nonsense ones and save/load round trips) with the state frozen against accidental mutation: no crashes, no broken states, no soft locks.
 
 ### Bugs found and fixed
+- **Endless re-render and save loop during a run.** Once the Voyage Companion was revealed, the companion collection made a new object on every pass, so the run screen re-rendered and wrote to storage non-stop (constant CPU and battery use for as long as a run was open; found because the on-screen test run got slower with every node). It now changes only when the run adds something; an on-screen run that took up to 20 s per step now takes 0.2–0.5 s.
 - **Plans lost their item.** The wiki writes `Obtains 1 "Lucky Star." The ally squad gains…`; the full stop inside the quotes hid the sentence break, so a rule for the second sentence swallowed the first. Lucky Star / Folding Knife / Peace Pistol Blessing, Rookie Veterans (2 Intern Projectors), Good Fortune Token: Prismatic (the first token), Complete Disassembly (Molecular Solvent), Diamonds Are Eternal (Red Gem) and Renegotiation: Gold (Basic Weapon Box) now give it. Intern Development Plan's unnamed item is now reported as not simulated instead of silently skipped.
 - **Dan Heng • Permansor Terrae never joined** on real data: the wiki's character list has no entry for him, and the code looked him up there. He now joins Off-Field with the numbers from Dan Heng • Imbibitor Lunae's page.
 - **Dan Heng • Imbibitor Lunae** was treated as usable Off-Field (the wiki lists "On/Off Field" because of Permansor Terrae), where he has no strength; he is On-Field only now, in auto-placement, the team builder, the roster and his card.
 - **Aeon ★ Aha** arrived at 7-cost (the list's final cost); it now joins at 4-cost and ascends to 5 and 7.
 - **Missed merges:** Plot Twist and Mr. Yang's Black Hole Turbulence could leave three copies of the same star unmerged; Turbulence also left components on a character who can't wear them.
 - **Moving a character to a slot that doesn't exist** added a slot to the row (not reachable by clicking, but unsafe).
+- **Rank table slips:** the wiki's table lists A6-7 and A6-8 with Plane 2/3 enemy values below A6-6's, and A3-3 with "SPD 4" and "ATK 10"; values that dip below the previous rank are now smoothed between their neighbours (11 values), so those ranks are no longer easier than the one before.
+- **Phone layout:** Robin • Summeretto's long unbroken ability values made the Roster row and her character sheet wider than the screen.
 - The Trailblaze Store's two Projectors had no picture.
 
 ### Checked and left as they are
@@ -109,7 +114,7 @@ Every part of Currency Wars was pushed through the real engine on real wiki data
 - "Stalled on Repeat" rarely triggers because enemies seldom reach 7 actions in a simulated fight; Emblem Codex still gives a random Emblem (the wiki doesn't say what it offers); Talent Bundle, Holiday Giftbox and Strength Through Setbacks stay "not simulated".
 
 ### Test results
-- typecheck ✓ · lint ✓ · unit **298/298** (7 new regression tests) · E2E on both builds: see below.
+- typecheck ✓ · lint ✓ · unit **300/300** (9 new regression tests) · E2E **14/14** on the server build and the static web edition.
 
 ## 2026-11-28 · 1.13.0 A real battle engine, enemies and affixes, kits as actions, the missing items
 

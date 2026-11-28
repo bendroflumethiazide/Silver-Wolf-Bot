@@ -74,7 +74,7 @@ export function RosterAudit({ pack }: { pack: CwPack }) {
                     {(v.kit.summons.length > 0 || Object.keys(v.kit.squad).length > 0) && <p className="mb-1 text-[11px] text-emerald-300">Applies: {[...Object.entries(v.kit.squad).map(([k, x]) => `squad ${k} +${Math.round((x ?? 0) * 100)}%`), ...v.kit.summons.map((sm) => `summon ${sm.name}`)].join(" · ")}</p>}
                     <ul className="space-y-0.5 text-[11px]">
                       {v.kit.lines.map((l, i) => (
-                        <li key={i} className="flex gap-1.5"><span className={cx("mt-1 h-2 w-2 shrink-0 rounded-full", STATUS[l.status].tone)} title={STATUS[l.status].label} /><span className={l.status === "other" ? "text-text" : "text-muted"}><b className="text-faint">{l.ability}:</b> {l.text}{l.effect && <span className="text-cyan"> → {l.effect}</span>}</span></li>
+                        <li key={i} className="flex gap-1.5"><span className={cx("mt-1 h-2 w-2 shrink-0 rounded-full", STATUS[l.status].tone)} title={STATUS[l.status].label} /><span className={cx("min-w-0 [overflow-wrap:anywhere]", l.status === "other" ? "text-text" : "text-muted")}><b className="text-faint">{l.ability}:</b> {l.text}{l.effect && <span className="text-cyan"> → {l.effect}</span>}</span></li>
                       ))}
                     </ul>
                   </div>

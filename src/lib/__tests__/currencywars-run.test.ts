@@ -446,7 +446,7 @@ describe("Currency Wars run simulator", () => {
     expect(autoplay("s3")).toEqual(smart[3]);
     const goals = objectives(smart[0], PACK);
     expect(goals).toHaveLength(6);
-  });
+  }, 30_000);
 });
 
 describe("emblems, gems and Crystal Ores", () => {

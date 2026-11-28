@@ -53,7 +53,7 @@ export function CharacterSheet({ pack, name, stars: initialStars = 1, items = []
 
   if (!info) return <p className="text-sm text-muted">No character page data for {name}. Press Update on the Currency Wars page to download it.</p>;
   return (
-    <div className="space-y-4 text-sm">
+    <div className="space-y-4 text-sm [overflow-wrap:anywhere]">
       <div className="flex items-start gap-3">
         <Portrait name={name} cost={cost} size={60} />
         <div className="min-w-0 flex-1">
