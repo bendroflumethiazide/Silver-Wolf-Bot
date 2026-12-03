@@ -81,6 +81,48 @@ See docs/08-roadmap.md → "Next tasks".
 - Prydwen blocks automated access (Cloudflare) and its content isn't licensed, so nothing is copied; the user supplied screenshots for layout reference.
 - SU offer odds and Currency Wars shop slot counts aren't published; the simulators state their assumptions.
 
+## 2026-12-03 · 2.0.0 Currency Wars rework
+
+A rework of the simulator's three weakest parts: how battles are decided, how the board is used, and how the wiki data is trusted. It follows the game's rules and numbers as far as the wiki gives them; the interface is this app's own, not a copy of the game's screens.
+
+### 1. Battle core 2: moves from the wiki's own numbers (`moves.ts`)
+- Each character's ability table on the wiki is compiled into moves: multipliers for the character's star level, targets (one enemy, adjacent, all, random, split evenly), hit counts ("N instances"), Follow-Up ATK with its trigger and per-turn cap, counters, DoT, and one-time hits on entering combat. Shields and heals are not counted as damage.
+- The engine plays those moves turn by turn. A character whose page says "200% to all enemies" now does exactly that, instead of a generic attack scaled by a strength number.
+- **41 of 60 characters** have damage numbers on their page. The other 19 fight with a typical kit for their cost and position, and their card says so.
+- Kit size relative to the median kit is clamped to 0.5×–3× so one outlier page can't decide a run.
+
+### 2. Board tools
+- Drag and drop for characters, items and shop cards (tapping still works on phones). Undo with a button or Ctrl+Z; it is cleared whenever dice are rolled, so it can't be used to reroll.
+- **Strongest line-up** arranges the squad; **Ask the advisor** tries each affordable purchase, Experience, each item on your strongest characters and each craftable pair, replays the next fight with fixed seeds for each, and lists what actually raises the win rate.
+- Team builder **test bench**: win rate, share cleared and falls on every plane for a team at a chosen rank and level.
+- **Challenge links** (`?seed=…&rank=…`) and a **daily challenge** seed give everyone the same run.
+
+### 3. Data check (`catalog.ts`)
+- When data is downloaded, every Investment Environment and Strategy is read by the same parser a run uses and recorded with what it does and what it can't; characters, equipment, recipes, Bonds, rank steps and opponents are cross-checked. A "Data check" button in the header shows the result.
+- Honest scope: the run still reads plan text with one parser. A full rewrite of that parser into stored data was judged too risky for no visible gain; instead it is now validated against every plan on every download.
+
+### What the data check and the final sweep found
+- **Two character pages were silently missing.** Pages that only point to another page (March 7th (The Hunt), Trailblazer (Elation)) came back empty from the batch download and were treated as "no page", so those characters fought with a typical kit. All 60 pages load now. (Earlier notes said Evanescia and Trailblazer (Elation) had no wiki page. Both have one and both are read now.)
+- **Index Funds** (13 Environments): the wiki lists the characters you can start with and pictures the basic equipment. Both are now read and used. Before, any member of the Bond and a random piece were given, and the picture left "80px" at the end of the text.
+- **Imploding Singularity**: the wiki's Equipment page gives its stats (10% On-/Off-Field Strength, Lucky Strike Rate, Lucky Strike DMG, SPD and DMG Amplification) and rules (+2% after a Perfect Clear, −5% after failing). These replace the earlier estimate (+3% strength per stack).
+- A name with a template option glued to it on the wiki ("Yunlitype=…") is cleaned.
+- Data format 5: the app asks for an Update once, so everyone gets the corrected data.
+
+### Verified
+- 320 unit tests, lint and type-check pass. 15 on-screen scenarios pass on the server build and on the static (web) build.
+- Sweep on today's wiki data: all 60 characters at every star and position (360 cases), all items and 100 recipes, all 370 plans in a bot run each, Plot Armor, all 43 affixes, 36 Bonds, 47 companion variants, 615 battle replays, 68 rank steps, 150 random runs (about 14,000 actions): no crashes, no broken states.
+- Bot clear rates (50 runs each): A0 96%, A2 84%, A4 70%, A6 12%, A8 0%.
+
+### Assumed (labelled in the app and in code)
+- `MOVES_ASSUMED`: HP and DEF scaling compared with ATK (2.2 and 1.2), a Follow-Up ATK every 2 ally attacks when the page gives no trigger, half of turns use an enhanced move, a typical attack for moves the page leaves out, star growth for kits without numbers, the 0.5×–3× kit clamp.
+- `ENEMY_ASSUMED`: enemy HP scale and growth (calibrated so a sensible bot clears A0 almost always and A8 almost never). `ENGINE_ASSUMED`, `KIT_ACTIONS`, `AFFIX_ASSUMED`, `COMPONENT_ASSUMED`, `ITEM_ASSUMED`, `RULE_ASSUMED` as before.
+- Index Funds: the text says one character and the list shows two; one of the listed is given. Imploding Singularity: "+2%" is read as percentage points on each stat, a won fight counts as a Perfect Clear, and the bonus can't drop below 0%.
+- 11 rank-table values that dip below the step before are treated as slips on the wiki and smoothed.
+
+### Not simulated
+- 5 Strategies whose text gives no amounts (Holiday Giftbox, Talent Bundle ×3, Strength Through Setbacks) and 4 that are partly simulated (an item the wiki hasn't named). They are tagged in the Investments tab and listed in the Data check.
+- A new wiki note says a 7-cost Aeon ★ Aha counts as 5-cost in the Store; it is shown on Aha's sheet but changes nothing here, because Aha does not appear in this simulator's Store.
+
 ## 2026-11-28 · 1.13.1 Currency Wars bug sweep
 
 Every part of Currency Wars was pushed through the real engine on real wiki data by scripts, then clicked through in the browser.

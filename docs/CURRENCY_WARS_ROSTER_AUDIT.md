@@ -8,7 +8,7 @@ Generated from the HSR Wiki's "Currency Wars: Voyage Into the Canvas" character 
 - **In their strength**: the character's own damage, own buffs and own mechanics; already part of their wiki On-/Off-Field Strength.
 - **Not modelled**: team-relevant mechanics the simulator doesn't apply yet (listed per line in the app's Roster tab).
 
-Totals: 1031 lines: 348 modelled, 59 Elation engine, 483 in strength, 141 not modelled (86% covered).
+Totals: 1119 lines: 362 modelled, 59 Elation engine, 541 in strength, 157 not modelled (86% covered).
 
 Checklist per character: wiki page researched ✓, ability summary ✓, category labels ✓ (per position, in the game's order), Bonds ✓, kit effects in combat (this table), tested: labels (Pearl, Sunday), kits (Hanya, Cerydra, Anaxa, Tribbie, Topaz & Numby, Sunday, Aventurine), Elation kits (Pearl, Yao Guang, Sparxie, Aventurine • Waveflair, Silver Wolf LV.999, Aeon ★ Aha, Sparkle).
 
@@ -37,7 +37,8 @@ Checklist per character: wiki page researched ✓, ability summary ✓, category
 | Welt | 1 | On | Gravitational Black Hole | Skill · Ultimate · Talent | Trailblaze Silver Rail, AoE ATK | 3/0/4/4 | squad dmg +12% |
 | Welt | 1 | Off | Gravitational Black Hole | Skill · Ultimate · Talent | Trailblaze Silver Rail, AoE ATK | 4/0/10/4 | squad dmg +18% |
 | Bailu | 2 | Off | Eternal Life | Skill · Talent | High-Cloud Quintet, Combo, Heal | 4/0/7/2 | squad dmg +12% |
-| Evanescia | 2 | — | no wiki page | | | | |
+| Evanescia | 2 | On | Phantasmoon Arbitrator | Talent | Phantasmoon Games, Energy | 3/0/16/2 | — |
+| Evanescia | 2 | Off | Phantasmoon Arbitrator | Skill · Ultimate · Elation Skill · Talent · Innate Trace | Phantasmoon Games, Energy | 6/0/25/4 | squad dmg +7% |
 | Firefly | 2 | On | Like Fyreflies to a Flame, Life Begets Death | Ultimate · Talent | Stellaron Hunters, Break | 2/0/1/2 | — |
 | Hysilens | 2 | On | Endless Feast | Talent | Beast Garden, DoT | 4/0/2/0 | — |
 | Hysilens | 2 | Off | Endless Feast | Skill · Ultimate · Talent | Beast Garden, DoT | 8/0/9/3 | — |
@@ -67,7 +68,8 @@ Checklist per character: wiki page researched ✓, ability summary ✓, category
 | Silver Wolf LV.999 | 3 | On | !? Top Player!? | Talent | Phantasmoon Games, Stellaron Hunters, Elation | 0/4/5/0 | Elation kit; — |
 | The Dahlia | 3 | On | Dance! Dance! Dance! | Talent | Intertwined Dreamscapes, Break | 5/0/1/0 | squad dmg +1% |
 | The Dahlia | 3 | Off | Dance! Dance! Dance! | Skill · Ultimate · Talent | Intertwined Dreamscapes, Break | 10/0/8/1 | squad dmg +9% |
-| Trailblazer (Elation) | 3 | — | no wiki page | | | | |
+| Trailblazer (Elation) | 3 | On | Popular Streamer | Talent | Trailblaze Silver Rail, Stellaron Hunters, Energy | 1/0/5/2 | — |
+| Trailblazer (Elation) | 3 | Off | Popular Streamer | Skill · Ultimate · Elation Skill · Talent · Innate Trace | Trailblaze Silver Rail, Stellaron Hunters, Energy | 4/0/12/8 | — |
 | Yao Guang | 3 | Off | Great Fortune | Basic ATK · Skill · Ultimate · Elation Skill · Talent · Innate Trace | Astropolis Merchant Guild, Elation | 3/14/9/2 | Elation kit; squad dmg +24% |
 | Acheron | 4 | On | Return to Nihility | Talent | Intertwined Dreamscapes, AoE ATK | 0/0/2/1 | — |
 | Aventurine | 4 | On | Prisoner's Dilemma | Skill · Ultimate · Talent | Galactic Voyager, Follow-Up ATK, Defender | 6/0/2/0 | squad lucky +9%, squad dmg +18% |

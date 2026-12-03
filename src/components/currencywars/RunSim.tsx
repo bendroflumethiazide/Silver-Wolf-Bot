@@ -253,7 +253,8 @@ function Rules() {
         <li>{ASSUMED.xpPerBuy} XP per purchase, {ASSUMED.xpPerBattle} XP per fight, start at level {ASSUMED.startLevel}, deploy = level, XP to level up {lv} (the 84 matches the game).</li>
         <li>Crystal Ores: tiers White, Blue, Gold and Prismatic are real, and ores hold gold, characters or equipment, but what&apos;s inside isn&apos;t published. Here: {ORE_TIERS.map((t) => `${t}: ${ORE_REWARDS[t].map((r) => r.label).join(" / ")}`).join("; ")}. Reward nodes drop {ASSUMED.rewardOres} ores (plane 1 odds {ORE_DROP_ODDS[0].map((x) => `${Math.round(x * 100)}%`).join("/")}).</li>
         <li>4.7: Trailblaze Store unlock levels (other than 2/4/6/10), {TSR_ASSUMED.stockSlots} goods in stock refreshed after each combat, &quot;Others&quot; priced in gold; Plot Armor chosen at the boss node by default, {PLOT_ARMOR_CONFIG.cheapRefreshes} paid refreshes at 1 gold then +{PLOT_ARMOR_CONFIG.escalation} each, and the non-Bond Plot Armor options (the wiki has no list); missing companion numbers (each says so on its card).</li>
-        <li>Up to {ASSUMED.onFieldSlots} On-Field slots. Fights are a strength comparison (stats, stars, items, bonds) with a win chance, not a real battle. Environment/Strategy effects the simulator can&apos;t model are listed as “not simulated”.</li>
+        <li>Up to {ASSUMED.onFieldSlots} On-Field slots. Environment/Strategy effects the simulator can&apos;t model are listed as “not simulated” (see Data check at the top).</li>
+        <li>Battles are played turn by turn (Action Value, Energy, Toughness, waves, boss phases), and each move uses the damage numbers on the character&apos;s wiki page. What the page doesn&apos;t give is assumed: how HP and DEF scaling compare with ATK, how often a Follow-Up ATK triggers, a typical attack for moves the page leaves out, and how enemy HP grows. Win chance is the same fight replayed many times.</li>
       </ul>
     </Notice>
   );

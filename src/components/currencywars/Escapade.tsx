@@ -3,7 +3,6 @@
 import { Coffee, ExternalLink, Library, PawPrint, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { kvGet, kvSet } from "@/lib/db";
-import { ESCAPADE_ASSUMED } from "@/lib/currencywars/escapade";
 import type { RunState } from "@/lib/currencywars/run";
 import { COMPANIONS, companionOf, variantOf, type CompanionCategory } from "@/lib/currencywars/voyageCompanions";
 import { Badge, Button, cx, Panel } from "../ui";
@@ -100,7 +99,7 @@ export function CompanionCard({ run }: { run: RunState }) {
           {v?.teaBreak && <p className="flex items-center gap-1 text-cyan"><Coffee size={12} /> Tea Break: Plane {v.teaBreak.map((p) => `${p + 1}${e.done.includes(p) ? " ✓" : ""}`).join(", ")}</p>}
           {e.saveFrom !== undefined && <p className="text-muted">Protects from Plane {e.saveFrom + 1}{e.savesUsed?.length ? " (used)" : ""}.</p>}
           {e.variant === "wd-each" && <p className="text-muted">Saves used: Plane {(e.savesUsed ?? []).map((p) => p + 1).join(", ") || "none yet"}.</p>}
-          {e.singularity !== undefined && <p className="text-muted">Imploding Singularity: {e.singularity}/{ESCAPADE_ASSUMED.singularity.max} stacks.</p>}
+          {e.singularity !== undefined && <p className="text-muted">Imploding Singularity: +{e.singularity}% to each of its six stats (+2% after a win, −5% after a loss).</p>}
           {e.photo && e.photo.length > 0 && <p className="text-muted">Photo copies still to come: {e.photo.join(", ")}.</p>}
           {(e.assignments ?? []).map((a) => <p key={a.name} className="rounded border border-line px-1.5 py-1"><b className="text-text">Assignment: {a.name}</b> · {a.text} <span className="text-amber-200">Reward: {a.reward}</span></p>)}
           {(e.completed ?? []).length > 0 && <p className="text-ok">Completed: {e.completed!.join(", ")}</p>}

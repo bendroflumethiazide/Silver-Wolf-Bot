@@ -25,7 +25,8 @@ export const ESCAPADE_ASSUMED = {
   trotterChance: 0.25,
   trotterMult: 0.6,
   robot: { spd: 150, mult: 400, plusMult: 800 },
-  singularity: { perStack: 0.03, max: 10 },
+  /** Imploding Singularity: the wiki gives no lowest value; here its bonus can't drop below 0%. */
+  singularity: { floor: 0 },
   malfunctionRefreshes: 7,
   levelGoal: [8, 9],
 } as const;
@@ -146,7 +147,7 @@ export function startEscapade(s0: RunState, pack: CwPack, companion?: string, va
   let s: RunState = { ...s0, escapade: { companion: c.name, variant: v.id, revealed: false, history: [], done: [] } };
   s = log(s, `Voyage Companion: ${c.name}. ${v.text}`);
   switch (v.id) {
-    case "my-singularity": s = record({ ...s, bag: [...s.bag, "Imploding Singularity"] }, "obtained Imploding Singularity."); s = patch(s, { singularity: 0 }); break;
+    case "my-singularity": s = record({ ...s, bag: [...s.bag, "Imploding Singularity"] }, "obtained Imploding Singularity."); s = patch(s, { singularity: SINGULARITY.base }); break;
     case "sd-gift": s = record({ ...s, bag: [...s.bag, oreName("Gold")] }, "brought back a gift: a Gold Crystal Ore."); break;
     case "bw-turbulent": { const got = [randomBasicName(pack, rng), randomBasicName(pack, rng)].filter((x): x is string => !!x); s = record(addBasics(s, got), `hacked in Turbulent Basic Equipment: ${got.join(", ")}.`); break; }
     case "bw-strategy-mod": s = patch(s, { nextPrismatic: true }); break;
@@ -444,11 +445,21 @@ export function robotFor(s: RunState, kind: NodeKind): { spd: number; mult: numb
   return null;
 }
 
-/** Imploding Singularity: stacks after a fight. */
+/**
+ * Imploding Singularity, from the wiki's Equipment page ("Other"): six stats at 10% each; "After achieving a Perfect
+ * Clear in combat, increases the stat bonus by 2%. After failing in combat, reduces the stat bonus by 5%."
+ * Read as percentage points on every stat (10% → 12% → …); a fight won here is a Perfect Clear.
+ */
+export const SINGULARITY = {
+  stats: ["On-Field Strength 10%", "Off-Field Strength 10%", "Lucky Strike Rate 10%", "Lucky Strike DMG 10%", "SPD Amplification 10%", "DMG Amplification 10%"],
+  base: 10, perfect: 2, fail: 5,
+} as const;
+
+/** Imploding Singularity: its bonus (in %) grows or shrinks after a fight. */
 export function afterFight(s: RunState, won: boolean): RunState {
   const e = s.escapade;
   if (!e || e.singularity === undefined) return s;
-  const n = Math.max(0, Math.min(ESCAPADE_ASSUMED.singularity.max, e.singularity + (won ? 1 : -1)));
+  const n = Math.max(ESCAPADE_ASSUMED.singularity.floor, e.singularity + (won ? SINGULARITY.perfect : -SINGULARITY.fail));
   return n === e.singularity ? s : patch(s, { singularity: n });
 }
 

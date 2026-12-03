@@ -22,12 +22,13 @@ import { GRADES, offerGrades, shiftGrade, startingRefreshes, type Grade, type Gr
 import { kitEffect } from "./kits";
 import { advantageStats } from "./advantage";
 import { AHA, simulateElation, type AhaState, type ElationResult } from "./elation";
-import { addStats, bondEffect, elationCartridge, itemEffect, offenseMult, powerMult, zeroStats, type BondCtx, type Stats, type Summon } from "./combat";
+import { addStats, bondEffect, elationCartridge, itemEffect, offenseMult, powerMult, statLine, zeroStats, type BondCtx, type Stats, type Summon } from "./combat";
 import { COMPONENT_BOND, MEAL_NAMES, specialItem } from "./specialItems";
 import { afterCombat, expressPower, nodeTp, storeStats, syncTsrLevel, TSR_BOND, tsrOf, type TsrState } from "./trailblazeStore";
 import {
   addBasics, afterFight, checkAssignments, chooseTea, enemyMods, enterSpecial, ESCAPADE_ASSUMED, onEnterNode, robotFor, specialNode, startEscapade,
   supplyOffers, synthesisRefund, talentRefill, spendWoofSave, woofSave, xpBonus, type EscapadeState, type TeaOption,
+  SINGULARITY,
 } from "./escapade";
 import {
   beginSelection, choosePlot, frenzyContract, PLOT_ARMOR_RULES, plotInvestment, plotOf, plotUnitBonus, remapHolders, rollCallGrant,
@@ -2149,7 +2150,7 @@ export function unitBase(u: Unit, place: "on" | "off", pack: CwPack): number {
 
 const medians = new WeakMap<CwPack, Map<number, number[]>>();
 /**
- * Strength by star for a character whose wiki page doesn't exist yet (Evanescia, Trailblazer (Elation) in 4.7):
+ * Strength by star for a character whose wiki page is missing from the data (none in 4.7 today; a new character can lack one):
  * the median of the same cost's characters (both positions), else the old fallback.
  */
 export function costMedian(pack: CwPack, cost: number): number[] {
@@ -2173,7 +2174,7 @@ export function unitItems(u: Unit, place: "on" | "off", pack: CwPack, ctx: { sin
   const evo = u.items.includes("Evolution Modification Module");
   const firstAdv = u.items.find((it) => itemKind(pack, it) === "advanced" && !isPrivileged(it));
   for (const it of [...u.items, ...(u.dice ?? [])]) {
-    if (it === "Imploding Singularity") { self = addStats(self, { str: ESCAPADE_ASSUMED.singularity.perStack * (ctx.singularity ?? 0) }); continue; }
+    if (it === "Imploding Singularity") { for (const line of SINGULARITY.stats) self = addStats(self, statLine(line), (ctx.singularity ?? SINGULARITY.base) / SINGULARITY.base); continue; }
     const fx = itemEffect(pack, it, { place, stars: u.stars, boss: !!ctx.boss, privileged: (evo && it === firstAdv) || isPrivileged(it), cost: u.cost, rating: ctx.rating, meal4: ctx.meal4, scripts: ctx.scripts, bigBond: ctx.bigBond });
     self = addStats(self, fx.self);
     if (Object.keys(fx.squad).length) squad.push(fx.squad);

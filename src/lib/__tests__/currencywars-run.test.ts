@@ -16,12 +16,12 @@ import {
   addToBag, affixesOf, costMedian, countdownOf, effectCoverage, levelUp, strategyDifficultyOf, unitBase, maxHpOf, receive, refreshCostOf, sellItem,
   ASSUMED, advance, applyEffect, enterNode, refreshStrategy, gradeRulesOf, ahaStar, equipAha, promoteAeonAha, placedBondStates, rerollEnvironments, openOre, skipSupply, teamSize, battle, buy, buyXp, chooseEnvironment, combineBag, deployed, enemyPower, equip, merge, moveUnit, newRun,
   autoArrange, buildFight, cardUses, infoOf, pickChoice, gardenItem, gmAction, gmConsole, ITEM_ASSUMED, weakened,
-  nodeKind, nodeKinds, objectives, pickStrategy, pickSupply, recipe, refresh, RULES, sell, teamPower, toggleLock, unitPower, units, type RunState, pickTea, choosePlotArmor, settle, useSwap, nextInterlude,
+  nodeKind, nodeKinds, objectives, pickStrategy, pickSupply, recipe, refresh, RULES, sell, teamPower, toggleLock, unitItems, unitPower, units, type RunState, pickTea, choosePlotArmor, settle, useSwap, nextInterlude,
 } from "../currencywars/run";
 import { chooseProtagonist, eligible, refreshPlot, refreshPrice, changeProtagonist, plotOf, plotOptions, PLOT_ARMOR_CONFIG } from "../currencywars/plotArmor";
 import { buyTsr, expressPower, refreshTsr, tsrIncome, tsrOf, priceOf, tsrGood, TSR_GOODS } from "../currencywars/trailblazeStore";
 import { COMPANIONS } from "../currencywars/voyageCompanions";
-import { boxOptions, openBox, shiftEarlier } from "../currencywars/escapade";
+import { afterFight, boxOptions, openBox, shiftEarlier, SINGULARITY } from "../currencywars/escapade";
 import { COMPONENTS, elationCartridge, EMBLEM_PASSIVE, itemEffect, levelStats, powerMult, zeroStats } from "../currencywars/combat";
 import { HACKING_LEVELS, MEAL_NAMES, specialItem } from "../currencywars/specialItems";
 import { offerGrades, shiftGrade } from "../currencywars/strategyGrades";
@@ -2773,6 +2773,33 @@ describe("Board tools: strongest line-up, the advisor and the team test bench", 
     // The Store level limits how many fight: at level 3 only three of four take the field.
     const few = teamLab(P49, [{ name: "Kafka", stars: 3, place: "on" }, { name: "Feixiao", stars: 3, place: "on" }, { name: "Jade", stars: 3, place: "off" }, { name: "Welt", stars: 3, place: "off" }], "A0-1", 3, 10);
     expect(sum(few)).toBeLessThanOrEqual(sum(strong));
+  });
+});
+
+describe("Imploding Singularity with the wiki's numbers", () => {
+  const esc = (singularity: number) => ({ companion: "Mr. Yang", variant: "my-singularity", revealed: true, history: [], done: [], singularity });
+  const withBonus = (n: number): RunState => ({ ...newRun(PACK, "sing", "A0-1"), escapade: esc(n) });
+
+  it("starts at 10% on six stats; +2% after a win, −5% after a loss, never below 0%", () => {
+    expect(SINGULARITY).toMatchObject({ base: 10, perfect: 2, fail: 5 });
+    expect(SINGULARITY.stats).toHaveLength(6);
+    expect(afterFight(withBonus(10), true).escapade!.singularity).toBe(12);
+    expect(afterFight(withBonus(10), false).escapade!.singularity).toBe(5);
+    expect(afterFight(withBonus(3), false).escapade!.singularity).toBe(0);
+    const noItem = newRun(PACK, "sing", "A0-1");
+    expect(afterFight(noItem, true)).toBe(noItem);
+  });
+
+  it("gives its wearer every stat at the current size", () => {
+    const u = { uid: 1, name: "Kafka", cost: 5, stars: 1 as const, items: ["Imploding Singularity"] };
+    const at = (n: number) => unitItems(u, "on", PACK, { singularity: n }).self;
+    for (const k of ["on", "off", "lucky", "luckyDmg", "spd", "dmg"] as const) {
+      expect(at(10)[k], k).toBeCloseTo(0.1);
+      expect(at(16)[k], k).toBeCloseTo(0.16);
+      expect(at(0)[k], k).toBe(0);
+    }
+    expect(unitPower(u, "on", PACK, { singularity: 20 })).toBeGreaterThan(unitPower(u, "on", PACK, { singularity: 10 }));
+    expect(unitPower(u, "on", PACK, { singularity: 10 })).toBeGreaterThan(unitPower({ ...u, items: [] }, "on", PACK));
   });
 });
 

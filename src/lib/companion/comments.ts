@@ -122,21 +122,21 @@ export function dataVersionComment(local: string | null, remote: string | null):
 }
 
 /** The newest app update. Silver Wolf announces it on the home page only. */
-export const LATEST_UPDATE = { version: "1.13.1", title: "Currency Wars 2.0 Rework", href: "/currency-wars" } as const;
+export const LATEST_UPDATE = { version: "2.0.0", title: "Currency Wars 2.0 Rework", href: "/currency-wars" } as const;
 
 export function latestUpdateComment(): Comment {
   return {
     mood: "hyped",
-    line: `Latest update: ${LATEST_UPDATE.title}|Battles are real fights now. Turn by turn, Energy, Ultimates, Weakness Break, waves, boss phases|Win chance = the same fight replayed 40 times. No more made-up percentages|Enemies got their real difficulty levels and all 43 affixes. A8 hurts|Every kit fights like itself. DoT ticks, follow-ups, counters, heals, shields|My console works. Hacking Components, and yes the GM Console. Don't tell anyone|Meal Components, Coin of Whimsy, the Astropolis card, Trick Snack. All in|You actually choose now. Good Fortune Token, Exclusive Endorsement, Aha's gear|What the wiki won't say is labelled as assumed, not hidden|Go break it. I already did`,
+    line: `Latest update: ${LATEST_UPDATE.title}|Rebuilt the battles. Every move uses the real numbers from the wiki now|200% to all enemies means 200% to all enemies. Follow-ups, counters, entry hits|Drag stuff. Characters, items, shop cards. Ctrl+Z if you mess up|Ask the advisor. It replays the next fight and tells you what actually helps|Team builder has a test bench. Win rates per plane before you commit|Share a seed link. Daily challenge too. Same run for everyone|New Data check button. It reads everything you download and tells you what's off|It already caught the wiki hiding three character pages from me. Fixed|Still labelled where I had to assume. Go break it`,
     facts: [
       `Version ${LATEST_UPDATE.version}: ${LATEST_UPDATE.title}.`,
-      "Turn-by-turn battle engine: Action Value turns, Energy and card abilities, Toughness and Weakness Break, waves, boss phases, revives that cost countdown.",
-      "Win chance is the share of 40 simulated fights won; the fight you watch decides the result.",
-      "Enemy difficulty levels from the wiki's table (ATK, HP, SPD by rank and Strategy rarity) and all 43 affixes from A2.",
-      "All 58 characters' kits act in the fight (DoT, follow-up, counter, ramp, break, heal, shield, Energy, advance).",
-      "New items: 6 Meal Components, 21 Hacking Components with Silver Wolf LV.999's console, Coin of Whimsy, Astropolis Privilege Card, Chimera Projector, Trick Snack.",
-      "Choices for the Good Fortune Token, Exclusive Endorsement and Aha's template; Network Ascension and the Surprise Box.",
-      "Investment Environments 72/72 and Strategies 290/298 fully simulated; the rest are tagged in the Investments tab.",
+      "Battle core 2: each character's moves are compiled from the ability rows on their wiki page, with the multipliers for their star level, targets (one, adjacent, all, random, split), hit counts, Follow-Up ATK, counters, DoT and entry hits.",
+      "Board tools: drag and drop for characters, items and shop cards; Undo (Ctrl+Z); strongest line-up; an advisor that measures each option by replaying the next fight.",
+      "Team builder test bench: win rate, share cleared and falls for a team on every plane, at a chosen rank and level.",
+      "Challenge links and a daily challenge: a seed and rank give everyone the same run.",
+      "Data check: every plan is read by the run's own parser and every character, item, recipe, Bond and rank step is cross-checked when data is downloaded.",
+      "All 60 character pages load (two that redirect were missed before); Index Funds give the characters and equipment the wiki shows; Imploding Singularity uses the wiki's numbers.",
+      "Investment Environments 72/72 and Strategies 289/298 fully simulated; the rest are tagged in the Investments tab and the Data check.",
     ],
     action: { label: "Play Currency Wars", href: LATEST_UPDATE.href },
   };

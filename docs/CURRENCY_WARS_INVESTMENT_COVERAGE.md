@@ -20,7 +20,7 @@ Named rules (`src/lib/currencywars/rules.ts`) handle wording the general parser 
 | Combat Power Level Up | the 2-star character gains a random stat each node: +2% strength per node |
 | Combat Power Surge | the 2-star character gains a random stat each node: +2% strength per node |
 
-## Investment Strategies (298): 290 simulated · 3 partly · 5 not simulated
+## Investment Strategies (298): 289 simulated · 4 partly · 5 not simulated
 
 | Name | Status | What isn't simulated (and why) |
 |---|---|---|
@@ -31,7 +31,8 @@ Named rules (`src/lib/currencywars/rules.ts`) handle wording the general parser 
 | Talent Bundle (Gold) | Not simulated | the wiki text doesn't say exactly what it gives or does |
 | Talent Bundle+ (Gold) | Not simulated | the wiki text doesn't say exactly what it gives or does |
 | Talent Bundle++ (Gold) | Not simulated | the wiki text doesn't say exactly what it gives or does |
-| Strength Through Setbacks (Gold) | Not simulated | For every 1 attack received by "Counter King", Counter DMG multiplier increases by 5%, las |
+| Strength Through Setbacks (Gold) | Not simulated | For every 1 attack received by "Counter King", Counter DMG multiplier increases by 5%, la… |
+| Intern Development Plan (Silver) | Partly | an item the wiki hasn't named |
 
 ### Investment Strategies: simplifications
 
