@@ -1,0 +1,1426 @@
+SILVER WOLF BOT · CURRENCY WARS SIMULATOR
+WHAT IS MISSING, WHAT ISN'T PLAYED, AND WHAT IS ASSUMED  (app version 2.0.1)
+
+Generated from the app's own code and the HSR Wiki data downloaded on 2026-12-03 (60 characters, 72
+Investment Environments, 298 Investment Strategies). Nothing here is written from memory: every list
+is produced by running the simulator's readers over the data, and every assumed number is printed
+from the source file that holds it.
+
+How to read it:
+- VERIFIED means the value or rule is on the HSR Wiki (Version 4.7 pages) and is used as written.
+- ASSUMED means the wiki doesn't give it, so the simulator uses a labelled value that can be changed
+  in one place.
+- NOT PLAYED means the text is on the wiki but the simulator doesn't act on it; the reason is given.
+- MISSING means the simulator has nothing for it at all.
+
+Contents: 1. Characters · 2. Investment Environments and Strategies · 3. Data check notes · 4.
+Readings of unclear wiki text · 5. Every assumed number · 6. Pictures · 7. Features not built or not
+finished · 8. What was never checked against the real game
+
+====================================================================================================
+1. CHARACTERS
+====================================================================================================
+
+
+1.1 Characters that fight with the typical kit (10 of 60)
+---------------------------------------------------------
+
+Their damage is their wiki Strength (which is verified) shaped like the median kit of the characters
+that do have numbers. ASSUMED: the shape. Their buffs, heals and shields for the squad are still
+read from their page.
+
+- Aeon ★ Aha: Elation DMG only: played by the Elation engine, not by ATK-based moves.
+- Acheron: the page has damage sentences, but none in a form the reader plays (listed in 1.4).
+- Hyacine: the page has damage sentences, but none in a form the reader plays (listed in 1.4).
+- Himeko • Nova: no damage numbers on the page (a healer or buffer, or a kit the Currency Wars page
+  doesn't repeat).
+- Aventurine • Waveflair: Elation DMG only: played by the Elation engine, not by ATK-based moves.
+- Silver Wolf LV.999: Elation DMG only: played by the Elation engine, not by ATK-based moves.
+- Bailu: no damage numbers on the page (a healer or buffer, or a kit the Currency Wars page doesn't
+  repeat).
+- Sparkle: Elation DMG only: played by the Elation engine, not by ATK-based moves.
+- Sunday: no damage numbers on the page (a healer or buffer, or a kit the Currency Wars page doesn't
+  repeat).
+- The Herta: no damage numbers on the page (a healer or buffer, or a kit the Currency Wars page
+  doesn't repeat).
+
+1.2 Positions where only part of the kit is on the page (48)
+------------------------------------------------------------
+
+The Currency Wars pages list what changes from the main game's kit, so a character's ordinary attack
+is often not there. ASSUMED: the missing attack is the typical one (the median of the attacks the
+wiki does list, at the same star). ASSUMED: such a kit counts as at least a typical kit, because a
+page that leaves out the main attack can't show the kit is smaller.
+
+- Kafka (On-Field, 5-cost): main attack and Ultimate not on the page (typical value used); kit 2.29
+  × typical. Plays: Follow-Up ATK (up to 1 between own turns): 300% to all enemies · entering
+  combat: 2 × 800% to one enemy · DoT.
+- Clara (On-Field, 5-cost): Ultimate not on the page (typical value used); kit 0.54 × typical.
+  Plays: each turn: 80% to all enemies · 80% to all enemies · Counter.
+- Clara (Off-Field, 5-cost): Ultimate not on the page (typical value used); kit 1.92 × typical.
+  Plays: acts at 160% SPD · each turn: 160% to all enemies · 160% to all enemies · Counter: 600% to
+  one enemy.
+- Dan Heng • Imbibitor Lunae (On-Field, 5-cost): Ultimate not on the page (typical value used); kit
+  1.61 × typical. Plays: each turn: 250% to one enemy · 90% to adjacent enemies · Counter: 640% to
+  one enemy · 240% to adjacent enemies · advances allies.
+- Xueyi (On-Field, 5-cost): main attack not on the page (typical value used); kit 2.82 × typical.
+  Plays: Ultimate at 120 Energy: 250% to one enemy · Follow-Up ATK (every 2 ally attacks): 6 × 120%
+  to a random enemy · 100% to all enemies · breaks Toughness faster.
+- Aglaea (On-Field, 5-cost): main attack and Ultimate not on the page (typical value used); the
+  listed parts came out at 0.53 of a typical kit, counted as 1.00. Plays: True DMG after a Joint
+  ATK: 12% of the hit per stack (2.5 of 4 on average) at 25% Combo Rate · stacks build up.
+- Phainon (On-Field, 5-cost): no numbers for this position; typical kit.
+- Blade (On-Field, 4-cost): main attack and Ultimate not on the page (typical value used); kit 1.02
+  × typical. Plays: Follow-Up ATK (every 5 ally attacks): 130% Max HP to all enemies · stacks build
+  up · spends HP for DMG · knock-downs cost no Action Value.
+- Hanya (Off-Field, 4-cost): Ultimate not on the page (typical value used); kit 1.44 × typical.
+  Plays: acts at 160% SPD · each turn: 320% to one enemy · 200% to all enemies.
+- Huohuo (Off-Field, 4-cost): own attack typical; adds to the squad: True DMG on the squad's hits:
+  8% of the hit per stack (2 of 3 on average), up 75% of the fight.
+- Aventurine (On-Field, 4-cost): main attack not on the page (typical value used); kit 1.26 ×
+  typical. Plays: after each attack: 1200% DEF to all enemies · Ultimate at 110 Energy: 400% DEF to
+  one enemy · Follow-Up ATK · shields.
+- Aventurine (Off-Field, 4-cost): main attack not on the page (typical value used); kit 2.02 ×
+  typical. Plays: acts at 160% SPD · after each attack: 3000% DEF to all enemies · Ultimate at 110
+  Energy: 500% DEF to one enemy · Follow-Up ATK (every 7 ally attacks): 80% DEF to a random enemy ·
+  entering combat: 7% DEF to one enemy · shields.
+- Tribbie (On-Field, 4-cost): main attack and Ultimate not on the page (typical value used); the
+  listed parts came out at 0.81 of a typical kit, counted as 1.00. Plays: Follow-Up ATK (every 2
+  ally attacks): 18% Max HP to all enemies.
+- Tribbie (Off-Field, 4-cost): main attack not on the page (typical value used); the listed parts
+  came out at 0.66 of a typical kit, counted as 1.00. Plays: Ultimate at 120 Energy: 30% Max HP to
+  all enemies · Follow-Up ATK (every 2 ally attacks): 18% Max HP to all enemies · Energy for allies.
+- Cyrene (On-Field, 4-cost): main attack not on the page (typical value used); the listed parts came
+  out at 0.49 of a typical kit, counted as 1.00. Plays: entering combat: 8% Max HP to all enemies ·
+  30% Max HP to all enemies.
+- Mortenax Blade (On-Field, 4-cost): no numbers for this position; typical kit.
+- Luocha (On-Field, 3-cost): main attack not on the page (typical value used); the listed parts came
+  out at 0.56 of a typical kit, counted as 1.00. Plays: Ultimate at 100 Energy: 200% to all enemies
+  · heals.
+- Luocha (Off-Field, 3-cost): no numbers for this position; typical kit.
+- Fu Xuan (Off-Field, 3-cost): main attack not on the page (typical value used); the listed parts
+  came out at 0.60 of a typical kit, counted as 1.00. Plays: Ultimate at 135 Energy: 120% Max HP to
+  all enemies · heals · Energy for allies.
+- Jingliu (On-Field, 3-cost): Ultimate not on the page (typical value used); kit 1.10 × typical.
+  Plays: each turn: 150% Max HP to one enemy · 75% Max HP to adjacent enemies · stacks build up ·
+  heals · advances allies · spends HP for DMG.
+- Jiaoqiu (On-Field, 3-cost): main attack and Ultimate not on the page (typical value used); kit
+  1.48 × typical. Plays: DoT 360% for 2 turns · stacks build up.
+- Feixiao (On-Field, 3-cost): main attack not on the page (typical value used); kit 1.07 × typical.
+  Plays: Ultimate at 120 Energy: 700% to one enemy · Follow-Up ATK (up to 1 between own turns): 110%
+  to one enemy · breaks Toughness faster.
+- The Dahlia (On-Field, 3-cost): main attack and Ultimate not on the page (typical value used); kit
+  1.09 × typical. Plays: Follow-Up ATK (up to 2 between own turns): 5 × 30% to a random enemy ·
+  breaks Toughness faster.
+- Yao Guang (Off-Field, 3-cost): Ultimate not on the page (typical value used); kit 0.50 × typical.
+  Plays: acts at 160% SPD · each turn: 100% to one enemy · 40% to adjacent enemies.
+- Trailblazer (Elation) (On-Field, 3-cost): no numbers for this position; typical kit.
+- Trailblazer (Elation) (Off-Field, 3-cost): Ultimate not on the page (typical value used); kit 0.50
+  × typical. Plays: each turn: 60% to all enemies.
+- Natasha (Off-Field, 2-cost): Ultimate not on the page (typical value used); kit 0.64 × typical.
+  Plays: acts at 160% SPD · each turn: 160% to one enemy · 80% to adjacent enemies · DoT 22% for 2
+  turns · heals.
+- Yunli (On-Field, 2-cost): main attack not on the page (typical value used); the listed parts came
+  out at 0.67 of a typical kit, counted as 1.00. Plays: Ultimate at 240 Energy: 300% to one enemy ·
+  150% to adjacent enemies · 6 × 100% to a random enemy · Follow-Up ATK · Counter · draws attacks.
+- Yunli (Off-Field, 2-cost): main attack not on the page (typical value used); kit 2.80 × typical.
+  Plays: Ultimate at 120 Energy: 600% to one enemy · 300% to adjacent enemies · 6 × 240% to a random
+  enemy · Counter: 240% to one enemy · 120% to adjacent enemies · Follow-Up ATK · advances allies.
+- Robin (On-Field, 2-cost): main attack not on the page (typical value used); the listed parts came
+  out at 0.65 of a typical kit, counted as 1.00. Plays: Ultimate at 160 Energy: 120% to one enemy ·
+  Energy for allies · advances allies.
+- Firefly (On-Field, 2-cost): main attack not on the page (typical value used); the listed parts
+  came out at 0.45 of a typical kit, counted as 1.00. Plays: Ultimate at 240 Energy: 300% + 0.3 ×
+  Break Effect to all enemies · breaks Toughness faster · heals.
+- Mydei (On-Field, 2-cost): no numbers for this position; typical kit.
+- Hysilens (On-Field, 2-cost): main attack and Ultimate not on the page (typical value used); the
+  listed parts came out at 0.77 of a typical kit, counted as 1.00. Plays: DoT 44% for 2 turns.
+- Evanescia (On-Field, 2-cost): main attack not on the page (typical value used); the listed parts
+  came out at 0.76 of a typical kit, counted as 1.00. Plays: Follow-Up ATK (every 2 ally attacks):
+  100% to all enemies.
+- Robin • Summeretto (On-Field, 2-cost): no numbers for this position; typical kit.
+- Robin • Summeretto (Off-Field, 2-cost): Ultimate not on the page (typical value used); kit 0.55 ×
+  typical. Plays: acts at 160% SPD · each turn: 200% Max HP to all enemies · played by the
+  memosprite (Max HP 70% of the owner's), which acts on 50% of turns · heals · shields.
+- Topaz & Numby (On-Field, 1-cost): main attack and Ultimate not on the page (typical value used);
+  kit 1.05 × typical. Plays: Follow-Up ATK (with each action): 150% to one enemy · advances allies.
+- Jing Yuan (On-Field, 1-cost): main attack and Ultimate not on the page (typical value used); the
+  listed parts came out at 0.98 of a typical kit, counted as 1.00. Plays: Follow-Up ATK (with each
+  action): 120% to a random enemy · advances allies.
+- Jing Yuan (Off-Field, 1-cost): Ultimate not on the page (typical value used); kit 1.40 × typical.
+  Plays: acts at 160% SPD · each turn: 200% to all enemies · Follow-Up ATK (with each action): 200%
+  to a random enemy · advances allies.
+- Guinaifen (On-Field, 1-cost): Ultimate not on the page (typical value used); kit 1.73 × typical.
+  Plays: each turn: 160% to one enemy · 80% to adjacent enemies · 6 × 40% to a random enemy · 20% to
+  adjacent enemies · DoT 320% for 3 turns · stacks build up.
+- Lingsha (On-Field, 1-cost): main attack not on the page (typical value used); the listed parts
+  came out at 0.79 of a typical kit, counted as 1.00. Plays: Ultimate at 110 Energy: 150% to all
+  enemies · Follow-Up ATK (with each action): 75% to all enemies · entering combat: 75% to a random
+  enemy · breaks Toughness faster · heals.
+- Fugue (On-Field, 1-cost): no numbers for this position; typical kit.
+- Boothill (On-Field, 1-cost): main attack and Ultimate not on the page (typical value used); the
+  listed parts came out at 0.64 of a typical kit, counted as 1.00. Plays: Break DMG on an already
+  broken target: 85% of a normal Break · breaks Toughness faster.
+- Anaxa (On-Field, 1-cost): main attack and Ultimate not on the page (typical value used); the
+  listed parts came out at 0.94 of a typical kit, counted as 1.00. Plays: after each attack: 70% to
+  a random enemy · stacks build up.
+- Cerydra (Off-Field, 1-cost): main attack not on the page (typical value used); the listed parts
+  came out at 0.76 of a typical kit, counted as 1.00. Plays: acts at 160% SPD · Follow-Up ATK (every
+  3 ally attacks): 80% to one enemy.
+- Evernight (On-Field, 1-cost): no numbers for this position; typical kit.
+- Sparxie (On-Field, 1-cost): no numbers for this position; typical kit.
+- Pearl (Off-Field, 1-cost): Ultimate not on the page (typical value used); kit 0.50 × typical.
+  Plays: acts at 160% SPD · each turn: 100% DEF to all enemies · breaks Toughness faster · heals ·
+  advances allies.
+
+1.3 Positions whose main attack and Ultimate both come from the page (26)
+-------------------------------------------------------------------------
+
+VERIFIED: the multipliers, targets and hit counts of the moves that are played. ASSUMED: how often
+each move is used (section 5, MOVES_ASSUMED) and the 0.5–3 range a kit may differ from typical.
+Where a line says a damage sentence is not played, that part of the kit is missing even here.
+
+- Jade (Off-Field, 5-cost): kit 1.66 × typical.
+- Phainon (Off-Field, 5-cost): kit 3.00 × typical (measured 16.17, limited to the 0.5–3 range).
+- Ashveil (Off-Field, 5-cost): kit 2.52 × typical; 1 damage sentence on the page not played (1.4).
+- King Pom-Pom (Off-Field, 5-cost): kit 3.00 × typical (measured 3.87, limited to the 0.5–3 range).
+- Serval (On-Field, 4-cost): kit 1.58 × typical.
+- Blade (Off-Field, 4-cost): kit 1.23 × typical; 2 damage sentences on the page not played (1.4).
+- Mortenax Blade (Off-Field, 4-cost): kit 1.93 × typical; 1 damage sentence on the page not played
+  (1.4).
+- Jingliu (Off-Field, 3-cost): kit 2.32 × typical.
+- Rappa (Off-Field, 3-cost): kit 0.85 × typical; 1 damage sentence on the page not played (1.4).
+- The Dahlia (Off-Field, 3-cost): kit 1.12 × typical.
+- Cipher (Off-Field, 3-cost): kit 1.29 × typical; 1 damage sentence on the page not played (1.4).
+- Castorice (On-Field, 3-cost): kit 0.50 × typical (measured 0.27, limited to the 0.5–3 range); 1
+  damage sentence on the page not played (1.4).
+- Castorice (Off-Field, 3-cost): kit 0.56 × typical; 1 damage sentence on the page not played (1.4).
+- Mydei (Off-Field, 2-cost): kit 1.44 × typical.
+- Hysilens (Off-Field, 2-cost): kit 0.84 × typical; 1 damage sentence on the page not played (1.4).
+- Evanescia (Off-Field, 2-cost): kit 1.71 × typical; 1 damage sentence on the page not played (1.4).
+- Welt (On-Field, 1-cost): kit 0.86 × typical.
+- Welt (Off-Field, 1-cost): kit 1.44 × typical; 1 damage sentence on the page not played (1.4).
+- Topaz & Numby (Off-Field, 1-cost): kit 1.26 × typical.
+- Guinaifen (Off-Field, 1-cost): kit 3.00 × typical (measured 4.12, limited to the 0.5–3 range).
+- Lingsha (Off-Field, 1-cost): kit 0.71 × typical.
+- March 7th (The Hunt) (Off-Field, 1-cost): kit 2.32 × typical.
+- Fugue (Off-Field, 1-cost): kit 0.50 × typical (measured 0.34, limited to the 0.5–3 range).
+- Black Swan (Off-Field, 1-cost): kit 0.75 × typical.
+- Evernight (Off-Field, 1-cost): kit 0.50 × typical (measured 0.43, limited to the 0.5–3 range).
+- Sparxie (Off-Field, 1-cost): kit 0.50 × typical (measured 0.29, limited to the 0.5–3 range).
+
+1.4 Damage sentences on character pages that are NOT PLAYED (30)
+----------------------------------------------------------------
+
+Each is on the wiki, deals damage, and is skipped for the reason shown.
+
+- Ashveil (Off-Field) — only the strongest Follow-Up ATK on the page is played: "After "Bait" is
+  attacked by an on-field ally target, Ashveil regenerates a fixed amount of 8 Energy, then consumes
+  1 Charge to launch a Follow-Up ATK against "Bait," dealing Lightning DMG equal to 300%/375%/3,000%
+  of Ashveil's ATK."
+- Blade (On-Field) — wording the reader does not recognise: "Consumes HP equal to 20% of Max HP,
+  deals Wind DMG to one enemy equal to 150%/187%/270% of his Max HP plus 120%/150%/216% of the tally
+  of Blade's HP loss in the current battle."
+- Blade (On-Field) — wording the reader does not recognise: "At the same time, deals Wind DMG to
+  adjacent targets equal to 60.0%/75.0%/108.0% of his Max HP plus 60%/75%/108% of the tally of his
+  HP loss in the current battle."
+- Blade (Off-Field) — wording the reader does not recognise: "Deals Wind DMG to one enemy equal to
+  200%/250%/360% of his Max HP plus 160%/200%/288% of the tally of Blade's HP loss in the current
+  battle."
+- Blade (Off-Field) — wording the reader does not recognise: "At the same time, deals Wind DMG to
+  adjacent targets equal to 80.0%/100.0%/144.0% of Blade's Max HP plus 80%/100%/144% of the tally of
+  his HP loss in the current battle."
+- Hanya (Off-Field) — wording the reader does not recognise: "After each time the ally squad uses 2
+  instances of Basic ATK, Skill, or Ultimate on an enemy target with the "Burden" state, immediately
+  recovers 1 Skill Point(s) for allies, removes 1 stack of "Burden," and deals fixed DMG equal to
+  320%/400%/576% of base DMG to the holder."
+- Huohuo (Off-Field) — depends on Height, which is not tracked: "For every 1 point of Height Huohuo
+  has, each stack additionally deals True DMG equal to 4% of the original DMG."
+- Acheron (On-Field) — based on the enemy's HP: "When Acheron uses "Rainblade" and "Stygian Resurge"
+  to deal DMG, there is a chance to deal fixed DMG to enemy targets equal to their current HP."
+- Tribbie (On-Field) — only the strongest Follow-Up ATK on the page is played: "For every 2 "Rocket
+  Components" consumed, fires 1 extra Rocket, dealing Quantum DMG equal to 9.0%/11.2%/16.2% of
+  Tribbie's Max HP to one random enemy."
+- Tribbie (Off-Field) — wording the reader does not recognise: "After the enemy is hit by an ally
+  squad member's attack, for every 1 target hit, deals 1 instance of Quantum Additional DMG equal to
+  12.0%/15.0%/21.6%% of Tribbie's Max HP to the target that has the highest HP among the hit
+  targets."
+- Tribbie (Off-Field) — only the strongest Follow-Up ATK on the page is played: "For every 2 "Rocket
+  Components" consumed, fires 1 extra Rocket, dealing Quantum DMG equal to 18.0%/22.5%/32.4% of
+  Tribbie's Max HP to one random enemy."
+- Hyacine (Off-Field) — a memosprite passive: "Deals Wind DMG to all enemies by an amount equal to
+  20%/25%/35% of the tally of healing done by Hyacine and Little Ica in the current battle, and
+  clears 50% of this tally of healing."
+- Cyrene (On-Field) — only with the "Summon" Bond active, which the reader does not check: "After
+  Demiurge takes action 2 time(s), deals True DMG equal to the recorded value to all enemies."
+- Cyrene (On-Field) — only with the "Summon" Bond active, which the reader does not check: "At the
+  same time, deals Ice DMG equal to 30%/40%/50% of Cyrene's Max HP to all enemies."
+- Mortenax Blade (On-Field) — wording the reader does not recognise: "The team member with the most
+  equipment gains "Blade Quenching," increasing their DMG dealt by 50%/60%/80% + 5%/6%/8% × ally
+  squad's equipment count, and after attacking, additionally deals Additional Additional DMG of the
+  corresponding Type to the target equal to 120%/150%/216% of Mortenax Blade's Max HP +
+  12.0%/15.0%/21.6% of Mortenax Blade's Max HP × ally squad's equipment count."
+- Feixiao (On-Field) — belongs to the Ultimate's hits or state; how often it applies is not stated:
+  "When Feixiao becomes an "Ensign," each hit of the Ultimate additionally deals Wind DMG equal to
+  60%/66%/72% of Feixiao's ATK to adjacent targets."
+- Feixiao (On-Field) — belongs to the Ultimate's hits or state; how often it applies is not stated:
+  "When Feixiao promotes to "Cloud Marshal," each hit of the Ultimate evolves to deal additional
+  Wind DMG equal to 60%/66%/72% of her ATK to all enemy targets except the primary target."
+- Rappa (Off-Field) — wording the reader does not recognise: "When Rappa next launches the third hit
+  of "Ningu: Demonbane Petalblade," additionally deals Break DMG equal to 200%/250%/360% of Rappa's
+  Imaginary Break DMG to all enemies."
+- Cipher (Off-Field) — wording the reader does not recognise: "Then, deals True DMG equal to 25% of
+  the current tally kept by Talent to the one designated enemy."
+- Castorice (On-Field) — wording the reader does not recognise: "Castorice and Netherwing launch
+  Joint ATK on the targets, dealing Quantum DMG equal to 40.0%/50.0%/72.0% and 60.0%/75.0%/108.0% of
+  Castorice's Max HP to all enemies."
+- Castorice (Off-Field) — a memosprite passive: "Deals 6 instance(s) of DMG, with each instance
+  dealing Quantum DMG equal to 100.0%/125.0%/180.0% of Castorice's Max HP to one random enemy, and
+  increasing DMG received by all enemies by 15.0%/25.0%/40.0%, lasting for 2 turn(s)."
+- Yao Guang (Off-Field) — Elation DMG: played by the Elation engine: "Deals Physical Elation DMG
+  equal to 120%/150%/216% to all enemies."
+- Yao Guang (Off-Field) — Elation DMG: played by the Elation engine: "Afterward, deals Physical
+  Elation DMG equal to 30%/37%/54% to one random enemy 5 time(s)."
+- Trailblazer (Elation) (On-Field) — Elation DMG: played by the Elation engine: "When the
+  Trailblazer possesses "Certified Banger," their Skill additionally deals Lightning Elation DMG
+  equal to 30%/37%/54% to all enemies."
+- Yunli (On-Field) — a share of another hit's DMG, in a form the reader does not place: "When
+  equipped with 1/2/3 or more pieces of equipment, Yunli's Follow-Up ATK deals DMG equal to
+  120%/150%/200% of the original DMG."
+- Yunli (Off-Field) — a share of another hit's DMG, in a form the reader does not place: "When other
+  allies in the squad are equipped with 1/2/3 or more pieces of equipment, they deal DMG equal to
+  105%/110%/120% of the original DMG."
+- Hysilens (Off-Field) — a share of another hit's DMG, in a form the reader does not place: "If the
+  enemy target is in a DoT state, all the DoTs they currently take will instantly deal DMG equal to
+  150%/180%/210%/240% of the original DMG."
+- Evanescia (Off-Field) — Elation DMG: played by the Elation engine: "Deals Physical Elation DMG
+  equal to 140%/175%/252%/392% to all enemies and additionally gains 5 point(s) of "Certified
+  Banger.""
+- Welt (Off-Field) — a share of another hit's DMG, in a form the reader does not place: "When using
+  Skill, additionally deals 1 instance of Additional DMG equal to 120% of the Skill's DMG multiplier
+  to the enemy target."
+- Topaz & Numby (On-Field) — belongs to the Ultimate's hits or state; how often it applies is not
+  stated: "Its attacks also deal Fire DMG equal to 37%/46%/67%/105% of Topaz's ATK to adjacent
+  targets."
+
+1.5 Ability sentences with no effect in the simulator (156 of 1106)
+-------------------------------------------------------------------
+
+Every sentence of every ability row is classified: played as a buff, heal, shield or other squad
+effect; part of the character's own damage; an Elation mechanic; or none of these. The ones below
+are none of these, in two groups. (The roster audit counts 157 of 1,119 because it also reads Dan
+Heng • Imbibitor Lunae's Off-Field table, a position the wiki gives him no Strength for and he can't
+take.)
+
+1.5a Effects with an amount that are NOT PLAYED (68)
+----------------------------------------------------
+
+These sentences change a stat, damage taken, healing, Energy, Skill Points or turn order by a stated
+amount, and the simulator does nothing with them. Most are worded in a way the buff reader doesn't
+recognise ("Increases DMG taken by all enemy targets by…", "Gains "Aria": Increase DMG dealt by the
+ally squad by…"), need something the simulator doesn't track (Height, Vibes, Summon Power, marks on
+single enemies, Skill Points), or are crowd control. So these characters give the squad less here
+than the wiki says (or, where the sentence is a cost such as HP consumed, pay less).
+
+- Phainon (On-Field) · Cry Not for the Discarded: When a Chrysos Heir is converted, additionally
+  gains 30%.
+- Blade (Off-Field) · This Body Endures: When Blade's HP falls below 1% of his Max HP, immediately
+  converts his current HP to 100% of his Max HP, increases DMG dealt by this unit and the character
+  in on-field slot 1 in this combat by 10%/15%/20%, which is stackable, and immediately uses his
+  Ultimate 1 time.
+- Huohuo (Off-Field) · Fiend: Impeachment of Evil: For every 1 point of Height Huohuo has, this DMG
+  is additionally reduced by 2%.
+- Aventurine (Off-Field) · Shot Loaded Right: On-field allies with "Fortified Wager" have their
+  Effect RES increased by 50.0%, and after they are attacked, Aventurine gains 2 point(s) of "Blind
+  Bet." On-field allies with "Fortified Wager" can resist Crowd Control debuff(s).
+- Himeko • Nova (On-Field) · Trailblaze Never Ends: When the "Trailblaze Silver Rail" Bond is
+  activated, Based on the total star rating of "Trailblaze Silver Rail" characters in the ally
+  squad, every 1 star increases Himeko • Nova's On-Field Strength by 8%/15%/30%.
+- Luocha (On-Field) · Prayer of Abyss Flower: After using Skill, immediately restores one designated
+  ally's HP equal to 60%/90%/120% of Luocha's ATK plus 800/1,200/1,600.
+- Luocha (On-Field) · Prayer of Abyss Flower: Luocha has 1 initial stack(s) of "Abyss Flower's
+  Sprout." When any ally's current HP percentage drops to 50% or lower, Luocha consumes 1 stack of
+  "Abyss Flower's Sprout" to immediately trigger an effect equivalent to his Skill on this ally for
+  1 time (without consuming Skill Points).
+- Jingliu (On-Field) · Crescent Transmigration: When Jingliu uses an attack in the "Spectral
+  Transmigration" state, she consumes HP from on-field ally teammates equal to 5% of their
+  respective Max HP (this cannot reduce HP to below 1).
+- Jingliu (Off-Field) · Crescent Transmigration: When Jingliu uses an attack in the "Spectral
+  Transmigration" state, she consumes HP from all on-field ally teammates equal to 5% of their
+  respective Max HP (this cannot reduce HP to below 1).
+- Jingliu (Off-Field) · Refined Spirit, Evil Vanquished: After using an attack in the "Spectral
+  Transmigration" state and consuming on-field allies' HP, she restores their HP equal to 80% of the
+  amount consumed.
+- Jiaoqiu (On-Field) · Quartet Finesse, Octave Finery: At 1 stack, increases DMG received by the
+  enemy by 12.0%/15.0%/18.0% and DoT received by an additional 12.0%/15.0%/18.0%.
+- Cipher (Off-Field) · Hey, Jackpot for the Taking: Has a 120% base chance to Weaken all enemies,
+  reducing their DMG dealt by 10%/12%/15% and increasing their DMG received by 20%/25%/30%.
+- Cipher (Off-Field) · Coin of Whimsy: For every 10 Charge gained, the accumulation multiplier of
+  the Talent's tally increases by 0.5%/0.6%/0.8%.
+- Castorice (On-Field) · Silence, Wraithfly's Caress: Consumes 15% of all allies' current HP.
+- Castorice (On-Field) · Boneclaw, Doomdrake's Embrace: Consumes 15% of the current HP of all allies
+  (except Netherwing).
+- Castorice (Off-Field) · Desolation Across Palms: When an on-field ally target suffers HP loss, DMG
+  dealt by Castorice and Netherwing increases by 20%/30%/40%.
+- Castorice (Off-Field) · Silence, Wraithfly's Caress: Consumes 15% of all allies' current HP.
+- Castorice (Off-Field) · Mooncocoon Shrouds the Form: In each battle, when an on-field ally
+  character receives fatal damage for the first time, their current HP is reduced to a minimum of 1,
+  immediately consuming 50,000/30,000/10,000 point(s) of "Newbud." This effect can be triggered up
+  to 1 time per battle.
+- Yao Guang (Off-Field) · Let Thy Fortune Burst in Flames: Then, recovers 1 Skill Points for the
+  ally squad.
+- Trailblazer (Elation) (On-Field) · That Smile Hits Different: Increases Elation for Elation
+  members in the ally squad by 20%/40%/80%, and increases the DMG dealt by other members by
+  20%/40%/80%.
+- Trailblazer (Elation) (Off-Field) · May the Trailblaze Fly You Starward: Increases the CRIT DMG of
+  one designated on-field ally by 50% for 3 turn(s), and dispels Crowd Control debuffs on them.
+- Trailblazer (Elation) (Off-Field) · That Smile Hits Different: Increases Elation for Elation
+  members in the ally squad by 20%/40%/80%, and increases the DMG dealt by other members by
+  20%/40%/80%.
+- Natasha (Off-Field) · Innervation: Ally squad ATK's increases by 40%/60%/80%/100%.
+- Yunli (Off-Field) · Earthbind, Etherbreak: Modified: After an on-field ally / other off-field
+  allies / an enemy target launches an attack, regenerates 5/5/15 Energy.
+- Sparkle (On-Field) · The Hero with a Thousand Faces: Recovers 6 Skill Point(s) for allies.
+- Sparkle (On-Field) · The Hero with a Thousand Faces: Additionally, grants Sparkle "Riddle,"
+  increasing DMG taken by all enemies by (6%/12%/18%/24% + 6% × Height), lasting for 3 turn(s).
+- Robin (On-Field) · Pinion's Aria: Gains "Aria": Increase DMG dealt by the ally squad by
+  50%/70%/90%/110%, lasting for 3 turn(s).
+- Robin (On-Field) · Vox Harmonique, Opus Cosmique: After Robin's Energy reaches its max, each
+  attack from the ally squad will increase the SPD of the "Concerto" countdown by
+  10.0%/15.0%/20.0%/25.0%.
+- Firefly (On-Field) · From Death, Comes Life: Basic ATK and Skill additionally regenerate a fixed
+  10/15 Energy, and Ultimate is replaced with "Supernova Overload."
+- Sunday (Off-Field) · Benison of Paper and Rites: If the target has a summon, then the DMG Boost
+  effect is further boosted by an additional 50%/75%/100%/125%, lasting for 2 turn(s).
+- Sunday (Off-Field) · Ode to Caress and Cicatrix: Turns the target and their summons into "The
+  Beatified," increasing "The Beatified"'s SPD by 20%/26%/32%/38%.
+- The Herta (On-Field) · Hand Them Over: If 2 or more characters follow the Path of Erudition in the
+  team, each stack grants an additional increase of 4.0%/5.0%/7.2%/11.2%/2.0%/2.5%/3.6%/5.6% on the
+  primary target/other targets respectively.
+- The Herta (On-Field) · Hand Them Over: For every 42 stack(s) of "Interpretation" the enemy target
+  has, the DMG they receive increases by 3%/4%/5%/6%.
+- Mydei (Off-Field) · Master is King: Increases the on-field Slot 1's DMG Amplification by
+  15%/30%/45%/60%.
+- Hysilens (Off-Field) · Overtone Hum: Chorus After Dark Tides: Has a 100% base chance to increase
+  the DMG received by all enemies by 15%/20%/25%/30%, lasting for 3 turn(s).
+- Hysilens (Off-Field) · Maelstorm Rhapsody: At the same time, recovers 1 Skill Points for allies.
+- Evanescia (Off-Field) · Youth: Halcyon Evermore: When an ally squad character with an Elation
+  Skill Participant ID lower than Evanescia's gains "Certified Banger," Evanescia converts 50% of it
+  into her own "Certified Banger." When the "Certified Banger" held by other characters in the ally
+  squad ends, Evanescia converts 50% of it into her own "Certified Banger."
+- Robin • Summeretto (On-Field) · Wings Heed No Borders: When the ally squad deals DMG within the
+  Zone, they ignore a percentage of enemy targets' DEF equal to (5.0%/6.0%/7.0%/8.0% + Vibes ×
+  0.15%/0.20%/0.25%/0.30%), with Bond members gaining double the effect.
+- Robin • Summeretto (On-Field) · Improvisation!: The bonus from the Trace "Deviated Chords" will
+  now directly take effect on the ally squad, and the effect increases with the star rating: If an
+  ally squad target's ATK is higher than Robin • Summeretto's, increases that target's ATK by an
+  amount equal to (4%/6%/8%/10% + Vibes × 0.10%/0.15%/0.20%/0.25%) of Robin • Summeretto's Max HP,
+  with up to 10,000 Max HP taken i…
+- Robin • Summeretto (On-Field) · Come On! In Unison!: Takes effect only when the "Summon" Bond is
+  active: For every 1 summon on the ally squad, increases the CRIT DMG of the ally squad by 4% ×
+  Summon Power.
+- Robin • Summeretto (Off-Field) · Ascend that Rhapsody in Blue: Advances the action of one
+  designated on-field ally character (excluding Robin • Summeretto) by 100% and regenerates a fixed
+  amount of Energy equal to 15.0%/20.0%/25.0%/30.0% of their Max Energy.
+- Robin • Summeretto (Off-Field) · Ascend that Rhapsody in Blue: When the "Special Guest" character
+  or their summon attacks, additionally grants Robin • Summeretto 2 Vibes, but cannot grant other
+  friendly targets the action advance effect.
+- Robin • Summeretto (Off-Field) · Wings Heed No Borders: When the ally squad deals DMG within the
+  Zone, they ignore a percentage of enemy targets' DEF equal to (5.0%/6.0%/7.0%/8.0% + Vibes ×
+  0.150%/0.200%/0.250%/0.300%), with Bond members gaining double the effect.
+- Robin • Summeretto (Off-Field) · Improvisation!: If an ally squad target's ATK is higher than
+  Robin • Summeretto's, increases that target's ATK by an amount equal to 4.0%/6.0%/8.0%/10.0% of
+  Robin • Summeretto's Max HP + Vibes × 0.10%/0.15%/0.20%/0.25%, up to a maximum of 10,000 Max HP
+  taken into account.
+- Robin • Summeretto (Off-Field) · A Warble of Wings: When the "Summer Songbirds" are summoned,
+  restores 20 Energy for Robin • Summeretto.
+- Robin • Summeretto (Off-Field) · Come On! In Unison!: Takes effect only when the "Summon" Bond is
+  active: For every 1 summon on the ally squad, increases the CRIT DMG of the ally squad by 4% ×
+  Summon Power.
+- Welt (On-Field) · Edge of the Void: On hit, there is a 75% base chance to reduce the hit enemy
+  target's SPD by 10%, lasting for 2 turn(s).
+- Welt (On-Field) · Synthetic Black Hole: Has a 100% base chance to Imprison hit enemy targets for 1
+  turn.
+- Welt (On-Field) · Synthetic Black Hole: While Imprisoned, enemy targets have their actions delayed
+  by 12.0% and their SPD reduced by 10%.
+- Welt (Off-Field) · Edge of the Void: On hit, there is a 65% base chance to reduce the hit enemy
+  target's SPD by 10%, lasting for 2 turn(s).
+- Welt (Off-Field) · Synthetic Black Hole: Has a 100% base chance to Imprison hit enemy targets for
+  1 turn.
+- Welt (Off-Field) · Synthetic Black Hole: While Imprisoned, enemy targets have their actions
+  delayed by 12.0% and their SPD reduced by 10%.
+- Topaz & Numby (On-Field) · Turn a Profit!: When enemy targets inflicted with "Proof of Debt" are
+  hit by an ally's Basic ATK, Skill, or Ultimate, Numby's action is advanced by 50%.
+- Topaz & Numby (Off-Field) · Difficulty Paying?: Inflicts one designated enemy target with the
+  "Proof of Debt" state, increasing the Follow-Up ATK DMG it receives by 50%.
+- Jing Yuan (On-Field) · Battalion of Summons: When an ally squad's summon other than
+  "Lightning-Lord" takes action, additionally increases "Lightning-Lord"'s Hits Per Action for the
+  next turn by 1.
+- Jing Yuan (On-Field) · Battalion of Summons: DMG dealt by the ally squad's summons increases by
+  (20%/30%/40%/50% + 20% × Summon Power).
+- Jing Yuan (Off-Field) · Battalion of Summons: When an ally squad's summon other than
+  "Lightning-Lord" takes action, additionally increases "Lightning-Lord"'s Hits Per Action for the
+  next turn by 1.
+- Jing Yuan (Off-Field) · Battalion of Summons: DMG dealt by the ally squad's summons increases by
+  (20%/30%/40%/50% + 20% × Summon Power).
+- March 7th (The Hunt) (Off-Field) · Master, It's Tea Time!: After combat, March 7th permanently
+  increases her Off-Field Strength by an amount equal to 8% of "Shifu's" On-Field Strength.
+- Fugue (On-Field) · Virtue Beckons Bliss: Every time an ally target with "Foxian Prayer" attacks,
+  Fugue has a 100% base chance to reduce the attacked enemy target's DEF by 18%, lasting for 2
+  turn(s).
+- Fugue (Off-Field) · Virtue Beckons Bliss: Every time an ally target with "Foxian Prayer" attacks,
+  Fugue has a 100% base chance to reduce the attacked enemy target's DEF by 18%/21%/24%/27%, lasting
+  for 2 turn(s).
+- Black Swan (Off-Field) · Decadence, False Twilight: At the same time, there is a 100% base chance
+  of reducing the DEF of the enemy target and the adjacent targets by 16.0%/20.0%/24.0%/28.0%,
+  lasting for 3 turn(s).
+- Black Swan (Off-Field) · Loom of Fate's Caprice: Increases DMG taken by all enemy targets by
+  20%/25%/30%/35%.
+- Boothill (On-Field) · Five Peas in a Pod: The max stackable count of "Pocket Trickshot" increases
+  to 99, and each stack of "Pocket Trickshot" increases the ally squad's Break Effect by
+  5%/7%/9%/11%.
+- Cerydra (Off-Field) · Pawn's Promotion: The CRIT DMG of the Skill DMG dealt by the character with
+  "Peerage" increases by 30%/40%/50%/60% and the All-Type RES PEN of the Skill DMG increases by
+  8.0%/12.0%/16.0%/20.0%, and Coup de Main is triggered when using Skill on enemy targets.
+- Cerydra (Off-Field) · Iron and Blood Conquest: Additionally, when they gain "Peerage," the CRIT
+  DMG dealt by their Basic ATK and Skill increases by 30%/40%/50%/60%, and All-Type RES PEN
+  increases by 8.0%/12.0%/16.0%/20.0%.
+- Evernight (On-Field) · Night Falls, Voices Slumber: When Evernight is in the "Darkest Riddle"
+  state, DMG received by all enemy targets additionally increases by 10%/20%/30%/40%.
+- Evernight (Off-Field) · Dream, Dissolving, as Dew: Moreover, Evernight will remain in the "Darkest
+  Riddle" state throughout this combat, during which the DMG received by all enemies increases by
+  10%/20%/30%/40%, and the DMG dealt by both Evernight and Evey increases by 60%/80%/100%/120%.
+
+1.5b Conditions, states and descriptions (88)
+---------------------------------------------
+
+Sentences that set up or describe a state without an amount of their own. Where the state matters,
+its effect is in the sentence that carries the number.
+
+- Dan Heng • Imbibitor Lunae (On-Field) · Chorus of Hundred Forms: Select 1 Bond from "Summon,"
+  "Combo," "Healing," or "Counter" to join, and gain a unique Character Empowerment:
+- Xueyi (On-Field) · Judge's Scale: Xueyi gains different bonuses based on the number of "Xianzhou"
+  and "Break" characters in the squad.
+- Jade (Off-Field) · Acquisition Surety: This ability automatically selects a target.
+- Jade (Off-Field) · Fang of Flare Flaying: After Jade or the "Debt Collector" unit attacks, Jade
+  gains 1 Charge for each enemy target hit.
+- Aglaea (On-Field) · Sword Dance of the Golden Rose: When entering combat, Aglaea gains 1 stack of
+  "Blade Dance in Bloom." While Aglaea is in the "Supreme Stance" state, she can gain "Sword Edge"
+  from actions taken by herself and teammates.
+- Aglaea (On-Field) · Sword Dance of the Golden Rose: After taking consecutive actions, she
+  additionally gains 5%/5%/50%.
+- Aglaea (On-Field) · Sword Dance of the Golden Rose: When other teammates in the ally squad take
+  action, Aglaea gains 5%/5%/50%.
+- Phainon (On-Field) · Cry Not for the Discarded: When entering combat, temporarily converts
+  on-field teammates into corresponding stacks of "Torchflame" based on their value.
+- Ashveil (Off-Field) · Flog: Smite Evil: When there is no "Bait" on the field, Ashveil immediately
+  makes the enemy target with the lowest HP on the field become the "Bait." The "Bait" state only
+  takes effect on the most recently applied target.
+- Ashveil (Off-Field) · Rancor: Enmity Reprisal: When an enemy target is defeated or a Boss Enemy
+  enters a new phase, Ashveil gains 2 stack(s) of "Gluttony."
+- King Pom-Pom (Off-Field) · Saturation Cleaning!: This True DMG is distributed equally among all
+  targets of the ability.
+- Blade (On-Field) · Death Sentence: The tally of Blade's HP loss in the current battle is capped at
+  90%/112%/162% of his Max HP.
+- Blade (Off-Field) · Death Sentence: The tally of Blade's HP loss in the current battle is capped
+  at 120%/150%/216% of his Max HP.
+- Huohuo (Off-Field) · Fiend: Impeachment of Evil: Causes the enemy with the highest current HP and
+  its adjacent targets to gain 1 stack(s) of "Spiritscorch," lasting for 2 turn(s) and up to 3
+  stack(s).
+- Huohuo (Off-Field) · Fiend: Impeachment of Evil: When the holder is defeated, "Spiritscorch" is
+  preferentially transferred to the enemy target with the highest current HP that does not have
+  "Spiritscorch."
+- Acheron (On-Field) · Violet Skybreaker: "Acheron's" base On-Field Strength is increased.
+- Tribbie (On-Field) · Lotsa Lotsa Rockets: After any target in the ally squad attacks, Tribbie
+  gains 1 "Rocket Components," up to a max of 18/24/30.
+- Tribbie (Off-Field) · Lotsa Lotsa Rockets: After any target in the ally squad attacks, Tribbie
+  gains 1 "Rocket Components," up to a max of 18/24/30.
+- Hyacine (On-Field) · Transform! Little Ica!: Only takes effect when the "Summon" Bond is active:
+  Little Ica puts on Cool Sunglasses.
+- Hyacine (Off-Field) · We Who Fly Into Twilight: Summons memosprite Little Ica.
+- Hyacine (Off-Field) · First Light Heals the World: The memosprite Little Ica initially has Max HP
+  equal to 50% of Hyacine's Max HP.
+- Hyacine (Off-Field) · Transform! Little Ica!: Only takes effect when the "Summon" Bond is active:
+  Little Ica puts on Cool Sunglasses.
+- Cyrene (On-Field) · Heroes, Ever Ablaze: This DMG is distributed among all enemies, and the
+  recorded value is cleared.
+- Mortenax Blade (Off-Field) · Fornax Ex Corpore: Inflicts "Balefire Bind" on all enemies.
+- Mortenax Blade (Off-Field) · All Karma Comes Due: While the Zone is active, after each time the
+  ally squad attacks an enemy, inflicts the "Balefire Bind" state on the corresponding enemy target
+  and grants Mortenax Blade 1 Charge.
+- Himeko • Nova (On-Field) · Of Fire and Far Faring: Ally characters can use Assist Skill to command
+  Starblazer to attack enemies.
+- Aventurine • Waveflair (On-Field) · Drink Up SoulGlad!: Aventurine • Waveflair randomly invites 1
+  team member to Drink Up SoulGlad!
+- Fu Xuan (Off-Field) · Universal Matrix of Prescience: When the "Counter" Bond is active, more DMG
+  is distributed to on-field Slot 1.
+- Feixiao (On-Field) · Thunderhunt: For every 2 attack(s) by on-field allies or every 1 attack(s) by
+  off-field allies, Feixiao gains 1 point of "Flying Aureus." Feixiao's Ultimate attacks do not
+  count toward this number.
+- Feixiao (On-Field) · Thunderhunt: If there is no primary target available to attack, Feixiao
+  attacks one random enemy instead.
+- Rappa (Off-Field) · Ninja Tech: Endurance Gauge: When entering combat, Rappa initially gains 10
+  points of Charge.
+- Rappa (Off-Field) · Ninja Tech: Endurance Gauge: Each time an enemy target is Weakness Broken,
+  Rappa gains 1 Charge, and additionally gains 4 points when a boss is Weakness Broken.
+- The Dahlia (Off-Field) · Wallow... Entombed Ash: Inflicts a "Wilt" state on all enemies, lasting
+  for 4 turn(s).
+- Cipher (Off-Field) · The Hospitable Dolosian: When Cipher uses Skill or when there are no enemy
+  targets in the "Patron" state on the field, Cipher immediately causes one enemy target with the
+  highest Max HP on the field to become the "Patron." When Cipher uses her Ultimate, she causes the
+  primary target of her Ultimate to become "Patron." The "Patron" state only takes effect on the
+  most recent target.
+- Cipher (Off-Field) · The Hospitable Dolosian: Cipher will record 20%/24%/32% of the non-True DMG
+  dealt by ally squad to the "Patron," and 10%/12%/16% of the non-True DMG dealt by ally squad to
+  enemy targets other than the "Patron." Overflow DMG will not be recorded.
+- Cipher (Off-Field) · Coin of Whimsy: When an enemy is defeated, gain 1 "Coin of Whimsy" Charge.
+- Castorice (On-Field) · Desolation Across Palms: For each point of HP lost by all ally targets,
+  Castorice gains 1 "Newbud." When "Newbud" reaches its maximum limit, Ultimate can be activated.
+- Castorice (On-Field) · Desolation Across Palms: For each point of HP lost by all ally targets
+  except Netherwing, it will be converted into an equal amount of HP for Netherwing.
+- Castorice (On-Field) · Desolation Across Palms: When the number of ally squad characters currently
+  on the field in the team is (less than 4)/5/6/7, Castorice gains an additional 120%/70%/40%/20%
+  "Newbud."
+- Castorice (Off-Field) · Desolation Across Palms: When the number of ally squad characters
+  currently on the field in the team is (4 or fewer)/5/6/7, Castorice gains an additional
+  120%/70%/40%/20% "Newbud."
+- Yao Guang (Off-Field) · Let Thy Fortune Burst in Flames: Inflicts "Woe's Whisper" on all enemies,
+  lasting for 3 turn(s).
+- Trailblazer (Elation) (On-Field) · That Smile Hits Different: This DMG is calculated using the
+  highest "Certified Banger" value among the ally squad.
+- Trailblazer (Elation) (Off-Field) · May the Trailblaze Fly You Starward: If the target has Elation
+  Skill, they additionally gain 20 point(s) of "Certified Banger" and immediately use their Elation
+  Skill 1 time, taking into account a fixed amount of 20/30/40 Punchline.
+- Trailblazer (Elation) (Off-Field) · May the Trailblaze Fly You Starward: If the enemy target is
+  defeated before the Elation Skill is unleashed, then the Elation Skill is instead launched on a
+  newly entering enemy target.
+- Trailblazer (Elation) (Off-Field) · That Smile Hits Different: This DMG is calculated using the
+  highest "Certified Banger" value among the ally squad.
+- Trailblazer (Elation) (Off-Field) · Faces of Elation ★ Plot Armor: When the Path of Elation
+  ascends, the Ultimate's CRIT DMG boost effect additionally increases by (/) and applies to the
+  ally squad.
+- Trailblazer (Elation) (Off-Field) · Faces of Elation ★ Plot Armor: Before the Ultimate triggers
+  Aeon ★ Aha's Elation Skill, additionally triggers one instance of the Trailblazer's Elation Skill.
+- Trailblazer (Elation) (Off-Field) · Faces of Elation ★ Plot Armor: For the Aeon ★ Aha's Elation
+  Skill triggered afterward, its True DMG is instead calculated as 20% of the DMG dealt by the
+  aforementioned Trailblazer's Elation Skill, and is distributed evenly among all enemies.
+- Natasha (Off-Field) · Innervation: For every 1 enemies defeated, Natasha gains 1 Charge, up to 3
+  Charge.
+- Bailu (Off-Field) · Gourdful of Elixir: When entering combat, On-Field allies gain "Invigoration,"
+  lasting until the end of the battle.
+- Bailu (Off-Field) · Gourdful of Elixir: When an on-field ally character receives a killing blow,
+  they will not be knocked down.
+- Yunli (Off-Field) · Flashforge: Modified: If there is no target to Counter, Counters a random
+  enemy target.
+- Sparkle (On-Field) · The Hero with a Thousand Faces: When an ally character's turn ends, if Skill
+  Points are below the max limit, Sparkle consumes the recorded value to recover Skill Points for
+  allies until the max limit is reached.
+- Sparkle (On-Field) · The Hero with a Thousand Faces: Then, grants all allies "Cipher" for 3
+  turn(s).
+- Firefly (On-Field) · Supernova Overload: Applies Fire Weakness to all enemies for 2 turns.
+- The Herta (On-Field) · Hand Them Over: When enemy targets enter combat, The Herta inflicts 42
+  stacks of "Interpretation" on them.
+- The Herta (On-Field) · Hand Them Over: After using the Enhanced Skill, additionally inflicts 10
+  stack(s) of "Interpretation" on them.
+- The Herta (On-Field) · Hand Them Over: After the enemy target leaves the field or gets defeated by
+  any unit, "Interpretation" will be transferred, prioritizing the transfer to Elite-level targets
+  and above.
+- Hysilens (Off-Field) · Maelstorm Rhapsody: This damage triggers at the start of each turn or after
+  a single attack by the ally squad, up to 8 time(s).
+- Evanescia (On-Field) · Youth: Halcyon Evermore: Can also gain "Certified Banger" from off-field
+  allies via the Traces "Watch All Revels" and "Best All Blooms."
+- Evanescia (On-Field) · Phantasmoon Games Arbitrator: Wishpower Game: After each Combat phase,
+  additionally gain 1 point(s) of "Wishpower," and 2/3/4-stars gain 2/4/6 times the amount.
+- Evanescia (Off-Field) · Discipline: Final Verdict: Additionally gains 5 Punchline.
+- Evanescia (Off-Field) · Phantasmoon Games Arbitrator: Wishpower Game: After each Combat phase,
+  additionally gain 1 point(s) of "Wishpower," and 2/3/4-stars gain 2/4/6 times the amount.
+- Evanescia (Off-Field) · Faces of Elation ★ Pages to Petals: The DMG dealt ignores (/) of the enemy
+  target's DEF.
+- Robin • Summeretto (On-Field) · Wings Heed No Borders: While "Summer Songbirds" Bessie is on the
+  field, if Robin • Summeretto's Vibes is 6 or higher, immediately summons "Summer Songbirds"
+  Drummie, and if Vibes is 12 or higher, immediately summons "Summer Songbirds" Paddie.
+- Robin • Summeretto (Off-Field) · Summer Strums the Soul: Summons the memosprite "Summer Songbirds"
+  Bessie.
+- Robin • Summeretto (Off-Field) · Wings Heed No Borders: While "Summer Songbirds" Bessie is on the
+  field, if Robin • Summeretto's Vibes is 6 or higher, immediately summons "Summer Songbirds"
+  Drummie, and if Vibes is 12 or higher, immediately summons "Summer Songbirds" Paddie.
+- Welt (On-Field) · Synthetic Black Hole: After using his Ultimate, inflicts the "Weightless" state
+  on all enemies.
+- Welt (Off-Field) · Synthetic Black Hole: After using his Ultimate, inflicts the "Weightless" state
+  on all enemies.
+- Topaz & Numby (On-Field) · Trotter Market!?: Numby initially has 80 SPD.
+- Topaz & Numby (Off-Field) · Difficulty Paying?: If there are no enemy targets inflicted with
+  "Proof of Debt" on the field when the ally squad's member's turn starts or when they take action,
+  Topaz will inflict a random enemy target with "Proof of Debt."
+- Topaz & Numby (Off-Field) · Trotter Market!?: Numby initially has 120/180/240/300 SPD.
+- Jing Yuan (Off-Field) · Divine Resonance: After Jing Yuan uses his Skill or Ultimate,
+  "Lightning-Lord" additionally gains 2/3 Hits Per Action for the next turn.
+- Guinaifen (Off-Field) · PatrAeon Benefits: When Guinaifen is on the field, there is a 100% base
+  chance of applying "Firekiss" to an enemy after their Burn status causes DMG.
+- Lingsha (On-Field) · Dripping Mistscape: Inflicts "Befog" on all enemies.
+- Lingsha (Off-Field) · Dripping Mistscape: Inflicts "Befog" on all enemies.
+- March 7th (The Hunt) (Off-Field) · Master, It's Tea Time!: This ability is automatically used
+  after entering combat.
+- March 7th (The Hunt) (Off-Field) · Brows Be Smitten, Heart Be Bitten: This attack deals DMG 3
+  time(s) initially.
+- Fugue (On-Field) · Virtue Beckons Bliss: Grants one designated ally "Foxian Prayer." Enters the
+  "Torrid Scorch" state, lasting for 3 turn(s).
+- Fugue (Off-Field) · Virtue Beckons Bliss: This ability is automatically used after entering
+  combat.
+- Fugue (Off-Field) · Virtue Beckons Bliss: Grants "Foxian Prayer" to ally squad and causes this
+  unit to enter the "Torrid Scorch" state.
+- Black Swan (Off-Field) · Loom of Fate's Caprice: While an enemy target is in the "Arcana" state,
+  they are also considered to be simultaneously afflicted with Wind Shear, Bleed, Burn, and Shock.
+- Cerydra (Off-Field) · Pawn's Promotion: Grants "Military Merit" to one designated ally character
+  and grants Cerydra 1 Charge.
+- Cerydra (Off-Field) · Pawn's Promotion: If the target already has "Military Merit," additionally
+  grants Cerydra 2 Charge.
+- Cerydra (Off-Field) · Pawn's Promotion: When Charge reaches 6, automatically upgrades the
+  character's "Military Merit" to "Peerage" and dispels their Crowd Control debuff.
+- Cerydra (Off-Field) · Iron and Blood Conquest: When a character originally in the "Combo" Bond
+  uses a Basic ATK on an enemy target, they can also trigger Coup de Main.
+- Sparxie (Off-Field) · Faces of Elation ★ Hat Trick: For every 10 "Party Trick" held, triggering
+  "Straight Fire" additionally provides 1 Bliss, up to a maximum of (/) provided points.
+- Pearl (Off-Field) · Appraise Soul's Ground: "Deep Learning" designates one on-field ally to be the
+  "Aesthetic Archetype."
+
+====================================================================================================
+2. INVESTMENT ENVIRONMENTS AND STRATEGIES
+====================================================================================================
+
+361 of 370 are fully simulated, 4 partly, 5 not at all. "Fully" means every part of the text changes
+the run; where a rule averages something that happens inside a fight, the averaged value is in
+RULE_ASSUMED (section 5).
+
+2.1 Not simulated (5)
+---------------------
+
+- Holiday Giftbox (Prismatic Strategy) — random massive reward. Wiki text: "Gain a random massive
+  reward."
+- Talent Bundle (Gold Strategy) — the wiki text doesn't say exactly what it gives or does. Wiki
+  text: "There is bound to be one 3-Cost character among those handing out 12 Gold Coins!"
+- Talent Bundle+ (Gold Strategy) — the wiki text doesn't say exactly what it gives or does. Wiki
+  text: "There is bound to be one 4-Cost character among those handing out 18 Gold Coins!"
+- Talent Bundle++ (Gold Strategy) — the wiki text doesn't say exactly what it gives or does. Wiki
+  text: "There is bound to be one 5-Cost character among those handing out 26 Gold Coins!"
+- Strength Through Setbacks (Gold Strategy) — For every 1 attack received by "Counter King", Counter
+  DMG multiplier increases by 5%, la…. Wiki text: "For every 1 attack received by "Counter King,"
+  Counter DMG multiplier increases by 5%, lasting until the end of combat. Stackable up to 99
+  time(s)."
+
+2.2 Partly simulated (4)
+------------------------
+
+- Xianzhou Fleet Emblem Set (Prismatic Strategy) — works: Xianzhou Fleet Emblem; ★ Guinaifen.
+  Doesn't: an item the wiki hasn't named.
+- The Grand Restaurant Emblem Set (Prismatic Strategy) — works: The Grand Restaurant Emblem; ★
+  Mydei. Doesn't: an item the wiki hasn't named.
+- DoT Emblem Set (Prismatic Strategy) — works: DoT Emblem; ★ Guinaifen. Doesn't: an item the wiki
+  hasn't named.
+- Intern Development Plan (Silver Strategy) — works: 1-cost +8% strength; after 4 nodes: obtain
+  another 2 "Unknown". Doesn't: an item the wiki hasn't named.
+
+====================================================================================================
+3. DATA CHECK NOTES ON TODAY'S WIKI DATA
+====================================================================================================
+
+The app's Data check found 0 problems and 14 notes. A problem would misbehave in a run; a note is a
+limit of the wiki data.
+
+- [NOTE] Characters: 4 characters have no damage numbers on their page (healers, buffers, or a kit
+  the page doesn't repeat) and fight with the typical kit: Himeko • Nova, Bailu, Sunday, The Herta.
+- [NOTE] Characters: Aeon ★ Aha, Aventurine • Waveflair, Silver Wolf LV.999, Sparkle: no ATK-based
+  numbers; their Elation DMG is played by the Elation engine.
+- [NOTE] Characters: Acheron, Hyacine: the page has damage sentences, but none in a form the reader
+  plays, so these fight with the typical kit.
+- [NOTE] Characters: 30 damage sentences on 20 character pages aren't played (they need the "Summon"
+  Bond, Height, Super Break, the enemy's HP, or wording the reader doesn't know). The roster audit
+  lists each one.
+- [NOTE] Investments: Holiday Giftbox (Prismatic) is not simulated: random massive reward.
+- [NOTE] Investments: Xianzhou Fleet Emblem Set (Prismatic) is partly simulated: an item the wiki
+  hasn't named.
+- [NOTE] Investments: The Grand Restaurant Emblem Set (Prismatic) is partly simulated: an item the
+  wiki hasn't named.
+- [NOTE] Investments: DoT Emblem Set (Prismatic) is partly simulated: an item the wiki hasn't named.
+- [NOTE] Investments: Talent Bundle (Gold) is not simulated: the wiki text doesn't say exactly what
+  it gives or does.
+- [NOTE] Investments: Talent Bundle+ (Gold) is not simulated: the wiki text doesn't say exactly what
+  it gives or does.
+- [NOTE] Investments: Talent Bundle++ (Gold) is not simulated: the wiki text doesn't say exactly
+  what it gives or does.
+- [NOTE] Investments: Strength Through Setbacks (Gold) is not simulated: For every 1 attack received
+  by "Counter King", Counter DMG multiplier increases by 5%, la…
+- [NOTE] Investments: Intern Development Plan (Silver) is partly simulated: an item the wiki hasn't
+  named.
+- [NOTE] Ranks: 11 rank-table values look like slips on the wiki and are smoothed between their
+  neighbours: A3-3 plane 1 SPD 4% → 15%; A3-3 plane 2 ATK 10% → 20%; A4-1 plane 2 ATK 146% → 26%;
+  A6-7 plane 2 ATK 50% → 54%; A6-7 plane 2 HP 657% → 806%; A6-7 plane 2 SPD 45% → 49%; and 5 more.
+
+====================================================================================================
+4. READINGS OF WIKI TEXT THAT COULD BE READ ANOTHER WAY
+====================================================================================================
+
+Places where the wiki's wording is unclear or silent and the simulator had to choose. Each is
+ASSUMED.
+
+- The countdown of a fight. The wiki says "There are two cycles allotted for every combat and boss
+  node"; the simulator reads that as the node's Action Value × 2 cycles (RULES.cycles = 2). The wiki
+  also calls 100 Action Value "1 Cycle", so the second cycle could be 100 instead of the table
+  value. If the game counts it that way, fights here last longer than the real ones.
+- Store odds by level. The 4.7 season page has no odds table, so the odds are taken from the earlier
+  season's page ("Currency Wars: Zero-Sum Game"). The app names that page as the source. They may
+  have changed in 4.7.
+- Enemies. The wiki's table gives ATK, HP and SPD boosts per rank step, not base values. Enemies are
+  therefore generic by type (normal, elite, boss): HP comes from the node's strength over the
+  countdown, ATK is a share of an ally's HP, SPD is 95 / 105 / 115. Named enemies' own skills are
+  not played; only the 43 affixes and a simple area-attack pattern for elites and bosses are.
+- Weakness Types. Every attack reduces Toughness by the same amount whatever its element; elements
+  and Weakness implants have no effect.
+- "X% of Max HP" and "X% of DEF". The mode doesn't publish ATK, HP or DEF values, so these are
+  converted to ATK multiples: Max HP × 2.2, DEF × 1.2.
+- "All other targets" / "other enemy targets" / "adjacent targets" are all played as the main
+  target's neighbours in the wave (two at most).
+- A hit "at the start of a wave and when a boss transitions phases" (Cyrene) happens once per fight.
+- A character with no damage numbers on their page fights with the typical kit: the median of the
+  kits that do have numbers, at the same star. Their real kit is the main game's, which the Currency
+  Wars pages don't repeat and the simulator doesn't have.
+- A page that leaves out the main attack is counted as at least a typical kit (new in 2.0.1).
+  Without that rule, reading one more sentence from such a page could make the character weaker than
+  reading nothing.
+- The 0.5×–3× range. One kit can't be weaker than half or stronger than three times the typical kit
+  at 1 star, because how often each move is used is assumed. Growth with stars is the wiki's own and
+  isn't limited.
+- Memosprites (Evernight's Evey, Robin • Summeretto's Summer Songbirds). They are not separate
+  units: they can't be attacked, healed or targeted. Their skill is played as their owner's turn, at
+  the memosprite's stated SPD and with Max HP taken as the stated share of the owner's. Evernight:
+  12 "Memoria" held on average (half of the 24 needed) and 8 gained per turn, from the page. Summer
+  Songbirds act only in "Fever": half of turns, assumed.
+- Rows marked 'Takes effect only when the "Summon" Bond is active'. Their damage is never played.
+  Their buffs for the squad are read by the buff reader as if always on. That is inconsistent, and a
+  known gap: the readers don't know whether the Summon Bond is active.
+- "True DMG equal to X% of the original DMG" (Cyrene's Zone, Huohuo's Spiritscorch). Played as that
+  share more damage for the whole squad, up 75% of the fight. A mark with stacks uses the average
+  between 1 stack and the most. Huohuo's mark is only on some enemies in the game; here it counts
+  for all hits.
+- Joint ATK and "Combo Rate". The engine has no Joint ATK. A Combo Rate counts as a DMG bonus (rate
+  × 0.6), and Aglaea's True DMG after a Joint ATK is played as one more hit of (share × average
+  stacks × her base Combo Rate). Her "Sword Edge" bonus is not played.
+- Anaxa's extra hit "for every 5 stacks" of Magic Trick. Stacks build over the whole run in the
+  game. Here he deals one such hit with each attack, as if he always held 5.
+- Boothill's Break DMG on a broken target. Played on half of his turns (the Enhanced Basic ATK) as
+  170% / 212% / 306% / 476% of a normal Break. The "max Toughness taken into account" limit is
+  ignored. Enemies recover from Weakness Break when they next act.
+- Firefly. Her Ultimate's "0.3 × Break Effect + 300%" is played as written. Super Break DMG and the
+  SPD-based Toughness Reduction are not; she counts as a faster breaker (×2).
+- Cerydra's extra hit after her "Military Merit" partner attacks. Played once per 3 ally attacks.
+  Peerage and Coup de Main are not played.
+- Aventurine's "The Winner Takes It All" (1% chance per 3% Lucky Strike Rate). Played on 10% of his
+  attacks whatever the squad's Lucky Strike Rate is.
+- Height. Not tracked. Emblem passives use Height 1; ability sentences that scale with Height are
+  not played.
+- Follow-Up ATK. Only the strongest Follow-Up ATK on a page is played, and only the first Counter.
+  So Tribbie's extra Rockets ("for every 2 Rocket Components consumed") are not played; her main
+  Follow-Up ATK is.
+- How often a Follow-Up ATK comes. "After an ally attacks" with no limit: once per 2 ally attacks.
+  "N time(s) per turn": after each ally attack, up to N times between the character's own turns.
+  "When having / reaching N points": once per N ally attacks, unless the page says the points come
+  from the character's own Skill (Black Swan: 1 "Recollection" per Skill, 5 needed), in which case
+  every 5th turn of their own. A "Charge" or stack that has to fill: once per 5 ally attacks. The
+  real triggers depend on what allies and enemies do; these are averages.
+- March 7th (The Hunt). Played as her 3-hit Enhanced Basic ATK every turn, each hit with the "Shifu"
+  additional hit, as if she always had a "Shifu" and was always enhanced. Her Skill (choosing the
+  "Shifu") is not an attack.
+- A move with a normal and an enhanced version uses the enhanced one half the time.
+- Index Funds. The text says one character and the list shows two; one of the listed characters is
+  given, plus the pictured equipment.
+- Imploding Singularity. "+2%" is read as 2 percentage points on each of its six stats. A won fight
+  counts as a Perfect Clear (+2), a lost one as a failure (−5), and the bonus can't drop below 0%.
+- "Unknown" items. The wiki itself writes "Unknown" for some items. In an "X Emblem" Strategy it is
+  taken to be the X Emblem. Elsewhere nothing is given and the plan is marked partly simulated.
+- Emblem Codex gives a random Emblem; the wiki doesn't say what it offers.
+- Advanced and Privilege Weapon Boxes offer 1 of 3; the number of options is assumed.
+- The rank table. Values that dip below the step before are treated as slips on the wiki and
+  smoothed (see the Ranks notes in section 3).
+- "SAM" in a plan's text is Firefly.
+- Aeon ★ Aha. The roster lists them as 7-cost and their own page's infobox says 4; the roster's
+  value is used. The wiki's note that a 7-cost Aha counts as 5-cost in the Store changes nothing
+  here, because Aha isn't sold in this simulator's Store.
+- Dan Heng • Permansor Terrae isn't in the roster; he joins off-field through the Twin Dragons' Call
+  summon.
+- "Stalled on Repeat" rarely triggers, because enemies seldom reach 7 actions in a simulated fight.
+- Owlbert gives 999 gold. That is the owner's house rule, not the wiki.
+- Clear rates. Enemy HP (hpScale 1.08, hpExponent 0.36) was tuned so a scripted player clears A0
+  almost always and A8 almost never. Measured on this version over 100 runs each: A0 98%, A2 93%, A4
+  63%, A6 16%, A8 0% (2.0.0: A2 87%, A4 66%, A6 14%). With 100 runs each figure can be off by about
+  5 points. The targets are a judgement, not data from the game.
+
+====================================================================================================
+5. EVERY ASSUMED NUMBER, PRINTED FROM THE SOURCE
+====================================================================================================
+
+These are the simulator's tuning values. Each block is copied from the file named above it, with the
+comments that explain it. Changing a value there changes the whole simulator.
+
+ENEMY_ASSUMED  (src/lib/currencywars/enemies.ts)
+------------------------------------------------
+
+Enemy HP, ATK and how they grow with rank and plane. hpScale and hpExponent were tuned so a sensible
+scripted player clears low ranks and fails high ones; they are not from the wiki.
+
+    ENEMY_ASSUMED = {
+      # Enemy HP = node strength × countdown / 100 × this. Tuned so a scripted player's clear rates
+      # stay where they were: 0.95 until 2.0.0 (87% / 66% / 14% at A2 / A4 / A6 over 100 runs each),
+      # 1.08 since 2.0.1 read more of each kit's damage (93% / 63% / 16%; A0 98%, A8 0%). The
+      # targets are a judgement, not data from the game.
+      hpScale: 1.08,
+      hpExponent: 0.36,
+      # Base ATK as a share of a 3-cost ally's base HP, by type; and how it grows by plane.
+      atkShare: { normal: 0.14, elite: 0.22, boss: 0.32 },
+      atkByPlane: [1, 1.25, 1.5],
+      refHp: 1400,
+      spd: { normal: 95, elite: 105, boss: 115 },
+      # HP weights within a wave.
+      weight: { normal: 1, elite: 2.5 },
+      # A fight with no countdown uses this for enemy HP.
+      openCountdown: 100,
+    } as const;
+
+ENGINE_ASSUMED  (src/lib/currencywars/engine.ts)
+------------------------------------------------
+
+The battle engine: Toughness, Weakness Break, Energy, the countdown, revives.
+
+    ENGINE_ASSUMED = {
+      baseSpd: 100,
+      # Ally Max HP = (base + perCost × cost) × (1 + HP Amplification).
+      allyHp: { base: 800, perCost: 200 },
+      energy: { perAction: 30, perHitTaken: 10, defaultCost: 100, max: 400, start: 0.5 },
+      # An Ultimate is worth this many ordinary actions (before the profile is normalised).
+      ultMult: 3,
+      # Each target of an AoE action takes this share of a single-target hit.
+      aoeShare: 0.45,
+      # Share of a single-target hit's overkill that carries on to the next enemy (most kits hit
+      # adjacent targets too).
+      overkillCarry: 1,
+      # ± spread of each hit.
+      variance: 0.1,
+      # A Lucky Strike deals (2 + Lucky Strike DMG) × the hit (as in combat.ts's weights).
+      luckyBase: 2,
+      # Highest DMG Mitigation that counts.
+      mitCap: 0.85,
+      # Toughness by enemy type (reduced by 1 per ally action × (1 + Break Effect) × the kit's
+      # breaker).
+      toughness: { normal: 3, elite: 6, boss: 10 },
+      # Weakness Break: the enemy's action is delayed by this share of a turn, it takes Break DMG
+      # (share of the hit, × (1 + Break Effect)) and more DMG until it recovers.
+      breakDelay: 0.25, breakDmg: 0.5, breakVuln: 0.1,
+      # Enemy attack patterns: every Nth boss/elite action hits all on-field allies for this share.
+      bossAoeEvery: 3, bossAoeShare: 0.6, eliteAoeEvery: 4,
+      # Display scale for DMG and enemy HP (cosmetic).
+      dmgScale: 10,
+      # A fight with no countdown (Reward nodes, reference fights) stops here.
+      openEnd: 6000,
+    } as const;
+
+MOVES_ASSUMED  (src/lib/currencywars/moves.ts)
+----------------------------------------------
+
+How the wiki's damage numbers become moves.
+
+    MOVES_ASSUMED = {
+      # "X% of Max HP" / "of DEF" as a multiple of the same % of ATK (the mode doesn't publish ATK,
+      # HP or DEF values).
+      statRatio: { ATK: 1, HP: 2.2, DEF: 1.2 } as Record<Stat, number>,
+      # A Follow-Up ATK "after a teammate attacks" with no stated limit: once per this many ally
+      # attacks.
+      followUpEvery: 2,
+      # Charge-based Follow-Up ATKs: 1 Charge per ally attack unless the text says how many points
+      # are needed.
+      chargeDefault: 5,
+      # A move with two versions on the wiki (normal / enhanced): the enhanced one is used this
+      # share of the time.
+      enhancedShare: 0.5,
+      # A conditional extra hit ("to enemies that are Slowed / marked") lands this share of the
+      # time.
+      conditional: 0.6,
+      # "Each missile / each hit" with no stated count.
+      unknownCount: 1,
+      # A DoT with no stated duration lasts this many turns.
+      dotTurns: 2,
+      # A hit behind "a chance to trigger" with no usable number lands this share of the time.
+      chanceShare: 0.1,
+      # How far one kit may differ from the typical kit at 1 star (its size depends on how often
+      # each move is used, which the wiki doesn't say). Growth with the star rating is the wiki's
+      # own and isn't limited.
+      kitRange: [0.5, 3] as [number, number],
+      # Star growth of a kit when a data pack has no numbers to take it from: the wiki's usual 100%
+      # / 125% / 180% step.
+      defaultGrowth: [1, 1.25, 1.8],
+      # "For every 5 stack(s) … deals 1 instance" with stacks that build over a whole run: this many
+      # instances per action.
+      stackedExtra: 1,
+      # An extra hit that follows one chosen ally's attacks ("After the character with "Military
+      # Merit" uses an attack"): once per this many ally attacks.
+      partnerEvery: 3,
+      # A memosprite that only acts while a state is on ("Fever"): its skill is used on this share
+      # of turns.
+      memospriteShare: 0.5,
+      # Share of a fight a Zone or mark that adds "True DMG equal to X% of the original DMG" is up.
+      shareUptime: 0.75,
+    } as const;
+
+KIT_ASSUMED  (src/lib/currencywars/kits.ts)
+-------------------------------------------
+
+How buffs for the squad turn into strength.
+
+    KIT_ASSUMED = {
+      # Share of a fight a timed buff or debuff is up.
+      uptime: 0.6,
+      # CRIT DMG is worth this share of DMG (about half the hits crit); CRIT Rate at 100% CRIT DMG.
+      critDmgWeight: 0.5,
+      critRateWeight: 1,
+      # A named summon adds this share of its owner's strength per star.
+      summonShare: [0.12, 0.16, 0.22, 0.3],
+      # An "immediate action" / action advance for an ally ≈ this much SPD for the squad.
+      actionShare: 0.15,
+    } as const;
+
+KIT_ACTIONS  (src/lib/currencywars/kits.ts)
+-------------------------------------------
+
+What a kit piece is worth when the page names it without numbers.
+
+    # What each kind of action is worth in the battle engine before a kit is normalised
+    # (engine.profileFactor keeps a character's total DMG at their wiki Strength, so these set the
+    # SHAPE of their damage, not its size). Assumed.
+    KIT_ACTIONS = {
+      dot: { share: 0.4, turns: 2 },
+      followUp: { every: 3, mult: 0.8 },
+      counter: { mult: 0.5 },
+      ramp: { per: 0.12, max: 0.96 },
+      breaker: 2,
+      heal: 0.12,
+      shield: 0.18,
+      energyGive: 10,
+      # "Immediately takes action" / "action advances by X%" happen on some turns only: this share
+      # of the stated advance, each action.
+      advanceShare: 0.35, advanceMax: 0.5,
+      hpCost: 0.08,
+      execute: 0.1,
+    } as const;
+
+EFFECT_WEIGHTS  (src/lib/currencywars/combat.ts)
+------------------------------------------------
+
+How each stat turns into strength.
+
+    # How stats turn into strength (assumed weights; Lucky Strike counts at its base 100% DMG).
+    EFFECT_WEIGHTS = { spd: 0.6, hp: 0.5, mit: 0.5, brk: 0.25, support: 0.25, energyPer: 1 / 200,
+        softCap: 4 } as const;
+
+EMBLEM_ASSUMED  (src/lib/currencywars/combat.ts)
+------------------------------------------------
+
+Emblem passives.
+
+    # How an Emblem passive's events average over a fight (the wiki gives the effect, not how often
+    # it happens).
+    EMBLEM_ASSUMED = { height: 1, aoeStacks: 10, counterStacks: 3, uptime: 0.5, onFieldAllies: 4,
+        maxEnergy: 120 } as const;
+
+COMPONENT_ASSUMED  (src/lib/currencywars/combat.ts)
+---------------------------------------------------
+
+Meal, Hacking and other Components.
+
+    # How Meal and Hacking Components' effects that depend on fight events average out (the wiki
+    # gives the effect, not how often).
+    COMPONENT_ASSUMED = { meatballsHp: 0.05, cakeHeal: 0.05, potatoShare: 1 / 3, bigBondShare: 0.5,
+        elationWeight: 0.5 } as const;
+
+SUMMON_ASSUMED  (src/lib/currencywars/combat.ts)
+------------------------------------------------
+
+Bond summons.
+
+    SUMMON_ASSUMED = {
+      crimsonThornsSpd: 200, starskiffSpd: 100, svarogSpd: 90, chimeraSpd: 100, summonSpd: 110,
+          ahaSpd: 100,
+      maxChimeras: 5,
+      # A chimera's strength per star above 1 while the Beast Garden is below 7 (at 7 the wiki gives
+      # +150% multiplier and +40 SPD per star).
+      chimeraStarMult: 1.5,
+    } as const;
+
+ELATION_ASSUMED  (src/lib/currencywars/elation.ts)
+--------------------------------------------------
+
+The Elation engine.
+
+    ELATION_ASSUMED = {
+      baseSpd: 100,
+      # Strength units one 100% Elation multiplier is worth, as a share of the attacker's per-action
+      # strength.
+      damageScale: 0.006,
+      # "All enemies" hits count this many targets.
+      aoeTargets: 2,
+      laughterHits: 10,
+      laughterMult: 20,
+      # Turns an Elation character takes over a fight is worked out from SPD; Basic ATK share of
+      # turns.
+      basicShare: 1,
+    } as const;
+
+AFFIX_ASSUMED  (src/lib/currencywars/affixes.ts)
+------------------------------------------------
+
+Enemy affixes.
+
+    AFFIX_ASSUMED = {
+      timeAssassinChance: 0.5,
+      # A frenzied node's enemies: HP / SPD / DMG dealt.
+      frenzy: 0.2,
+      frenzyNodesFromA7: 1,
+      # Boss nodes from A3 and Encounter nodes from A4: clearing less than this share costs
+      # `minProgressPenalty` × the Squad HP.
+      minProgress: 0.5,
+      minProgressPenalty: 2,
+    } as const;
+
+RULE_ASSUMED  (src/lib/currencywars/rules.ts)
+---------------------------------------------
+
+Named rules for Investments whose effect happens inside a fight.
+
+    RULE_ASSUMED = {
+      # Enemy strength removed per 100% base DMG hit (Volley of Arrows, Sucker Punch). Unknown
+      # scale.
+      baseDmgShare: 0.002,
+      # Cap on the share of enemy strength those hits remove.
+      baseDmgCap: 0.5,
+      # "While stage progress < 50%": the share of a fight that counts.
+      firstHalf: 0.5,
+      # Fragility on the highest-HP target: the share of the fight's damage that target takes.
+      fragileTarget: 0.25,
+      # Eidolon Level +1 as On-Field Strength (the game's Eidolon effects per character aren't on
+      # the CW pages).
+      eidolonStr: 0.1,
+      # A "4-star" character (Faster-Than-Light Promotion) as 3-star strength × this (there is no
+      # 4-star table).
+      fourStar: 1.5,
+      # Network Ascension: Faction/School Bonds needed for the first reward, how much the target
+      # rises, and the rewards (the wiki gives none of them).
+      networkAscension: { start: 2, step: 1, rewards: [
+        { gold: 4, items: ["basic"] }, { gold: 6, items: ["Blue Crystal Ore"] }, { gold: 8, items:
+            ["Advanced Weapon Box"] },
+        { gold: 10, items: ["Gold Crystal Ore"] }, { gold: 12, items: ["Privilege Weapon Box"] },
+      ] as { gold: number; items: string[] }[] },
+      # Gift of Destiny's Surprise Box: the "massive reward" inside isn't listed on the wiki.
+      surpriseBox: { gold: 30, items: ["Prismatic Crystal Ore", "Gold Crystal Ore", "Privilege
+          Weapon Box"] },
+      # Aha is Amused: how many equipment templates you choose from ("1 out of multiple choices").
+      ahaTemplates: 3,
+      # A typical Ultimate's Energy (to turn "% of Max Energy" into Energy points).
+      maxEnergy: 120,
+      # Energy from defeating enemies (Tactical Eyepiece): 25% of Max Energy per kill, a few kills
+      # per fight.
+      eyepieceEnergy: 30,
+      # "15 initial Energy".
+      initialEnergy: 15,
+      # Market Vitality: chance a 1/2-cost shop slot is 2-star, per level above 2.
+      vitalityPerLevel: 0.02,
+      # Economic Hyperheat: Super Warp Trotters drop this many times the Reward node's loot.
+      hyperheatLoot: 2,
+      # Economic Overheat: Warp Trotters "drop more loot".
+      overheatLoot: 1.5,
+      # "Executes" below 16% HP: share of enemy HP skipped.
+      executeAt: 0.16,
+      # Combat Power Level Up/Surge: "a random stat bonus" per node, as strength (size not on the
+      # wiki).
+      randomStat: 0.02,
+      # Complete Disassembly: Molecular Solvent's 3 extra DMG instances and %Max HP True DMG, as its
+      # holder's DMG dealt.
+      solventDealt: 0.2,
+      # Equipment Liquidation: gold for selling an item (prices not on the wiki).
+      sellItem: { basic: 1, advanced: 3, privileged: 5, emblem: 2, gem: 2 } as Record<string,
+          number>,
+    } as const;
+
+ASSUMED  (src/lib/currencywars/run.ts)
+--------------------------------------
+
+The economy: gold, XP, levels, the Store, Reward nodes.
+
+    ASSUMED = {
+      # Base gold after each battle.
+      baseIncome: 6,
+      # Extra gold by winning streak (index = streak, capped at the last entry).
+      streakBonus: [0, 0, 1, 1, 2, 3],
+      xpPerBuy: 4,
+      xpPerBattle: 2,
+      # XP from level n to n+1. The 84 for level 9 matches the game's screen; the rest are guesses.
+      levelXp: { 1: 2, 2: 2, 3: 6, 4: 10, 5: 20, 6: 36, 7: 48, 8: 76, 9: 84 } as Record<number,
+          number>,
+      startLevel: 3,
+      maxLevel: 10,
+      # Characters you can deploy = level.
+      teamSize: (level: number) => level,
+      onFieldSlots: 4,
+      offFieldSlots: 6,
+      startGold: 0,
+      # Weights for the three starting characters' cost (1, 2, 3); the wiki says gray and green are
+      # commoner.
+      startCost: [0.55, 0.3, 0.15],
+      # Reward nodes: gold dropped by enemies, plus this many Crystal Ores (equipment and characters
+      # come from ores).
+      rewardGold: [2, 4] as const,
+      rewardOres: 2,
+      # "Gold Miner": the "very small chance" of a Prismatic ore when opening one.
+      goldMinerPrismatic: 0.03,
+      strategyRarity: { Silver: 0.5, Gold: 0.35, Prismatic: 0.15 } as Record<StrategyRarity,
+          number>,
+      encounter: { easy: { power: 0.9, gold: 2, item: false }, hard: { power: 1.3, gold: 5, item:
+          true } },
+      # Selling returns what the copies cost.
+      sellRefund: (cost: number, stars: 1 | 2 | 3) => cost * copiesFor(stars),
+      # "Downward Mobility of Talent": chance a shop slot is 2-star.
+      twoStarShop: 0.1,
+    } as const;
+
+MODEL  (src/lib/currencywars/run.ts)
+------------------------------------
+
+Combat model weights used by the run.
+
+    # Combat model weights (a simplification).
+    MODEL = {
+      # Equipment and Bonds now use their own wiki stats and effects (combat.ts).
+      # Extra for an advanced item the wiki lists as good on that character.
+      recommended: 0.1,
+      # How much the HP bonus counts toward strength.
+      hpWeight: 0.5,
+      # Win chance = 1 / (1 + e^(-steepness × (ratio − 1))).
+      steepness: 6,
+      enemyScale: 1.0,
+      # Enemy strength by node type (a boss is one target that takes every hit in full; waves waste
+      # overkill).
+      kind: { combat: 0.95, boss: 1.2 },
+      # Expected player level at the start, at each plane's boss.
+      levelCurve: [3, 6, 8, 9],
+    } as const;
+
+ITEM_ASSUMED  (src/lib/currencywars/run.ts)
+-------------------------------------------
+
+Special items.
+
+    # Sizes the wiki doesn't give for the new 4.7 items.
+    ITEM_ASSUMED = {
+      # Trotter Virus / Trotter Virus+: chance that a non-Boss fight's enemies turn into Trotters
+      # ("a chance" / "a higher chance").
+      trotterVirus: 0.15, trotterVirusPlus: 0.3,
+      # Astropolis Privilege Card: uses it starts with ("a set number of uses").
+      cardUses: 1,
+      # The GM Console's Quick Heal: once per node.
+      gmHealsPerNode: 1,
+      # Trick Snack: how many times chimeras can be raised a star (1-star → 3-star).
+      chimeraStars: 2,
+    } as const;
+
+ESCAPADE_ASSUMED  (src/lib/currencywars/escapade.ts)
+----------------------------------------------------
+
+Voyage Companions and the Backstage Tea Break.
+
+    # Numbers the wiki doesn't give (each is also stated on its companion's `assumed` line).
+    ESCAPADE_ASSUMED = {
+      coffeeOffers: 3,
+      assignmentOffers: 3,
+      difficultyDown: 2,
+      enemyStarMult: 0.9,
+      weakenedMult: 0.85,
+      trotterChance: 0.25,
+      trotterMult: 0.6,
+      robot: { spd: 150, mult: 400, plusMult: 800 },
+      # Imploding Singularity: the wiki gives no lowest value; here its bonus can't drop below 0%.
+      singularity: { floor: 0 },
+      malfunctionRefreshes: 7,
+      levelGoal: [8, 9],
+    } as const;
+
+PLOT_ARMOR_CONFIG  (src/lib/currencywars/plotArmor.ts)
+------------------------------------------------------
+
+Plot Armor refreshes and options.
+
+    PLOT_ARMOR_CONFIG = {
+      # Options shown at once.
+      options: 2,
+      # Paid refreshes that cost the first price (1 Gold Coin).
+      cheapRefreshes: 2,
+      # Price added per paid refresh after the cheap ones (2, 3, 4…).
+      escalation: 1,
+      # Chance an option is a "powerful" one (Bubble Wolf: boosted).
+      powerful: 0.2,
+      powerfulBoosted: 0.55,
+    } as const;
+
+TSR_ASSUMED  (src/lib/currencywars/trailblazeStore.ts)
+------------------------------------------------------
+
+The Trailblaze Store.
+
+    TSR_ASSUMED = {
+      # Rotating goods offered at once.
+      stockSlots: 6,
+      # "Refresh All" costs 1; its currency (and that of the TP goods) isn't shown in text, assumed
+      # Gold.
+      refreshAllCost: 1,
+      perfectProjectorCost: 150,
+      # Express → strength: each 100% of base DMG it deals adds this share of team strength.
+      expressPer100: 0.01,
+      expressCap: 1.5,
+      # Light Rail (30% per stack, verified) is up for about half a fight on average.
+      lightRailUptime: 0.5,
+      # Strength from the store's stat bonuses: Lucky Strike counts at its base 100% DMG; Mitigation
+      # at half.
+      mitigationWeight: 0.5,
+    } as const;
+
+ADVANTAGE_ASSUMED  (src/lib/currencywars/advantage.ts)
+------------------------------------------------------
+
+The Advantage Layout.
+
+    ADVANTAGE_ASSUMED = {
+      permanentCost: 10,
+      seasonalCost: 15,
+      boostCost: 20,
+      # Orbs per run: per rank step gained, plus a clear bonus, plus one per plane reached.
+      orbsPerRankStep: 5,
+      orbsForClear: 10,
+      orbsPerPlane: 2,
+    } as const;
+
+STRATEGY_ASSUMED  (src/lib/currencywars/strategyGrades.ts)
+----------------------------------------------------------
+
+Strategy refreshes.
+
+    STRATEGY_ASSUMED = { baseRefreshes: 0 } as const;
+
+====================================================================================================
+6. PICTURES
+====================================================================================================
+
+VERIFIED source: the pictures in the app were supplied by the owner from the HSR Wiki and are
+credited in THIRD_PARTY_NOTICES. Where a picture is missing the app shows a coloured tile with the
+name or an emoji.
+
+- Characters: every one has a picture.
+- Bonds without a picture (5): Joint Follow-Up ATK, Four-Dimensional Frenzy, Star Hunt Oath,
+  Deliverer, Apprenticeship.
+- Equipment (basic, advanced, Emblems, gems): every one has a picture.
+- Investment Environments without a picture (13): Red Gem Aristocrat, Blue Gem Aristocrat, Heroic
+  Entrance, Gift of Destiny, Silver • Gold • Iridescence, Combat Power Level Up, Combat Power Surge,
+  Success Experience, Talent Reserve, Strategy Master, Early Entrance, Plot Armor Procurement,
+  Rookie Veterans.
+- Investment Strategies without a picture (31): Equipment Liquidation, Equipment Liquidation+,
+  Sturdy Relay, Crossover Bundle, Cost of Expansion, Expansion Preparations, Network Ascension,
+  Renegotiation: Prismatic, Batch Recruitment, Spread Joy, Not Hoard It, Gift of Twin Stars, Newbie
+  Reporting In, New Cast Performance, Refresh Chain, Refresh Chain+, Chimera Growth Log, Ship
+  Equipment Upgrade, Phantasmoon Assemble, Full Speed Trailblaze, Full Speed Trailblaze+, Final
+  Encore, Companions Mobilization, Strength Through Setbacks, Lifetime Employment, Renegotiation:
+  Gold, Elite Talent Investment, Overflowing Luck, Ace Gambler: Silver, It's A Wrap, Investment
+  Level Up, Intern Development Plan.
+- Voyage Companions without a picture (7): Sundove, Cottontail, Ashwolf, Bubble Wolf, Evanefox,
+  Mummicat, Pearliefin.
+- Enemies and bosses: no pictures in the battle viewer (names and coloured tiles only).
+
+====================================================================================================
+7. FEATURES NOT BUILT OR NOT FINISHED
+====================================================================================================
+
+From the app's own status list (the Status page). Not built:
+
+- [blocked] Import — Screenshot OCR inside the app (No reliable in-browser model; use HSR Scanner)
+- [blocked] Strategy — Community build database (Prydwen etc.) as a feed (Content not licensed for
+  reuse; save builds manually instead)
+- [planned] Strategy — Damage / rotation simulation (Requires a validated combat engine)
+- [blocked] Exploration — Preloaded official map markers (No licensed marker dataset)
+- [planned] Log — OS desktop notifications
+
+Built and working when tried by hand, but without an automated test of their own (status
+"implemented" rather than "tested"):
+
+- Foundation — Offline image cache (Cache Storage; full PWA offline shell is planned)
+- Account — Manual profile, resources, multi-account
+- Account — Enka.Network public showcase sync (Fixture-tested; live host blocked in the dev sandbox)
+- Account — HoYoLAB Battle Chronicle sync (stats, real-time note, MoC/PF/AS) (Fixture-tested; live
+  HoYoLAB blocked in dev sandbox; unofficial endpoints)
+- Archive — Character database, filters, detail pages, kits
+- Archive — Light Cone database, ownership, comparison
+- Archive — Your notes on bosses, NPCs, lore, missions (codex)
+- Archive — NPC directory + glossary from game data
+- Import — Warp history import (Handed off to Star Rail Station (button on Warp, Import and
+  Dashboard))
+- Warp — Banner schedule (manual, with confirmed/speculation labels) (No licensed schedule feed)
+- Strategy — Team builder, saved teams, comparison
+- Strategy — Saved builds from guides (with source links) + match check
+- Strategy — Endgame performance history
+- Log — Achievements tracker (all achievements from game data)
+- Log — Events tracker with expiry alerts
+- Log — In-app notifications
+- Simulated Universe — Blessings, Curios, Occurrences + collection tracking
+
+Currency Wars specifically, MISSING from the simulator:
+
+- A 1:1 copy of the game's screens, art and presentation. Not built on purpose: the rules and
+  numbers follow the wiki, the interface is the app's own.
+- The real enemies: named enemy units with their own skills, elements and Weakness Types. Enemies
+  are generic normal / elite / boss units with affixes.
+- Crowd control from character kits as a status on enemies (Freeze, Imprisonment, Slow, Mind
+  Control), dispels and debuff resistance. Some of it is counted as a damage or mitigation bonus;
+  none of it stops an enemy from acting.
+- Memosprites and summons as real units with their own HP that can be attacked or healed.
+- Joint ATK and Combo extra turns as events in the fight.
+- Super Break DMG.
+- Height.
+- Weakness Types and elements.
+- Characters' main-game Basic ATK, Skill and Ultimate numbers where the Currency Wars page doesn't
+  repeat them (the simulator has no main-game kit data for this mode).
+- Eidolons and Light Cones in a fight: the pages are read and shown on the character sheet, but they
+  don't change a fight.
+- Other players. The wiki's 20 opponents appear as names on the nodes; there is no matchmaking and
+  no opponent board.
+- Anything outside a single run except the Advantage Layout and Phantasmal Orbs: season rewards and
+  missions are not in the app.
+- Importing a real Currency Wars run or result from the game. The account link is read-only and has
+  no Currency Wars data.
+
+====================================================================================================
+8. WHAT WAS NEVER CHECKED AGAINST THE REAL GAME
+====================================================================================================
+
+- No simulated fight has been compared with a recording of the same fight in the game. Damage
+  numbers on screen are in the simulator's own scale.
+- Win odds shown before a fight come from running the same engine many times, so they share every
+  assumption above.
+- Clear rates were tuned against a scripted player, not against real players' results.
+- The wiki itself. Everything VERIFIED is only as right as the HSR Wiki's Version 4.7 pages on the
+  day of the download. The Data check flags values that look like slips, but it can't know when a
+  correct-looking value is wrong.
+- XP per level: only the 84 XP for level 9 matches a screenshot of the game; the other levels are
+  guesses.
+- Base gold per fight, the streak bonus, XP per fight and Reward node drops are assumed (section 5,
+  ASSUMED). Interest, refresh and XP prices, Squad HP, HP loss and the node order are from the
+  game's tutorials and the wiki.
+- The Windows installer and portable build are produced by the release workflow. They were never run
+  on a real Windows machine in this work; only the same app was tested here in a browser and as the
+  server build.
+- Phones were tested by emulating a phone-sized screen in Chromium, not on a real device. Safari and
+  Firefox were not tested.
+- The Claude chat was tested with a mocked service, not with a real key.
+
+End of file.

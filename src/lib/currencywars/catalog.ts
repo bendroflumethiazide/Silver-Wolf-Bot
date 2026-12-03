@@ -8,7 +8,8 @@
  */
 import { enemyBoost } from "./enemies";
 import { combineResult } from "./items";
-import { hasNumbers, moveSet } from "./moves";
+import { ELATION_KITS } from "./elation";
+import { moveSet, usesNumbers } from "./moves";
 import { fieldOf } from "./parse";
 import { effectCoverage, NAME_ALIAS, type EffectCoverage } from "./run";
 import type { CwPack } from "./sim";
@@ -18,6 +19,8 @@ export interface DataNote { level: "problem" | "note"; area: "Characters" | "Equ
 export interface Catalog {
   counts: {
     characters: number; withPage: number; withNumbers: number; positions: number;
+    /** Damage sentences on character pages that no move plays (each with its reason in the roster audit). */
+    unread: number;
     basic: number; advanced: number; emblems: number; recipes: number;
     environments: number; strategies: number; full: number; partly: number; none: number;
     bonds: number; bondLevels: number; ranks: number; corrected: number; opponents: number;
@@ -54,7 +57,8 @@ export function catalogOf(pack: CwPack): Catalog {
 
   // ---- characters
   let withPage = 0, withNumbers = 0, positions = 0;
-  const noPage: string[] = [];
+  const noPage: string[] = [], elation: string[] = [], skipped: string[] = [], plain: string[] = [];
+  const unread = new Set<string>(), unreadOn = new Set<string>();
   for (const c of pack.characters) {
     const info = pack.info?.[c.name];
     if (!info) { noPage.push(c.name); continue; }
@@ -62,12 +66,21 @@ export function catalogOf(pack: CwPack): Catalog {
     const f = fieldOf(info);
     const places = (f === "both" ? ["on", "off"] : [f]) as ("on" | "off")[];
     positions += places.length;
-    if (places.some((p) => hasNumbers(moveSet(info, 1, p, c.cost)))) withNumbers++;
+    const sets = places.map((p) => moveSet(info, 1, p, c.cost));
+    for (const m of sets) for (const u of m.unread) { unread.add(`${c.name}|${u.text}`); unreadOn.add(c.name); }
+    if (sets.some(usesNumbers)) withNumbers++;
+    else if (ELATION_KITS[c.name]) elation.push(c.name);
+    else if (sets.some((m) => m.unread.length)) skipped.push(c.name);
+    else plain.push(c.name);
     if (!info.onField.some((x) => x > 0) && !info.offField.some((x) => x > 0)) say("problem", "Characters", `${c.name} has no Strength on their page: they can't fight.`);
     for (const b of info.bonds ?? []) if (!bondNames.has(b)) say("note", "Characters", `${c.name}'s page lists the Bond "${b}", which the Bonds page doesn't have.`);
   }
   if (noPage.length) say("note", "Characters", `No wiki page yet for ${noPage.join(", ")}: they use the typical strength of their cost.`);
-  if (pack.info && withPage > withNumbers) say("note", "Characters", `${withPage - withNumbers} characters have no damage numbers on their page: they fight with the typical kit.`);
+  // Why a character fights with the typical kit: nothing on the page to use, the Elation engine, or wording the reader skips.
+  if (pack.info && plain.length) say("note", "Characters", `${plain.length} character${plain.length === 1 ? " has" : "s have"} no damage numbers on their page (healers, buffers, or a kit the page doesn't repeat) and ${plain.length === 1 ? "fights" : "fight"} with the typical kit: ${plain.join(", ")}.`);
+  if (pack.info && elation.length) say("note", "Characters", `${elation.join(", ")}: no ATK-based numbers; their Elation DMG is played by the Elation engine.`);
+  if (pack.info && skipped.length) say("note", "Characters", `${skipped.join(", ")}: the page has damage sentences, but none in a form the reader plays, so ${skipped.length === 1 ? "they fight" : "these fight"} with the typical kit.`);
+  if (pack.info && unread.size) say("note", "Characters", `${unread.size} damage sentence${unread.size === 1 ? "" : "s"} on ${unreadOn.size} character page${unreadOn.size === 1 ? "" : "s"} ${unread.size === 1 ? "isn't" : "aren't"} played (${unread.size === 1 ? "it needs" : "they need"} the "Summon" Bond, Height, Super Break, the enemy's HP, or wording the reader doesn't know). The roster audit lists each one.`);
 
   // ---- equipment and recipes
   let recipes = 0;
@@ -134,7 +147,7 @@ export function catalogOf(pack: CwPack): Catalog {
   if (!opp.length) say("note", "Opponents", "No opponents in this data: enemies are unnamed.");
 
   const out: Catalog = {
-    counts: { characters: pack.characters.length, withPage, withNumbers, positions, basic: eq?.basic.length ?? 0, advanced: eq?.advanced.length ?? 0, emblems: eq?.emblems?.length ?? 0, recipes,
+    counts: { characters: pack.characters.length, withPage, withNumbers, positions, unread: unread.size, basic: eq?.basic.length ?? 0, advanced: eq?.advanced.length ?? 0, emblems: eq?.emblems?.length ?? 0, recipes,
       environments: pack.environments?.length ?? 0, strategies: pack.strategies?.length ?? 0, full, partly, none, bonds: pack.bonds.length, bondLevels, ranks: steps.length, corrected, opponents: opp.length },
     plans, notes,
   };

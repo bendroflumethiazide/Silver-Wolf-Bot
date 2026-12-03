@@ -81,6 +81,39 @@ See docs/08-roadmap.md → "Next tasks".
 - Prydwen blocks automated access (Cloudflare) and its content isn't licensed, so nothing is copied; the user supplied screenshots for layout reference.
 - SU offer odds and Currency Wars shop slot counts aren't published; the simulators state their assumptions.
 
+## 2026-12-03 · 2.0.1 Damage forms the move reader skipped
+
+### Why
+2.0.0 said "19 of 60 characters have no damage numbers on their page". That was wrong. Only 4 pages have none and 4 more deal Elation DMG only (played by the Elation engine). The rest had numbers in forms the move reader skipped, so those characters fought with a typical kit when their page said otherwise.
+
+### What the reader plays now (`moves.ts`, verified wiki text)
+- **Memosprite skills** as their owner's turn: the memosprite's own SPD and its Max HP share (Evernight's Evey at 50% Max HP; Robin • Summeretto's Summer Songbirds at 70%), with counts from the page ("for every 4 Memoria held", "for each point consumed").
+- **"ATK × (0.3 × Break Effect + 300%)"** (Firefly's Ultimate): the Break Effect part grows with the attacker's own.
+- **"True DMG equal to X% of the original DMG"**: Cyrene's Zone and Huohuo's Spiritscorch add that share to the squad's damage; Aglaea's follows her Joint ATK.
+- **Break DMG on an already broken target** (Boothill).
+- **A partner's follow-up** (Cerydra's "Military Merit"), **extra hits after each attack** (Anaxa, Aventurine's jackpot), **"deals DMG 3 times… each hit deals"** and per-hit extras (March 7th (The Hunt)), **"Finally…" / "Starting from the 4th hit…"** tails of a Follow-Up ATK or Counter (Xueyi, Dan Heng • Imbibitor Lunae), "Additional DMG of X's Type equal to…", and hits "at the start of each wave".
+- **A Follow-Up ATK paid for with points from the character's own Skill** comes every Nth turn of their own (Black Swan: every 5th), not after every action.
+- "All other targets" is the main target's neighbours, not the main target (Dan Heng • Imbibitor Lunae was too strong).
+
+### Rules that changed
+- A page that leaves out the main attack now counts as **at least a typical kit**. Without this, reading one more sentence from such a page made the character weaker than reading nothing.
+- **Enemy HP scale 0.95 → 1.08**, because squads deal more of their real damage. Bot clear rates over 100 runs each: A0 98%, A2 93%, A4 63%, A6 16%, A8 0% (2.0.0: A2 87%, A4 66%, A6 14%).
+
+### Result on today's wiki data
+- **50 of 60 characters** fight with their own damage numbers (41 before). Typical kit: Himeko • Nova, Bailu, Sunday, The Herta (no damage numbers on the page); Aeon ★ Aha, Aventurine • Waveflair, Silver Wolf LV.999, Sparkle (Elation only); Acheron, Hyacine (numbers in a form the reader can't play).
+- The Data check now says which of those three reasons applies, and counts the damage sentences nobody plays (30 on 20 pages). The roster audit lists each with its reason.
+
+### New document
+- `docs/CURRENCY_WARS_MISSING_AND_ASSUMED.txt`: everything the simulator is missing, doesn't play or assumes, generated from the code and today's data: characters on the typical kit, partly read kits, the 30 unplayed damage sentences, 156 ability sentences with no effect (68 of them real effects with amounts), unsimulated plans, readings of unclear wiki text, every assumed number printed from its source file, missing pictures, features not built, and what was never checked against the game.
+
+### Found while writing it, not fixed in this version
+- **68 ability sentences with an amount aren't played** by the buff reader (`kits.ts`), mostly because of wording it doesn't recognise ("Increases DMG taken by all enemy targets by…", "Gains "Aria": Increase DMG dealt by the ally squad by…"). They are listed in section 1.5a of the new document. Fixing them needs another balance pass.
+- Rows that only work with the "Summon" Bond: their damage is never played, but their squad buffs are read as always on.
+
+### Verified
+- 332 unit tests (12 new for the forms above), lint and type-check pass. 15 on-screen scenarios pass on the server build and on the static (web) build.
+- Scripted sweeps on today's wiki data, rerun on this version: all 60 characters at every star and position, all items and 100 recipes, all 370 plans in a bot run each, Plot Armor, all 43 affixes, 36 Bonds, companion variants, 604 battle replays, 68 rank steps, 150 random runs (14,387 actions): no crashes, no broken states, and the same review items as 2.0.0.
+
 ## 2026-12-03 · 2.0.0 Currency Wars rework
 
 A rework of the simulator's three weakest parts: how battles are decided, how the board is used, and how the wiki data is trusted. It follows the game's rules and numbers as far as the wiki gives them; the interface is this app's own, not a copy of the game's screens.
@@ -88,7 +121,7 @@ A rework of the simulator's three weakest parts: how battles are decided, how th
 ### 1. Battle core 2: moves from the wiki's own numbers (`moves.ts`)
 - Each character's ability table on the wiki is compiled into moves: multipliers for the character's star level, targets (one enemy, adjacent, all, random, split evenly), hit counts ("N instances"), Follow-Up ATK with its trigger and per-turn cap, counters, DoT, and one-time hits on entering combat. Shields and heals are not counted as damage.
 - The engine plays those moves turn by turn. A character whose page says "200% to all enemies" now does exactly that, instead of a generic attack scaled by a strength number.
-- **41 of 60 characters** have damage numbers on their page. The other 19 fight with a typical kit for their cost and position, and their card says so.
+- **41 of 60 characters** had damage numbers this version could play. The other 19 fought with a typical kit, and their card said so. (This line first said those 19 had no damage numbers on their page. That was wrong for 10 of them: the numbers were there in forms the reader skipped. 2.0.1 below reads them.)
 - Kit size relative to the median kit is clamped to 0.5×–3× so one outlier page can't decide a run.
 
 ### 2. Board tools

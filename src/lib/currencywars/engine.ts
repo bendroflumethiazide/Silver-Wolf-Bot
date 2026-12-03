@@ -87,9 +87,13 @@ export interface Profile {
    * Moves with the wiki's own numbers (moves.ts): each hit is a multiple of `hit`, which is then the DMG of one
    * 100%-of-ATK instance. A part the wiki doesn't list falls back to the plain attack / Ultimate above.
    */
-  moves?: { turn?: Hit[]; ult?: Hit[]; followUp?: { hits: Hit[]; every: number; ownTurn: boolean; cap?: number }; counter?: Hit[]; dot?: { mult: number; turns: number }; entry?: Hit[];
+  moves?: { turn?: Hit[]; ult?: Hit[]; followUp?: { hits: Hit[]; every: number; ownTurn: boolean; cap?: number; ownEvery?: number }; counter?: Hit[]; dot?: { mult: number; turns: number }; entry?: Hit[];
+    /** Extra Break DMG when the turn move reaches an enemy that is already Weakness Broken, as a multiple of a normal Break. */
+    brokenHit?: number;
     /** Parts filled with the typical move because the wiki page doesn't list them. */
-    assumed?: ("turn" | "ult")[] };
+    assumed?: ("turn" | "ult")[];
+    /** What the wiki adds on top of a typical move, in words (for the character card). */
+    notes?: string[] };
   /** "Acts at X% SPD" (1.6 = 160%). */
   spdMult?: number;
   /** Energy per own action when the wiki says ("Skill regenerates 30 Energy"). */
@@ -313,7 +317,8 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       const list = h.target === "all" || h.target === "split" ? now : h.target === "random" ? [now[Math.floor(rng() * now.length) % now.length]] : h.target === "adjacent" ? [now[at - 1], now[at + 1]].filter((e): e is E => !!e) : [main];
       if (h.target === "all" || h.target === "split") wide = true;
       for (const e of list) {
-        strike(a, e, (power * h.mult) / (h.target === "split" ? now.length : 1), { direct: true, text: label && !said ? `${a.f.name}: ${label}` : undefined });
+        // "ATK × (0.3 × Break Effect + 300%)": the Break Effect part grows with the attacker's own.
+        strike(a, e, (power * (h.mult + (h.brk ?? 0) * (a.f.brk ?? 0))) / (h.target === "split" ? now.length : 1), { direct: true, text: label && !said ? `${a.f.name}: ${label}` : undefined });
         said = true; reached.add(e);
       }
     }
@@ -322,6 +327,8 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       const d = p.moves?.dot;
       if (d && !a.shut && !a.stalled && e === main) e.dots.push({ from: a, dmg: a.f.hit * d.mult, turns: d.turns });
       else if (!d && p.dot && !a.shut && !a.stalled && e === main) e.dots.push({ from: a, dmg: a.f.hit * p.dot.share, turns: p.dot.turns });
+      // "If the target is Weakness Broken … deals Break DMG to this target": on the main target of the turn move.
+      if (e === main && e.broken && p.moves?.brokenHit && !label && hits === p.moves.turn) strike(a, e, a.f.hit * X.breakDmg * (1 + (a.f.brk ?? 0)) * p.moves.brokenHit, { lucky: false, text: `${a.f.name}: Break DMG on a broken target` });
       touch(a, e, wide);
     }
     a.shut = false; a.stalled = false;
@@ -364,7 +371,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     if (p.moves?.turn) strikeHits(a, p.moves.turn); else attack(a, 1 + (p.hpCost ?? 0) * 2, !!p.aoe);
     // A Follow-Up ATK the wiki ties to the character's own action; reactive ones recharge now.
     const fu = p.moves?.followUp;
-    if (fu?.ownTurn) strikeHits(a, fu.hits, "Follow-Up ATK");
+    if (fu?.ownTurn && (!fu.ownEvery || ++a.fua >= fu.ownEvery)) { a.fua = 0; strikeHits(a, fu.hits, "Follow-Up ATK"); }
     if (fu) a.fuLeft = fu.cap ?? Infinity;
     afterAllyAttack(a);
     if (p.ramp) a.ramp = Math.min(p.ramp.max, a.ramp + p.ramp.per);

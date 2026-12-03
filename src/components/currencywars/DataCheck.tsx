@@ -26,7 +26,7 @@ export function DataCheckPanel({ pack, onClose }: { pack: CwPack; onClose: () =>
   const n = c.counts;
   const plans = n.environments + n.strategies;
   const facts: [string, string][] = [
-    ["Characters", `${n.characters} · ${n.withPage} with a wiki page · ${n.withNumbers} with damage numbers`],
+    ["Characters", `${n.characters} · ${n.withPage} with a wiki page · ${n.withNumbers} with damage numbers the simulator plays`],
     ["Equipment", `${n.basic} basic · ${n.advanced} advanced · ${n.emblems} Emblems · ${n.recipes} recipes that work`],
     ["Investments", `${plans} plans · ${n.full} fully simulated · ${n.partly} partly · ${n.none} not`],
     ["Bonds", `${n.bonds} Bonds · ${n.bondLevels} levels`],

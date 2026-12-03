@@ -28,7 +28,7 @@ import { offerGrades, shiftGrade } from "../currencywars/strategyGrades";
 import { abilityCard } from "../currencywars/abilities";
 import { KIT_ACTIONS, kitCoverage, kitEffect, starValue } from "../currencywars/kits";
 import { kitScale, profileFor, profileOf, profileSummary, typicalMoves } from "../currencywars/profiles";
-import { describeHits, hasNumbers, hitsTotal, moveSet, MOVES_ASSUMED, readHits } from "../currencywars/moves";
+import { describeHits, hasNumbers, hitsTotal, moveSet, MOVES_ASSUMED, readHits, usesNumbers } from "../currencywars/moves";
 import { emptyLayout, lockReason, payRun, resetLayout, syncSeason, unlockNode, advNode } from "../currencywars/advantage";
 import { ahaSpeed, PUNCHLINE, simulateElation, type ElationUnit } from "../currencywars/elation";
 import { bondVariants, CW_PACK_SCHEMA, downloadCwPack, withVariants, type CwPack } from "../currencywars/sim";
@@ -2933,5 +2933,232 @@ describe("Data check: the downloaded pack read into a catalogue and cross-checke
     const c = catalogOf({ ...PACK, difficulty: dipped as typeof steps });
     expect(c.counts.corrected).toBeGreaterThan(0);
     expect(c.notes.some((n) => n.area === "Ranks" && /smoothed/.test(n.text))).toBe(true);
+  });
+});
+
+describe("2.0.1: damage forms the move reader used to skip (moves.ts)", () => {
+  const A = MOVES_ASSUMED;
+  const raw = (hits: { raw: number; target: string; count: number }[] | undefined) => (hits ?? []).map((h) => [h.raw, h.target, h.count]);
+
+  it("a memosprite's skill is its owner's turn move: its own Max HP share, its SPD, and resource counts from the page", () => {
+    const info = kitInfo([
+      ["With Me", "Talent (Change)", 'When entering combat, summons memosprite Evey, who initially has 160%/200%/240% of Eve\'s SPD, and Max HP equal to 50% of Eve\'s. At the end of the memosprite Evey\'s turn, Eve is granted 8 "Memoria." When Eve has 24 or more "Memoria," immediately grants memosprite Evey an extra turn.'],
+      ["Rain", "Memosprite Skill (Change)", 'Use when memosprite takes action.\nDeals Ice DMG equal to 50%/62%/90% of Evey\'s Max HP to one enemy target. For every 4 point(s) of "Memoria" Eve currently has, further deals Ice DMG equal to 10.0%/12.5%/18.0% of Evey\'s Max HP.'],
+      ["Dew", "Memosprite Skill (Change)", 'Consumes all "Memoria" to launch an attack. For each point of "Memoria" consumed, deals Ice DMG equal to 12.0%/15.0%/21.6% of Evey\'s Max HP to the primary target, and Ice DMG equal to 6.0%/7.5%/10.8% of Evey\'s Max HP to other enemy targets.'],
+    ], "off", "Off Field") as never;
+    const m = moveSet(info, 1, "off");
+    // 24 points to spend, so 12 held on average: 3 extra hits per 4 points; 8 points gained a turn, spent point by point.
+    expect(raw(m.turn)).toEqual([[0.5, "one", 1], [0.1, "one", 3], [0.12, "one", 8], [0.06, "adjacent", 8]]);
+    expect(m.turn![0].mult).toBeCloseTo(0.5 * A.statRatio.HP * 0.5); // Evey's Max HP is half her owner's
+    expect(m.memo).toEqual({ hp: 0.5, spd: 1.6, gated: false });
+    expect(m.spdMult).toBe(1.6);
+    expect(m.from.turn && hasNumbers(m)).toBe(true);
+    expect(moveSet(info, 3, "off").spdMult).toBe(2.4);
+    expect(profileSummary(profileOf(info, "Eve", 1, "off", 1, { turn: [2, 3, 4], ult: [3, 4, 5] })).join(" · ")).toMatch(/played by the memosprite \(Max HP 50% of the owner's\)/);
+    // A memosprite that only acts in a state ("Fever"): its skill on a share of turns, at the owner's own "acts at" SPD.
+    const robin = kitInfo([
+      ["Strums", "Skill (Change)", "Use during action. Robin acts at 160%/200%/240% SPD.\nSummons the memosprite \"Summer Songbirds\" Bessie."],
+      ["Wings", "Talent (Change)", 'Memosprite "Summer Songbirds" has an initial Max HP equal to 70% of Robin\'s Max HP and an initial SPD equal to 180% of Robin\'s SPD. Robin will not enter her turn until the "Fever" state ends.'],
+      ["Quartet", "Memosprite Skill (Change)", 'Use when memosprites take action. Regenerates 20 Energy.\nDeals Wind DMG equal to 200.0%/250.0%/360.0% of "Summer Songbirds\'" Max HP to all enemies.'],
+    ], "off", "Off Field") as never;
+    const r = moveSet(robin, 1, "off");
+    expect(raw(r.turn)).toEqual([[2, "all", 1]]);
+    expect(r.turn![0].mult).toBeCloseTo(2 * A.statRatio.HP * 0.7 * A.memospriteShare);
+    expect(r.memo).toEqual({ hp: 0.7, spd: 1.8, gated: true });
+    expect(r.spdMult).toBe(1.6);
+  });
+
+  it('"ATK × (0.3 × Break Effect + 300%)" is a hit that grows with the attacker\'s Break Effect', () => {
+    const [r] = readHits("Restores HP equal to 50% of this unit's Max HP, deals Fire DMG equal to SAM's ATK (0.3 × Break Effect + 300.0%) to all enemies, and additionally converts this attack's Toughness Reduction into a 80%/100%/120% Super Break DMG after the attack.", 2);
+    expect(r.hits).toEqual([{ mult: 3, target: "all", count: 1, stat: "ATK", raw: 3, brk: 0.3 }]);
+    expect(describeHits(r.hits)).toBe("300% + 0.3 × Break Effect to all enemies");
+    const first = (brk: number) => simulateFight({ allies: [fa("F", 100, 0, { brk, profile: { moves: { turn: r.hits } } })], enemies: [fe("E", 1e9)], limit: 100, reviveCost: 15, boss: false, flat: true }, createRng("b")).events.find((e) => e.kind === "hit")!.amount;
+    expect(first(0)).toBe(300);
+    expect(first(1)).toBe(330); // +0.3 × 100% Break Effect
+    const sam = kitInfo([["Supernova", "Ultimate (New)", "Applies Fire Weakness to all enemies for 2 turns. Restores HP equal to 50% of this unit's Max HP, deals Fire DMG equal to SAM's ATK (0.3 × Break Effect + 300.0%) to all enemies, and additionally converts this attack's Toughness Reduction into a 80%/100%/120% Super Break DMG after the attack."]]) as never;
+    expect(moveSet(sam, 1, "on").ult).toEqual(r.hits);
+    expect(moveSet(sam, 1, "on").unread).toEqual([]);
+  });
+
+  it("an extra hit after one chosen ally's attacks is a Follow-Up ATK tied to that ally", () => {
+    const info = kitInfo([
+      ["Promotion", "Skill (Change)", 'Use during action. Cery acts at 160%/200%/240% SPD.\nGrants "Military Merit" to one designated ally character.'],
+      ["Ave", "Talent (Change)", 'After the character with "Military Merit" uses an attack, Cery additionally deals 1 instance of Wind Additional DMG equal to 80%/100%/144% of her ATK.'],
+    ], "off", "Off Field") as never;
+    const m = moveSet(info, 2, "off");
+    expect(m.followUp).toMatchObject({ every: A.partnerEvery, ownTurn: false });
+    expect(raw(m.followUp!.hits)).toEqual([[1, "one", 1]]);
+    expect(m.turn).toBeUndefined();
+    const p = profileOf(info, "Cery", 2, "off", 1, { turn: [2, 3, 4], ult: [3, 4, 5] });
+    expect(p.moves!.assumed).toEqual(["turn"]);
+    expect(p.moves!.turn![0].mult).toBe(3);
+  });
+
+  it("extras the page gives without the move they ride on go on the typical attack; the Ultimate's own extras don't", () => {
+    const anaxa = kitInfo([["Truth", "Talent (Change)", 'For every 2 time(s) Anaxa uses his Skill, permanently gains 1 stack of "Magic Trick." For every 5 stack(s), after Anaxa uses his Skill to attack, deals 1 instance of random Type Additional DMG equal to 70%/87%/126% of Anaxa\'s ATK to 1 random enemy target hit by this attack.']]) as never;
+    const m = moveSet(anaxa, 1, "on");
+    expect(raw(m.extras)).toEqual([[0.7, "random", A.stackedExtra]]);
+    expect(hasNumbers(m)).toBe(true);
+    const p = profileOf(anaxa, "Anaxa", 1, "on", 1, { turn: [2, 3, 4], ult: [3, 4, 5] });
+    expect(raw(p.moves!.turn as never)).toEqual([[2, "one", 1], [0.7, "random", 1]]);
+    expect(profileSummary(p).slice(0, 2)).toEqual(["each turn: a typical attack (200%; this move isn't on the wiki page)", "after each attack: 70% to a random enemy"]);
+    const fei = kitInfo([
+      ["Terrasplit", "Ultimate (Change)", "Deals Wind DMG equal to 700%/770%/840% of Fei's ATK to one designated enemy."],
+      ["Claw", "Talent (New)", 'When Fei becomes an "Ensign," each hit of the Ultimate additionally deals Wind DMG equal to 60%/66%/72% of Fei\'s ATK to adjacent targets.'],
+    ]) as never;
+    const f = moveSet(fei, 1, "on");
+    expect(f.extras).toBeUndefined();
+    expect(raw(f.ult)).toEqual([[7, "one", 1]]);
+    expect(f.unread).toHaveLength(1);
+    expect(f.unread[0].why).toMatch(/Ultimate/);
+    // "Its attacks also deal …" inside an Ultimate's row belongs to the state that Ultimate starts.
+    const topaz = kitInfo([
+      ["Profit", "Ultimate (Change)", 'Numby enters the "Windfall Bonanza!" state. Its attacks also deal Fire DMG equal to 37%/46%/67% of Topaz\'s ATK to adjacent targets.'],
+      ["Market", "Talent (Change)", "When taking action, Numby launches Follow-Up ATK on one enemy target, dealing Fire DMG equal to 150%/187%/270% of Topaz's ATK."],
+    ]) as never;
+    const t = moveSet(topaz, 1, "on");
+    expect(t.extras).toBeUndefined();
+    expect(t.unread.map((u) => u.why)).toEqual([expect.stringMatching(/Ultimate/)]);
+    expect(t.followUp!.ownTurn).toBe(true);
+  });
+
+  it('"Finally, deals…" and "Starting from the 4th hit…" continue the Follow-Up ATK or Counter before them', () => {
+    const xueyi = kitInfo([["Karmic", "Talent (Change)", 'When "Karma" reaches the max number of stacks, consumes all current "Karma" stacks and immediately launches Follow-Up ATK against an enemy target, dealing 6 instances of DMG, with each instance dealing Quantum DMG equal to 120%/150%/1,200% of Xueyi\'s ATK to one random enemy. Finally, deals Quantum DMG equal to 100%/125%/1,000% of Xueyi\'s ATK to all enemies.']]) as never;
+    const m = moveSet(xueyi, 1, "on");
+    expect(raw(m.followUp!.hits)).toEqual([[1.2, "random", 6], [1, "all", 1]]);
+    expect(m.extras).toBeUndefined();
+    const dhil = kitInfo([
+      ["Leap", "Basic ATK (Change)", "Deals Imaginary DMG equal to 250%/312%/2,500% of Dan's ATK to one designated enemy."],
+      ["Chorus", "Talent (New)", '"Counter": After "Dan" is attacked for a total of 5 times, uses a 7-hit attack that deals Imaginary DMG equal to 640%/800%/6,400% of Dan\'s ATK to the attacker. Starting from the 4th hit, simultaneously deals Imaginary DMG equal to 240%/300%/2,400% of Dan\'s ATK to all other targets.'],
+    ]) as never;
+    const d = moveSet(dhil, 1, "on");
+    expect(raw(d.counter)).toEqual([[6.4, "one", 1], [2.4, "adjacent", 1]]); // "all other targets" isn't the attacker
+    expect(raw(d.turn)).toEqual([[2.5, "one", 1]]);
+  });
+
+  it('"True DMG equal to X% of the original DMG": a share of the squad\'s hits (a Zone, a mark) or of the character\'s own Joint ATK', () => {
+    const cyrene = kitInfo([
+      ["Bloom", "Skill (Change)", 'Gains 3 "Recollection" and deploys a Zone that lasts 2 turn(s). While the Zone is active, for each instance of DMG dealt by the ally squad, deals 1 additional instance of True DMG equal to 24%/32%/40% of the original DMG.'],
+      ["Epics", "Talent (New)", "At the start of a wave and when a boss transitions phases, dispels all Crowd Control debuffs from this unit, and deals True DMG equal to 8%/16%/24% of this unit's Max HP and Ice DMG equal to 30%/40%/50% of Cyrene's Max HP to all enemies."],
+      ["Heroes", "Summon (New)", 'Takes effect only when the "Summon" Bond is active: Records (8%/16%/32% + 8% × Summon Power) of the non-True DMG dealt by the ally squad to enemies. After Demiurge takes action 2 time(s), deals True DMG equal to the recorded value to all enemies. At the same time, deals Ice DMG equal to 30%/40%/50% of Cyrene\'s Max HP to all enemies.'],
+    ]) as never;
+    const c = moveSet(cyrene, 1, "on");
+    expect(c.share!.squad).toBeCloseTo(0.24 * A.shareUptime);
+    expect(c.share!.self).toBe(0);
+    // The opening hit: both parts go to all enemies; the Summon Bond row isn't part of the kit without that Bond.
+    expect(raw(c.entry)).toEqual([[0.08, "all", 1], [0.3, "all", 1]]);
+    expect(c.unread.map((u) => u.why)).toEqual([expect.stringMatching(/"Summon" Bond/), expect.stringMatching(/"Summon" Bond/)]);
+    expect(kitEffect(cyrene, "Cyrene", 1, "on").squad.dealt).toBeCloseTo(0.18);
+    expect(kitEffect(cyrene, "Cyrene", 3, "on").squad.dealt).toBeCloseTo(0.3);
+    expect(kitEffect(cyrene, "Cyrene", 1, "bench").squad.dealt).toBeUndefined();
+    // A mark that stacks: the average between one stack and the most; the Height part isn't tracked.
+    const huohuo = kitInfo([["Fiend", "Skill (Change)", 'Causes the enemy with the highest current HP and its adjacent targets to gain 1 stack(s) of "Spiritscorch," lasting for 2 turn(s) and up to 3 stack(s). After an ally squad member attacks an enemy target with "Spiritscorch," each stack of "Spiritscorch" deals True DMG equal to 8%/12%/16% of the original DMG. For every 1 point of Height Huohuo has, each stack additionally deals True DMG equal to 4% of the original DMG.']], "off", "Off Field") as never;
+    const h = moveSet(huohuo, 1, "off");
+    expect(h.share!.squad).toBeCloseTo(0.08 * 2 * A.shareUptime);
+    expect(hasNumbers(h)).toBe(false); // her own attack stays typical
+    expect(usesNumbers(h)).toBe(true);
+    expect(h.unread).toEqual([{ text: expect.stringContaining("Height"), why: "depends on Height, which is not tracked" }]);
+    // After the character's own Joint ATK: as often as their base Combo Rate, as one more hit.
+    const aglaea = kitInfo([["Sword Dance", "Talent (New)", 'When "Sword Edge" reaches 100%, gains 1 stack of "Blade Dance in Bloom," up to 4 stacks.\nFor every 1 stack of "Blade Dance in Bloom" Aglaea has, after using a Joint ATK, Aglaea additionally deals 1 instance of True DMG equal to 12%/24%/100% of the original DMG plus "Sword Edge" × 12%/24%/100%.\nAglaea has a 25%/30%/50% base "Combo Rate."']]) as never;
+    const a = moveSet(aglaea, 1, "on");
+    expect(a.share!.self).toBeCloseTo(0.12 * 2.5 * 0.25);
+    expect(moveSet(aglaea, 3, "on").share!.self).toBeCloseTo(1 * 2.5 * 0.5);
+    const p = profileOf(aglaea, "Aglaea", 1, "on", 5, { turn: [2, 3, 4], ult: [3, 4, 5] });
+    expect(p.moves!.turn!.map((x) => x.mult)).toEqual([2, expect.closeTo(2 * 0.075)]);
+    expect(profileSummary(p)[1]).toMatch(/^True DMG after a Joint ATK: 12% of the hit per stack/);
+  });
+
+  it("Break DMG on a target that is already Weakness Broken (Boothill)", () => {
+    const info = kitInfo([["Five Peas", "Talent (Change)", 'If the target is Weakness Broken while the Enhanced Basic ATK is being used, Boothill deals Break DMG to this target equal to 170%/212%/306% of Physical Break DMG.']]) as never;
+    const m = moveSet(info, 1, "on");
+    expect(m.brokenHit).toBeCloseTo(1.7 * A.enhancedShare);
+    expect(hasNumbers(m)).toBe(true);
+    expect(m.unread).toEqual([]);
+    const fight = (brokenHit?: number) => simulateFight({ allies: [fa("B", 100, 2, { profile: { moves: { turn: [{ mult: 1, target: "one", count: 1, stat: "ATK", raw: 1 }], brokenHit } } })], enemies: [fe("E", 1e9, { spd: 20 })], limit: 300, reviveCost: 15, boss: false, flat: true }, createRng("k"));
+    const extra = (out: ReturnType<typeof fight>) => out.events.filter((e) => /Break DMG on a broken target/.test(e.text ?? ""));
+    const withIt = fight(0.85);
+    expect(extra(withIt).length).toBeGreaterThan(0);
+    expect(extra(withIt)[0].amount).toBeCloseTo(100 * 0.5 * 0.85 * 1.1); // a normal Break is 50% of a hit; a broken enemy takes 10% more
+    expect(extra(fight())).toHaveLength(0);
+    expect(withIt.dealt[0]).toBeGreaterThan(fight().dealt[0]);
+  });
+
+  it("a hit count in the sentence before, and an extra that lands with each hit of the Basic ATK (March 7th)", () => {
+    const info = kitInfo([
+      ["Tea Time", "Skill (Change)", 'Use at the start of combat.\nCauses a designated on-field ally character to become "Shifu." When dealing 1 hit of Enhanced Basic ATK DMG, deals Additional DMG of "Shifu\'s" Type equal to 200%/250%/360% of March 7th\'s ATK.'],
+      ["Brows", "Basic ATK (Change)", "Use during action. March 7th acts at 160%/200%/240% SPD.\nThis attack deals DMG 3 time(s) initially. Each hit deals Imaginary DMG equal to 120%/150%/216% of March 7th's ATK to one designated enemy. After dealing the final hit, there is a 60% fixed chance to deal 1 extra hit, up to 3 extra hits."],
+    ], "off", "Off Field") as never;
+    const m = moveSet(info, 1, "off");
+    // The Skill row only sets "Shifu" up: the turn move is the Basic ATK, three hits, each with the Additional DMG.
+    expect(raw(m.turn)).toEqual([[1.2, "one", 3], [2, "one", 3]]);
+    expect(m.spdMult).toBe(1.6);
+    expect(m.unread).toEqual([]);
+    expect(raw(moveSet(info, 3, "off").turn)).toEqual([[2.16, "one", 3], [3.6, "one", 3]]);
+  });
+
+  it("a page that leaves out the main attack counts as at least a typical kit", () => {
+    const fast = (name: string, pct: string) => kitInfo([["S", "Skill (Change)", `Use during action. ${name} acts at 200%/200%/200% SPD.\nDeals DMG equal to ${pct} of ${name}'s ATK to one designated enemy.`]]);
+    const pack = {
+      characters: ["A", "B", "C", "Part", "More"].map((name) => ({ name, cost: 2 })),
+      info: {
+        A: fast("A", "300%/375%/540%"), B: fast("B", "400%/500%/720%"), C: fast("C", "500%/625%/900%"),
+        // Only a small Follow-Up ATK on the page: the typical attack at normal SPD comes out below the fast kits.
+        Part: kitInfo([["T", "Talent (Change)", "After Part's teammate uses an attack, Part launches a Follow-Up ATK, dealing DMG equal to 10%/12%/18% of Part's ATK to one enemy. This effect can only trigger once per turn."]]),
+        // The same shape with a huge listed part is measured as written.
+        More: kitInfo([["T", "Talent (Change)", "After More's teammate uses an attack, More launches a Follow-Up ATK, dealing DMG equal to 3,000%/3,750%/5,400% of More's ATK to one enemy. This effect can only trigger once per turn."]]),
+      },
+    } as never;
+    const part = kitScale(pack, "Part", 1, "on", 2);
+    expect(part.relRaw).toBeLessThan(1);
+    expect(part).toMatchObject({ wiki: true, floored: true, rel: 1 });
+    const more = kitScale(pack, "More", 1, "on", 2);
+    expect(more.floored).toBe(false);
+    expect(more.rel).toBeGreaterThan(1);
+    expect(kitScale(pack, "A", 1, "on", 2).floored).toBe(false);
+  });
+
+  it("a Follow-Up ATK paid for with points from the character's own Skill comes every Nth turn of their own", () => {
+    const info = kitInfo([
+      ["Twilight", "Skill (Change)", "Use during action.\nDeals Wind DMG equal to 100%/125%/180% of Swan's ATK to one designated enemy target."],
+      ["Prophecy", "Talent (New)", 'After using Skill, gains 1 point of "Recollection." When having 5 points, immediately consumes 5 points of "Recollection" to use a Follow-Up ATK, dealing Wind DMG equal to 200%/250%/360% of Swan\'s ATK to all enemy targets.'],
+    ], "off", "Off Field") as never;
+    const m = moveSet(info, 1, "off");
+    expect(m.followUp).toMatchObject({ ownTurn: true, ownEvery: 5 });
+    expect(raw(m.followUp!.hits)).toEqual([[2, "all", 1]]);
+    expect(profileSummary(profileOf(info, "Swan", 1, "off", 1, { turn: [2, 3, 4], ult: [3, 4, 5] })).join(" · ")).toContain("Follow-Up ATK (every 5 turns of their own): 200% to all enemies");
+    // In a fight: 10 turns of her own, 2 Follow-Up ATKs, and an ally's attacks don't bring it sooner.
+    const run = simulateFight({ allies: [fa("Swan", 100, 0, { profile: { moves: { turn: m.turn, followUp: m.followUp } } }), fa("Ally", 100)], enemies: [fe("E", 1e9)], limit: 1000, reviveCost: 15, boss: false, flat: true }, createRng("bs"));
+    const fus = run.events.filter((e) => e.kind === "hit" && /Follow-Up ATK/.test(e.text ?? "")).length;
+    const own = run.events.filter((e) => e.kind === "hit" && e.from === "a0" && !e.text && (e.amount ?? 0) >= 99).length;
+    expect(own).toBeGreaterThanOrEqual(5);
+    expect(fus).toBe(Math.floor(own / 5));
+  });
+
+  it('extra hits "for every 2 consumed" when using the Follow-Up ATK belong to that Follow-Up ATK, not to every attack', () => {
+    const info = kitInfo([
+      ["Busy", "Talent (Change)", "After other on-field ally characters use Ultimate, Trib launches Follow-Up ATK, dealing Quantum DMG equal to 18.0%/22.5%/32.4% of Trib's Max HP to all enemies."],
+      ["Rockets", "Talent (New)", 'After an ally attacks, gains 1 "Rocket Components." When using the Talent\'s Follow-Up ATK, consumes all "Rocket Components." For every 2 "Rocket Components" consumed, fires 1 extra Rocket, dealing Quantum DMG equal to 9.0%/11.2%/16.2% of Trib\'s Max HP to one random enemy.'],
+    ]) as never;
+    const m = moveSet(info, 1, "on");
+    expect(m.extras).toBeUndefined();
+    expect(m.turn).toBeUndefined();
+    expect(raw(m.followUp!.hits)).toEqual([[0.18, "all", 1]]);
+    expect(m.unread.map((u) => u.why)).toEqual(["only the strongest Follow-Up ATK on the page is played"]);
+    expect(m.unread[0].text).toMatch(/^For every 2 "Rocket Components" consumed/);
+  });
+
+  it("the data check says why a character fights with the typical kit, and counts the sentences nobody plays", () => {
+    const [n1, n2, n3] = ["Welt", "Kafka", "Jade"];
+    const info = {
+      [n1]: kitInfo([["Prayer", "Skill (Change)", "Restores HP for all on-field allies."]]),
+      [n2]: kitInfo([["Fiend", "Summon (New)", 'Takes effect only when the "Summon" Bond is active: deals Ice DMG equal to 30%/40%/50% of their Max HP to all enemies.']]),
+      [n3]: kitInfo([["S", "Skill (Change)", "Deals DMG equal to 200%/250%/360% of their ATK to one designated enemy."]]),
+    };
+    const c = catalogOf({ ...PACK, info } as never);
+    expect(c.counts).toMatchObject({ withPage: 3, withNumbers: 1, unread: 1 });
+    const text = c.notes.filter((n) => n.area === "Characters").map((n) => n.text).join("\n");
+    expect(text).toContain(`1 character has no damage numbers on their page (healers, buffers, or a kit the page doesn't repeat) and fights with the typical kit: ${n1}.`);
+    expect(text).toContain(`${n2}: the page has damage sentences, but none in a form the reader plays`);
+    expect(text).toContain("1 damage sentence on 1 character page isn't played (it needs");
   });
 });

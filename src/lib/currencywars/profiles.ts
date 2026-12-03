@@ -58,7 +58,7 @@ export function profileOf(info: CwCharInfo | null | undefined, name: string, sta
   if (mv.spdMult && mv.spdMult > 0) p.spdMult = mv.spdMult;
   if (mv.energy) p.energyPerAction = mv.energy;
   if (hasNumbers(mv)) {
-    p.moves = { turn: mv.turn, ult: p.ult ? mv.ult : undefined, followUp: mv.followUp, counter: mv.counter, dot: mv.dot, entry: mv.entry };
+    p.moves = { turn: mv.turn, ult: p.ult ? mv.ult : undefined, followUp: mv.followUp, counter: mv.counter, dot: mv.dot, entry: mv.entry, brokenHit: mv.brokenHit };
     if (mv.turn) delete p.aoe;
     if (mv.followUp) delete p.followUp;
     if (mv.counter) delete p.counter;
@@ -68,6 +68,14 @@ export function profileOf(info: CwCharInfo | null | undefined, name: string, sta
     // Parts the page doesn't list (the main game's kit, which the Currency Wars pages don't repeat): the typical move.
     const k = Math.min(3, Math.max(1, stars)) - 1;
     if (typ && !mv.turn) { p.moves.turn = one(typ.turn[k]); p.moves.assumed = [...(p.moves.assumed ?? []), "turn"]; delete p.aoe; }
+    const notes: string[] = [];
+    // Extra hits the page gives without the move they ride on: added to the typical attack.
+    if (!mv.turn && mv.extras?.length && p.moves.turn) { p.moves.turn = [...p.moves.turn, ...mv.extras]; notes.push(`after each attack: ${describeHits(mv.extras)}`); }
+    // "True DMG equal to X% of the original DMG" after the character's own Joint ATK: one more hit of that share.
+    if (mv.share?.self && p.moves.turn) { const m = hitsTotal(p.moves.turn, 1) * mv.share.self; p.moves.turn = [...p.moves.turn, { mult: m, target: "one", count: 1, stat: "ATK", raw: m }]; notes.push(mv.share.note); }
+    if (mv.brokenHit) notes.push(`Break DMG on an already broken target: ${Math.round(mv.brokenHit * 100)}% of a normal Break`);
+    if (mv.memo) notes.push(`played by the memosprite${mv.memo.hp !== 1 ? ` (Max HP ${Math.round(mv.memo.hp * 100)}% of the owner's)` : ""}${mv.memo.gated ? `, which acts on ${Math.round(MOVES_ASSUMED.memospriteShare * 100)}% of turns` : ""}`);
+    if (notes.length) p.moves.notes = notes;
     if (typ && p.ult && !mv.ult) { p.ult = { ...p.ult, mult: typ.ult[k] }; p.moves.assumed = [...(p.moves.assumed ?? []), "ult"]; }
   }
   return p;
@@ -111,6 +119,8 @@ export interface KitScale {
   wiki: boolean;
   /** The kit against the typical 1-star kit (limited to MOVES_ASSUMED.kitRange), and before the limit. */
   rel: number; relRaw: number;
+  /** True when the page leaves out the main attack and the listed parts came out below typical: counted as typical. */
+  floored?: boolean;
   /** How much the kit's numbers grow at this star rating (the wiki's; the typical growth for the cost without numbers). */
   growth: number;
   /** rel × growth: what the character's Strength-based DMG is multiplied by. */
@@ -132,11 +142,14 @@ export function kitScale(pack: PackLike, name: string, stars: number, place: "on
   if (!info || !hasNumbers(moveSet(info, 1, place, cost))) return { wiki: false, rel: 1, relRaw: 1, growth: typGrowth, scale: typGrowth, power: 1 };
   const k1 = kitPower(pack, info, name, 1, place, cost), ks = kitPower(pack, info, name, s, place, cost);
   const relRaw = k1 / typ.one;
-  const rel = Math.min(MOVES_ASSUMED.kitRange[1], Math.max(MOVES_ASSUMED.kitRange[0], relRaw));
+  // A page that leaves out the character's main attack (the main game's, filled with the typical one) can't show the
+  // kit is smaller than typical: it counts as at least typical, and as more when the listed parts say so.
+  const floored = !moveSet(info, 1, place, cost).from.turn && relRaw < 1;
+  const rel = floored ? 1 : Math.min(MOVES_ASSUMED.kitRange[1], Math.max(MOVES_ASSUMED.kitRange[0], relRaw));
   // A kit grows at least like the typical kit of its cost and position (pages that list only a small part of a kit
   // would otherwise look as if stars added nothing).
   const growth = Math.max(ks / k1, typGrowth);
-  return { wiki: true, rel, relRaw, growth, scale: rel * growth, power: ks };
+  return { wiki: true, rel, relRaw, floored, growth, scale: rel * growth, power: ks };
 }
 
 /** A profile in words, for the character card and the roster audit. */
@@ -144,10 +157,11 @@ export function profileSummary(p: Profile): string[] {
   const out: string[] = [];
   const mv = p.moves;
   if (p.spdMult && p.spdMult !== 1) out.push(`acts at ${Math.round(p.spdMult * 100)}% SPD`);
-  if (mv?.turn) out.push(mv.assumed?.includes("turn") ? `each turn: a typical attack (${Math.round(hitsTotal(mv.turn, 1) * 100)}%; this move isn't on the wiki page)` : `each turn: ${describeHits(mv.turn)}`);
+  if (mv?.turn) out.push(mv.assumed?.includes("turn") ? `each turn: a typical attack (${Math.round(mv.turn[0].mult * 100)}%; this move isn't on the wiki page)` : `each turn: ${describeHits(mv.notes?.some((n) => n.startsWith("True DMG after")) ? mv.turn.slice(0, -1) : mv.turn)}`);
+  for (const n of mv?.notes ?? []) out.push(n);
   if (p.ult) out.push(mv?.ult ? `Ultimate at ${p.ult.cost} Energy: ${describeHits(mv.ult)}` : `ability at ${p.ult.cost} Energy${p.ult.aoe ? " (all enemies)" : ""}${mv?.assumed?.includes("ult") ? ` (typical ${Math.round((p.ult.mult ?? 3) * 100)}%)` : ""}`);
   if (p.aoe) out.push("attacks hit all enemies");
-  if (mv?.followUp) out.push(`Follow-Up ATK (${mv.followUp.ownTurn ? "with each action" : mv.followUp.cap ? `up to ${mv.followUp.cap} between own turns` : `every ${mv.followUp.every} ally attacks`}): ${describeHits(mv.followUp.hits)}`);
+  if (mv?.followUp) out.push(`Follow-Up ATK (${mv.followUp.ownEvery ? `every ${mv.followUp.ownEvery} turns of their own` : mv.followUp.ownTurn ? "with each action" : mv.followUp.cap ? `up to ${mv.followUp.cap} between own turns` : `every ${mv.followUp.every} ally attacks`}): ${describeHits(mv.followUp.hits)}`);
   if (mv?.counter) out.push(`Counter: ${describeHits(mv.counter)}`);
   if (mv?.dot) out.push(`DoT ${Math.round(mv.dot.mult * 100)}% for ${mv.dot.turns} turns`);
   if (mv?.entry) out.push(`entering combat: ${describeHits(mv.entry)}`);

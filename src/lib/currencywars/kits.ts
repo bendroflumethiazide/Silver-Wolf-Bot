@@ -14,6 +14,7 @@ import type { Stats } from "./combat";
 import type { Profile } from "./engine";
 import type { CwCharInfo } from "./parse";
 import { ELATION_KITS } from "./elation";
+import { moveSet } from "./moves";
 
 export const KIT_ASSUMED = {
   /** Share of a fight a timed buff or debuff is up. */
@@ -180,6 +181,8 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
       if (/consumes? (?:HP|[\d.%/]+ of (?:their|his|her|its|this unit's)?\s*(?:current |Max )?HP)|consumes HP equal/i.test(sen) && !/allies?' HP|on-field ally teammates/i.test(sen)) { P.hpCost = KIT_ACTIONS.hpCost; fights("spends own HP for DMG"); }
       if (/"?Execut/i.test(sen)) { P.execute = KIT_ACTIONS.execute; fights("executes weak enemies"); }
       if (/Taunt|more likely to be attacked|chance of being attacked/i.test(sen) && !/enem(?:y|ies) (?:is|are) Taunt/i.test(sen)) { P.taunt = true; fights("draws attacks"); }
+      // "True DMG equal to X% of the original DMG" on the squad's hits is applied below from the move reader.
+      if (line.status === "other" && /True DMG equal to [\d.%/]+ of the original DMG/i.test(sen) && !/\bHeight\b|"Summon" Bond/.test(sen)) { line.status = "modelled"; line.effect = "extra True DMG as a share of the hit"; }
       // Elation mechanics run in the Elation engine (elation.ts).
       if (line.status === "other" && ELATION_KITS[name] && /Punchline|Certified Banger|Aha|Elation|Hidden MMR|Repellency/i.test(sen)) { line.status = "elation"; line.effect = "Elation engine"; }
       // Own damage lines, self buffs and the character's own mechanics are part of their wiki strength.
@@ -189,6 +192,8 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
       out.lines.push(line);
     }
   }
+  // A Zone or mark that adds True DMG to every hit of the squad: that share more DMG dealt (moves.ts reads the number).
+  if (place !== "bench") { const sh = moveSet(info, stars, place, cost).share; if (sh?.squad) add(out.squad, "dealt", sh.squad); }
   return out;
 }
 

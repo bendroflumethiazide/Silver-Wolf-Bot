@@ -78,7 +78,7 @@ export function CharacterCard({ pack, name, cost, stars, items, place, plotArmor
             </div>
           </div>
           {card.desc && <p className={cx("mt-2 text-[13px] leading-snug text-text/90", simple && "line-clamp-3")}>{card.desc}</p>}
-          {place !== "bench" && info && (() => { const f = profileSummary(profileFor(pack, name, stars, place, cost)); const ks = kitScale(pack, name, stars, place, cost); f.push(ks.wiki ? `kit ${ks.scale.toFixed(2)}× the typical 1-star kit (wiki numbers)` : `typical kit ×${ks.scale.toFixed(2)} at ${stars}★ (no damage numbers on the wiki page)`); return f.length ? <p className="mt-1.5 text-[11px] text-violet-200">In a fight: {f.join(" · ")}</p> : null; })()}
+          {place !== "bench" && info && (() => { const f = profileSummary(profileFor(pack, name, stars, place, cost)); const ks = kitScale(pack, name, stars, place, cost); f.push(ks.floored ? `counted as a typical kit, ×${ks.scale.toFixed(2)} at ${stars}★ (the wiki page leaves out the main attack)` : ks.wiki ? `kit ${ks.scale.toFixed(2)}× the typical 1-star kit (wiki numbers)` : `typical kit ×${ks.scale.toFixed(2)} at ${stars}★ (no damage numbers on the wiki page that the simulator plays)`); return f.length ? <p className="mt-1.5 text-[11px] text-violet-200">In a fight: {f.join(" · ")}</p> : null; })()}
           {!simple && card.energy ? <p className="mt-1 text-[11px] text-faint">{card.energy} Energy</p> : null}
         </div>
       )}

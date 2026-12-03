@@ -11,8 +11,12 @@
 import type { CwDifficulty } from "./parse";
 
 export const ENEMY_ASSUMED = {
-  /** Enemy HP = node strength × countdown / 100 × this. */
-  hpScale: 0.95,
+  /**
+   * Enemy HP = node strength × countdown / 100 × this. Tuned so a scripted player's clear rates stay where they were:
+   * 0.95 until 2.0.0 (87% / 66% / 14% at A2 / A4 / A6 over 100 runs each), 1.08 since 2.0.1 read more of each kit's
+   * damage (93% / 63% / 16%; A0 98%, A8 0%). The targets are a judgement, not data from the game.
+   */
+  hpScale: 1.08,
   hpExponent: 0.36,
   /** Base ATK as a share of a 3-cost ally's base HP, by type; and how it grows by plane. */
   atkShare: { normal: 0.14, elite: 0.22, boss: 0.32 },
