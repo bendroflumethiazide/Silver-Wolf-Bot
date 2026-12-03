@@ -26,7 +26,8 @@ import { HACKING_LEVELS, MEAL_NAMES, specialItem } from "../currencywars/special
 import { offerGrades, shiftGrade } from "../currencywars/strategyGrades";
 import { abilityCard } from "../currencywars/abilities";
 import { KIT_ACTIONS, kitCoverage, kitEffect, starValue } from "../currencywars/kits";
-import { profileOf, profileSummary } from "../currencywars/profiles";
+import { kitScale, profileFor, profileOf, profileSummary, typicalMoves } from "../currencywars/profiles";
+import { describeHits, hasNumbers, hitsTotal, moveSet, MOVES_ASSUMED, readHits } from "../currencywars/moves";
 import { emptyLayout, lockReason, payRun, resetLayout, syncSeason, unlockNode, advNode } from "../currencywars/advantage";
 import { ahaSpeed, PUNCHLINE, simulateElation, type ElationUnit } from "../currencywars/elation";
 import { bondVariants, withVariants, type CwPack } from "../currencywars/sim";
@@ -2115,13 +2116,17 @@ describe("Character kits as actions in the battle engine", () => {
   const kit = (rows: [string, string, string][], energy?: number) => ({ ...(kitInfo(rows) as object), summaries: [{ name: "Card", types: ["Talent"], desc: "", energy }] }) as never;
   it("a kit's text becomes its fight profile", () => {
     const kafka = profileOf(kit([["Caressing Moonlight", "Skill (Change)", "Deals Lightning DMG equal to 80% of ATK to all enemies."], ["Gentle but Cruel", "Talent (Change)", "After an ally attacks, launches a Follow-Up ATK. Inflicts Shock: enemies take Lightning DoT at the start of each turn."]], 120), "Kafka", 2, "on");
-    expect(kafka).toMatchObject({ aoe: true, dot: KIT_ACTIONS.dot, followUp: KIT_ACTIONS.followUp, ult: { cost: 120 } });
+    // The Skill has a number on the page, so it becomes a real move (80% of ATK to every enemy); the DoT and the
+    // Follow-Up ATK have none and keep their generic form.
+    expect(kafka).toMatchObject({ dot: KIT_ACTIONS.dot, followUp: KIT_ACTIONS.followUp, ult: { cost: 120 } });
+    expect(kafka.aoe).toBeUndefined();
+    expect(kafka.moves!.turn).toEqual([{ mult: 0.8, target: "all", count: 1, stat: "ATK", raw: 0.8 }]);
     const luocha = profileOf(kit([["Prayer", "Skill (Change)", "Restores HP for all on-field allies."]]), "Luocha", 1, "on");
     expect(luocha.heal).toBe(KIT_ACTIONS.heal);
     expect(luocha.ult).toBeUndefined(); // no Energy cost on the page: no card ability to cast
     const clara = profileOf(kit([["Because We're Family", "Talent (Change)", "After being attacked, Svarog deals a Counter to the attacker."]]), "Clara", 1, "on");
     expect(clara.counter).toEqual(KIT_ACTIONS.counter);
-    expect(profileSummary(kafka)).toEqual(expect.arrayContaining(["DoT", "Follow-Up ATK", "attacks hit all enemies"]));
+    expect(profileSummary(kafka)).toEqual(expect.arrayContaining(["DoT", "Follow-Up ATK", "each turn: 80% to all enemies"]));
     expect(profileOf(kit([["X", "Talent (Change)", "Something happens."]], 9), "X", 1, "on").ult).toBeUndefined(); // 9 is a charge count, not Energy
   });
 
@@ -2602,5 +2607,117 @@ describe("Bug sweep (1.13.1): fixes found by checking every character, item, pla
     expect(cwIcon("item", "Trailblaze: Staff Projector")).toBe(cwIcon("item", "Staff Projector"));
     expect(cwIcon("item", "Trailblaze: Perfect Projector")).toBe(cwIcon("item", "Perfect Projector"));
     expect(cwIcon("item", "Staff Projector")).toBeTruthy();
+  });
+});
+
+describe("Battle core 2: moves with the wiki's own numbers (moves.ts)", () => {
+  const hitsOf = (text: string, stars = 1) => readHits(text, stars).flatMap((r) => r.hits.map((h) => [h.raw, h.target, h.count, h.stat]));
+
+  it("reads every damage instance of a sentence: multiplier by star, who it hits, how many times, which stat", () => {
+    const jade = 'Deals Quantum DMG equal to 320%/400%/3,200% of Jade\'s ATK to one designated enemy, and Quantum DMG equal to 160%/200%/1,600% of Jade\'s ATK to its adjacent targets.';
+    expect(hitsOf(jade, 1)).toEqual([[3.2, "one", 1, "ATK"], [1.6, "adjacent", 1, "ATK"]]);
+    expect(hitsOf(jade, 3)).toEqual([[32, "one", 1, "ATK"], [16, "adjacent", 1, "ATK"]]);
+    const welt = 'Deals Imaginary DMG equal to 72%/90%/129%/201% of Welt\'s ATK to all enemies, and additionally deals 4 instances of DMG, with each instance dealing Imaginary DMG equal to 72%/90%/129%/201% of Welt\'s ATK to one random enemy.';
+    expect(hitsOf(welt, 2)).toEqual([[0.9, "all", 1, "ATK"], [0.9, "random", 4, "ATK"]]);
+    expect(hitsOf('Deals Fire DMG equal to 160%/200%/288% of The Dahlia\'s ATK to one enemy and their adjacent targets.')).toEqual([[1.6, "one", 1, "ATK"], [1.6, "adjacent", 1, "ATK"]]);
+    expect(hitsOf('Then, deals Fire DMG equal to 300%/375%/540% of The Dahlia\'s ATK, which is distributed evenly across all enemies.')).toEqual([[3, "split", 1, "ATK"]]);
+    // Max HP and DEF scalings are converted to ATK multiples (MOVES_ASSUMED.statRatio).
+    const blade = readHits("Deals Wind DMG equal to 170%/212%/306% of his Max HP to one designated enemy.", 1)[0].hits[0];
+    expect(blade).toMatchObject({ raw: 1.7, stat: "HP", target: "one" });
+    expect(blade.mult).toBeCloseTo(1.7 * MOVES_ASSUMED.statRatio.HP);
+    // A shield isn't a hit.
+    expect(hitsOf('Provides a "Fortified Wager" shield that blocks DMG equal to 36.0%/54.0%/72.0% of Aventurine\'s DEF plus 480 to all on-field allies.')).toEqual([]);
+    expect(hitsTotal([{ mult: 2, target: "all", count: 1, stat: "ATK", raw: 2 }, { mult: 1, target: "adjacent", count: 1, stat: "ATK", raw: 1 }], 3)).toBe(8);
+    expect(describeHits([{ mult: 0.9, target: "random", count: 4, stat: "ATK", raw: 0.9 }])).toBe("4 × 90% to a random enemy");
+  });
+
+  it("builds a move set from an ability table: Skill each turn, Ultimate, Follow-Up ATK with its limit, a one-time entry", () => {
+    const info = kitInfo([
+      ["Caressing Moonlight", "Skill (Change)", "Deals Lightning DMG equal to 160%/200%/1,600% of Kafka's ATK to one designated enemy and Lightning DMG equal to 60%/75%/600% of Kafka's ATK to adjacent targets."],
+      ["Twilight Trill", "Ultimate (Change)", "Deals Lightning DMG equal to 80%/100%/800% of Kafka's ATK to all enemies."],
+      ["Gentle but Cruel", "Talent (Change)", "After Kafka's teammate uses an attack on an enemy target, Kafka immediately launches Follow-Up ATK and deals Lightning DMG equal to 300%/375%/3,000% of Kafka's ATK to the all enemies. This effect can trigger up to 2 time(s), 1 of which can be regained at the end of Kafka's turn."],
+      ["Dominance", "Talent (New)", "When entering combat, Kafka Mind Controls 1 enemy target, lasting for 2 turn(s). Their action is replaced by an attack, dealing Lightning DoT equal to 800%/1,000%/8,000% of Kafka's ATK."],
+    ]) as never;
+    const m = moveSet(info, 1, "on");
+    expect(hasNumbers(m)).toBe(true);
+    expect(m.turn!.map((h) => [h.raw, h.target])).toEqual([[1.6, "one"], [0.6, "adjacent"]]);
+    expect(m.ult!.map((h) => [h.raw, h.target])).toEqual([[0.8, "all"]]);
+    expect(m.followUp).toMatchObject({ every: 1, cap: 1, ownTurn: false });
+    expect(m.followUp!.hits[0]).toMatchObject({ raw: 3, target: "all" });
+    expect(m.entry!.map((h) => [h.raw, h.count])).toEqual([[8, 2]]); // the DoT ticks for its 2 turns, once per fight
+    expect(moveSet(info, 3, "on").turn![0].raw).toBe(16);
+    expect(hasNumbers(moveSet(kitInfo([["Prayer", "Skill (Change)", "Restores HP for all on-field allies."]]) as never, 1, "on"))).toBe(false);
+    const off = moveSet(kitInfo([["Edge", "Skill (Change)", "Use during action. Welt acts at 160%/200%/240% SPD. Skill regenerates 30 Energy. Deals Imaginary DMG equal to 100%/125%/180% of Welt's ATK to all enemies."]], "off", "Off Field") as never, 2, "off");
+    expect(off).toMatchObject({ spdMult: 2, energy: 30 });
+  });
+
+  it("the engine plays the hits as written: all enemies in full, neighbours, a shared hit, repeated random hits", () => {
+    const three = () => [0, 1, 2].map((k) => fe(`E${k}`, 1e6));
+    const play = (hits: object[], enemies = three()) => simulateFight({ allies: [fa("K", 100, 0, { profile: { moves: { turn: hits as never } } })], enemies, limit: 100, reviveCost: 15, boss: false, flat: true }, createRng("m"));
+    const dmg = (out: ReturnType<typeof play>) => [0, 1, 2].map((k) => Math.round(out.events.filter((e) => e.kind === "hit" && e.to === `e${k}`).reduce((n, e) => n + (e.amount ?? 0), 0)));
+    // One action in 100 Action Value at base SPD.
+    expect(dmg(play([{ mult: 2, target: "all", count: 1 }]))).toEqual([200, 200, 200]);
+    expect(dmg(play([{ mult: 3, target: "split", count: 1 }]))).toEqual([100, 100, 100]);
+    const adj = dmg(play([{ mult: 2, target: "one", count: 1 }, { mult: 1, target: "adjacent", count: 1 }]));
+    expect([...adj].sort((a, b) => a - b)).toEqual([0, 100, 200]); // the first enemy has one neighbour
+    const rnd = dmg(play([{ mult: 0.5, target: "random", count: 6 }]));
+    expect(rnd.reduce((a, b) => a + b, 0)).toBe(300);
+    // "Acts at 200% SPD": twice the actions.
+    const fast = simulateFight({ allies: [fa("K", 100, 0, { profile: { spdMult: 2, moves: { turn: [{ mult: 1, target: "one", count: 1 }] as never } } })], enemies: [fe("E", 1e6)], limit: 100, reviveCost: 15, boss: false, flat: true }, createRng("m"));
+    expect(fast.dealt[0]).toBe(200);
+  });
+
+  it("a Follow-Up ATK with a limit fires at most that often between the character's own turns; an entry move happens once", () => {
+    const ally = (name: string, profile?: object, spd = 0) => fa(name, 100, spd, { profile: profile as never });
+    const fu = { moves: { turn: [{ mult: 1, target: "one", count: 1 }], followUp: { hits: [{ mult: 5, target: "one", count: 1 }], every: 1, ownTurn: false, cap: 1 } } };
+    const out = simulateFight({ allies: [ally("Kafka", fu), ally("A", undefined, 1), ally("B", undefined, 1)], enemies: [fe("E", 1e9)], limit: 300, reviveCost: 15, boss: false, flat: true }, createRng("f"));
+    const followUps = out.events.filter((e) => e.kind === "hit" && e.from === "a0" && e.amount === 500).length;
+    const ownTurns = out.turns!.filter((t) => t.id === "a0").length;
+    expect(followUps).toBeGreaterThan(0);
+    expect(followUps).toBeLessThanOrEqual(ownTurns + 1);
+    const uncapped = simulateFight({ allies: [ally("Kafka", { moves: { ...fu.moves, followUp: { ...fu.moves.followUp, cap: undefined } } }), ally("A", undefined, 1), ally("B", undefined, 1)], enemies: [fe("E", 1e9)], limit: 300, reviveCost: 15, boss: false, flat: true }, createRng("f"));
+    expect(uncapped.events.filter((e) => e.kind === "hit" && e.from === "a0" && e.amount === 500).length).toBeGreaterThan(followUps);
+    const entry = simulateFight({ allies: [ally("K", { moves: { entry: [{ mult: 8, target: "one", count: 2 }] } })], enemies: [fe("E", 1e9)], limit: 300, reviveCost: 15, boss: false, flat: true }, createRng("e"));
+    expect(entry.events.filter((e) => e.kind === "hit" && e.amount === 800)).toHaveLength(2);
+    expect(entry.events.find((e) => e.amount === 800)!.t).toBe(0);
+  });
+
+  it("kit size: measured against the typical kit, limited to a range, growing with the wiki's star numbers", () => {
+    const row = (name: string, a: string) => kitInfo([[name, "Skill (Change)", a]]);
+    const pack = {
+      characters: [{ name: "Mid", cost: 2 }, { name: "Big", cost: 2 }, { name: "Small", cost: 2 }, { name: "Huge", cost: 2 }, { name: "Plain", cost: 2 }],
+      info: {
+        Mid: row("S", "Deals DMG equal to 200%/250%/360% of Mid's ATK to one designated enemy."),
+        Big: row("S", "Deals DMG equal to 400%/500%/720% of Big's ATK to one designated enemy."),
+        Small: row("S", "Deals DMG equal to 100%/125%/180% of Small's ATK to one designated enemy."),
+        Huge: row("S", "Deals DMG equal to 9,000%/9,000%/9,000% of Huge's ATK to one designated enemy."),
+        Plain: kitInfo([["P", "Skill (Change)", "Restores HP for all on-field allies."]]),
+      },
+    } as never;
+    const k = (name: string, stars = 1) => kitScale(pack, name, stars, "on", 2);
+    expect(typicalMoves(pack).turn[0]).toBe(3); // the median of 1, 2, 4 and 90
+    expect(k("Mid").wiki).toBe(true);
+    expect(k("Big").rel / k("Mid").rel).toBeCloseTo(2, 1);
+    expect(k("Small").rel).toBeLessThan(k("Mid").rel);
+    expect(k("Huge").relRaw).toBeGreaterThan(MOVES_ASSUMED.kitRange[1]);
+    expect(k("Huge").rel).toBe(MOVES_ASSUMED.kitRange[1]);
+    expect(k("Mid", 3).growth).toBeCloseTo(1.8, 1);
+    expect(k("Mid", 3).scale).toBeCloseTo(k("Mid").rel * k("Mid", 3).growth);
+    // No numbers on the page: the typical kit, growing like the kits of the same cost. A kit never grows less than that.
+    expect(k("Plain")).toMatchObject({ wiki: false, rel: 1 });
+    expect(k("Plain", 3).growth).toBeCloseTo(1.8, 1);
+    expect(k("Huge", 3).growth).toBeCloseTo(1.8, 1);
+    // A part the page doesn't list uses the typical move.
+    const p = profileFor({ ...(pack as object), characters: [...(pack as { characters: object[] }).characters, { name: "UltOnly", cost: 2 }], info: { ...(pack as { info: object }).info, UltOnly: { ...(kitInfo([["U", "Ultimate (Change)", "Deals DMG equal to 500%/625%/900% of ATK to all enemies."]]) as object), summaries: [{ name: "U", types: ["Ultimate"], desc: "", energy: 100 }] } } } as never, "UltOnly", 1, "on", 2);
+    expect(p.moves!.assumed).toEqual(["turn"]);
+    expect(p.moves!.ult![0]).toMatchObject({ raw: 5, target: "all" });
+    expect(profileSummary(p).join(" | ")).toMatch(/a typical attack .*isn't on the wiki page/);
+  });
+
+  it("in a run, a higher star hits harder than Strength alone (the kit's numbers grow too)", () => {
+    const s1 = at49([u49(1, "Kafka", 1), u49(2, "Welt", 1)]), s3 = at49([u49(1, "Kafka", 3), u49(2, "Welt", 1)]);
+    const hit = (s: RunState) => buildFight(s, P49, teamPower(s, P49), nodeKind(s), createRng("x")).input.allies[0].hit;
+    // Kafka's On-Field Strength in the fixture is 200 / 320 / 2000: ×10 at 3 stars, and the kit grows ×1.8 on top.
+    expect(hit(s3) / hit(s1)).toBeCloseTo((STR[5][2] / STR[5][0]) * MOVES_ASSUMED.defaultGrowth[2], 1);
   });
 });

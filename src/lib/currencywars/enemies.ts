@@ -13,7 +13,7 @@ import type { CwDifficulty } from "./parse";
 export const ENEMY_ASSUMED = {
   /** Enemy HP = node strength × countdown / 100 × this. */
   hpScale: 0.95,
-  hpExponent: 0.2,
+  hpExponent: 0.36,
   /** Base ATK as a share of a 3-cost ally's base HP, by type; and how it grows by plane. */
   atkShare: { normal: 0.14, elite: 0.22, boss: 0.32 },
   atkByPlane: [1, 1.25, 1.5],

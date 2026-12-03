@@ -13,7 +13,7 @@ import { combatRules, RULE_ASSUMED, RULE_INFO, ruleHandled, type CombatUnit } fr
 import { ENGINE_ASSUMED, profileFactor, simulateFight, type EnemyIn, type FighterIn, type FightIn } from "./engine";
 import { ENEMY_ASSUMED, enemyBoost } from "./enemies";
 import { activeAffixes, AFFIX_ASSUMED, affixStats, rollAffixes } from "./affixes";
-import { profileOf } from "./profiles";
+import { kitScale, profileFor, profileOf, typicalMoves } from "./profiles";
 import { baseItem, combineResult, emblemBond, goldOreName, isOre, isPrivileged, itemKind, privileged, WISHPOWER_REWARDS, wishOreLevel, wishOreName, ORE_DROP_ODDS, ORE_REWARDS, ORE_TIERS, oreGold, oreName, oreTier, type OreTier } from "./items";
 import { membersOf } from "./bonds";
 import { boardBonds, bondVariants, copiesFor, rollShop, withVariants, type CwPack } from "./sim";
@@ -121,7 +121,7 @@ export const MODEL = {
   steepness: 6,
   enemyScale: 1.0,
   /** Enemy strength by node type (a boss is one target that takes every hit in full; waves waste overkill). */
-  kind: { combat: 0.8, boss: 1.5 },
+  kind: { combat: 0.95, boss: 1.2 },
   /** Expected player level at the start, at each plane's boss. */
   levelCurve: [3, 6, 8, 9],
 } as const;
@@ -2427,10 +2427,14 @@ export function buildFight(s: RunState, pack: CwPack, tp: ReturnType<typeof team
     const st = per?.stats ?? zeroStats();
     const hpAmp = (info?.hp[x.u.stars - 1] ?? 0) / 100;
     const spd = (info?.spd?.[x.u.stars - 1] ?? 0) / 100 + st.spd;
-    const profile = profileOf(info, x.u.name, x.u.stars, x.place, x.u.cost);
+    const profile = profileFor(pack, x.u.name, x.u.stars, x.place, x.u.cost);
+    // The kit's size against the typical one, and its growth with the star rating (profiles.kitScale).
+    const ks = kitScale(pack, x.u.name, x.u.stars, x.place, x.u.cost);
     const pm = powerMult(st, x.place);
     const raw = per && pm > 0 ? (per.power * offenseMult(st, x.place)) / pm / (info ? 1 + hpAmp * MODEL.hpWeight : 1) : 0;
-    const factor = profileFactor(profile, { limit, spd, boss, enemySpd: enemySpd(boss ? "boss" : "normal"), energy: st.energy });
+    // With wiki numbers, `hit` is one 100%-of-ATK instance, sized so the kit deals Strength × scale in the reference
+    // fight (area attacks then pay off against waves as written). Without, the kit keeps its shape and deals Strength × scale.
+    const factor = ks.wiki ? ks.power / ks.scale : profileFactor(profile, { limit, spd, boss, enemySpd: enemySpd(boss ? "boss" : "normal"), energy: st.energy }) / ks.scale;
     return { name: x.u.name, cost: x.u.cost, stars: x.u.stars, place: x.place, hit: (raw * squadMult) / factor, spd, maxHp: (ENGINE_ASSUMED.allyHp.base + ENGINE_ASSUMED.allyHp.perCost * x.u.cost) * Math.max(0.3, 1 + hpAmp + st.hp),
       mit: st.mit, lucky: st.lucky, luckyDmg: st.luckyDmg, energy: st.energy, brk: st.brk, support: st.support, items: x.u.items.length, plotArmor: holders.has(x.u.uid), profile, idle: !per || per.power <= 0 };
   });
@@ -2438,7 +2442,7 @@ export function buildFight(s: RunState, pack: CwPack, tp: ReturnType<typeof team
   // Bond summons, the Astral Express and Mr. Yang's Belobog Robot fight alongside the squad: a helper's strength is per 100 Action Value, so a faster one hits lighter and more often.
   const helper = (name: string, powerPer100: number, summon: NonNullable<FighterIn["summon"]>, cost = 3): FighterIn => ({ name, cost, stars: 1, place: "on", hit: summon.spd ? (powerPer100 * 100) / summon.spd : powerPer100, spd: 0, maxHp: 1, mit: 0, lucky: 0, luckyDmg: 0, summon });
   for (const m of tp.summons) {
-    if (m.character) { const info = infoOf(pack, m.character.name); const c = m.character; allies.push({ name: c.name, cost: c.cost, stars: c.stars, place: c.place, hit: m.power * squadMult, spd: (info?.spd?.[c.stars - 1] ?? 0) / 100, maxHp: (ENGINE_ASSUMED.allyHp.base + ENGINE_ASSUMED.allyHp.perCost * c.cost) * (1 + (info?.hp[c.stars - 1] ?? 0) / 100), mit: 0, lucky: 0, luckyDmg: 0, profile: profileOf(info, c.name, c.stars, c.place, c.cost) }); }
+    if (m.character) { const info = infoOf(pack, m.character.name); const c = m.character; allies.push({ name: c.name, cost: c.cost, stars: c.stars, place: c.place, hit: m.power * squadMult, spd: (info?.spd?.[c.stars - 1] ?? 0) / 100, maxHp: (ENGINE_ASSUMED.allyHp.base + ENGINE_ASSUMED.allyHp.perCost * c.cost) * (1 + (info?.hp[c.stars - 1] ?? 0) / 100), mit: 0, lucky: 0, luckyDmg: 0, profile: profileOf(info, c.name, c.stars, c.place, c.cost, typicalMoves(pack)) }); }
     else allies.push(helper(m.name, m.power * squadMult, { emoji: m.emoji, bond: m.bond, spd: m.spd, note: m.note }));
   }
   if (tp.express.bonus > 0) allies.push(helper("Astral Express", squadHit * tp.express.bonus, { emoji: "🚂", bond: "Trailblaze Silver Rail", spd: tp.express.spd, note: tp.express.spd ? `${tp.express.spd} SPD` : "crashes in at the start" }, 5));

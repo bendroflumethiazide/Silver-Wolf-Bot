@@ -8,11 +8,42 @@
  * engine.profileFactor, so the character's total DMG stays their wiki Strength.
  */
 import { abilityCard } from "./abilities";
-import type { Profile } from "./engine";
+import { profileFactor, type Profile } from "./engine";
 import { kitEffect } from "./kits";
-import type { CwCharInfo } from "./parse";
+import { describeHits, hasNumbers, hitsTotal, moveSet, MOVES_ASSUMED, type Hit } from "./moves";
+import { fieldOf, type CwCharInfo } from "./parse";
 
-export function profileOf(info: CwCharInfo | null | undefined, name: string, stars: number, place: "on" | "off", cost?: number): Profile {
+/** The typical turn move and Ultimate (ATK multiples by star): what a kit uses for a part its page doesn't list. */
+export interface TypicalMoves { turn: number[]; ult: number[] }
+type PackLike = { characters: { name: string; cost: number }[]; info?: Record<string, CwCharInfo> };
+const TYP_MOVES = new WeakMap<object, TypicalMoves>();
+const median = (xs: number[]) => { const v = [...xs].sort((a, b) => a - b); return v.length ? (v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2) : 1; };
+const positions = (info: CwCharInfo) => { const f = fieldOf(info); return (f === "both" ? ["on", "off"] : [f]) as ("on" | "off")[]; };
+/** Medians of the turn moves and Ultimates the wiki does give, against one target, at 1/2/3 stars. */
+export function typicalMoves(pack: PackLike): TypicalMoves {
+  const key = pack.info ?? pack;
+  const hit = TYP_MOVES.get(key);
+  if (hit) return hit;
+  const turn: number[][] = [[], [], []], ult: number[][] = [[], [], []];
+  for (const c of pack.characters) {
+    const info = pack.info?.[c.name];
+    if (!info) continue;
+    for (const place of positions(info)) for (const s of [1, 2, 3]) {
+      const m = moveSet(info, s, place, c.cost);
+      if (m.turn) turn[s - 1].push(hitsTotal(m.turn, 1));
+      if (m.ult) ult[s - 1].push(hitsTotal(m.ult, 1));
+    }
+  }
+  const out: TypicalMoves = { turn: turn.map((x) => (x.length ? median(x) : 1)), ult: ult.map((x) => (x.length ? median(x) : 3)) };
+  TYP_MOVES.set(key, out);
+  return out;
+}
+const one = (mult: number): Hit[] => [{ mult, target: "one", count: 1, stat: "ATK", raw: mult }];
+
+/** A character's fight profile, with the pack's typical moves filling the parts their page doesn't list. */
+export const profileFor = (pack: PackLike, name: string, stars: number, place: "on" | "off", cost?: number): Profile => profileOf(pack.info?.[name], name, stars, place, cost, typicalMoves(pack));
+
+export function profileOf(info: CwCharInfo | null | undefined, name: string, stars: number, place: "on" | "off", cost?: number, typ?: TypicalMoves): Profile {
   if (!info) return {};
   const kit = kitEffect(info, name, stars, place, cost);
   const card = abilityCard(info, place, cost);
@@ -22,14 +53,104 @@ export function profileOf(info: CwCharInfo | null | undefined, name: string, sta
   if (energy && energy >= 40 && energy <= 400) p.ult = { cost: energy, aoe: !!kit.ultAoe || /all enem|all targets/i.test(card?.desc ?? "") };
   // Blade: "When Blade is knocked down, action value is not deducted".
   if (/action value is not deducted/i.test(card?.desc ?? "")) p.noPenalty = true;
+  // Moves with the wiki's own numbers replace the matching generic pieces.
+  const mv = moveSet(info, stars, place, cost);
+  if (mv.spdMult && mv.spdMult > 0) p.spdMult = mv.spdMult;
+  if (mv.energy) p.energyPerAction = mv.energy;
+  if (hasNumbers(mv)) {
+    p.moves = { turn: mv.turn, ult: p.ult ? mv.ult : undefined, followUp: mv.followUp, counter: mv.counter, dot: mv.dot, entry: mv.entry };
+    if (mv.turn) delete p.aoe;
+    if (mv.followUp) delete p.followUp;
+    if (mv.counter) delete p.counter;
+    if (mv.dot) delete p.dot;
+    // An Ultimate the page gives numbers for but no Energy cost: a typical cost, so it is used.
+    if (mv.ult && !p.ult) { p.ult = { cost: 120, aoe: false }; p.moves.ult = mv.ult; }
+    // Parts the page doesn't list (the main game's kit, which the Currency Wars pages don't repeat): the typical move.
+    const k = Math.min(3, Math.max(1, stars)) - 1;
+    if (typ && !mv.turn) { p.moves.turn = one(typ.turn[k]); p.moves.assumed = [...(p.moves.assumed ?? []), "turn"]; delete p.aoe; }
+    if (typ && p.ult && !mv.ult) { p.ult = { ...p.ult, mult: typ.ult[k] }; p.moves.assumed = [...(p.moves.assumed ?? []), "ult"]; }
+  }
   return p;
+}
+
+/** The reference fight every kit is measured in: one boss, the whole 300 Action Value, no SPD bonus. */
+const REF = { limit: 300, spd: 0, boss: true } as const;
+const kitPower = (pack: PackLike, info: CwCharInfo, name: string, stars: number, place: "on" | "off", cost?: number) => profileFactor(profileOf(info, name, stars, place, cost, typicalMoves(pack)), REF);
+
+interface Typical { one: number; growth: Map<string, number[]> }
+const TYPICAL = new WeakMap<object, Typical>();
+/** The typical kit: the median 1-star kit among characters whose page has numbers, and how kits grow per star by cost and position. */
+function typicalOf(pack: PackLike): Typical {
+  const key = pack.info ?? pack;
+  const hit = TYPICAL.get(key);
+  if (hit) return hit;
+  const ones: number[] = [];
+  const grow = new Map<string, number[][]>();
+  const push = (k: string, g: number[]) => grow.set(k, [...(grow.get(k) ?? []), g]);
+  for (const c of pack.characters) {
+    const info = pack.info?.[c.name];
+    if (!info) continue;
+    for (const place of positions(info)) {
+      // Growth is taken from kits whose turn move is on the page (the bulk of a kit's DMG).
+      const m = moveSet(info, 1, place, c.cost);
+      if (!hasNumbers(m)) continue;
+      const k1 = kitPower(pack, info, c.name, 1, place, c.cost);
+      ones.push(k1);
+      if (!m.from.turn) continue;
+      const g = [1, 2, 3].map((s) => kitPower(pack, info, c.name, s, place, c.cost) / k1);
+      push(`${c.cost}|${place}`, g); push(`${c.cost}`, g); push(`|${place}`, g); push("", g);
+    }
+  }
+  const out: Typical = { one: median(ones), growth: new Map([...grow].map(([k, list]) => [k, [0, 1, 2].map((i) => median(list.map((g) => g[i])))])) };
+  TYPICAL.set(key, out);
+  return out;
+}
+
+export interface KitScale {
+  /** True when the character's page has damage numbers for this position. */
+  wiki: boolean;
+  /** The kit against the typical 1-star kit (limited to MOVES_ASSUMED.kitRange), and before the limit. */
+  rel: number; relRaw: number;
+  /** How much the kit's numbers grow at this star rating (the wiki's; the typical growth for the cost without numbers). */
+  growth: number;
+  /** rel × growth: what the character's Strength-based DMG is multiplied by. */
+  scale: number;
+  /** The kit's output in the reference fight per 100%-of-ATK hit (used to turn `scale` into a hit size). */
+  power: number;
+}
+/**
+ * How a kit's size compares with the typical one. A character's DMG is their wiki Strength (with every bonus) × this.
+ * With numbers on the page, the 1-star kit is measured in a reference fight against the median kit and the star growth
+ * is the page's own; without, the kit counts as typical and grows like the kits of the same cost.
+ */
+export function kitScale(pack: PackLike, name: string, stars: number, place: "on" | "off", cost?: number): KitScale {
+  const info = pack.info?.[name];
+  const typ = typicalOf(pack);
+  const s = Math.min(3, Math.max(1, stars));
+  const baseCost = pack.characters.find((c) => c.name === name)?.cost ?? cost ?? 1;
+  const typGrowth = (typ.growth.get(`${baseCost}|${place}`) ?? typ.growth.get(`${baseCost}`) ?? typ.growth.get(`|${place}`) ?? typ.growth.get("") ?? MOVES_ASSUMED.defaultGrowth)[s - 1] ?? 1;
+  if (!info || !hasNumbers(moveSet(info, 1, place, cost))) return { wiki: false, rel: 1, relRaw: 1, growth: typGrowth, scale: typGrowth, power: 1 };
+  const k1 = kitPower(pack, info, name, 1, place, cost), ks = kitPower(pack, info, name, s, place, cost);
+  const relRaw = k1 / typ.one;
+  const rel = Math.min(MOVES_ASSUMED.kitRange[1], Math.max(MOVES_ASSUMED.kitRange[0], relRaw));
+  // A kit grows at least like the typical kit of its cost and position (pages that list only a small part of a kit
+  // would otherwise look as if stars added nothing).
+  const growth = Math.max(ks / k1, typGrowth);
+  return { wiki: true, rel, relRaw, growth, scale: rel * growth, power: ks };
 }
 
 /** A profile in words, for the character card and the roster audit. */
 export function profileSummary(p: Profile): string[] {
   const out: string[] = [];
-  if (p.ult) out.push(`ability at ${p.ult.cost} Energy${p.ult.aoe ? " (all enemies)" : ""}`);
+  const mv = p.moves;
+  if (p.spdMult && p.spdMult !== 1) out.push(`acts at ${Math.round(p.spdMult * 100)}% SPD`);
+  if (mv?.turn) out.push(mv.assumed?.includes("turn") ? `each turn: a typical attack (${Math.round(hitsTotal(mv.turn, 1) * 100)}%; this move isn't on the wiki page)` : `each turn: ${describeHits(mv.turn)}`);
+  if (p.ult) out.push(mv?.ult ? `Ultimate at ${p.ult.cost} Energy: ${describeHits(mv.ult)}` : `ability at ${p.ult.cost} Energy${p.ult.aoe ? " (all enemies)" : ""}${mv?.assumed?.includes("ult") ? ` (typical ${Math.round((p.ult.mult ?? 3) * 100)}%)` : ""}`);
   if (p.aoe) out.push("attacks hit all enemies");
+  if (mv?.followUp) out.push(`Follow-Up ATK (${mv.followUp.ownTurn ? "with each action" : mv.followUp.cap ? `up to ${mv.followUp.cap} between own turns` : `every ${mv.followUp.every} ally attacks`}): ${describeHits(mv.followUp.hits)}`);
+  if (mv?.counter) out.push(`Counter: ${describeHits(mv.counter)}`);
+  if (mv?.dot) out.push(`DoT ${Math.round(mv.dot.mult * 100)}% for ${mv.dot.turns} turns`);
+  if (mv?.entry) out.push(`entering combat: ${describeHits(mv.entry)}`);
   if (p.dot) out.push("DoT");
   if (p.followUp) out.push("Follow-Up ATK");
   if (p.counter) out.push("Counter");

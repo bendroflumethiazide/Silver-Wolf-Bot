@@ -7,7 +7,7 @@ import { abilityCard } from "@/lib/currencywars/abilities";
 import { bondsOf } from "@/lib/currencywars/bonds";
 import { ELATION_KITS } from "@/lib/currencywars/elation";
 import { kitCoverage, kitEffect, type Coverage } from "@/lib/currencywars/kits";
-import { profileOf, profileSummary } from "@/lib/currencywars/profiles";
+import { kitScale, profileFor, profileSummary } from "@/lib/currencywars/profiles";
 import type { CwPack } from "@/lib/currencywars/sim";
 import { cx, Panel } from "../ui";
 import { AbilityTags } from "./CharacterCard";
@@ -32,7 +32,7 @@ export function RosterAudit({ pack }: { pack: CwPack }) {
     const views = places.map((p) => {
       const card = abilityCard(info, p, c.cost);
       const kit = kitEffect(info, c.name, 2, p, c.cost);
-      return { p, card, kit, cov: kitCoverage(kit), fights: profileSummary(profileOf(info, c.name, 2, p, c.cost)) };
+      return { p, card, kit, cov: kitCoverage(kit), fights: profileSummary(profileFor(pack, c.name, 2, p, c.cost)), scale: [1, 2, 3].map((s) => kitScale(pack, c.name, s, p, c.cost)) };
     });
     const lines = views.reduce((n, v) => n + v.cov.lines, 0) || 1;
     const covered = views.reduce((n, v) => n + v.cov.modelled + v.cov.elation + v.cov.strength, 0);
@@ -71,6 +71,7 @@ export function RosterAudit({ pack }: { pack: CwPack }) {
                     <p className="mb-1 flex flex-wrap items-center gap-2 text-xs"><b>{v.p === "on" ? "On-Field" : "Off-Field"}</b>{v.card && <><span className="text-muted">{v.card.name}</span><AbilityTags size="sm" labels={v.card.labels} /></>}</p>
                     {v.card?.desc && <p className="mb-1 text-[11px] text-muted">{v.card.desc}</p>}
                     <p className="mb-1 text-[11px] text-violet-200">In a fight: {v.fights.length ? v.fights.join(" · ") : "plain attacks"}</p>
+                    <p className="mb-1 text-[11px] text-faint">{v.scale[0].wiki ? <>Kit size from the wiki&apos;s numbers: <b className="text-text">{v.scale.map((k) => `${k.scale.toFixed(2)}×`).join(" / ")}</b> the typical 1-star kit at 1★ / 2★ / 3★{v.scale[0].rel !== v.scale[0].relRaw ? ` (measured ${v.scale[0].relRaw.toFixed(2)}× at 1★, limited to ${v.scale[0].rel.toFixed(2)}×)` : ""}.</> : <>No damage numbers on the wiki page for this position: the typical kit, growing {v.scale.map((k) => `${k.scale.toFixed(2)}×`).join(" / ")} by star.</>}</p>
                     {(v.kit.summons.length > 0 || Object.keys(v.kit.squad).length > 0) && <p className="mb-1 text-[11px] text-emerald-300">Applies: {[...Object.entries(v.kit.squad).map(([k, x]) => `squad ${k} +${Math.round((x ?? 0) * 100)}%`), ...v.kit.summons.map((sm) => `summon ${sm.name}`)].join(" · ")}</p>}
                     <ul className="space-y-0.5 text-[11px]">
                       {v.kit.lines.map((l, i) => (

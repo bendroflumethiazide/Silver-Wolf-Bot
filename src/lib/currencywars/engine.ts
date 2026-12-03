@@ -20,6 +20,7 @@
  * against a plain attacker in two reference fights (a wave fight and a boss fight). So an AoE kit is better against
  * waves and worse against a boss, a DoT kit better against fast enemies, a counter kit better when enemies attack a lot.
  */
+import type { Hit } from "./moves";
 import type { Timeline, TlEvent, TlKind, TlUnit } from "./timeline";
 
 export const ENGINE_ASSUMED = {
@@ -82,6 +83,17 @@ export interface Profile {
   taunt?: boolean;
   /** A killing blow on this character takes nothing off the countdown (Blade). */
   noPenalty?: boolean;
+  /**
+   * Moves with the wiki's own numbers (moves.ts): each hit is a multiple of `hit`, which is then the DMG of one
+   * 100%-of-ATK instance. A part the wiki doesn't list falls back to the plain attack / Ultimate above.
+   */
+  moves?: { turn?: Hit[]; ult?: Hit[]; followUp?: { hits: Hit[]; every: number; ownTurn: boolean; cap?: number }; counter?: Hit[]; dot?: { mult: number; turns: number }; entry?: Hit[];
+    /** Parts filled with the typical move because the wiki page doesn't list them. */
+    assumed?: ("turn" | "ult")[] };
+  /** "Acts at X% SPD" (1.6 = 160%). */
+  spdMult?: number;
+  /** Energy per own action when the wiki says ("Skill regenerates 30 Energy"). */
+  energyPerAction?: number;
 }
 
 export interface FighterIn {
@@ -139,7 +151,7 @@ export interface FightOut extends Timeline {
 
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 
-interface A { i: number; f: FighterIn; id: string; hp: number; shield: number; energy: number; next: number; acts: number; ramp: number; fua: number; frozen: number; shut: boolean; stalled: boolean; burn: { dmg: number; turns: number }[]; gap: number }
+interface A { i: number; f: FighterIn; id: string; hp: number; shield: number; energy: number; next: number; acts: number; ramp: number; fua: number; fuLeft: number; countered: number; frozen: number; shut: boolean; stalled: boolean; burn: { dmg: number; turns: number }[]; gap: number }
 interface E { i: number; f: EnemyIn; id: string; hp: number; max: number; tough: number; maxTough: number; broken: boolean; next: number; acts: number; dots: { from: A; dmg: number; turns: number }[]; fury: number; up: number; hemo: number; jail: boolean; phase: number; gap: number }
 
 export function simulateFight(input: FightIn, rng: () => number): FightOut {
@@ -157,12 +169,12 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     for (const x of order.slice(0, 2)) spdOf[x.i] -= 0.4;
     for (const x of order.slice(-2)) if (!order.slice(0, 2).includes(x)) spdOf[x.i] += 0.25;
   }
-  const gapOf = (i: number, f: FighterIn) => 10000 / (f.summon ? Math.max(1, f.summon.spd) : X.baseSpd * Math.max(0.2, 1 + spdOf[i]));
+  const gapOf = (i: number, f: FighterIn) => 10000 / (f.summon ? Math.max(1, f.summon.spd) : X.baseSpd * Math.max(0.2, 1 + spdOf[i]) * (f.profile?.spdMult ?? 1));
   const allies: A[] = input.allies.map((f, i) => {
     const gap = gapOf(i, f);
     units.push({ id: `a${i}`, name: f.name, side: "ally", maxHp: Math.round(f.maxHp), cost: f.cost, stars: f.stars, place: f.place, idle: !!f.idle, summon: f.summon });
     // Energy starts half full (as in the main game) plus any initial Energy; the first turn comes at 10000 / SPD.
-    return { i, f, id: `a${i}`, hp: f.maxHp, shield: 0, energy: (f.profile?.ult ? f.profile.ult.cost * X.energy.start : 0) + (f.energy ?? 0), next: f.summon && !f.summon.spd ? 1 : gap * (input.flat ? 1 : 0.985 + rng() * 0.015), acts: 0, ramp: 0, fua: 0, frozen: 0,
+    return { i, f, id: `a${i}`, hp: f.maxHp, shield: 0, energy: (f.profile?.ult ? f.profile.ult.cost * X.energy.start : 0) + (f.energy ?? 0), next: f.summon && !f.summon.spd ? 1 : gap * (input.flat ? 1 : 0.985 + rng() * 0.015), acts: 0, ramp: 0, fua: 0, fuLeft: f.profile?.moves?.followUp?.cap ?? Infinity, countered: -1, frozen: 0,
       shut: (affix.has("Frontend Shutdown") && f.place === "on") || (affix.has("Backend Shutdown") && f.place === "off"), stalled: false, burn: [], gap };
   });
   const enemies: E[] = input.enemies.map((f, i) => {
@@ -233,7 +245,8 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     }
     if (e.hp <= 0) {
       kills++;
-      events.push({ t: t + 0.01, kind: "kill", to: e.id, text: `${e.f.name} defeated` });
+      // Same moment as the hit (events keep their order): the last enemy is shown defeated when the fight ends.
+      events.push({ t, kind: "kill", to: e.id, text: `${e.f.name} defeated` });
       if (affix.has("Blazing Vengeance") && !e.f.boss) for (const o2 of alive()) o2.fury++;
     }
     // Self-Defense: an enemy hit by an on-field character's attack strikes back for 100% of its ATK (can't defeat).
@@ -265,25 +278,62 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       }
       if (e.hp <= 0) continue;
       if (p.dot && !a.shut && !a.stalled) e.dots.push({ from: a, dmg: a.f.hit * p.dot.share * (aoe ? X.aoeShare : 1), turns: p.dot.turns });
-      // Toughness and Weakness Break.
-      if (!e.broken) {
-        e.tough -= (1 + (a.f.brk ?? 0)) * (p.breaker ?? 1) * (aoe ? 0.6 : 1);
-        if (e.tough <= 0) {
-          e.broken = true; breaks++;
-          e.next += e.gap * X.breakDelay;
-          events.push({ t, kind: "break", from: a.id, to: e.id, text: `${a.f.name} breaks ${e.f.name}'s Weakness` });
-          strike(a, e, a.f.hit * X.breakDmg * (1 + (a.f.brk ?? 0)), { lucky: false });
-          if (affix.has("Break and Rebuild")) { e.next -= e.gap * 0.2; e.up += 0.4; }
-        }
+      touch(a, e, aoe);
+    }
+    a.shut = false; a.stalled = false;
+  };
+  /** Toughness and Weakness Break after an attack reaches an enemy. */
+  const touch = (a: A, e: E, wide: boolean) => {
+    if (e.hp <= 0 || e.broken) return;
+    e.tough -= (1 + (a.f.brk ?? 0)) * (a.f.profile?.breaker ?? 1) * (wide ? 0.6 : 1);
+    if (e.tough > 0) return;
+    e.broken = true; breaks++;
+    e.next += e.gap * X.breakDelay;
+    events.push({ t, kind: "break", from: a.id, to: e.id, text: `${a.f.name} breaks ${e.f.name}'s Weakness` });
+    strike(a, e, a.f.hit * X.breakDmg * (1 + (a.f.brk ?? 0)), { lucky: false });
+    if (affix.has("Break and Rebuild")) { e.next -= e.gap * 0.2; e.up += 0.4; }
+  };
+  /**
+   * A move with the wiki's numbers: each hit is `mult` × the attacker's 100%-of-ATK DMG, to one enemy (the weakest),
+   * its neighbours in the wave, every enemy, a random enemy, or shared evenly among all of them.
+   */
+  const strikeHits = (a: A, hits: Hit[], label?: string) => {
+    const first = alive();
+    if (!first.length) return;
+    const p = a.f.profile ?? {};
+    const power = a.f.hit * (1 + a.ramp);
+    let main = first.reduce((lo, e) => (e.hp < lo.hp ? e : lo), first[0]);
+    const reached = new Set<E>();
+    let said = false, wide = false;
+    for (const h of hits) for (let k = 0; k < h.count; k++) {
+      const now = alive();
+      if (!now.length) break;
+      if (main.hp <= 0) main = now.reduce((lo, e) => (e.hp < lo.hp ? e : lo), now[0]);
+      const at = now.indexOf(main);
+      const list = h.target === "all" || h.target === "split" ? now : h.target === "random" ? [now[Math.floor(rng() * now.length) % now.length]] : h.target === "adjacent" ? [now[at - 1], now[at + 1]].filter((e): e is E => !!e) : [main];
+      if (h.target === "all" || h.target === "split") wide = true;
+      for (const e of list) {
+        strike(a, e, (power * h.mult) / (h.target === "split" ? now.length : 1), { direct: true, text: label && !said ? `${a.f.name}: ${label}` : undefined });
+        said = true; reached.add(e);
       }
+    }
+    for (const e of reached) {
+      if (e.hp <= 0) continue;
+      const d = p.moves?.dot;
+      if (d && !a.shut && !a.stalled && e === main) e.dots.push({ from: a, dmg: a.f.hit * d.mult, turns: d.turns });
+      else if (!d && p.dot && !a.shut && !a.stalled && e === main) e.dots.push({ from: a, dmg: a.f.hit * p.dot.share, turns: p.dot.turns });
+      touch(a, e, wide);
     }
     a.shut = false; a.stalled = false;
   };
   const energize = (a: A, n: number) => { if (a.f.profile?.ult) a.energy = Math.min(X.energy.max, a.energy + n); };
   const afterAllyAttack = (by: A) => {
     for (const o of fighters) {
+      if (o === by || o.f.summon) continue;
+      const real = o.f.profile?.moves?.followUp;
+      if (real) { if (!real.ownTurn && ++o.fua >= real.every && o.fuLeft > 0) { o.fua = 0; o.fuLeft--; strikeHits(o, real.hits, "Follow-Up ATK"); } continue; }
       const fu = o.f.profile?.followUp;
-      if (!fu || o === by || o.f.summon) continue;
+      if (!fu) continue;
       if (++o.fua >= fu.every) { o.fua = 0; attack(o, fu.mult, false, "Follow-Up ATK"); }
     }
   };
@@ -307,14 +357,18 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     if (p.ult && a.energy >= p.ult.cost) {
       a.energy -= p.ult.cost; ultimates++;
       events.push({ t, kind: "ultimate", from: a.id, text: `${a.f.name}: Ultimate` });
-      attack(a, p.ult.mult ?? X.ultMult, p.ult.aoe);
+      if (p.moves?.ult) strikeHits(a, p.moves.ult); else attack(a, p.ult.mult ?? X.ultMult, p.ult.aoe);
       afterAllyAttack(a);
     }
     if (p.hpCost && a.hp > a.f.maxHp * 0.1) { const c = a.hp * p.hpCost; a.hp -= c; events.push({ t, kind: "hit", to: a.id, amount: c }); }
-    attack(a, 1 + (p.hpCost ?? 0) * 2, !!p.aoe);
+    if (p.moves?.turn) strikeHits(a, p.moves.turn); else attack(a, 1 + (p.hpCost ?? 0) * 2, !!p.aoe);
+    // A Follow-Up ATK the wiki ties to the character's own action; reactive ones recharge now.
+    const fu = p.moves?.followUp;
+    if (fu?.ownTurn) strikeHits(a, fu.hits, "Follow-Up ATK");
+    if (fu) a.fuLeft = fu.cap ?? Infinity;
     afterAllyAttack(a);
     if (p.ramp) a.ramp = Math.min(p.ramp.max, a.ramp + p.ramp.per);
-    energize(a, X.energy.perAction);
+    energize(a, p.energyPerAction ?? X.energy.perAction);
     if (p.energyGive) for (const o of fighters) if (o !== a) energize(o, p.energyGive);
     if (p.heal) {
       const hurt = targets().filter((x) => x.hp < x.f.maxHp).sort((x, y) => x.hp / x.f.maxHp - y.hp / y.f.maxHp)[0];
@@ -346,7 +400,14 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       if (affix.has("Cryogenic Hibernation")) a.frozen = 2;
     }
     // Counters: whoever has one answers an attack on an on-field ally.
-    for (const c of fighters) { const k = c.f.profile?.counter; if (k && !c.f.summon && e.hp > 0) attack(c, k.mult, false, "Counter"); }
+    for (const c of fighters) {
+      if (c.f.summon || e.hp <= 0) continue;
+      const real = c.f.profile?.moves?.counter;
+      // A Counter with wiki numbers answers once per enemy action.
+      if (real) { if (c.countered !== enemyActs) { c.countered = enemyActs; strikeHits(c, real, "Counter"); } continue; }
+      const k = c.f.profile?.counter;
+      if (k) attack(c, k.mult, false, "Counter");
+    }
   };
   const enemyTurn = (e: E) => {
     turns.push({ t, id: e.id });
@@ -386,6 +447,8 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
   const notes = [...(input.notes ?? [])].sort((x, y) => x.t - y.t);
   let ni = 0;
   const lastWave = Math.max(1, ...enemies.map((e) => e.f.wave));
+  // "When entering combat…" moves happen once, before anyone acts.
+  for (const a of fighters) { const en = a.f.profile?.moves?.entry; if (en && !a.f.summon) strikeHits(a, en, "enters combat"); }
   let won = false;
   for (let guard = 0; guard < 20000; guard++) {
     if (!alive().length) {
