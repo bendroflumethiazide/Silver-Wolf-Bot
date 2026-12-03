@@ -1663,6 +1663,35 @@ export function moveUnit(s0: RunState, from: Spot, to: Spot): RunState {
   return flushWaiting(s);
 }
 
+/**
+ * Deploy the strongest line-up you own: every character goes where they are worth most (Strength with equipment ×
+ * their kit's size), strongest first, up to the team size. Peppy and other non-characters keep their slots;
+ * characters bound by Lifetime Employment stay on the field.
+ */
+export function autoArrange(s0: RunState, pack: CwPack): RunState {
+  if (s0.phase !== "prep") return s0;
+  const worth = (u: Unit, place: "on" | "off") => unitPower(u, place, pack) * kitScale(pack, u.name, u.stars, place, u.cost).scale;
+  const fixed = { on: s0.on.map((u) => (u?.npc ? u : null)), off: s0.off.map((u) => (u?.npc ? u : null)) };
+  const pool = units(s0).filter((u) => !u.npc).map((u) => ({ u, on: worth(u, "on"), off: worth(u, "off") }))
+    .sort((a, b) => Number(!!b.u.bound) - Number(!!a.u.bound) || Math.max(b.on, b.off) - Math.max(a.on, a.off));
+  const free = { on: fixed.on.filter((u) => !u).length, off: fixed.off.filter((u) => !u).length };
+  let budget = Math.max(0, teamSize(s0) - deployed(s0).filter((u) => u.npc).length);
+  const pick: { on: Unit[]; off: Unit[] } = { on: [], off: [] };
+  const rest: Unit[] = [];
+  for (const c of pool) {
+    const order: ("on" | "off")[] = c.on >= c.off ? ["on", "off"] : ["off", "on"];
+    const zone = budget > 0 ? order.find((z) => free[z] > 0 && (c[z] > 0 || c.u.bound)) : undefined;
+    if (zone) { pick[zone].push(c.u); free[zone]--; budget--; } else rest.push(c.u);
+  }
+  // More characters than bench slots (the field had idle ones): the extras keep a field slot.
+  while (rest.length > s0.bench.length && (free.on > 0 || free.off > 0)) { const z = free.off > 0 ? "off" : "on"; pick[z].push(rest.pop()!); free[z]--; }
+  if (rest.length > s0.bench.length) return note(s0, "No room to rearrange: sell or deploy someone first.");
+  const fill = (slots: (Unit | null)[], list: Unit[]) => { const q = [...list]; return slots.map((u) => u ?? q.shift() ?? null); };
+  const next = { ...s0, on: fill(fixed.on, pick.on), off: fill(fixed.off, pick.off), bench: fill(Array(s0.bench.length).fill(null), rest) };
+  const same = (["on", "off", "bench"] as Zone[]).every((z) => next[z].every((u, i) => u?.uid === s0[z][i]?.uid));
+  return same ? note(s0, "Your strongest line-up is already deployed.") : note(next, `Deployed your strongest line-up (${pick.on.length} On-Field, ${pick.off.length} Off-Field).`);
+}
+
 /** Best free spot for a unit by its wiki position (on-field, off-field or either). */
 export function autoSpot(s: RunState, pack: CwPack, u: Unit): Spot | null {
   if (deployed(s).length >= teamSize(s)) return null;

@@ -440,3 +440,43 @@ test("Currency Wars 4.7: Voyage Companion, Trailblaze Store and Plot Armor in a 
   await expect(page.getByText(/Companions met 1\/11/)).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("Currency Wars tools: challenge link, drag and drop, undo, strongest line-up, the advisor", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await installGameData(page);
+  await installCwWiki(page);
+  // A challenge link fills in the seed.
+  await page.goto("/currency-wars?seed=tools-e2e");
+  await page.getByRole("button", { name: "Download Currency Wars data" }).click();
+  await expect(page.getByRole("textbox", { name: "Seed" })).toHaveValue("tools-e2e");
+  await expect(page.getByText(/Challenge seed from a link/)).toBeVisible();
+  await page.getByRole("button", { name: "Start run" }).click();
+  await page.getByRole("button", { name: "Let's go" }).click();
+  await page.locator("section").filter({ has: page.getByRole("heading", { name: /Choose an Investment Environment/ }) }).locator("div.grid > button").first().click();
+  const tools = page.getByRole("toolbar", { name: "Board tools" });
+  await expect(tools).toBeVisible();
+  const undo = tools.getByRole("button", { name: /^Undo/ });
+  await expect(undo).toBeDisabled();
+  // Drag a deployed character to another slot, then take it back.
+  const first = page.getByRole("button", { name: /^On-Field slot 1: / });
+  const label = await first.getAttribute("aria-label");
+  const who = label!.replace(/^On-Field slot 1: /, "");
+  await first.dragTo(page.getByRole("button", { name: "On-Field slot 4", exact: true }));
+  await expect(page.getByRole("button", { name: `On-Field slot 4: ${who}` })).toBeVisible();
+  await expect(undo).toBeEnabled();
+  await undo.click();
+  await expect(page.getByRole("button", { name: label! })).toBeVisible();
+  await expect(undo).toBeDisabled();
+  // Strongest line-up and the advisor.
+  await tools.getByRole("button", { name: "Strongest line-up" }).click();
+  await expect(page.getByRole("status").first()).toContainText(/strongest line-up/i);
+  await tools.getByRole("button", { name: "Ask the advisor" }).click();
+  const advisor = page.getByRole("region", { name: "Advisor" });
+  await expect(advisor).toContainText(/Next fight/);
+  await expect(advisor).toContainText(/win chance/);
+  // The challenge link carries the seed and the rank.
+  await expect(page.getByRole("button", { name: /Challenge link/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});

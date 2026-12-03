@@ -88,12 +88,14 @@ export function BondMembers({ pack, bond, have, compact }: { pack: CwPack; bond:
 }
 
 /** A shop-style character card: portrait, bond tags, name and cost. */
-export function CharCard({ pack, name, cost, stars, onClick, disabled, footer, highlight }: {
+export function CharCard({ pack, name, cost, stars, onClick, disabled, footer, highlight, onDragStart }: {
   pack: CwPack; name: string; cost: number; stars?: number; onClick?: () => void; disabled?: boolean; footer?: React.ReactNode; highlight?: boolean;
+  /** Makes the card draggable (the shop: drag a card onto the board or bench to buy it). */
+  onDragStart?: (e: React.DragEvent) => void;
 }) {
   const bonds = bondsOf(pack, name);
   return (
-    <button type="button" onClick={onClick} disabled={disabled} aria-label={name}
+    <button type="button" onClick={onClick} disabled={disabled} aria-label={name} draggable={!!onDragStart && !disabled} onDragStart={onDragStart}
       className={cx("relative flex min-w-0 flex-col items-center gap-1 rounded-xl border bg-gradient-to-b p-1.5 pb-2 text-center transition disabled:cursor-not-allowed disabled:opacity-40", COST_CARD[cost] ?? COST_CARD[1], highlight && "ring-2 ring-cyan", onClick && !disabled && "hover:brightness-125")}>
       {stars && stars > 1 && <span className="absolute left-1.5 top-1 text-[10px] text-amber-300">{"★".repeat(stars)}</span>}
       <TrackMark pack={pack} name={name} className="right-1 top-1" />

@@ -1,13 +1,13 @@
 "use client";
 
-import { ArrowDownToLine, Search, ThumbsUp, Coffee, Coins, Crown, Dices, Flag, Gift, Heart, Library, Lock, LockOpen, Package, Play, RefreshCw, Skull, Swords, Trophy, Undo2, X, Zap, type LucideIcon } from "lucide-react";
+import { ArrowDownToLine, CalendarDays, Lightbulb, Link2, Search, ThumbsUp, Coffee, Coins, Crown, Dices, Flag, Gift, Heart, Library, Lock, LockOpen, Package, Play, RefreshCw, Skull, Sparkles, Swords, Trash2, Trophy, Undo2, X, Zap, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { WolfComment } from "@/components/SilverWolf";
 import { kvGet, kvSet } from "@/lib/db";
 import {
   advance, ASSUMED, at, autoSpot, battle, buy, buyXp, chooseEnvironment, combineBag, deployed, enemyPower, equip, lineupValue, openOre, units,
   moveUnit, newRun, nodeKind, nodeKinds, objectives, pickEncounter, pickStrategy, pickSupply, rankGain, refresh, RULES, runBonds, sell, skipSupply, teamPower, teamSize,
-  affixesOf, canSellItems, cardUses, countdownOf, gardenItem, gmAction, gmConsole, pickChoice, weakened, enemyFactors, isFrenzied, fightOdds, itemPrice, maxHpOf, strategyDifficultyOf, refreshCostOf, sellItem, toggleLock, unitPower, xpToNext, type NodeKind, type RunState, type Spot, type Unit, type Zone,
+  affixesOf, autoArrange, canSellItems, cardUses, countdownOf, gardenItem, gmAction, gmConsole, pickChoice, weakened, enemyFactors, isFrenzied, fightOdds, itemPrice, maxHpOf, strategyDifficultyOf, refreshCostOf, sellItem, toggleLock, unitPower, xpToNext, type NodeKind, type RunState, type Spot, type Unit, type Zone,
   ahaStats, choosePlotArmor, equipAha, gradeRulesOf, rerollEnvironments, rerollSupply, pickTea, placedBondStates, refreshStrategy, settle, useSwap as swapProtagonist,
 } from "@/lib/currencywars/run";
 import { boxOptions, openBox, specialNode } from "@/lib/currencywars/escapade";
@@ -35,6 +35,7 @@ import { BondList, BondMembers, CharCard, COST_CARD, CwImg, ItemIcon, OddsBar, P
 import { BondTracker, TrackMark, useTracked } from "./tracking";
 import { useSimple, Verbose } from "./simple";
 import { affix } from "@/lib/currencywars/affixes";
+import { advise, adviceEffect, type AdviceReport } from "@/lib/currencywars/advisor";
 
 /** How many test fights the win chance is measured over. */
 const ODDS_RUNS = 40;
@@ -43,15 +44,31 @@ const NODE_ICON: Record<NodeKind, LucideIcon> = { Reward: Gift, Strategy: Flag, 
 const NODE_LABEL: Record<NodeKind, string> = { Reward: "Reward", Strategy: "Strategy + Combat", Combat: "Combat", Supply: "Supply", Encounter: "Encounter", Boss: "Boss" };
 const RARITY_CARD = { Silver: "border-slate-300/50 from-slate-400/20", Gold: "border-amber-300/60 from-amber-400/20", Prismatic: "border-fuchsia-300/60 from-fuchsia-400/20 via-cyan-400/10" } as const;
 const newSeed = () => Math.random().toString(36).slice(2, 8);
+/** What a drag carries between the board, the bench, Items and the shop. */
+const DND = "application/x-currency-wars";
+type Drag = { kind: "unit"; zone: Zone; index: number } | { kind: "item"; index: number } | { kind: "shop"; index: number };
+const dragStart = (e: React.DragEvent, d: Drag) => { e.dataTransfer.setData(DND, JSON.stringify(d)); e.dataTransfer.effectAllowed = "move"; };
+const dragOver = (e: React.DragEvent) => { if (e.dataTransfer.types.includes(DND)) e.preventDefault(); };
+const dragData = (e: React.DragEvent): Drag | null => { try { return JSON.parse(e.dataTransfer.getData(DND)) as Drag; } catch { return null; } };
+/** A shareable link that starts the same run: same seed, same rank (same shops, offers, opponents and luck). */
+const challengeLink = (seed: string, rank: string) => `${window.location.origin}${window.location.pathname}?seed=${encodeURIComponent(seed)}&rank=${encodeURIComponent(rank)}`;
 
 type Sel = { kind: "unit"; spot: Spot } | { kind: "item"; index: number } | null;
 
 function Setup({ pack, onStart }: { pack: CwPack; onStart: (rank: string, seed: string) => void }) {
-  const steps = pack.difficulty ?? [];
+  const steps = useMemo(() => pack.difficulty ?? [], [pack.difficulty]);
   const [rank, setRank] = useState(steps[0]?.id ?? "A0-1");
   const [seed, setSeed] = useState(newSeed);
   const ranks = [...new Set(steps.map((d) => d.rank))];
   const step = steps.find((d) => d.id === rank);
+  /** A challenge link (?seed=…&rank=…) fills the form in. */
+  const [fromLink, setFromLink] = useState(false);
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const s = q.get("seed"), r = q.get("rank");
+    if (s) { setSeed(s.slice(0, 24)); setFromLink(true); }
+    if (r && steps.some((d) => d.id === r)) setRank(r);
+  }, [steps]);
   return (
     <Panel title="New run">
       <Verbose><ol className="mb-4 grid gap-2 text-sm sm:grid-cols-3">
@@ -71,7 +88,9 @@ function Setup({ pack, onStart }: { pack: CwPack; onStart: (rank: string, seed: 
           <span className="flex gap-1"><input value={seed} onChange={(e) => setSeed(e.target.value.slice(0, 24))} aria-label="Seed" className="w-28" /><Button size="sm" variant="ghost" onClick={() => setSeed(newSeed())} aria-label="New seed"><Dices size={14} /></Button></span>
         </label>
         <Button variant="primary" onClick={() => onStart(rank, seed || newSeed())}><Play size={15} /> Start run</Button>
+        <Button variant="ghost" onClick={() => { setSeed(`daily-${new Date().toISOString().slice(0, 10)}`); setFromLink(false); }} title="The same seed for everyone today (UTC)"><CalendarDays size={14} /> Daily challenge</Button>
       </div>
+      <p className="mt-2 text-xs text-faint">{fromLink ? "Challenge seed from a link: " : ""}A seed fixes the whole run (companion, shops, offers, opponents, luck). Share a seed and rank and anyone can play the same run.</p>
       {step && <p className="mt-3 text-xs text-muted">{step.rank}, step {step.id}: enemies get +{step.planes.map((p) => `${p.hp}%`).join(" / ")} HP on planes 1/2/3.{step.effects.length ? ` ${step.effects.join(" ")}` : ""}</p>}
     </Panel>
   );
@@ -144,12 +163,15 @@ function AffixList({ run }: { run: RunState }) {
   );
 }
 
-function UnitTile({ u, place, pack, selected, onClick, label, crowned, turbulence }: { u: Unit | null; place: Zone; pack: CwPack; selected: boolean; onClick: () => void; label: string; crowned?: boolean; turbulence?: boolean }) {
-  if (turbulence && !u) return <button type="button" onClick={onClick} aria-label={`${label} (Black Hole Turbulence Slot)`} title="Black Hole Turbulence Slot: whoever stands here changes into another character of the same cost at the next node." className={cx("aspect-square min-w-0 rounded-lg border border-dashed border-violet-400/80 bg-violet-500/10", selected && "ring-2 ring-cyan")} />;
-  if (!u) return <button type="button" onClick={onClick} aria-label={label} className={cx("aspect-square min-w-0 rounded-lg border border-dashed transition", selected ? "border-cyan bg-cyan/10" : "border-line/70 hover:border-cyan/50")} />;
+function UnitTile({ u, place, pack, selected, onClick, label, crowned, turbulence, index, onDropData }: { u: Unit | null; place: Zone; pack: CwPack; selected: boolean; onClick: () => void; label: string; crowned?: boolean; turbulence?: boolean; index: number; onDropData?: (d: Drag) => void }) {
+  // Drag a character to a slot (move or swap); drop equipment or a shop card on a slot. Tapping still works everywhere.
+  const dnd = onDropData ? { onDragOver: dragOver, onDrop: (e: React.DragEvent) => { e.preventDefault(); const d = dragData(e); if (d) onDropData(d); } } : {};
+  if (turbulence && !u) return <button type="button" onClick={onClick} {...dnd} aria-label={`${label} (Black Hole Turbulence Slot)`} title="Black Hole Turbulence Slot: whoever stands here changes into another character of the same cost at the next node." className={cx("aspect-square min-w-0 rounded-lg border border-dashed border-violet-400/80 bg-violet-500/10", selected && "ring-2 ring-cyan")} />;
+  if (!u) return <button type="button" onClick={onClick} {...dnd} aria-label={label} className={cx("aspect-square min-w-0 rounded-lg border border-dashed transition", selected ? "border-cyan bg-cyan/10" : "border-line/70 hover:border-cyan/50")} />;
   const idle = place !== "bench" && unitPower(u, place, pack) === 0;
   return (
-    <button type="button" onClick={onClick} aria-label={`${label}: ${u.stars}-star ${u.name}`} aria-pressed={selected}
+    <button type="button" onClick={onClick} aria-label={`${label}: ${u.stars}-star ${u.name}`} aria-pressed={selected} {...dnd}
+      draggable={!!onDropData} onDragStart={(e) => dragStart(e, { kind: "unit", zone: place, index })}
       className={cx("relative flex aspect-square min-w-0 flex-col items-center justify-center rounded-lg border bg-gradient-to-b p-0.5 transition", u.npc ? "border-line bg-white/[0.03]" : COST_CARD[u.cost] ?? COST_CARD[1], selected ? "!border-cyan ring-2 ring-cyan" : idle ? "!border-rose-400/70" : "hover:brightness-125")}>
       <span className="absolute left-1 top-0.5 text-[9px] leading-none text-amber-300 drop-shadow">{"★".repeat(u.stars)}</span>
       {crowned && <Crown size={11} className="absolute left-0.5 bottom-0.5 text-fuchsia-300" aria-label="Plot Armor" />}
@@ -248,6 +270,12 @@ export function RunSim({ pack }: { pack: CwPack }) {
   const [sheet, setSheet] = useState<{ name: string; stars: number; items: string[]; place: Zone } | null>(null);
   /** The fight being watched (by tick), so a reload shows the result instead of replaying. */
   const [watching, setWatching] = useState<number | null>(null);
+  /** Earlier boards of this preparation phase, for Undo. */
+  const history = useRef<RunState[]>([]);
+  const [undoable, setUndoable] = useState(0);
+  /** The advisor's last answer, and the board it was for. */
+  const [advice, setAdvice] = useState<{ at: RunState; report: AdviceReport } | null>(null);
+  const [copied, setCopied] = useState(false);
   useEffect(() => { let live = true; void kvGet<RunState | null>(RUN_KEY, null).then((r) => { if (live) setRun(r); }); return () => { live = false; }; }, []);
   // The ref keeps rapid clicks consistent; the save starts right away (not inside a state updater).
   const runRef = useRef<RunState | null | undefined>(undefined);
@@ -258,10 +286,32 @@ export function RunSim({ pack }: { pack: CwPack }) {
     // settle(): unlocks and grants that happen as soon as the board allows (once each).
     const next = settle(fn(cur), pack);
     if (next === cur) return;
+    // Undo covers this preparation phase: moves, purchases and equipment. It stops at anything that rolled dice
+    // (a Store refresh, an ore, a box, a choice), so it can't be used to peek at luck and take it back.
+    const samePrep = cur.phase === "prep" && next.phase === "prep" && cur.plane === next.plane && cur.node === next.node && !cur.interlude && !next.interlude;
+    const rolled = cur.stats.refreshes !== next.stats.refreshes || (cur.stats.oresOpened ?? 0) !== (next.stats.oresOpened ?? 0) || (cur.rule?.boxes ?? 0) !== (next.rule?.boxes ?? 0)
+      || (cur.choices?.length ?? 0) !== (next.choices?.length ?? 0) || JSON.stringify(cur.tsr?.stock) !== JSON.stringify(next.tsr?.stock) || cur.shop.some((x, i) => x && next.shop[i] && x.name !== next.shop[i]!.name);
+    history.current = samePrep && !rolled ? [...history.current.slice(-39), cur] : [];
+    setUndoable(history.current.length);
     runRef.current = next;
     setRun(next);
     void kvSet(RUN_KEY, next);
   };
+  const undo = () => {
+    const prev = history.current.pop();
+    if (!prev) return;
+    runRef.current = prev;
+    setRun(prev); setSel(null); setPeek(null);
+    setUndoable(history.current.length);
+    void kvSet(RUN_KEY, prev);
+  };
+  const undoRef = useRef(undo);
+  undoRef.current = undo;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !/INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement)?.tagName ?? "")) { e.preventDefault(); undoRef.current(); } };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const start = (rank: string, seed: string) => {
     // Advantage Layout nodes unlocked now apply to this run.
     void loadLayout(pack.season).then((l) => { const r = newRun(pack, seed, rank, { advantage: l.unlocked, lastPlaneOne: l.lastPlaneOne }); setSel(null); setRun(r); void kvSet(RUN_KEY, r); });
@@ -276,7 +326,7 @@ export function RunSim({ pack }: { pack: CwPack }) {
       setOrbsEarned(n || null);
     });
   }, [run, pack.season]);
-  const quit = () => { setRun(null); setSel(null); void kvSet(RUN_KEY, null); };
+  const quit = () => { setRun(null); setSel(null); history.current = []; setUndoable(0); setAdvice(null); void kvSet(RUN_KEY, null); };
 
   const tp = useMemo(() => (run ? teamPower(run, pack) : null), [run, pack]);
   // The win chance is the share of simulated fights won (the engine replays this fight with different luck).
@@ -348,11 +398,28 @@ export function RunSim({ pack }: { pack: CwPack }) {
     }
     setSel(sel?.kind === "item" && sel.index === index ? null : { kind: "item", index });
   };
+  /** Something dragged onto a slot, an item, or the sell area. */
+  const dropOn = (target: { slot: Spot } | { item: number } | "sell", d: Drag) => {
+    if (!prep) return;
+    setSel(null);
+    if (target === "sell") {
+      if (d.kind === "unit") update((s) => sell(s, { zone: d.zone, index: d.index }, pack));
+      else if (d.kind === "item") update((s) => (canSellItems(s) ? sellItem(s, pack, d.index) : { ...s, note: "Equipment can only be sold with Equipment Liquidation." }));
+      return;
+    }
+    if ("slot" in target) {
+      if (d.kind === "unit") update((s) => moveUnit(s, { zone: d.zone, index: d.index }, target.slot));
+      else if (d.kind === "item") { if (at(run, target.slot)) update((s) => equip(s, pack, d.index, target.slot)); }
+      else update((s) => buy(s, pack, d.index));
+      return;
+    }
+    if (d.kind === "item" && d.index !== target.item) update((s) => combineBag(s, pack, d.index, target.item));
+  };
   const zoneRow = (zone: Zone, title: string, cols: string) => (
     <div>
       <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted">{title}</p>
       <div className={cx("grid gap-1.5", cols)}>
-        {run[zone].map((u, index) => <UnitTile key={index} u={u} place={zone} pack={pack} selected={sel?.kind === "unit" ? sel.spot.zone === zone && sel.spot.index === index : false} onClick={() => clickSlot({ zone, index })} label={`${title} slot ${index + 1}`}
+        {run[zone].map((u, index) => <UnitTile key={index} u={u} place={zone} pack={pack} selected={sel?.kind === "unit" ? sel.spot.zone === zone && sel.spot.index === index : false} onClick={() => clickSlot({ zone, index })} label={`${title} slot ${index + 1}`} index={index} onDropData={prep ? (d) => dropOn({ slot: { zone, index } }, d) : undefined}
           crowned={!!u && plotOf(run).holders.some((h) => h.uid === u.uid && !h.disabled)} turbulence={zone === "bench" && run.escapade?.variant === "my-turbulence" && run.escapade.turbulence === index} />)}
       </div>
     </div>
@@ -521,6 +588,39 @@ export function RunSim({ pack }: { pack: CwPack }) {
                 </div>
               );
             })()}
+            {prep && (
+              <div role="toolbar" aria-label="Board tools" className="flex flex-wrap items-center gap-1.5">
+                <Button size="sm" variant="ghost" onClick={undo} disabled={!undoable} title="Take back your last move, purchase or equip in this preparation phase (Ctrl+Z)"><Undo2 size={13} /> Undo{undoable ? ` (${undoable})` : ""}</Button>
+                <Button size="sm" variant="ghost" onClick={() => update((s) => autoArrange(s, pack))} title="Put every character where they are worth most"><Sparkles size={13} /> Strongest line-up</Button>
+                <Button size="sm" variant="ghost" aria-expanded={!!advice} onClick={() => setAdvice(advice && advice.at === run ? null : { at: run, report: advise(run, pack) })}><Lightbulb size={13} /> {advice && advice.at === run ? "Hide advisor" : "Ask the advisor"}</Button>
+                <span className="ml-auto hidden text-[11px] text-faint sm:inline">Drag characters, equipment and shop cards, or tap them.</span>
+                <span role="button" tabIndex={-1} aria-label="Sell area" onDragOver={dragOver} onDrop={(e) => { e.preventDefault(); const d = dragData(e); if (d) dropOn("sell", d); }} className="hidden items-center gap-1 rounded-md border border-dashed border-rose-400/50 px-2 py-1 text-[11px] text-rose-200 sm:flex"><Trash2 size={12} /> Drop here to sell</span>
+              </div>
+            )}
+            {prep && advice && (
+              <div role="region" aria-label="Advisor" className="rounded-lg border border-emerald-400/40 bg-emerald-500/[0.05] p-2.5 text-xs">
+                {advice.at !== run ? (
+                  <p className="flex flex-wrap items-center gap-2 text-muted">The board changed since the advisor looked. <Button size="sm" variant="ghost" onClick={() => setAdvice({ at: run, report: advise(run, pack) })}>Ask again</Button></p>
+                ) : (
+                  <>
+                    <p className="text-muted">Next fight ({NODE_LABEL[advice.report.next]}): <b className="text-text">{Math.round(advice.report.now.win * 100)}%</b> win chance{advice.report.now.fight && advice.report.now.win < 1 ? `, ${Math.round(advice.report.now.cleared * 100)}% of the enemy cleared on average` : ""}. Each option below was tried on a copy of your board and the fight replayed with the same luck.</p>
+                    {advice.report.list.length ? (
+                      <ul className="mt-1.5 space-y-1">
+                        {advice.report.list.map((a) => (
+                          <li key={a.id} className="flex flex-wrap items-center gap-2 rounded-md border border-line px-2 py-1">
+                            <span className="min-w-0 flex-1"><b className="text-text">{a.label}</b>{a.cost ? <span className="text-amber-200"> · {a.cost} gold</span> : null}<span className="block text-muted">{a.detail}</span></span>
+                            <span className="text-emerald-300">{adviceEffect(a)}</span>
+                            <Button size="sm" onClick={() => { update(a.apply); const cur = runRef.current; if (cur) setAdvice({ at: cur, report: advise(cur, pack) }); }}>Do it</Button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : <p className="mt-1 text-muted">Nothing in the shop or your Items would improve the next fight. Saving gold for interest is fine here.</p>}
+                    {advice.report.tips.length > 0 && <ul className="mt-1.5 list-disc pl-4 text-muted">{advice.report.tips.map((t) => <li key={t}>{t}</li>)}</ul>}
+                    <Verbose><p className="mt-1 text-[10px] text-faint">The advisor uses this simulator&apos;s own fights, so it is only as right as the simulator. It looks at the next fight, not the whole run.</p></Verbose>
+                  </>
+                )}
+              </div>
+            )}
             {zoneRow("on", "On-Field", "grid-cols-4 max-w-[22rem]")}
             {zoneRow("off", "Off-Field", "grid-cols-3 max-w-[16.5rem] sm:max-w-[33rem] sm:grid-cols-6")}
             {zoneRow("bench", "Bench", "grid-cols-5 max-w-[27.5rem] sm:max-w-[49.5rem] sm:grid-cols-9")}
@@ -556,6 +656,7 @@ export function RunSim({ pack }: { pack: CwPack }) {
                     const mark = isOre(it) ? { wanted: false, ready: false, notes: [] as string[], preferred: [] as string[], craft: [] as string[], who: [] as string[] } : markOf(it, run.bag.filter((_, k) => k !== i));
                     return (
                       <button key={`${it}-${i}`} type="button" onClick={() => clickItem(i)} aria-pressed={sel?.kind === "item" && sel.index === i} title={mark.notes.length ? `${it}\n${mark.notes.join("\n")}` : it}
+                        draggable={prep && !isOre(it)} onDragStart={(e) => dragStart(e, { kind: "item", index: i })} onDragOver={dragOver} onDrop={(e) => { e.preventDefault(); const d = dragData(e); if (d) dropOn({ item: i }, d); }}
                         className={cx("flex items-center gap-1 rounded-md border px-1.5 py-1 text-[11px]", sel?.kind === "item" && sel.index === i ? "border-cyan bg-cyan/15" : mark.ready ? "border-sky-400 ring-1 ring-sky-400" : "border-line hover:border-cyan/50", itemKind(pack, it) === "advanced" && "text-violet-200", itemKind(pack, it) === "emblem" && "text-amber-100", isOre(it) && "border-white/20 bg-white/[0.04]")}>
                         <ItemIcon pack={pack} name={it} size={13} /> {it}
                         {mark.wanted && <ThumbsUp size={11} className="text-emerald-400" aria-label={`Preferred by ${mark.preferred.join("; ")}`} />}
@@ -606,7 +707,7 @@ export function RunSim({ pack }: { pack: CwPack }) {
             <BondTracker pack={pack} />
             <div className="grid grid-cols-5 gap-1.5">
               {run.shop.map((slot, i) => slot
-                ? <CharCard key={i} pack={pack} name={slot.name} cost={slot.cost} stars={slot.stars} onClick={() => update((s) => buy(s, pack, i))} disabled={run.gold < slot.cost * (slot.stars === 2 ? 3 : 1)} footer={slot.cost * (slot.stars === 2 ? 3 : 1)} highlight={deployed(run).concat(run.bench.filter(Boolean) as Unit[]).some((u) => u.name === slot.name)} />
+                ? <CharCard key={i} pack={pack} name={slot.name} cost={slot.cost} stars={slot.stars} onClick={() => update((s) => buy(s, pack, i))} onDragStart={prep ? (e) => dragStart(e, { kind: "shop", index: i }) : undefined} disabled={run.gold < slot.cost * (slot.stars === 2 ? 3 : 1)} footer={slot.cost * (slot.stars === 2 ? 3 : 1)} highlight={deployed(run).concat(run.bench.filter(Boolean) as Unit[]).some((u) => u.name === slot.name)} />
                 : <span key={i} className="flex items-center justify-center rounded-xl border border-dashed border-line/60 text-[10px] text-faint">{run.rule?.soldOut === i + 1 ? "Sold Out" : ""}</span>)}
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -624,7 +725,10 @@ export function RunSim({ pack }: { pack: CwPack }) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Run log" actions={<Button size="sm" variant="ghost" onClick={() => { if (window.confirm("Abandon this run?")) quit(); }}><Undo2 size={13} /> Abandon</Button>}>
+        <Panel title="Run log" actions={<span className="flex gap-1">
+          <Button size="sm" variant="ghost" title={`Seed ${run.seed}, ${run.rank}: anyone opening the link plays the same run`} onClick={() => { void navigator.clipboard?.writeText(challengeLink(run.seed, run.rank)).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1800); }); }}><Link2 size={13} /> {copied ? "Link copied" : "Challenge link"}</Button>
+          <Button size="sm" variant="ghost" onClick={() => { if (window.confirm("Abandon this run?")) quit(); }}><X size={13} /> Abandon</Button>
+        </span>}>
           <ol className="max-h-64 space-y-1 overflow-y-auto text-xs text-muted">{[...run.log].reverse().slice(0, 60).map((l, i) => <li key={i}>{l}</li>)}</ol>
         </Panel>
         <div className="space-y-3">

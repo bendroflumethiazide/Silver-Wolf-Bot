@@ -1,11 +1,12 @@
 "use client";
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { Coins, Dices, Info, RefreshCw, Search, Trash2, X } from "lucide-react";
+import { Coins, Dices, Info, RefreshCw, Search, Swords, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { WolfComment } from "@/components/SilverWolf";
 import { kvGet, kvSet } from "@/lib/db";
 import { unitPower } from "@/lib/currencywars/run";
+import { teamLab, type LabRow } from "@/lib/currencywars/advisor";
 import { fieldOf, type CwCharacter, type CwField } from "@/lib/currencywars/parse";
 import { boardBonds, boardGold, bondVariants, chanceToSee, rollShop, withVariants, type BoardUnit, type CwPack } from "@/lib/currencywars/sim";
 import { createRng } from "@/lib/warp/simulator";
@@ -48,6 +49,11 @@ export function TeamBuilder({ pack }: { pack: CwPack }) {
   const placeOf = (u: BoardUnit) => u.place ?? defaultPlace(fieldOf(info(u.name)));
   const strength = (u: BoardUnit) => unitPower({ uid: 0, name: u.name, cost: costOf(u.name), stars: u.stars, items: [] }, placeOf(u), pack);
   const near = bonds.find((b) => !b.active && b.next);
+  /** The test bench: win rates for this team at a rank and Store level. */
+  const [labRank, setLabRank] = useState("A0-1");
+  const [labLevel, setLabLevel] = useState(8);
+  const [lab, setLab] = useState<{ key: string; rows: LabRow[] } | null>(null);
+  const labKey = `${labRank}|${labLevel}|${board.map((u) => `${u.name}${u.stars}${placeOf(u)}`).join(",")}`;
 
   const group = (place: "on" | "off") => {
     const list = board.filter((u) => placeOf(u) === place);
@@ -131,6 +137,34 @@ export function TeamBuilder({ pack }: { pack: CwPack }) {
           )}
         </Panel>
       </div>
+
+      {board.length > 0 && (
+        <Panel title="Test this team" actions={<Button size="sm" onClick={() => setLab({ key: labKey, rows: teamLab(pack, board.map((u) => ({ name: u.name, stars: u.stars, place: placeOf(u) })), labRank, labLevel) })}><Swords size={14} /> Run 30 fights each</Button>}>
+          <div className="mb-3 flex flex-wrap items-center gap-3 text-sm text-muted">
+            <label className="flex items-center gap-2">Rank
+              <select value={labRank} onChange={(e) => setLabRank(e.target.value)} aria-label="Test rank">{(pack.difficulty ?? []).filter((d) => /-1$/.test(d.id)).map((d) => <option key={d.id} value={d.id}>{d.id}</option>)}{!(pack.difficulty ?? []).length && <option value="A0-1">A0-1</option>}</select>
+            </label>
+            <label className="flex items-center gap-2">Store level
+              <select value={labLevel} onChange={(e) => setLabLevel(Number(e.target.value))} aria-label="Test level">{[3, 4, 5, 6, 7, 8, 9, 10].map((l) => <option key={l} value={l}>{l}</option>)}</select>
+            </label>
+            <span className="text-xs text-faint">The level decides how many of these characters can be on the field (the first ones listed).</span>
+          </div>
+          {lab && lab.key === labKey ? (
+            <div className="grid grid-cols-3 gap-2 text-center text-sm" aria-label="Win rates by plane">
+              {[0, 1, 2].map((plane) => (
+                <div key={plane} className="rounded-lg border border-line p-2">
+                  <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted">Plane {plane + 1}</p>
+                  {lab.rows.filter((r) => r.plane === plane).map((r) => (
+                    <p key={r.kind} className="flex items-baseline justify-between gap-2"><span className="text-xs text-muted">{r.kind === "Boss" ? "Boss" : "Fight"}</span>
+                      <span><b className={r.win >= 0.6 ? "text-ok" : r.win >= 0.4 ? "text-amber-300" : "text-bad"}>{Math.round(r.win * 100)}%</b>{r.win < 1 && <span className="ml-1 text-[11px] text-faint">({Math.round(r.cleared * 100)}% cleared)</span>}</span></p>
+                  ))}
+                </div>
+              ))}
+            </div>
+          ) : <p className="text-sm text-muted">{lab ? "The team or settings changed: run the test again." : "Win rate of this team in a normal fight and the Boss fight of each plane, from 30 simulated fights each."}</p>}
+          <p className="mt-2 text-[11px] text-faint">No Investments, equipment or companion effects: the characters, their stars, positions and Bonds only, against the rank&apos;s enemies. These are this simulator&apos;s fights, not the game&apos;s.</p>
+        </Panel>
+      )}
 
       {pack.odds.length > 0 && (
         <Panel title="Shop practice" actions={<Button size="sm" onClick={() => setRolls((r) => r + 1)}><Dices size={14} /> Refresh</Button>}>
