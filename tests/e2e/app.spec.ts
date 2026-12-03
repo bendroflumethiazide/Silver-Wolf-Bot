@@ -452,6 +452,15 @@ test("Currency Wars tools: challenge link, drag and drop, undo, strongest line-u
   await page.getByRole("button", { name: "Download Currency Wars data" }).click();
   await expect(page.getByRole("textbox", { name: "Seed" })).toHaveValue("tools-e2e");
   await expect(page.getByText(/Challenge seed from a link/)).toBeVisible();
+  // The data check: the downloaded pack is read and cross-checked, and says how it went.
+  const check = page.getByRole("button", { name: /^Data check: / });
+  await expect(check).toBeVisible();
+  await check.click();
+  const report = page.locator("#cw-data-check");
+  await expect(report.getByText(/fully simulated/)).toBeVisible();
+  await expect(report.getByText(/with a wiki page/)).toBeVisible();
+  await report.getByRole("button", { name: "Close" }).click();
+  await expect(report).toHaveCount(0);
   await page.getByRole("button", { name: "Start run" }).click();
   await page.getByRole("button", { name: "Let's go" }).click();
   await page.locator("section").filter({ has: page.getByRole("heading", { name: /Choose an Investment Environment/ }) }).locator("div.grid > button").first().click();

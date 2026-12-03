@@ -1,0 +1,143 @@
+/**
+ * The data check: everything in a downloaded wiki pack is read once into a catalogue and checked, so a change on the
+ * wiki (a renamed item, a new wording, a slip in a table) shows up when you press Update, not in the middle of a run.
+ *
+ * Every Investment Environment and Strategy is run through the same parser a run uses and recorded with what it does
+ * and what it can't; characters, equipment, recipes, Bonds, rank steps and opponents are cross-checked against each other.
+ * "problem" means something would misbehave in a run; "note" is a known limit of the wiki data.
+ */
+import { enemyBoost } from "./enemies";
+import { combineResult } from "./items";
+import { hasNumbers, moveSet } from "./moves";
+import { fieldOf } from "./parse";
+import { effectCoverage, NAME_ALIAS, type EffectCoverage } from "./run";
+import type { CwPack } from "./sim";
+import { specialItem } from "./specialItems";
+
+export interface DataNote { level: "problem" | "note"; area: "Characters" | "Equipment" | "Investments" | "Bonds" | "Ranks" | "Opponents"; text: string }
+export interface Catalog {
+  counts: {
+    characters: number; withPage: number; withNumbers: number; positions: number;
+    basic: number; advanced: number; emblems: number; recipes: number;
+    environments: number; strategies: number; full: number; partly: number; none: number;
+    bonds: number; bondLevels: number; ranks: number; corrected: number; opponents: number;
+  };
+  /** What each Investment does in a run, by `name|rarity` ("env" for Environments). */
+  plans: Map<string, EffectCoverage>;
+  notes: DataNote[];
+}
+export const planKey = (name: string, rarity?: string | null) => `${name}|${rarity ?? "env"}`;
+
+/** Names the wiki uses in grant sentences that aren't characters or items. */
+const TERMS = /^(Unknown|Chimera Energy|Trailblaze Power|Emblem Codex|Surprise Box|Peppy|Proof of Debt|Wishpower)/i;
+/** Characters the wiki's roster leaves out on purpose (they join through another character). */
+const VIA = new Set(["Dan Heng • Permansor Terrae"]);
+
+/** Ends a sentence, unless it was already cut short with "…". */
+const stop = (t: string) => (t.endsWith("…") ? t : `${t}.`);
+
+const CACHE = new WeakMap<CwPack, Catalog>();
+export function catalogOf(pack: CwPack): Catalog {
+  const hit = CACHE.get(pack);
+  if (hit) return hit;
+  const notes: DataNote[] = [];
+  const say = (level: DataNote["level"], area: DataNote["area"], text: string) => notes.push({ level, area, text });
+  const eq = pack.equipment;
+  const names = new Set(pack.characters.map((c) => c.name));
+  const bondNames = new Set(pack.bonds.flatMap((b) => [b.name, b.name.replace(/: .*$/, "")]));
+  const items = new Set([...(eq?.basic ?? []), ...(eq?.advanced ?? []), ...(eq?.emblems ?? []), ...(eq?.gems ?? [])].map((x) => x.name));
+  const known = (n: string) => names.has(n) || names.has(NAME_ALIAS[n] ?? "") || pack.characters.some((c) => c.name.startsWith(`${n} `)) || items.has(n) || !!specialItem(n) || bondNames.has(n) || TERMS.test(n) || /Crystal Ore|Weapon Box/i.test(n);
+
+  // Leftover wiki markup in a text means the page changed shape and the reader missed something.
+  const MARKUP = /\[\[|\]\]|\{\{|\}\}|\b\d+px\b|\b(?:type|cw_season|nobold)=/;
+  const markup = (area: DataNote["area"], what: string, text: string | undefined) => { const m = text && MARKUP.exec(text); if (m) say("problem", area, `${what} has leftover wiki markup ("${text!.slice(Math.max(0, m.index - 20), m.index + 14).replace(/\n/g, " ")}"): press Update; if it stays, the page changed shape.`); };
+
+  // ---- characters
+  let withPage = 0, withNumbers = 0, positions = 0;
+  const noPage: string[] = [];
+  for (const c of pack.characters) {
+    const info = pack.info?.[c.name];
+    if (!info) { noPage.push(c.name); continue; }
+    withPage++;
+    const f = fieldOf(info);
+    const places = (f === "both" ? ["on", "off"] : [f]) as ("on" | "off")[];
+    positions += places.length;
+    if (places.some((p) => hasNumbers(moveSet(info, 1, p, c.cost)))) withNumbers++;
+    if (!info.onField.some((x) => x > 0) && !info.offField.some((x) => x > 0)) say("problem", "Characters", `${c.name} has no Strength on their page: they can't fight.`);
+    for (const b of info.bonds ?? []) if (!bondNames.has(b)) say("note", "Characters", `${c.name}'s page lists the Bond "${b}", which the Bonds page doesn't have.`);
+  }
+  if (noPage.length) say("note", "Characters", `No wiki page yet for ${noPage.join(", ")}: they use the typical strength of their cost.`);
+  if (pack.info && withPage > withNumbers) say("note", "Characters", `${withPage - withNumbers} characters have no damage numbers on their page: they fight with the typical kit.`);
+
+  // ---- equipment and recipes
+  let recipes = 0;
+  for (const a of eq?.advanced ?? []) {
+    if (!a.recipe || a.recipe.some((p) => !eq?.basic.some((b) => b.name === p))) say("problem", "Equipment", `${a.name} has no usable recipe (${a.recipe?.join(" + ") ?? "none"}).`);
+    else { recipes++; if (combineResult(pack, a.recipe[0], a.recipe[1]) !== a.name) say("problem", "Equipment", `${a.recipe.join(" + ")} doesn't make ${a.name}.`); }
+    markup("Equipment", a.name, a.effect);
+    if (!a.stats.length && !a.effect) say("problem", "Equipment", `${a.name} has no stats and no effect.`);
+    for (const u of a.users) { if (MARKUP.test(u)) markup("Equipment", `${a.name}'s recommended list`, u); else if (!names.has(u) && !VIA.has(u)) say("note", "Equipment", `${a.name} is recommended for "${u}", who isn't in the character list.`); }
+  }
+  for (const e of eq?.emblems ?? []) {
+    if (!bondNames.has(e.bond)) say("problem", "Equipment", `${e.name} grants the Bond "${e.bond}", which doesn't exist.`);
+    if (e.recipe) recipes++;
+  }
+
+  // ---- Investment Environments and Strategies: what each does in a run
+  const plans = new Map<string, EffectCoverage>();
+  let full = 0, partly = 0, none = 0;
+  const list = [...(pack.environments ?? []).map((e) => ({ ...e, rarity: null as string | null })), ...(pack.strategies ?? [])];
+  for (const p of list) {
+    markup("Investments", p.name, p.effect);
+    const env = p as { cards?: string[]; items?: string[] };
+    for (const c of env.cards ?? []) if (!names.has(c)) say("note", "Investments", `${p.name} lists "${c}", who isn't in the character list.`);
+    for (const it of env.items ?? []) if (!items.has(it)) say("problem", "Investments", `${p.name} pictures "${it}", which isn't in the equipment data.`);
+    let cov: EffectCoverage;
+    try { cov = effectCoverage(pack, p.name, p.effect); }
+    catch (err) { say("problem", "Investments", `${p.name} can't be read (${(err as Error).message}).`); continue; }
+    plans.set(planKey(p.name, p.rarity), cov);
+    if (cov.status === "full") full++; else if (cov.status === "partial") { partly++; say("note", "Investments", `${p.name}${p.rarity ? ` (${p.rarity})` : ""} is partly simulated: ${stop(cov.missing.join("; "))}`); }
+    else { none++; say("note", "Investments", `${p.name}${p.rarity ? ` (${p.rarity})` : ""} is not simulated: ${stop(cov.missing.join("; "))}`); }
+    // A grant that names something the data doesn't have would silently give nothing.
+    for (const sen of p.effect.replace(/"([^"]*?)([,.])"/g, '"$1"$2').split(/(?<=[.!])\s+/)) {
+      if (!/^(Obtains?|Gains?|Gets?|Receives?|Immediately)/i.test(sen) || /\b(after|when|each|every|upon|if|whenever)\b/i.test(sen)) continue;
+      for (const m of sen.matchAll(/"([^"]+)"/g)) if (!known(m[1]) && cov.status === "full" && !cov.applied.join(" ").includes(m[1])) say("problem", "Investments", `${p.name} grants "${m[1]}", which isn't in the data: nothing would arrive.`);
+    }
+  }
+
+  // ---- Bonds
+  let bondLevels = 0;
+  for (const b of pack.bonds) {
+    bondLevels += b.levels.length;
+    for (const m of b.members) if (!names.has(m) && !VIA.has(m)) say("note", "Bonds", `${b.name} lists "${m}", who isn't in the character list.`);
+    if (b.category !== "Plot Armor" && !b.levels.length) say("problem", "Bonds", `${b.name} has no levels.`);
+    for (const l of b.levels) if (!l.effect?.trim()) say("problem", "Bonds", `${b.name} (${l.count}) has no effect text.`);
+    for (const l of b.levels) markup("Bonds", `${b.name} (${l.count})`, l.effect);
+  }
+
+  // ---- rank steps: values that dip below the step before are slips on the wiki; the simulator smooths them
+  const steps = pack.difficulty ?? [];
+  let corrected = 0;
+  const fixed: string[] = [];
+  for (const d of steps) for (const plane of [0, 1, 2]) {
+    const raw = d.planes[plane];
+    if (!raw) continue;
+    const b = enemyBoost(steps, d.difficulty, plane);
+    for (const k of ["atk", "hp", "spd"] as const) if (Math.abs(b[k] - raw[k]) > 0.5) { corrected++; fixed.push(`${d.id} plane ${plane + 1} ${k.toUpperCase()} ${raw[k]}% → ${Math.round(b[k])}%`); }
+  }
+  if (corrected) say("note", "Ranks", `${corrected} rank-table values look like slips on the wiki and are smoothed between their neighbours: ${fixed.slice(0, 6).join("; ")}${fixed.length > 6 ? `; and ${fixed.length - 6} more.` : "."}`);
+  if (!steps.length) say("problem", "Ranks", "No rank table in this data: enemies use a simple fallback.");
+
+  // ---- opponents
+  const opp = pack.opponents ?? [];
+  for (const o of opp) if (!o.bosses.length) say("note", "Opponents", `${o.name} has no boss listed.`);
+  if (!opp.length) say("note", "Opponents", "No opponents in this data: enemies are unnamed.");
+
+  const out: Catalog = {
+    counts: { characters: pack.characters.length, withPage, withNumbers, positions, basic: eq?.basic.length ?? 0, advanced: eq?.advanced.length ?? 0, emblems: eq?.emblems?.length ?? 0, recipes,
+      environments: pack.environments?.length ?? 0, strategies: pack.strategies?.length ?? 0, full, partly, none, bonds: pack.bonds.length, bondLevels, ranks: steps.length, corrected, opponents: opp.length },
+    plans, notes,
+  };
+  CACHE.set(pack, out);
+  return out;
+}

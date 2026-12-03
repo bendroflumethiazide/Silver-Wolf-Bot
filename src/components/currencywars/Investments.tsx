@@ -3,7 +3,8 @@
 import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { fillUnknown } from "@/lib/currencywars/gear";
-import { effectCoverage, type EffectCoverage } from "@/lib/currencywars/run";
+import { catalogOf, planKey } from "@/lib/currencywars/catalog";
+import type { EffectCoverage } from "@/lib/currencywars/run";
 import type { StrategyRarity } from "@/lib/currencywars/parse";
 import type { CwPack } from "@/lib/currencywars/sim";
 import { Badge, cx, Empty, Panel } from "../ui";
@@ -40,7 +41,8 @@ export function Investments({ pack }: { pack: CwPack }) {
   const match = (x: { name: string; effect: string }) => !needle || `${x.name} ${x.effect}`.toLowerCase().includes(needle);
   const envs = (pack.environments ?? []).filter(match);
   const strats = (pack.strategies ?? []).filter((s) => match(s) && (rarity === "all" || s.rarity === rarity) && (plane === "all" || s.planes.includes(plane)));
-  const cover = useMemo(() => new Map([...(pack.environments ?? []), ...(pack.strategies ?? [])].map((x) => [x.name, effectCoverage(pack, x.name, x.effect)])), [pack]);
+  // One read of every plan, shared with the Data check: the same parser a run uses.
+  const cover = useMemo(() => { const plans = catalogOf(pack).plans; return new Map([...(pack.environments ?? []).map((x) => [x.name, plans.get(planKey(x.name))] as const), ...(pack.strategies ?? []).map((x) => [x.name, plans.get(planKey(x.name, x.rarity))] as const)]); }, [pack]);
   const counts = (list: { name: string }[]) => { const c = { full: 0, partial: 0, none: 0 }; for (const x of list) { const k = cover.get(x.name)?.status; if (k) c[k]++; } return `${c.full} simulated · ${c.partial} partly · ${c.none} not`; };
   if (!pack.environments?.length && !pack.strategies?.length) return <Empty title="No investment data">Press Update at the top to download it.</Empty>;
   const chip = (on: boolean) => cx("rounded-full border px-2.5 py-1 text-xs", on ? "border-cyan bg-cyan/15 text-text" : "border-line text-muted");

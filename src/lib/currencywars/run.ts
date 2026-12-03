@@ -504,6 +504,8 @@ const UNMODELLED = /Owlbert|massive reward/i;
  * `source` is the Environment/Strategy name (an "X Emblem" strategy whose item the wiki lists as
  * "Unknown" grants the X Emblem). Parts it can't model are listed as "not simulated: …".
  */
+/** Short names the wiki uses in some plan texts for a character ("SAM" is Firefly's armour). */
+export const NAME_ALIAS: Record<string, string> = { SAM: "Firefly" };
 export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => number, source = ""): [RunState, string[]] {
   // The wiki puts the full stop inside the quotes ('Obtains 1 "Lucky Star." The ally squad…'): move it out, so every
   // parser below sees two sentences (a named rule for the second one used to swallow the first one's item).
@@ -568,16 +570,23 @@ export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => n
       }
       // '"Beast Garden" character and basic equipment' (Index Funds): a member of that Bond, plus what follows.
       if (/^\s*character/i.test(rest) && membersOf(pack, name).length) {
-        const pool = roster.filter((c) => membersOf(pack, name).includes(c.name));
+        // The wiki lists the characters an Index Fund can start you with and pictures its equipment: use those when
+        // the data has them, else any member and random equipment. (The text says one character and the list shows
+        // two: one of the listed is picked, which is a reading of the page, not something it states.)
+        const hint = s.environment?.name === source ? s.environment : null;
+        const listed = roster.filter((c) => hint?.cards?.includes(c.name));
+        const pool = listed.length ? listed : roster.filter((c) => membersOf(pack, name).includes(c.name));
         for (let i = 0; i < n && pool.length; i++) { const c = pickOne(rng, pool); addUnit(c.name, c.cost, stars); }
         const more = /^\s*characters?\s+and\s+(.+)$/i.exec(rest);
-        if (more) grantPart(more[1]);
+        const shown = (hint?.items ?? []).filter(isItem);
+        if (more && shown.length && /basic equipment/i.test(more[1])) { for (const it of shown) { addItem(it); applied.push(it); } }
+        else if (more) grantPart(more[1]);
         return;
       }
       if (name === "Emblem Codex") { for (const e of emblems(n)) { addItem(e); applied.push(`${e} (Emblem Codex: you'd pick one; random here)`); } return; }
       if (name === "Peppy") { for (let i = 0; i < n; i++) addUnit("Peppy", 0, 1, emblems(toNum(/(\d+|three|two|one)\s+(?:permanently attached |random )?Emblems?/i.exec(rest)?.[1] ?? "0") || 0), true); return; }
       // Short names the wiki uses in some texts: "Topaz" → "Topaz & Numby", "SAM" (Firefly's armour) → "Firefly".
-      const alias: Record<string, string> = { SAM: "Firefly" };
+      const alias = NAME_ALIAS;
       const ch = roster.find((c) => c.name === name) ?? pack.characters.find((c) => c.name === name)
         ?? roster.find((c) => c.name === alias[name]) ?? roster.find((c) => c.name.startsWith(`${name} `));
       if (ch) { for (let i = 0; i < n; i++) addUnit(ch.name, ch.cost, stars); return; }
@@ -761,7 +770,7 @@ export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => n
   // Conditional sentences nothing above handled: report them instead of dropping them.
   for (const sen of sentences) {
     if (consumed.has(sen) || seen.has(sen) || KNOWN.some((re) => re.test(sen)) || UNMODELLED.test(sen)) continue;
-    if (CONDITIONAL.test(sen) || /\b(upon|once|until|whenever|each time|every time)\b/i.test(sen)) skipped.push(sen.replace(/[.!]$/, "").slice(0, 90));
+    if (CONDITIONAL.test(sen) || /\b(upon|once|until|whenever|each time|every time)\b/i.test(sen)) { const t = sen.replace(/[.!]$/, ""); skipped.push(t.length > 90 ? `${t.slice(0, 89).trimEnd()}…` : t); }
   }
   if (/Each time you enter a Boss Node, receive a random character with the corresponding Bond/i.test(text) && lastEmblem) {
     const bond = emblemBond(pack, lastEmblem);

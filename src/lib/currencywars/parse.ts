@@ -33,6 +33,8 @@ export function cleanWikitext(s: string): string {
   // Only after the known templates have given up their text, drop whatever templates remain.
   for (let i = 0; i < 4; i++) t = t.replace(/\{\{[^{}]*\}\}/g, "");
   return t
+    // Pictures say nothing in text ("[[File:Equipment Roller Skates.png|80px]]" used to leave "80px" behind).
+    .replace(/\[\[(?:File|Image):[^\]]*\]\]/gi, "")
     .replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, "$1")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/&mdash;/g, "—").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&")
@@ -168,7 +170,8 @@ export function cardNames(cell: string): string[] {
     // A single {{Card}} is one name, even with commas in it ("Savage God, Mad King, …").
     if (!m[1]) { out.push(m[2].trim()); continue; }
     const sep = /delim=;/.test(m[3]) ? ";" : ",";
-    out.push(...m[2].split(sep).map((x) => x.trim()).filter(Boolean));
+    // The wiki sometimes loses the "|" before a template option ("Yunlitype=Currency Wars Character"): cut it off.
+    out.push(...m[2].split(sep).map((x) => x.replace(/\s*(?:type|cw_season|delim)=.*$/, "").trim()).filter(Boolean));
   }
   return out;
 }
@@ -236,12 +239,22 @@ export function parseEquipment(wikitext: string): { basic: CwBasicItem[]; advanc
   return { basic, advanced };
 }
 
-export interface CwNamed { name: string; effect: string }
-/** Investment Environment list: name + effect. */
+export interface CwNamed {
+  name: string; effect: string;
+  /** Characters the wiki lists under the text (Index Funds: the characters you can start with). */
+  cards?: string[];
+  /** Equipment the wiki pictures under the text (Index Funds: the basic equipment you start with). */
+  items?: string[];
+}
+/** Investment Environment list: name + effect, plus the characters and equipment shown under it. */
 export function parseEnvironments(wikitext: string): CwNamed[] {
   return wikiTableRows(wikitext, Math.max(0, headingAt(wikitext, "List of Investment Environments")))
     .filter((r) => r.length >= 2)
-    .map((r) => ({ name: nameCell(r[0]), effect: cleanWikitext(r[1]) }))
+    .map((r) => {
+      const cards = cardNames(r[1]);
+      const items = [...r[1].matchAll(/File:Equipment[ _]([^|\]]+?)\.png/g)].map((m) => m[1].replace(/_/g, " ").trim());
+      return { name: nameCell(r[0]), effect: cleanWikitext(r[1]), ...(cards.length ? { cards } : {}), ...(items.length ? { items } : {}) };
+    })
     .filter((e) => e.name && e.effect);
 }
 

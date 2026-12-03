@@ -4,6 +4,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { BookOpen, Download, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { DataCheckButton, DataCheckPanel } from "@/components/currencywars/DataCheck";
 import { EquipmentTable } from "@/components/currencywars/EquipmentTable";
 import { Investments } from "@/components/currencywars/Investments";
 import { RunSim } from "@/components/currencywars/RunSim";
@@ -24,6 +25,7 @@ export default function CurrencyWarsPage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("run");
+  const [check, setCheck] = useState(false);
   const get = async () => {
     setBusy(true); setErr(null);
     try { await kvSet(CW_PACK_KEY, await downloadCwPack()); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
@@ -35,9 +37,10 @@ export default function CurrencyWarsPage() {
     <SimpleProvider>
     <div className="space-y-4">
       <PageHeader title="Currency Wars" subtitle={pack ? `${pack.season} (Version ${pack.version}): run simulator, team builder and every item.` : "Run simulator, team builder, equipment and investments."}
-        actions={pack ? <div className="flex flex-wrap gap-2"><SimpleToggle /><Link href="/guides/view?g=currency-wars" className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm text-muted hover:text-text"><BookOpen size={14} /> Guide</Link>{update}</div> : undefined} />
+        actions={pack ? <div className="flex flex-wrap gap-2"><SimpleToggle /><DataCheckButton pack={pack} open={check} onToggle={() => setCheck((v) => !v)} /><Link href="/guides/view?g=currency-wars" className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm text-muted hover:text-text"><BookOpen size={14} /> Guide</Link>{update}</div> : undefined} />
       {err && <ErrorBox>{err}</ErrorBox>}
       {outdated && <Notice tone="warn" title="New Currency Wars data available" open>Press Update to download the latest: equipment, Emblems, Investment Environments and Strategies, opponents, difficulty ranks, and every character&apos;s stats, abilities, Eidolons and recommended equipment.</Notice>}
+      {pack && check && <DataCheckPanel pack={pack} onClose={() => setCheck(false)} />}
       {pack === undefined ? null : pack ? (
         <TrackedProvider>
           <Tabs<Tab> value={tab} onChange={setTab} tabs={[

@@ -8,7 +8,7 @@ import {
 
 export const CW_PACK_KEY = "cwPack";
 /** Bump when CwPack gains fields, so the page can ask for a re-download. */
-export const CW_PACK_SCHEMA = 4;
+export const CW_PACK_SCHEMA = 5;
 
 export interface CwPack {
   schema?: number;
@@ -31,13 +31,17 @@ export interface CwPack {
   license: string;
 }
 
-/** Character pages in batches of 50 titles (the API limit). Missing pages are skipped. */
+/**
+ * Character pages in batches of 25 titles. The wiki sends long answers in parts, so each batch follows every
+ * continuation (up to 30 requests), and pages that only point to another page are then read one by one. Missing
+ * pages are skipped.
+ */
 async function downloadCharInfo(names: string[], season: string, fetchFn: typeof fetch): Promise<Record<string, CwCharInfo>> {
   const out: Record<string, CwCharInfo> = {};
   const suffix = ` (${season})`;
-  for (let i = 0; i < names.length; i += 50) {
-    const titles = names.slice(i, i + 50).map((n) => n + suffix).join("|");
-    const pages = await wikiQueryAll({ prop: "revisions", rvprop: "content", rvslots: "main", titles }, 3, fetchFn);
+  for (let i = 0; i < names.length; i += 25) {
+    const titles = names.slice(i, i + 25).map((n) => n + suffix).join("|");
+    const pages = await wikiQueryAll({ prop: "revisions", rvprop: "content", rvslots: "main", titles }, 30, fetchFn);
     for (const p of Object.values(pages)) {
       const rev = (p.revisions as { slots?: { main?: { "*"?: string } }; "*"?: string }[] | undefined)?.[0];
       const text = rev?.slots?.main?.["*"] ?? rev?.["*"];
@@ -46,6 +50,12 @@ async function downloadCharInfo(names: string[], season: string, fetchFn: typeof
       if (info && title.endsWith(suffix)) out[title.slice(0, -suffix.length)] = info;
     }
   }
+  // A page that only points to another one ("#REDIRECT", e.g. "March 7th (The Hunt) (…)") comes back without content
+  // in a batch: read those one by one, which follows the pointer.
+  await Promise.all(names.filter((n) => !out[n]).map(async (n) => {
+    const info = await wikiText(n + suffix, fetchFn).then(parseCharInfo).catch(() => null);
+    if (info) out[n] = info;
+  }));
   return out;
 }
 
