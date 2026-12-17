@@ -1,0 +1,255 @@
+{
+ "seed": "full47",
+ "tick": 22,
+ "rank": "A0-1",
+ "plane": 1,
+ "node": 0,
+ "phase": "prep",
+ "hp": 53,
+ "gold": 66,
+ "level": 6,
+ "xp": 6,
+ "streak": 0,
+ "interestCap": 0,
+ "xpCost": 4,
+ "xpPerNode": 4,
+ "freeRefreshes": 0,
+ "forcedRarity": null,
+ "planeGold": null,
+ "twoStarShop": false,
+ "extraDifficulty": 1,
+ "shop": [
+  {
+   "name": "Pearl",
+   "cost": 1,
+   "stars": 1
+  },
+  {
+   "name": "Evanescia",
+   "cost": 3,
+   "stars": 1
+  },
+  {
+   "name": "Natasha",
+   "cost": 2,
+   "stars": 1
+  },
+  {
+   "name": "Pearl",
+   "cost": 1,
+   "stars": 1
+  },
+  {
+   "name": "Luocha",
+   "cost": 3,
+   "stars": 1
+  }
+ ],
+ "locked": false,
+ "on": [
+  {
+   "uid": 1,
+   "name": "Evanescia",
+   "cost": 3,
+   "stars": 1,
+   "items": []
+  },
+  {
+   "uid": 2,
+   "name": "Robin",
+   "cost": 2,
+   "stars": 1,
+   "items": []
+  },
+  {
+   "uid": 3,
+   "name": "March 7th (The Hunt)",
+   "cost": 1,
+   "stars": 1,
+   "items": []
+  },
+  null
+ ],
+ "off": [
+  null,
+  null,
+  null,
+  null,
+  null,
+  null
+ ],
+ "bench": [
+  {
+   "uid": 4,
+   "name": "Ashveil",
+   "cost": 4,
+   "stars": 1,
+   "items": []
+  },
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null
+ ],
+ "bag": [
+  "Precision Disassembly Wrench",
+  "White Crystal Ore",
+  "White Crystal Ore",
+  "White Crystal Ore",
+  "White Crystal Ore",
+  "Intern Projector",
+  "Intern Projector",
+  "Intern Projector",
+  "Gold Crystal Ore"
+ ],
+ "environment": {
+  "name": "Talent Recruitment",
+  "effect": "Start with 1 random 4-cost character(s)."
+ },
+ "strategies": [
+  {
+   "name": "Buy-Out",
+   "effect": "You no longer gain Interest. Instantly gain 15 Gold Coins. Gain 4 Experience whenever you enter a new Node.",
+   "rarity": "Gold",
+   "planes": [
+    1,
+    2
+   ]
+  }
+ ],
+ "opponents": [
+  "Ironwill Corps",
+  "Everwinter Trade Union",
+  "Strifront Legion"
+ ],
+ "variants": {},
+ "nodeOpponent": "Ironwill Corps",
+ "offers": {},
+ "encounter": null,
+ "last": null,
+ "note": null,
+ "log": [
+  "New run at A0-1. Seed full47.",
+  "Voyage Companion: Pearliefin. The Reward Node before the First/Second/Third Plane boss will be replaced with \"Backstage Tea Break.\" After selecting a Companion Occurrence, you will receive Pearliefin's gift: 3 \"Intern Projectors\" (First Plane), 2 \"Staff Projectors\" (Second), 1 \"Perfect Projector\" (Third).",
+  "Starting squad: Evanescia, Robin, March 7th (The Hunt).",
+  "Investment Environment: Talent Recruitment (★ Ashveil).",
+  "P1-1 Reward vs Strifront Legion: cleared · +10 gold.",
+  "P1-2 Reward vs Everwinter Trade Union: cleared · +11 gold.",
+  "Gold strategy: Buy-Out (+4 XP each node, no interest, +15 gold).",
+  "Level 4: you can deploy 4.",
+  "P1-3 Strategy vs Strifront Legion: not cleared (−7 HP) · +6 gold.",
+  "P1-4 Combat vs Strifront Legion: not cleared (−7 HP) · +6 gold.",
+  "Level 5: you can deploy 5.",
+  "Supply: skipped.",
+  "P1-6 Combat vs Ironwill Corps: not cleared (−8 HP) · +6 gold.",
+  "P1-7 Combat vs Everwinter Trade Union: not cleared (−8 HP) · +6 gold.",
+  "Pearliefin: Backstage Tea Break: Draw a Few More Sketches..",
+  "Pearliefin: gift: 3 × Intern Projector.",
+  "Level 6: you can deploy 6.",
+  "Plot Armor: choose Protagonist 1 from your deployed characters.",
+  "Protagonist 1 Evanescia: Encore (a Gold Crystal Ore).",
+  "P1-9 Boss vs Ironwill Corps: not cleared (−17 HP) · +6 gold.",
+  "Plane 2."
+ ],
+ "stats": {
+  "goldEarned": 51,
+  "interest": 1,
+  "refreshes": 0,
+  "xpBought": 0,
+  "wins": 0,
+  "losses": 5,
+  "bestStreak": 0
+ },
+ "nextUid": 5,
+ "result": null,
+ "rosterByCost": {
+  "1": [
+   "Welt",
+   "Pearl",
+   "March 7th (The Hunt)"
+  ],
+  "2": [
+   "Natasha",
+   "Robin",
+   "Sunday",
+   "Sparxie"
+  ],
+  "3": [
+   "Feixiao",
+   "Luocha",
+   "Trailblazer (Elation)",
+   "Evanescia"
+  ],
+  "4": [
+   "Serval",
+   "Huohuo",
+   "Himeko • Nova",
+   "Silver Wolf LV.999",
+   "Ashveil"
+  ],
+  "5": [
+   "Kafka",
+   "Jade",
+   "Dan Heng • Imbibitor Lunae",
+   "King Pom-Pom",
+   "Mortenax Blade"
+  ]
+ },
+ "escapade": {
+  "companion": "Pearliefin",
+  "variant": "pf-gifts",
+  "revealed": false,
+  "history": [
+   {
+    "tick": 17,
+    "text": "Backstage Tea Break: Draw a Few More Sketches.."
+   },
+   {
+    "tick": 17,
+    "text": "gift: 3 × Intern Projector."
+   }
+  ],
+  "done": [
+   0
+  ]
+ },
+ "triggers": [],
+ "rule": {
+  "nodes": 10,
+  "spent": 0
+ },
+ "shopNote": "refreshed",
+ "pendingOres": [],
+ "nodeSelections": 1,
+ "plotArmor": {
+  "holders": [
+   {
+    "uid": 1,
+    "name": "Evanescia",
+    "option": "encore",
+    "source": "protagonist",
+    "plane": 0
+   }
+  ],
+  "done": [
+   0
+  ],
+  "free": [],
+  "paid": 0,
+  "storeChain": 0,
+  "changes": 0,
+  "swaps": 0,
+  "history": [
+   {
+    "tick": 20,
+    "plane": 0,
+    "kind": "select",
+    "text": "Protagonist 1 Evanescia: Encore (a Gold Crystal Ore)."
+   }
+  ]
+ }
+}

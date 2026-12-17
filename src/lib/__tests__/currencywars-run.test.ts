@@ -37,7 +37,7 @@ import { createRng } from "../warp/simulator";
 // Shared fixtures (moved to fixtures/cw/packs.ts unchanged, so other test files can use them).
 import { at47, autoplay, ENV, EQUIP, fa, fe, OPP, P47, PACK, playFull47, STR, STRAT, u47, waves5 } from "./fixtures/cw/packs";
 
-const KAFKA =`{{Currency Wars Character Infobox
+const KAFKA = `{{Currency Wars Character Infobox
 |name           = Kafka
 |cost           = 5
 |field          = On Field

@@ -1,0 +1,163 @@
+{
+ "seed": "full47",
+ "tick": 23,
+ "rank": "A0-1",
+ "plane": 1,
+ "node": 0,
+ "phase": "result",
+ "hp": "full",
+ "gold": 72,
+ "level": 6,
+ "xp": 8,
+ "streak": 0,
+ "interestCap": 0,
+ "xpCost": 4,
+ "xpPerNode": 4,
+ "freeRefreshes": 0,
+ "forcedRarity": null,
+ "planeGold": null,
+ "twoStarShop": false,
+ "extraDifficulty": 1,
+ "shop": [
+  null,
+  {
+   "name": 7
+  }
+ ],
+ "locked": false,
+ "on": null,
+ "off": "oops",
+ "bag": {
+  "0": "Folding Knife"
+ },
+ "environment": {
+  "name": "Talent Recruitment",
+  "effect": "Start with 1 random 4-cost character(s)."
+ },
+ "opponents": [
+  "Ironwill Corps",
+  "Everwinter Trade Union",
+  "Strifront Legion"
+ ],
+ "variants": {},
+ "nodeOpponent": "Ironwill Corps",
+ "offers": {},
+ "encounter": null,
+ "last": {
+  "kind": "Combat",
+  "won": false,
+  "chance": 0,
+  "power": 375,
+  "enemy": 1170.876607790234,
+  "cleared": 0.25938075637027963,
+  "hpLost": 17,
+  "gold": null,
+  "xp": 2,
+  "opponent": "Ironwill Corps",
+  "enemies": "none",
+  "ores": [],
+  "timeline": {
+   "events": [
+    {"t":"soon","kind":5},
+    null
+   ],
+   "units": null,
+   "end": "never"
+  },
+  "saved": false,
+  "trotter": false
+ },
+ "note": null,
+ "log": "lost",
+ "nextUid": 5,
+ "result": null,
+ "rosterByCost": {
+  "1": [
+   "Welt",
+   "Pearl",
+   "March 7th (The Hunt)"
+  ],
+  "2": [
+   "Natasha",
+   "Robin",
+   "Sunday",
+   "Sparxie"
+  ],
+  "3": [
+   "Feixiao",
+   "Luocha",
+   "Trailblazer (Elation)",
+   "Evanescia"
+  ],
+  "4": [
+   "Serval",
+   "Huohuo",
+   "Himeko • Nova",
+   "Silver Wolf LV.999",
+   "Ashveil"
+  ],
+  "5": [
+   "Kafka",
+   "Jade",
+   "Dan Heng • Imbibitor Lunae",
+   "King Pom-Pom",
+   "Mortenax Blade"
+  ]
+ },
+ "escapade": {
+  "companion": "Pearliefin",
+  "variant": "pf-gifts",
+  "revealed": false,
+  "history": [
+   {
+    "tick": 17,
+    "text": "Backstage Tea Break: Draw a Few More Sketches.."
+   },
+   {
+    "tick": 17,
+    "text": "gift: 3 × Intern Projector."
+   }
+  ],
+  "done": [
+   0
+  ]
+ },
+ "triggers": [],
+ "rule": {
+  "nodes": 10,
+  "spent": 0
+ },
+ "shopNote": "refreshed",
+ "pendingOres": [],
+ "nodeSelections": 1,
+ "plotArmor": {
+  "holders": [
+   {
+    "uid": 1,
+    "name": "Evanescia",
+    "option": "encore",
+    "source": "protagonist",
+    "plane": 0
+   }
+  ],
+  "done": [
+   0
+  ],
+  "free": [],
+  "paid": 0,
+  "storeChain": 0,
+  "changes": 0,
+  "swaps": 0,
+  "history": [
+   {
+    "tick": 20,
+    "plane": 0,
+    "kind": "select",
+    "text": "Protagonist 1 Evanescia: Encore (a Gold Crystal Ore)."
+   }
+  ]
+ },
+ "tsr": {
+  "tp": "many"
+ }
+}

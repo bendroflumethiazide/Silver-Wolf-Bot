@@ -1,0 +1,2142 @@
+{
+ "about": "Currency Wars as played by the untouched 2.0.1 code. Frozen: recorded once and never rewritten. See docs/CURRENCY_WARS_STAGE1.md.",
+ "checks": {
+  "e2e": {
+   "command": "npm run test:e2e (node scripts/prepare-desktop.mjs && playwright test --trace off)",
+   "covers": "tests/e2e/app.spec.ts and mobile.spec.ts open the Currency Wars pages",
+   "needs": [
+    "a production build: .next/standalone/server.js from `next build` (no .next folder in this worktree)",
+    "dist-desktop/server/server.js, which scripts/prepare-desktop.mjs copies from that build (no dist-desktop folder)",
+    "a Chromium for Playwright (no ms-playwright folder under %LOCALAPPDATA%; installing one is a download and needs approval)",
+    "a free port 3100 on 127.0.0.1 for the server Playwright starts"
+   ],
+   "ran": false
+  },
+  "how": "Run on 2026-12-17 with the commands behind npm run typecheck, npm run lint and npm test, chained as the coordinator's check chains them: node_modules\\.bin\\tsc --noEmit && node_modules\\.bin\\eslint src && node node_modules/vitest/vitest.mjs run --configLoader runner.",
+  "lint": {
+   "command": "eslint src",
+   "exit": 0,
+   "output": "none (no errors, no warnings)"
+  },
+  "test": {
+   "command": "vitest run",
+   "currencyWars": "currencywars.test.ts (8 tests) and currencywars-run.test.ts (195 tests) passed in every run",
+   "existingFailures": [
+    "warp-simulator.test.ts: 'RNG output is uniform-ish in [0,1)' and 'long-run rates match published consolidated rates and rules hold' ran 4 to 7.5 s on this machine while other work was running, against the default 5 s limit. One or both timed out in all four runs after the first. Not Currency Wars. Both were given a 30 s limit in this task; no assertion changed."
+   ],
+   "files": 25,
+   "runs": [
+    {
+     "failed": 0,
+     "note": "from the first work session's record; its output was not kept",
+     "passed": 332,
+     "tree": "untouched 2.0.1"
+    },
+    {
+     "failed": 1,
+     "note": "warp-simulator.test.ts > long-run rates match published consolidated rates and rules hold: timed out at the default 5000 ms (ran 6065 ms)",
+     "passed": 331,
+     "tree": "2.0.1 with the test fixtures moved to fixtures/cw/packs.ts, before any new test"
+    }
+   ],
+   "tests": 332
+  },
+  "typecheck": {
+   "command": "tsc --noEmit",
+   "exit": 0,
+   "output": "none"
+  }
+ },
+ "clearRates": {
+  "about": "The cohort of the test \"a sensible player usually clears A0 and a passive one doesn't\" in currencywars-run.test.ts: PACK, A0-1, seeds s0 to s39.",
+  "asserted": {
+   "passive": "rate < 0.2",
+   "smart": "rate > 0.5"
+  },
+  "passive": {
+   "allOver": true,
+   "cleared": 0,
+   "of": 40,
+   "rate": 0,
+   "runs": [
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s0",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s1",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 8,
+     "node": 3,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s2",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s3",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 5,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s4",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s5",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s6",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 8,
+     "node": 3,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s7",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s8",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s9",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s10",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s11",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 5,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s12",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s13",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s14",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s15",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s16",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 8,
+     "node": 3,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s17",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s18",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s19",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 8,
+     "node": 3,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s20",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 8,
+     "node": 3,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s21",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 8,
+     "node": 3,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s22",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s23",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s24",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s25",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s26",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s27",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 8,
+     "node": 3,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s28",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s29",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 8,
+     "node": 3,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s30",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 13,
+     "node": 3,
+     "phase": "over",
+     "plane": 2,
+     "result": "defeated",
+     "seed": "s31",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s32",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s33",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s34",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s35",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s36",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 13,
+     "node": 3,
+     "phase": "over",
+     "plane": 2,
+     "result": "defeated",
+     "seed": "s37",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 9,
+     "node": 4,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s38",
+     "wins": 0
+    },
+    {
+     "hp": 0,
+     "losses": 8,
+     "node": 3,
+     "phase": "over",
+     "plane": 1,
+     "result": "defeated",
+     "seed": "s39",
+     "wins": 0
+    }
+   ]
+  },
+  "smart": {
+   "allOver": true,
+   "cleared": 37,
+   "of": 40,
+   "rate": 0.925,
+   "runs": [
+    {
+     "hp": 40,
+     "losses": 4,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s0",
+     "wins": 11
+    },
+    {
+     "hp": 39,
+     "losses": 3,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s1",
+     "wins": 12
+    },
+    {
+     "hp": 83,
+     "losses": 1,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s2",
+     "wins": 14
+    },
+    {
+     "hp": 50,
+     "losses": 4,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s3",
+     "wins": 11
+    },
+    {
+     "hp": 0,
+     "losses": 6,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "defeated",
+     "seed": "s4",
+     "wins": 9
+    },
+    {
+     "hp": 100,
+     "losses": 0,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s5",
+     "wins": 15
+    },
+    {
+     "hp": 48,
+     "losses": 3,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s6",
+     "wins": 12
+    },
+    {
+     "hp": 60,
+     "losses": 3,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s7",
+     "wins": 12
+    },
+    {
+     "hp": 73,
+     "losses": 2,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s8",
+     "wins": 13
+    },
+    {
+     "hp": 52,
+     "losses": 2,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s9",
+     "wins": 13
+    },
+    {
+     "hp": 50,
+     "losses": 4,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s10",
+     "wins": 11
+    },
+    {
+     "hp": 38,
+     "losses": 5,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s11",
+     "wins": 10
+    },
+    {
+     "hp": 23,
+     "losses": 5,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s12",
+     "wins": 10
+    },
+    {
+     "hp": 28,
+     "losses": 6,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s13",
+     "wins": 9
+    },
+    {
+     "hp": 34,
+     "losses": 5,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s14",
+     "wins": 10
+    },
+    {
+     "hp": 55,
+     "losses": 2,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s15",
+     "wins": 13
+    },
+    {
+     "hp": 57,
+     "losses": 3,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s16",
+     "wins": 12
+    },
+    {
+     "hp": 58,
+     "losses": 2,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s17",
+     "wins": 13
+    },
+    {
+     "hp": 21,
+     "losses": 5,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s18",
+     "wins": 10
+    },
+    {
+     "hp": 0,
+     "losses": 7,
+     "node": 3,
+     "phase": "over",
+     "plane": 2,
+     "result": "defeated",
+     "seed": "s19",
+     "wins": 6
+    },
+    {
+     "hp": 96,
+     "losses": 0,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s20",
+     "wins": 15
+    },
+    {
+     "hp": 64,
+     "losses": 2,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s21",
+     "wins": 13
+    },
+    {
+     "hp": 62,
+     "losses": 3,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s22",
+     "wins": 12
+    },
+    {
+     "hp": 62,
+     "losses": 3,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s23",
+     "wins": 12
+    },
+    {
+     "hp": 37,
+     "losses": 5,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s24",
+     "wins": 10
+    },
+    {
+     "hp": 100,
+     "losses": 0,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s25",
+     "wins": 15
+    },
+    {
+     "hp": 52,
+     "losses": 3,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s26",
+     "wins": 12
+    },
+    {
+     "hp": 100,
+     "losses": 0,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s27",
+     "wins": 15
+    },
+    {
+     "hp": 45,
+     "losses": 4,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s28",
+     "wins": 11
+    },
+    {
+     "hp": 73,
+     "losses": 2,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s29",
+     "wins": 13
+    },
+    {
+     "hp": 36,
+     "losses": 4,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s30",
+     "wins": 11
+    },
+    {
+     "hp": 84,
+     "losses": 3,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s31",
+     "wins": 12
+    },
+    {
+     "hp": 83,
+     "losses": 1,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s32",
+     "wins": 14
+    },
+    {
+     "hp": 73,
+     "losses": 2,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s33",
+     "wins": 13
+    },
+    {
+     "hp": 0,
+     "losses": 7,
+     "node": 4,
+     "phase": "over",
+     "plane": 2,
+     "result": "defeated",
+     "seed": "s34",
+     "wins": 7
+    },
+    {
+     "hp": 68,
+     "losses": 2,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s35",
+     "wins": 13
+    },
+    {
+     "hp": 61,
+     "losses": 2,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s36",
+     "wins": 13
+    },
+    {
+     "hp": 84,
+     "losses": 2,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s37",
+     "wins": 13
+    },
+    {
+     "hp": 100,
+     "losses": 0,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s38",
+     "wins": 15
+    },
+    {
+     "hp": 30,
+     "losses": 5,
+     "node": 6,
+     "phase": "over",
+     "plane": 2,
+     "result": "cleared",
+     "seed": "s39",
+     "wins": 10
+    }
+   ]
+  }
+ },
+ "fightOdds": [
+  {
+   "cleared": 0.6501700411824011,
+   "end": 300,
+   "falls": 0,
+   "n": 30,
+   "name": "main-combat-p1",
+   "win": 0
+  },
+  {
+   "cleared": 0.7407324640857476,
+   "end": 300,
+   "falls": 0,
+   "n": 30,
+   "name": "main-strategy-p1",
+   "win": 0
+  },
+  {
+   "cleared": 1,
+   "end": 108.72571114879237,
+   "falls": 0,
+   "n": 30,
+   "name": "main-combat-p1-elite",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 0,
+   "falls": 0,
+   "n": 30,
+   "name": "main-reward-p1",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 146.0675016692861,
+   "falls": 0,
+   "n": 30,
+   "name": "main-encounter-easy",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 214.33644304596635,
+   "falls": 0,
+   "n": 30,
+   "name": "main-encounter-hard",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 287.58633018897984,
+   "falls": 0,
+   "n": 30,
+   "name": "main-boss-p1",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 271.80880678455406,
+   "falls": 0,
+   "n": 30,
+   "name": "main-boss-p3",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 1,
+   "falls": 0,
+   "n": 30,
+   "name": "main-boss-p3-rewards",
+   "win": 1
+  },
+  {
+   "cleared": 0.013419782938350467,
+   "end": 184.5,
+   "falls": 3.3,
+   "n": 30,
+   "name": "main-revive35-falls",
+   "win": 0
+  },
+  {
+   "cleared": 0.06698530958518469,
+   "end": 285.5,
+   "falls": 0.9666666666666667,
+   "n": 30,
+   "name": "main-boss-p3-loss",
+   "win": 0
+  },
+  {
+   "cleared": 0.8308752716705162,
+   "end": 299.99115972357106,
+   "falls": 0,
+   "n": 30,
+   "name": "main-star-shifting",
+   "win": 0.03333333333333333
+  },
+  {
+   "cleared": 0.8615587161198877,
+   "end": 293.8428132115708,
+   "falls": 0,
+   "n": 30,
+   "name": "main-natural-3star",
+   "win": 0.26666666666666666
+  },
+  {
+   "cleared": 0.932774321328293,
+   "end": 299.5777560623712,
+   "falls": 0,
+   "n": 30,
+   "name": "main-ftl-4star-page",
+   "win": 0.6666666666666666
+  },
+  {
+   "cleared": 0.9981695337939924,
+   "end": 299.19205536766674,
+   "falls": 0,
+   "n": 30,
+   "name": "main-ftl-no-4star-page",
+   "win": 0.9333333333333333
+  },
+  {
+   "cleared": 0.9871610496238165,
+   "end": 288.3532737282992,
+   "falls": 0.03333333333333333,
+   "n": 30,
+   "name": "main-wrong-placement",
+   "win": 0.9666666666666667
+  },
+  {
+   "cleared": 1,
+   "end": 133.35902512351436,
+   "falls": 0,
+   "n": 30,
+   "name": "main-store-stats",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 74.81253908606304,
+   "falls": 0,
+   "n": 30,
+   "name": "main-summons-dot-quintet",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 285.68921174790984,
+   "falls": 0,
+   "n": 30,
+   "name": "main-quintet-level2",
+   "win": 1
+  },
+  {
+   "cleared": 0.8139362645529398,
+   "end": 250,
+   "falls": 0,
+   "n": 30,
+   "name": "main-twin-dragons",
+   "win": 0
+  },
+  {
+   "cleared": 1,
+   "end": 106.24500138634272,
+   "falls": 0,
+   "n": 30,
+   "name": "main-belobog-robot",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 209.1379725563107,
+   "falls": 0,
+   "n": 30,
+   "name": "main-adjacent-kit",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 149.3453059776686,
+   "falls": 0,
+   "n": 30,
+   "name": "main-overkill",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 287.6991487917706,
+   "falls": 0,
+   "n": 30,
+   "name": "main-affix-showdown-boss",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 188.9803865480714,
+   "falls": 0,
+   "n": 30,
+   "name": "main-affix-showdown-encounter",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 99.25435848877532,
+   "falls": 0,
+   "n": 30,
+   "name": "main-affix-brawl-combat",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 297.70922113373837,
+   "falls": 0,
+   "n": 30,
+   "name": "main-affix-brawl-boss",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 258.4694836647042,
+   "falls": 0,
+   "n": 30,
+   "name": "main-affix-jail",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 123.00611681558776,
+   "falls": 0,
+   "n": 30,
+   "name": "main-lucky-items",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 154.2535514720051,
+   "falls": 0,
+   "n": 30,
+   "name": "main-affix-lost-luck",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 153.79004048415624,
+   "falls": 0,
+   "n": 30,
+   "name": "main-affix-lead-by-example",
+   "win": 1
+  },
+  {
+   "cleared": 0.3528288361675458,
+   "end": 289.1,
+   "falls": 0.16666666666666666,
+   "n": 30,
+   "name": "main-affix-time-assassin",
+   "win": 0
+  },
+  {
+   "cleared": 1,
+   "end": 99.26847580717876,
+   "falls": 0,
+   "n": 30,
+   "name": "main-ore-on-kill",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 199.16864154052456,
+   "falls": 0,
+   "n": 30,
+   "name": "elation-pearl",
+   "win": 1
+  },
+  {
+   "cleared": 0.5727580181187514,
+   "end": 250,
+   "falls": 0,
+   "n": 30,
+   "name": "elation-yao-guang",
+   "win": 0
+  },
+  {
+   "cleared": 0.9714157857606299,
+   "end": 237.15475984836792,
+   "falls": 0,
+   "n": 30,
+   "name": "elation-bond3-aha1",
+   "win": 0.26666666666666666
+  },
+  {
+   "cleared": 1,
+   "end": 177.86913198953977,
+   "falls": 0,
+   "n": 30,
+   "name": "elation-bond5-aha2",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 88.16043265012142,
+   "falls": 0,
+   "n": 30,
+   "name": "elation-silver-wolf-mmr",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 183.98179868569474,
+   "falls": 0,
+   "n": 30,
+   "name": "elation-malevolent-smirk",
+   "win": 1
+  },
+  {
+   "cleared": 0.688782802793444,
+   "end": 300,
+   "falls": 0,
+   "n": 30,
+   "name": "elation-sparkle-laughter",
+   "win": 0
+  },
+  {
+   "cleared": 1,
+   "end": 88.6064835520249,
+   "falls": 0,
+   "n": 30,
+   "name": "elation-bond5-boss-early-win",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 217.2891162010264,
+   "falls": 0,
+   "n": 30,
+   "name": "express-warp",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 199.31493001017952,
+   "falls": 0,
+   "n": 30,
+   "name": "express-forward2-fuel-rail",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 98.88005258850754,
+   "falls": 0,
+   "n": 30,
+   "name": "express-forward2-early-win",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 99.22366504226811,
+   "falls": 0,
+   "n": 30,
+   "name": "express-forward4-spd",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 199.45698469571846,
+   "falls": 0,
+   "n": 30,
+   "name": "express-whistle",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 199.13140429264166,
+   "falls": 0,
+   "n": 30,
+   "name": "express-whistle-only",
+   "win": 1
+  },
+  {
+   "cleared": 1,
+   "end": 186.3381211997625,
+   "falls": 0,
+   "n": 30,
+   "name": "express-forward2-boss",
+   "win": 1
+  }
+ ],
+ "format": 1,
+ "golden": {
+  "about": "The first golden-fights.json: a hash of its records and, per record, the plain results and a hash of each part. The full file is in the repository history at the commit that added this baseline.",
+  "inputDoesNotReplay": [],
+  "sha256": "8c54f1376ad28472576eae01c0fb619662e7a21a840ad0cd34d1fd9a2ea1402e",
+  "summaries": {
+   "engine": [
+    {
+     "events": 14,
+     "name": "engine-waves-win",
+     "results": {"breaks":0,"cleared":1,"dealt":[["Striker",1200],["Support",800]],"end":198.83788366918452,"enemyHp":2000,"falls":0,"kills":5,"limit":300,"penalty":0,"squadHpHits":0,"ultimates":0,"won":true},
+     "sha256": {"fight":"d09626992c1bebabf2e1ea0efbd5bfa151e6c27bfa99f47b4055d0c1f29b50ec","input":"d97b0a7994c0780efa48f1133664d1ec1c1c747f35dc0a9a8f6797bce20365e1","record":"771ee474da98a142bbce7260ab978ab9272c2e4432027f85097a9dd58c701b69"}
+    },
+    {
+     "events": 8,
+     "name": "engine-flat-loss",
+     "results": {"breaks":0,"cleared":0.015,"dealt":[["Lone",600]],"end":300,"enemyHp":40000,"falls":0,"kills":0,"limit":300,"penalty":0,"squadHpHits":0,"ultimates":0,"won":false},
+     "sha256": {"fight":"ed2ef926aefc032886e04eae27ba8343c8dde5a1a81d636334171d8a1ba2c421","input":"86d598778c1ea69ae88f59b8e29d27f42f60c40439ccf55a6e89cc6e74ab7b7f","record":"10ae6bfa9176c67d4ec99b91fdec3f2a87553346f72546d57551d06b4ca42697"}
+    },
+    {
+     "events": 23,
+     "name": "engine-boss-phases-instant",
+     "results": {"breaks":0,"cleared":0.5902590758113477,"dealt":[["Ace",12814.54388522543],["Medic",2532.1920858696103]],"end":450,"enemyHp":26000,"falls":0,"kills":0,"limit":450,"penalty":0,"squadHpHits":0,"ultimates":1,"won":false},
+     "sha256": {"fight":"c49418546cb6517c7189e4702a5b313c0a3b06b2fcc63df1ee3e3136ade7bff7","input":"59c647e1474fa690df0a640f99380241f7a21a05042236bbd39009361f3c7de8","record":"4fa5840c45f97cbd0a4d1047179da1a33fbade34b1c63520bd8c8dcc769fcb0c"}
+    },
+    {
+     "events": 7,
+     "name": "engine-penalty-past-limit",
+     "results": {"breaks":0,"cleared":0,"dealt":[["Glass",0],["Glass II",0]],"end":50,"enemyHp":18000,"falls":2,"kills":0,"limit":120,"penalty":70,"squadHpHits":0,"ultimates":0,"won":false},
+     "sha256": {"fight":"680842fd96c923f04159f64ab4b8553dcec80d0421320437837389b8d4423639","input":"4116e064b8c4b770c44444f415c0f11eb22a790d6da87f37fd04db0701ae1eb7","record":"69e56bc1d41da812354c59b748b38caea66a037edcf078ea374d6f4a90bf7cd9"}
+    },
+    {
+     "events": 14,
+     "name": "engine-adjacent-kill",
+     "results": {"breaks":0,"cleared":0.6,"dealt":[["Cleaver",4500]],"end":300,"enemyHp":7500,"falls":0,"kills":3,"limit":300,"penalty":0,"squadHpHits":0,"ultimates":0,"won":false},
+     "sha256": {"fight":"e7cfcbb2c4ece9cfccf6711138736a98c62cce9691b6923014b0f2f20f57c8be","input":"ab2ed235cda3931c2ad04f0ece2a25f16657591fe3ff78ae1a269f02b8c6fca3","record":"d1b02722801aef6f5f07aafda1723ceb0b0d73053adc250cefb372d4870830aa"}
+    },
+    {
+     "events": 24,
+     "name": "engine-jail-multi-hit",
+     "results": {"breaks":0,"cleared":0.6,"dealt":[["Flurry",3600]],"end":300,"enemyHp":6000,"falls":0,"kills":3,"limit":300,"penalty":0,"squadHpHits":0,"ultimates":0,"won":false},
+     "sha256": {"fight":"4cf59ffb8652e8c3c12e4e3ed85f86bcabca489f0d5c5fe86dbb8be9f88c4437","input":"9d1bd2b2ff4e41dfe5093a78785e9558556344260beab30b22331ef194ef686e","record":"f20c6be1dab830cd758e9f650fd8ad90ab3e675df1460f47a0cb83d91f1280a1"}
+    },
+    {
+     "events": 14,
+     "name": "engine-overkill-lead-lucky",
+     "results": {"breaks":0,"cleared":1,"dealt":[["Crusher",6592.915792532265],["Second",907.0842074677348]],"end":198.604514268809,"enemyHp":7500,"falls":0,"kills":5,"limit":300,"penalty":0,"squadHpHits":0,"ultimates":0,"won":true},
+     "sha256": {"fight":"1a24b05cc9418fa33e3ab46dbf385e5ae2c22411357ea12450a77ee2181be79f","input":"ebea38184acd91fe93deded7fe875ce90dbbfd072485aa554f4d430ececb5d79","record":"8c0cafa3e5a6024bc26b2030875d19351898174dcab61102afc48a3197d6d5b0"}
+    },
+    {
+     "events": 24,
+     "name": "engine-scripted-helpers",
+     "results": {"breaks":1,"cleared":1,"dealt":[["Front",1241.3741726102307],["Crash",5400],["Drone",1469.185935696587],["Aha",889.4398916931824]],"end":166.2238647924193,"enemyHp":9000,"falls":0,"kills":5,"limit":300,"penalty":0,"squadHpHits":0,"ultimates":0,"won":true},
+     "sha256": {"fight":"ad7ef681dce593b1a27d088c4bc9f4ed0cac4941c5b0d33be26de476188d1b39","input":"d80899050c5fb962ceb1f18da0cc1ecd3030a5fc04d647db38813c2f4e5e29f4","record":"8b7fe0241a2be76d67f30e19ac59574f2264073dfba208f6a4d8e3245d7579bf"}
+    },
+    {
+     "events": 24,
+     "name": "engine-assassins-no-penalty",
+     "results": {"breaks":0,"cleared":0.23063828475912826,"dealt":[["Blade",1386.444685519673],["Guard",1035.2573044511737]],"end":278,"enemyHp":10500,"falls":4,"kills":1,"limit":300,"penalty":22,"squadHpHits":4,"ultimates":0,"won":false},
+     "sha256": {"fight":"9a41b02cda05d98f06a55beb6a05d6ba3ef0ac0db2d8e741c26047d9851ad60f","input":"b8770504a9a77aea679b4e5975a400f92f2b9981408e14f7a0a7459af1263bad","record":"3135ea3be408f6d98a18c8ab880d1fb211333d8b802329f8afd5fcbc046ceaca"}
+    },
+    {
+     "events": 29,
+     "name": "engine-delay-freeze-affixes",
+     "results": {"breaks":0,"cleared":0.05384680045892796,"dealt":[["One",807.7020068839194],["Two",0]],"end":210,"enemyHp":15000,"falls":6,"kills":0,"limit":300,"penalty":90,"squadHpHits":0,"ultimates":0,"won":false},
+     "sha256": {"fight":"aaa41d7a75c69dff3bc8293ad1cc34017753f7f124b97c7f8be0f0c4f17c03ab","input":"304f3b10f306ab008e50d21db676a27e4e07dfc269f153f1a66795e9ab727a4b","record":"af2a4ebb51d845f3ed6f6ee41b44492de60cd9fb37bdc835011aefef41cdb155"}
+    }
+   ],
+   "runs": [
+    {
+     "name": "run-s3-smart",
+     "results": {"fights":18,"final":{"gold":21,"hp":50,"level":8,"node":6,"phase":"over","plane":2,"result":"cleared","stats":{"bestStreak":6,"goldEarned":162,"interest":2,"losses":4,"oresOpened":6,"refreshes":0,"wins":11,"xpBought":20},"streak":2,"tick":113,"trailblazePower":null},"wins":14},
+     "sha256": {"record":"c491cd6a633ef3c6da761eb5368c04b92cdf7f13031acc7e8def987daf7343b6","state":"ba162b5870849b403e1419721048f7f205a9f3508097a4fb3b7ec887b498614d"}
+    },
+    {
+     "name": "run-full47",
+     "results": {"fights":10,"final":{"gold":84,"hp":0,"level":6,"node":3,"phase":"over","plane":1,"result":"defeated","stats":{"bestStreak":0,"goldEarned":69,"interest":1,"losses":8,"refreshes":0,"wins":0,"xpBought":0},"streak":0,"tick":29,"trailblazePower":null},"wins":2},
+     "sha256": {"record":"ed13f9b41f9b832641b1b8a93eec1bc9293973215169e9fce5dfcb6f960ca9cf","state":"d05ca60efaa9547aab8149b81e466d35b8144d22a8b2c2da874eb3d9fbd0d022"}
+    }
+   ],
+   "scenarios": [
+    {
+     "events": 32,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "main-combat-p1",
+     "results": {"bag":[],"breaks":1,"chance":0,"cleared":0.5999999999999999,"dealt":[["Feixiao",4367.115604204954],["Welt",2911.0812595373873],["Natasha",3625.781632865128]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":300,"enemy":560.9042436526476,"enemyHp":18173.297494345785,"express":null,"falls":0,"gold":61,"hp":93,"hpLost":7,"item":null,"kills":3,"limit":300,"ores":[],"penalty":0,"power":375,"reportWon":false,"squadHpHits":0,"streak":0,"trailblazePower":null,"ultimates":2,"won":false},
+     "sha256": {"after":"e018f0187e4bff7b1367890d787fbee91c1ffef48dc348a4ff1f55e69a5db2fc","fight":"22d3c838b5f28b684077bc656b9554eec22470475ed784d69ea93494df26745d","input":"627a5954f495b3c3c6c6b5aa468c8dc0c7f70ffa5563e3ccb30b5be15621e461","record":"a83ec2a057c14539e070f7d0e7099b42d73c588a13759617b2efc8361de817b4","report":"dc5b0a46dcad00b937c5c687d6bef06a8a957b1fc68936b025189655028430c1","strength":"71081abdd83075710224f210dc6582fa265145cbf30656af47c08c065f54e7ab"}
+    },
+    {
+     "events": 33,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Strategy",
+     "name": "main-strategy-p1",
+     "results": {"bag":[],"breaks":2,"chance":0,"cleared":0.7469923850002004,"dealt":[["Feixiao",5216.866117064195],["Welt",2838.803614950335],["Natasha",3901.0709997243157]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":300,"enemy":494.0280720125661,"enemyHp":16006.509533207143,"express":null,"falls":0,"gold":61,"hp":94,"hpLost":6,"item":null,"kills":3,"limit":300,"ores":[],"penalty":0,"power":375,"reportWon":false,"squadHpHits":0,"streak":0,"trailblazePower":null,"ultimates":2,"won":false},
+     "sha256": {"after":"4bfa0d61eeff6238141e4bece5e647918305b3d7315b913ffd15992caa47bd3c","fight":"fab7459fcc596dd102f368d1e97c2a6ca3f320d4824a9615eeb8c24a4a47038d","input":"37a8831388e3c18e1aa5e9efdd601d9d411dd5420388ef6a467d94c83e2bb7c5","record":"56a353375960ef3a7191cc7fce9063b68423705d2396e6709da33e34d829048f","report":"c49dc587e4d67997415fb8bc1b780e0f3b1460f74bc87f80e7dcc07ffe4827c2","strength":"71081abdd83075710224f210dc6582fa265145cbf30656af47c08c065f54e7ab"}
+    },
+    {
+     "events": 26,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "main-combat-p1-elite",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Kafka",15406.050173528613],["Feixiao",2412.395495965981],["Welt",2477.9444813548785],["Natasha",4569.039507236706],["Luocha",2149.355463858895]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":99.78029656421859,"enemy":833.789664257564,"enemyHp":27014.785121945075,"express":null,"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":6,"limit":300,"ores":[],"penalty":0,"power":1280.8120972592146,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":null,"ultimates":0,"won":true},
+     "sha256": {"after":"f9418c05b58fea58a1554d79ffc251965c455dcab1cc35bdef482ff9bbb6feae","fight":"e85190efaee9e694756a2fdde631580c6c4b785e5f2e9a258dfb967e67ce8dc8","input":"326ebfd0ec36e92a8cd89deb05f654062509f03ac6285bdbe76ea3ebd7dfd9a5","record":"7462833a4da5535eb0a16924c7a83d6f0795ad10c205737816d8456fe80ff29f","report":"ae0a95e21bf3d881a3e5d36599e785ff319b74f452cae0663ade1c3c560a5117","strength":"83a0de5f9aed8cedd3a745b2f4a5faeb8e1878d62c0bfd6bf4affe238f39f8e6"}
+    },
+    {
+     "events": 12,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Reward",
+     "name": "main-reward-p1",
+     "results": {"bag":["White Crystal Ore","White Crystal Ore"],"breaks":0,"chance":1,"cleared":1,"dealt":[["Feixiao",329.8085292369],["Welt",329.8085292369],["Natasha",659.6170584738]],"earned":{"base":6,"drops":4,"interest":5,"streak":0},"elation":null,"end":99.50723796209786,"enemy":122.15130712477774,"enemyHp":1319.2341169476,"express":null,"falls":0,"gold":65,"hp":100,"hpLost":0,"item":null,"kills":4,"limit":null,"ores":["White Crystal Ore","White Crystal Ore"],"penalty":0,"power":375,"reportWon":true,"squadHpHits":0,"streak":0,"trailblazePower":null,"ultimates":0,"won":true},
+     "sha256": {"after":"7c90a42740191716aef27d0176d9a81b5f7c73bd8e4d0358641d8365fd44b5ac","fight":"e3489ac8a7ffec7112ee4040b8c12660e370742724b0de9c8df93490cc9da8e7","input":"f470ae4028b4807ad9214b08bdb1ca6f0897b35708f348385121d420efdd1f3c","record":"3037ffdebd57af5ac0e67dfbc2e6b84a06e0d878e01fcc4fc9e607123f4b0f2c","report":"1e4c34784e4d679ee1048cfb709405a1c303f7e69b68a642e72104d91e22d27d","strength":"71081abdd83075710224f210dc6582fa265145cbf30656af47c08c065f54e7ab"}
+    },
+    {
+     "events": 23,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Encounter",
+     "name": "main-encounter-easy",
+     "results": {"bag":[],"breaks":1,"chance":1,"cleared":1,"dealt":[["Kafka",15218.535024747825],["Feixiao",2033.7510887870662],["Welt",4562.992276097265],["Natasha",4555.645765155046],["Luocha",2240.518878261687]],"earned":{"base":6,"drops":2,"interest":5,"streak":0},"elation":null,"end":191.53032321673192,"enemy":883.0692294150892,"enemyHp":28611.44303304889,"express":null,"falls":0,"gold":63,"hp":100,"hpLost":0,"item":null,"kills":5,"limit":300,"ores":[],"penalty":0,"power":1280.8120972592146,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":{"consumed":0,"earned":0,"tp":0},"ultimates":0,"won":true},
+     "sha256": {"after":"b2bea0bdb99a85e811c10b173d224bf1ed50d54c5921dde750c4e02d8af9bf33","fight":"2c3287c5232f8d50df1f4a239db7b9d1aad262aaf83b7a0ecfc0120c8f205041","input":"190682df3b7c2add873776e18b73634c0257e2a34370cc94a516a1ec247adc43","record":"cec2f574148fd7ba347fc3d3cfe9d9f76b1d10adeef0c03f9176342ede42bcee","report":"1b0c2c0df8fd64d1e873a5f498d5175859832ec95bb28f349e9f6859f5c0b142","strength":"83a0de5f9aed8cedd3a745b2f4a5faeb8e1878d62c0bfd6bf4affe238f39f8e6"}
+    },
+    {
+     "events": 30,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Encounter",
+     "name": "main-encounter-hard",
+     "results": {"bag":["Roller Skates"],"breaks":1,"chance":1,"cleared":1,"dealt":[["Kafka",21820.743417510603],["Feixiao",2860.7597240335745],["Welt",5303.993294036428],["Natasha",8982.928419587968],["Luocha",2359.215081457599]],"earned":{"base":6,"drops":5,"interest":5,"streak":0},"elation":null,"end":199.35505271772854,"enemy":1275.544442488462,"enemyHp":41327.639936626176,"express":null,"falls":0,"gold":66,"hp":100,"hpLost":0,"item":"Roller Skates","kills":5,"limit":300,"ores":[],"penalty":0,"power":1280.8120972592146,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":{"consumed":0,"earned":0,"tp":0},"ultimates":0,"won":true},
+     "sha256": {"after":"1e197e7b0576470c3db5c0250218bfe420a3efbfeebec26fa3d84de1362b82d4","fight":"bead9ac5500469f2bb99a77f67dfb016e8e2d39c7f8ce5bdeaf41d4034541223","input":"355ff15515698d7e8d3be50bef629df2ec315ca6a7fb75009b15fa6e48e96c53","record":"94ccdc780b0d80af079d094d414781eea889b09cb99cd8a1c250d00bab5828f4","report":"4d3d6fdb80f448d34f1348ad1e3fec49a7a5480049bd158b3b336d0061a602c0","strength":"83a0de5f9aed8cedd3a745b2f4a5faeb8e1878d62c0bfd6bf4affe238f39f8e6"}
+    },
+    {
+     "events": 42,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Boss",
+     "name": "main-boss-p1",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Kafka",25785.85236629179],["Feixiao",4215.854510635065],["Welt",9664.900181448502],["Natasha",8776.923142251944],["Luocha",4109.673943887009]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":287.7988184656715,"enemy":1351.6770613301,"enemyHp":52553.204144514304,"express":null,"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":1,"limit":360,"ores":[],"penalty":0,"power":1280.8120972592146,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":null,"ultimates":1,"won":true},
+     "sha256": {"after":"d55254464596e11dffad4394911a0a95de58ae75764ccf7c50b49c30dbf228ea","fight":"17d9338b4f1b85a4b391bb094e2250c640719a2b1f64eebfec45fbfb7f5542ee","input":"c951e6eb53c00bd707157653b8bb12dfcaa701b03526fac98a25cecd6c6b805a","record":"a1cb5790d9280564ebaaf981f883658b70514493811546629b9b7218aadfe47f","report":"4db318b4cbfc4fa68e71bbd1d439673085dc99d48760c426c606c8b1e79fc649","strength":"83a0de5f9aed8cedd3a745b2f4a5faeb8e1878d62c0bfd6bf4affe238f39f8e6"}
+    },
+    {
+     "events": 25,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Boss",
+     "name": "main-boss-p3",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Feixiao",24925.781699884577],["Welt",19008.03473859106],["Luocha",43715.916501094114],["Natasha",20222.71253819162]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":277.5049913726333,"enemy":3329.396465363005,"enemyHp":107872.44547776137,"express":null,"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":1,"limit":300,"ores":[],"penalty":0,"power":1595.88,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":null,"ultimates":1,"won":true},
+     "sha256": {"after":"a05a839e1c74799596b25125be7c9e24809c7aac1ce93ca9f1727c36058230eb","fight":"c96ee5dfef8feab1b530e837902da99904a29bb9aea2cf27a9246871e80c3abd","input":"c709fd465d40197fa0d2066d7a0add0497741a594d240c5f6153562880962759","record":"d06a7669be0a3f5c6fdc23027e5718b9222d2930123c94c8812ce00c63821227","report":"df049b534f49ee8c76ec1a6287e8cc355e8fc5168e794628c121e6b0538da061","strength":"178917f299d46a27be9f091d35469fa239d92d3508fefcbde3cc598a2e62a7fc"}
+    },
+    {
+     "events": 5,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Boss",
+     "name": "main-boss-p3-rewards",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Kafka",107872.44547776137],["Feixiao",0],["Welt",0],["Luocha",0],["Natasha",0]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":1,"enemy":3329.396465363005,"enemyHp":107872.44547776137,"express":null,"falls":0,"gold":66,"hp":100,"hpLost":0,"item":null,"kills":1,"limit":300,"ores":[],"penalty":0,"power":5595.949834254144,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":{"consumed":0,"earned":0,"tp":0},"ultimates":0,"won":true},
+     "sha256": {"after":"7e56c113ba06e0dca2f0b3a7b7e66e8aa486669bbdfceb2c85cb0c0f119d3383","fight":"3476e9979f08a01bf5334eea76d3281ac654fbf37c998be244703299d2563aad","input":"fe8d2efc9d5a56d4049a976218e7d9b003a97425240329b8b8b4690fb6f5b308","record":"c41b8933caf7b706a641711d9d583e10825025ef5e526d56c0d7495d221c90d3","report":"ec0b272e2aa43c5376578bdeeff76cc13f8f2293bafd4a9621212d9db2c0c0be","strength":"14876bcb514cfac619165e1e1c86b675bf9effb82930281ba79b6fdea32f7888"}
+    },
+    {
+     "events": 21,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Boss",
+     "name": "main-revive35-falls",
+     "results": {"bag":[],"breaks":0,"chance":0,"cleared":0.014231886674537862,"dealt":[["Welt",819.2038444418786],["March 7th (The Hunt)",1176.628915278241],["Natasha",1345.4441396170296]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":160,"enemy":4287.639630141349,"enemyHp":234773.99558801975,"express":null,"falls":4,"gold":61,"hp":22,"hpLost":78,"item":null,"kills":0,"limit":300,"ores":[],"penalty":140,"power":341,"reportWon":false,"squadHpHits":0,"streak":0,"trailblazePower":{"consumed":0,"earned":20,"tp":20},"ultimates":0,"won":false},
+     "sha256": {"after":"e41043db5b55e975bc37307a8d33b24d0ff3133fab1ec44923c6779a817ccbfb","fight":"85d62febeed61fba3a87af9c98a040bc547bd48ee951ed3d2e601974a80e2540","input":"d486b131065ea1b1a17384f3a27daa05f16ea6c8b11297094202593f7dddde8e","record":"dd64346b33c9d603215b4dbcca5930432ad9db25ffc9fef7d97962e1ec9bab6f","report":"7545256795a292a88871c9ee963e9adaa3a235622310a2d3c22fd118fad5309a","strength":"f7366803443bef581a01b9c8cfc45ac14ba9aa58a3192aa700dadaa55f16cb63"}
+    },
+    {
+     "events": 17,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Boss",
+     "name": "main-boss-p3-loss",
+     "results": {"bag":[],"breaks":0,"chance":0,"cleared":0.06827642069621478,"dealt":[["Feixiao",3297.0555931896706],["Welt",1553.7007151158],["Natasha",2514.388160663657]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":285,"enemy":3329.396465363005,"enemyHp":107872.44547776137,"express":null,"falls":1,"gold":61,"hp":61,"hpLost":39,"item":null,"kills":0,"limit":300,"ores":[],"penalty":15,"power":375,"reportWon":false,"squadHpHits":0,"streak":0,"trailblazePower":{"consumed":0,"earned":0,"tp":0},"ultimates":1,"won":false},
+     "sha256": {"after":"b460d2df0a1a90c530c9cb7a6a4d9680061fde46ed1ef250ce6c2549cdcfbdd5","fight":"26753b07bd7b0c32be99bfd3147d729f019db4f5835fcdcd2dc6e9dfa029e483","input":"8c078e913986a538e2e92c1ba3d75f4866e64849e246d5528f2e39245dd0c83c","record":"1f931c85d6f75c047b3ff0dfc65428d765d2c9eb9537b396a1924d65db8d4cdf","report":"34d7aa90084a81dcedc0f370b69e544e068fa1a034a0ad5de78210e156d756ca","strength":"71081abdd83075710224f210dc6582fa265145cbf30656af47c08c065f54e7ab"}
+    },
+    {
+     "events": 29,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "main-star-shifting",
+     "results": {"bag":[],"breaks":1,"chance":0.041666666666666664,"cleared":0.8183721347339651,"dealt":[["Welt",6663.329207726972],["Feixiao",4555.650954272555],["Natasha",3653.5401036036546]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":300,"enemy":560.9042436526476,"enemyHp":18173.297494345785,"express":null,"falls":0,"gold":61,"hp":94,"hpLost":6,"item":null,"kills":4,"limit":300,"ores":[],"penalty":0,"power":561,"reportWon":false,"squadHpHits":0,"streak":0,"trailblazePower":{"consumed":0,"earned":0,"tp":0},"ultimates":2,"won":false},
+     "sha256": {"after":"077b1b43cc1aa37943be6eaa52a061dc09dcf5532577690201b567b629e4b550","fight":"4571976f65ac6954e08e225addfe56ddf96c59e6225b1487f61eb32d2968867d","input":"ffe5701f4d5e04a3ad8ee2de337055338d68fb8a82995c92edc54e256d5dec02","record":"0d85120ef6600e79a88cf3c52ba05fbcd62b001f4a6aa8145c636a6320d3dcec","report":"3adb5c08a98158f52682481692e817358b67d44d9e7dca02b9f630066681d542","strength":"5376c232dd3891cc13c2dc5877de2518f558c8ee90563c1bb5288abbb73a7963"}
+    },
+    {
+     "events": 25,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "main-natural-3star",
+     "results": {"bag":[],"breaks":1,"chance":0.2916666666666667,"cleared":0.8050399737376265,"dealt":[["Welt",5877.014511548759],["Feixiao",4265.6972901254285],["Natasha",4487.5191359000155]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":300,"enemy":560.9042436526476,"enemyHp":18173.297494345785,"express":null,"falls":0,"gold":61,"hp":94,"hpLost":6,"item":null,"kills":4,"limit":300,"ores":[],"penalty":0,"power":561,"reportWon":false,"squadHpHits":0,"streak":0,"trailblazePower":{"consumed":0,"earned":0,"tp":0},"ultimates":2,"won":false},
+     "sha256": {"after":"077b1b43cc1aa37943be6eaa52a061dc09dcf5532577690201b567b629e4b550","fight":"d64bda5db6424dde619d455687dbfe10de20f8846607c984ddb83684d341e5e7","input":"f1b30f7ab3ed84c9ff3bce9104387cb07054952b3d771832850084ffbca10c66","record":"e52fc40e87eed8206e6de99d33fe34b4e4e84cba27f3aa1670dcbfffe7659f49","report":"773a53ef575461f583c65ae7847e183481eb0d630943d3bbe50589fc0443b8e7","strength":"5498b5cd2c86a19c53c0e81b69818f729ab80e16b6eddf758e794c051759b69e"}
+    },
+    {
+     "events": 29,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "main-ftl-4star-page",
+     "results": {"bag":[],"breaks":0,"chance":0.625,"cleared":1,"dealt":[["Welt",10396.09793756436],["Feixiao",4159.523623760442],["Natasha",3617.675933020982]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":299.35875408619177,"enemy":560.9042436526476,"enemyHp":18173.297494345785,"express":null,"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":5,"limit":300,"ores":[],"penalty":0,"power":725.45,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":null,"ultimates":2,"won":true},
+     "sha256": {"after":"6f94b8ef536a9f0c39bc11504aad9e5798730f08c3df9ed51266fbd5ecc4b574","fight":"e39b079306e1e1879646dbd06cb42f1a299bca0b37ad698d6c2ad6df737c3e42","input":"de29722b6b6186bbb3b8614cbfec43de15751b2f83f1e66341e3e0a33916c1d2","record":"3b767115d0a2cc4fb4d0f896a4db20238ee2e8a3baefd7f3762b40d13d6d76e8","report":"3e109e35d48107bc94c28413714f3bbd28e279b2b05dd2cff62d376c2777e7b4","strength":"486de6e22da8130610173f73987602fbaf54149113cf71b82c9ee7b44a78d1f1"}
+    },
+    {
+     "events": 23,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "main-ftl-no-4star-page",
+     "results": {"bag":[],"breaks":0,"chance":0.9166666666666666,"cleared":1,"dealt":[["Feixiao",3792.2730847642624],["March 7th (The Hunt)",10678.554087235247],["Natasha",3702.4703223462748]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":299.69427532539703,"enemy":560.9042436526476,"enemyHp":18173.297494345785,"express":null,"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":5,"limit":300,"ores":[],"penalty":0,"power":725.45,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":{"consumed":0,"earned":0,"tp":0},"ultimates":1,"won":true},
+     "sha256": {"after":"9b688dea211e0a3c8bd9c64034be6221df8f6b65c0f069097806a92dc57296b0","fight":"81a60a1e191faa3d3f6e420d811e3c46f8a779dd6ee8f869d9f56fefb3e8eb8d","input":"df1bb7d9da9d0c6c2a326584f7abd8ab387fcebd03c7f9cec77793543d22a972","record":"91271e7a177a97084ec5451b8da5951416a2c387cdadc656235a0b35b33a7148","report":"48cceb5ca01381134e827e4ce2d91384053552d38ff3207941d204f47a1d9f58","strength":"6acf7dc21ea1b0122d95ad4119b79edfcbc7f8ac9f8818bcf551c69ab729ae35"}
+    },
+    {
+     "events": 28,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "main-wrong-placement",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Feixiao",9768.408637048393],["Welt",9255.504805020997],["Kafka",0],["Natasha",7990.871679875685]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":287.28584048591216,"enemy":833.789664257564,"enemyHp":27014.785121945075,"express":null,"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":6,"limit":300,"ores":[],"penalty":0,"power":1042.0300283529514,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":{"consumed":0,"earned":0,"tp":0},"ultimates":2,"won":true},
+     "sha256": {"after":"3a9e441d2e3a97040d16596c7f36b24f802c8fda4e19f97dfdb2b0cfa17c629a","fight":"dfd74abf2b015d2fb1af334c6ff2d00c75358ae98034742459031a3a2107b7ed","input":"a535abc686b6b240c061f2e39968861d8a7e192f5b15e6073ae2ce4cd55a0906","record":"59ce69750cf0ea1b5c69da39198fb1fd60defb4df434cb8f84c60a1d6c37b0d1","report":"1970a69e63d20a4c7b93a90a7b4fe34ce87f38285eeb664e15c8904268a2b9d7","strength":"b8130298390d2e6d580538275d7c8efa9d64e80167e256a48cb6cf04b6f080b7"}
+    },
+    {
+     "events": 20,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "main-store-stats",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Kafka",16807.507578634188],["Feixiao",2687.6672466686723],["Welt",5535.834221264684],["Natasha",5908.882925253018],["Luocha",251.12264096594572]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":191.33241000784508,"enemy":1155.2227634365372,"enemyHp":31191.01461278651,"express":null,"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":5,"limit":250,"ores":[],"penalty":0,"power":1634.450657285688,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":{"consumed":0,"earned":0,"tp":0},"ultimates":0,"won":true},
+     "sha256": {"after":"4c5e43483c8fbc1260e0d4bf29fc08465dbfba0c0178afd5e03be8fad1b9e97e","fight":"4eff3ce68c5205ae038d4712d9f17d86b9153c1c1004cf02ea8da871c3ea1e7f","input":"88a18412004cdac46655ecf60abe2fe21223ce3b8b1c08b2539e923b6bf1f79d","record":"3558da9ccdba5bdc66b17af389d7c82f56188024c24ba674e7c2206c111d0d89","report":"a46d0c4aefc6a2034f5106973aabdb4acf53c663e6d4cf286ad93a8bb2505931","strength":"1fe432d3438dd5255e903603b9f592c29406f1dbc32854c682f56e5bf94c24e9"}
+    },
+    {
+     "events": 17,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "main-summons-dot-quintet",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Kafka",10068.179017933453],["Serval",0],["Feixiao",0],["Robin",0],["Huohuo",0],["Jade",0],["Quintet Joint",30980.84333227459],["Crimson Thorns",4257.783230492493]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":74.77439059945755,"enemy":1678.029836322242,"enemyHp":45306.80558070054,"express":null,"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":6,"limit":250,"ores":[],"penalty":0,"power":10556.390253411304,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":{"consumed":0,"earned":0,"tp":0},"ultimates":0,"won":true},
+     "sha256": {"after":"f5a7c467664d4326cc3e0a8d06f9e48f583dc32481fb17791f0475d251d53835","fight":"437c12bc88aeedc55fb883a730a51d34ff2245058a77d6ac43d11caee9fbfcf6","input":"44aa0addc3aeb1ade5771eb7e6c5bdc9b2405bd18de2fb023ffd576ca358a6ff","record":"1289521cb9c7e54903b1ad36d029c230dcad0f6210f345281a24cd643b11d31f","report":"7df26414bf9a97028ca0e1e2bded6ed8c93c970e7371210b10b81544adfb5a9c","strength":"ecd6f55a17f2b5eea4a55c3814c773742e914e47867b92e70a449ed34eb71753"}
+    },
+    {
+     "events": 25,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "main-quintet-level2",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Feixiao",5968.990605490299],["Robin",6366.294108591917],["Natasha",2166.7650331037717],["Quintet Joint",3671.2477471597967]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":299.0415857315529,"enemy":560.9042436526476,"enemyHp":18173.297494345785,"express":null,"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":5,"limit":300,"ores":[],"penalty":0,"power":952.3697674418604,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":{"consumed":0,"earned":0,"tp":0},"ultimates":1,"won":true},
+     "sha256": {"after":"9b688dea211e0a3c8bd9c64034be6221df8f6b65c0f069097806a92dc57296b0","fight":"7c897ff703d20fbd67fcb3fccdec54e95dd1cd15f7027657c9f6f6df7d97a235","input":"d25e56b3b837ae9ec1d2ad8ae7b37ed8b392194626719a6a86b80526d864158d","record":"4447d2f355d46353b78caa4f272580393a3d619549eebe052d6f946fdfd844f1","report":"b0e15c4a6b6e90b3b081359b21c0f7efbc20dd504beff21dd0981a43dbf41cff","strength":"e8e011feefdbf88f06787115e1f52abea316ef5587ba439c935db14d775eff8b"}
+    },
+    {
+     "events": 24,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "main-twin-dragons",
+     "results": {"bag":[],"breaks":0,"chance":0,"cleared":0.8957576974533226,"dealt":[["Dan Heng • Imbibitor Lunae",9012.212867596367],["Feixiao",7442.033087380581],["Natasha",7413.656544983248],["Dan Heng • Permansor Terrae",4071.6889308223845]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":250,"enemy":1155.2227634365372,"enemyHp":31191.01461278651,"express":null,"falls":0,"gold":61,"hp":89,"hpLost":11,"item":null,"kills":4,"limit":250,"ores":[],"penalty":0,"power":1254.4416873449131,"reportWon":false,"squadHpHits":0,"streak":0,"trailblazePower":{"consumed":0,"earned":0,"tp":0},"ultimates":1,"won":false},
+     "sha256": {"after":"b94b8e7d99a3098959e4025b51dbea4913b00c52ab1fc4b337d76a0b25f108b8","fight":"5491472335c1881f99a7d17967b3fcd4e09f2bc4508153df81b0e15b4edb7c31","input":"fcd8bb9392c2ba804e8253dd9fad99c50a3faa7953f5256b237610bbb69bbbd9","record":"3d6252a0bbd21e65b8b996f46764f184996a3e5748b955fc675cc9b67709de16","report":"a4c9f47da3bbf42ec38bc95e9dc3f2f51dd774377ce9dce331fa35dc2f0e7b42","strength":"ae3b277a00175bbaf9219c00e5094e409256253628f4928534313cd9c7789810"}
+    },
+    {
+     "events": 26,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "main-belobog-robot",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Kafka",18917.07447374833],["Feixiao",2479.9951760375375],["Welt",1994.131496483869],["Natasha",378.2737116676881],["Luocha",2237.79896916429],["Belobog Robot",1007.5112948433617]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":99.86627070512623,"enemy":833.789664257564,"enemyHp":27014.785121945075,"express":null,"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":6,"limit":300,"ores":[],"penalty":0,"power":1485.7420328206888,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":null,"ultimates":0,"won":true},
+     "sha256": {"after":"f9418c05b58fea58a1554d79ffc251965c455dcab1cc35bdef482ff9bbb6feae","fight":"b5b66ba4fde94ca2c56bc93b71d0f88ffaf1e635dbf73b6f2e3838f688542309","input":"eba510ac3a56267663ff682e187178e56acac097e767a8d4a83c89a38ec31e3f","record":"327df40d59f02a27849e0d0944486f05572fc27c9d1add6098d67acda9f94b2e","report":"9628a4be769ef50efd801307356a48dad048ebaa6603c673c3b874aba7514bc4","strength":"435783baaeee07b131ef13fd5ac94f5bec00c3f65fd358d28953277f8eb02308"}
+    },
+    {
+     "events": 18,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "main-adjacent-kit",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Serval",4301.992281866028],["Kafka",11368.348665171045],["Natasha",2502.956547308713]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":199.6269863472553,"enemy":560.9042436526476,"enemyHp":18173.297494345785,"express":null,"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":5,"limit":300,"ores":[],"penalty":0,"power":672.6237623762377,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":{"consumed":0,"earned":0,"tp":0},"ultimates":0,"won":true},
+     "sha256": {"after":"9b688dea211e0a3c8bd9c64034be6221df8f6b65c0f069097806a92dc57296b0","fight":"29d2490ac5c2c1197bd3714a18d7708e7062a1c710ef8be5f58d74ff6af4ce18","input":"97233781b2294b24e07a10095eb265c057dd3bb75542da3de490c4c13e801e07","record":"ff7eb8edbe4090c52c26fcbf84262a80e3f125a72ce3088d29cfcbc2a5832e0b","report":"cd8cdf34448d9b5bba777f94468258ca6d74c754a5b59e1bf645e9ee0fa8a1c9","strength":"e9c29ad51755ff9a3be06a9252ca4eb8ee8ac1886a5ffb3b0f53e369dae1e54e"}
+    },
+    {
+     "events": 13,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "main-overkill",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Feixiao",14958.949541890492],["Luocha",3214.347952455294]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":199.11259748623706,"enemy":560.9042436526476,"enemyHp":18173.297494345785,"express":null,"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":5,"limit":300,"ores":[],"penalty":0,"power":858,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":{"consumed":0,"earned":0,"tp":0},"ultimates":0,"won":true},
+     "sha256": {"after":"9b688dea211e0a3c8bd9c64034be6221df8f6b65c0f069097806a92dc57296b0","fight":"864f2ef60424a759778e8bbf2054823d73c05c43b5d72001607b3ab0ba14de60","input":"a87c5c0fb815019c6cf407f676be7a794019be6b49d007165229932aa91b8563","record":"71e7e129ada030afa445c52861229173f7c8291b6e4817b20e121ad11d99ab4f","report":"efc786ca2e1e12ba1d58d03854cd6feabf30155930820d665fc9cf16428397ff","strength":"bbee9bfc080240c9dbdab297b007a5e0b2d721828e1f90ade7538805180fc6d8"}
+    },
+    {
+     "events": 46,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Boss",
+     "name": "main-affix-showdown-boss",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Kafka",25069.310383068627],["Feixiao",6193.495121006843],["Welt",12545.88034403164],["Natasha",8492.434672901836],["Luocha",3953.9703589664123]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":288.35594055719696,"enemy":1578.4256700329781,"enemyHp":56255.09087997534,"express":null,"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":1,"limit":330,"ores":[],"penalty":0,"power":1280.8120972592146,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":null,"ultimates":1,"won":true},
+     "sha256": {"after":"d55254464596e11dffad4394911a0a95de58ae75764ccf7c50b49c30dbf228ea","fight":"a4e2e5e7ffba520a50dc90b84704f882bc2fed8808c3abbc521db2e0b02bd878","input":"5a981a7c5f545130040d0ed23802fe1efc017c95b1ef8eab8f1564aca809c316","record":"154f59047c49171dc12f43dc81263eb4149756a36a780610acdfc71402edb990","report":"162d1a17f18fffac6901cf3ade3bdf3ddc3017cf7ad2a6804cccf1de697eef06","strength":"83a0de5f9aed8cedd3a745b2f4a5faeb8e1878d62c0bfd6bf4affe238f39f8e6"}
+    },
+    {
+     "events": 29,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Encounter",
+     "name": "main-affix-showdown-encounter",
+     "results": {"bag":[],"breaks":1,"chance":1,"cleared":1,"dealt":[["Kafka",15834.499182923892],["Feixiao",1258.600767982621],["Welt",5250.532464411163],["Natasha",8057.788067219073],["Luocha",117.45208604873778]],"earned":{"base":6,"drops":2,"interest":5,"streak":0},"elation":null,"end":198.8107963242801,"enemy":883.0692294150892,"enemyHp":30518.872568585488,"express":null,"falls":0,"gold":63,"hp":100,"hpLost":0,"item":null,"kills":5,"limit":320,"ores":[],"penalty":0,"power":1280.8120972592146,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":null,"ultimates":0,"won":true},
+     "sha256": {"after":"1f003fb26453fbd2a7013217e90033234b1ec2201d91493a2187137d9d15408d","fight":"9f570a0d996abd8d1d01e086d911ba0f454eba38269e6d8873b2c4d2bd2871b5","input":"a3fbc4b18993db05f9f0b6c4b900530540fa51c8ab9ae06764daa7f66fbfdc47","record":"ff86791581db9ff2c8f3bfca9ba89338643e78cbd3a49013b04590623077ea0b","report":"1b0c2c0df8fd64d1e873a5f498d5175859832ec95bb28f349e9f6859f5c0b142","strength":"83a0de5f9aed8cedd3a745b2f4a5faeb8e1878d62c0bfd6bf4affe238f39f8e6"}
+    },
+    {
+     "events": 16,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "main-affix-brawl-combat",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Kafka",8921.99276359243],["Feixiao",1039.4462148774705],["Welt",2537.8507531990776],["Natasha",4539.450280741925],["Luocha",2060.99918224161]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":99.5653986230027,"enemy":654.9979147686047,"enemyHp":19099.739194652513,"express":null,"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":5,"limit":270,"ores":[],"penalty":0,"power":1280.8120972592146,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":null,"ultimates":0,"won":true},
+     "sha256": {"after":"6f94b8ef536a9f0c39bc11504aad9e5798730f08c3df9ed51266fbd5ecc4b574","fight":"dd164ccc04d21e0a248452986c1f899bb32d920c58d34883d9729e8f003fec6d","input":"7779c179f784f27ba6e0cdf333322e102580bd1acf0fda5d3511e005fe342a26","record":"1fab171aa108842b91571b03660bcf61632c9ffcb32633e3244c99db3c1376e3","report":"0498b8307cba7f10ea05a0162b5ca23428926ae1331054765007a6df567e1e59","strength":"83a0de5f9aed8cedd3a745b2f4a5faeb8e1878d62c0bfd6bf4affe238f39f8e6"}
+    },
+    {
+     "events": 47,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Boss",
+     "name": "main-affix-brawl-boss",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Kafka",25549.734610390915],["Feixiao",6261.994981562647],["Welt",17370.686684980737],["Natasha",11725.891977616538],["Luocha",3870.2812436025815]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":298.8050255435519,"enemy":1578.4256700329781,"enemyHp":64778.58949815342,"express":null,"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":1,"limit":380,"ores":[],"penalty":0,"power":1280.8120972592146,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":null,"ultimates":1,"won":true},
+     "sha256": {"after":"d55254464596e11dffad4394911a0a95de58ae75764ccf7c50b49c30dbf228ea","fight":"e1fa45ab881dc5a4f4b2f504101c7626dbdb378e4710ca86237eb097c5df4585","input":"2f0ea7a6dd2007fd60d81af68029ac7475712697f41eafa5317a4f2df987bfb3","record":"fe64145da015c4cf06469305316912d75f8c7d97ad74b158fd0392c6dbf1c485","report":"162d1a17f18fffac6901cf3ade3bdf3ddc3017cf7ad2a6804cccf1de697eef06","strength":"83a0de5f9aed8cedd3a745b2f4a5faeb8e1878d62c0bfd6bf4affe238f39f8e6"}
+    },
+    {
+     "events": 38,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "main-affix-jail",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Kafka",14520.931390283235],["Feixiao",8517.782339623798],["Welt",2714.1947211746065],["Natasha",4780.250689253621],["Luocha",1013.4517527599701]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":198.67478748701978,"enemy":973.6608300338033,"enemyHp":31546.610893095232,"express":null,"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":6,"limit":300,"ores":[],"penalty":0,"power":1280.8120972592146,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":null,"ultimates":1,"won":true},
+     "sha256": {"after":"f9418c05b58fea58a1554d79ffc251965c455dcab1cc35bdef482ff9bbb6feae","fight":"221f83d904eff43e4384ae75fdc0ef6b555ad82d08f053a014d7a7c55250f61b","input":"7461d2fb5a9acbc6fa3cbd847eedfadd1419dbcede446373154713ed1fa1a5c7","record":"87f8138dba6977a19ae50a5f2c73b0c46a14639edb4bd667bc7f926729a0ce77","report":"7146a540ac63b3dd0f47ff081d6088bdd96d11f365184845fb7581a445486bec","strength":"83a0de5f9aed8cedd3a745b2f4a5faeb8e1878d62c0bfd6bf4affe238f39f8e6"}
+    },
+    {
+     "events": 26,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "main-lucky-items",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Kafka",19345.056704670675],["Feixiao",3726.00060405991],["Welt",2136.4196007662485],["Natasha",4532.475806607836],["Luocha",1806.6581769905629]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":99.93522292457055,"enemy":973.6608300338033,"enemyHp":31546.610893095232,"express":null,"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":6,"limit":300,"ores":[],"penalty":0,"power":1360.4330353061637,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":null,"ultimates":0,"won":true},
+     "sha256": {"after":"f9418c05b58fea58a1554d79ffc251965c455dcab1cc35bdef482ff9bbb6feae","fight":"2fbbbac4535e6454d9c3ee7fad8c0a0789ae86ffe6dfb5cc1bb49f7aa9bc56e0","input":"b843502cfc0cd277d1378094bb6a2e3b76157af0f2d14258878c00d7f73b87a2","record":"6669275c37a754a40eaede740d162f547796d5a664c688837ea37719fa9b6c26","report":"4521748fb3bd7fb59493eb295937d00b6b622131e33603af72223f5a292e87cf","strength":"7ce46765a6c60758790b1abbb3e0a74433f2e8f11ec2688204d3703423b3f34e"}
+    },
+    {
+     "events": 31,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "main-affix-lost-luck",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Kafka",18091.044521712334],["Feixiao",2542.0578608824762],["Welt",4563.017584805821],["Natasha",4155.213942305336],["Luocha",2195.2769833892653]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":192.13681561724607,"enemy":973.6608300338033,"enemyHp":31546.610893095232,"express":null,"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":6,"limit":300,"ores":[],"penalty":0,"power":1360.4330353061637,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":{"consumed":0,"earned":0,"tp":0},"ultimates":0,"won":true},
+     "sha256": {"after":"3a9e441d2e3a97040d16596c7f36b24f802c8fda4e19f97dfdb2b0cfa17c629a","fight":"4bf3b06287e2d086369df5e048fee2961f255ce9149f441acde0e85b6d047fb8","input":"fae7ac8f10f8ef07f5008c90f3829ea98a91cf8b769ca66f38f673220b383ac2","record":"d38853dc6cabcdbf2d020311d2d22cfa6f3a4c08f1ac07c3bb09a1c6c7599dbe","report":"04d355e51331b62572241c569f1b417b17fffe488bff2448f5c5c955b4533953","strength":"7ce46765a6c60758790b1abbb3e0a74433f2e8f11ec2688204d3703423b3f34e"}
+    },
+    {
+     "events": 27,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "main-affix-lead-by-example",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Kafka",20498.961379312255],["Feixiao",2081.1347652553604],["Welt",2666.972642787415],["Natasha",3738.1640607437344],["Luocha",2561.378044996466]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":99.7073643541662,"enemy":973.6608300338033,"enemyHp":31546.610893095232,"express":null,"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":6,"limit":300,"ores":[],"penalty":0,"power":1280.8120972592146,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":null,"ultimates":0,"won":true},
+     "sha256": {"after":"f9418c05b58fea58a1554d79ffc251965c455dcab1cc35bdef482ff9bbb6feae","fight":"7fe1622422b40aa73a252a7e58233a9575a03296e072d89c1276de910a299a1f","input":"2b45e52664c3f3c632c0f162553fae1f307c1c86ceda216c84b11c22ec9297c5","record":"9f9dc86dfe81ddd1a99ab4b2da6cac0c63ec20843f53087e5c583a7cb412b81a","report":"8b11cceb7814f31fb1bdf786a9412c345939357640c56860dcb489509b19315e","strength":"83a0de5f9aed8cedd3a745b2f4a5faeb8e1878d62c0bfd6bf4affe238f39f8e6"}
+    },
+    {
+     "events": 32,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "main-affix-time-assassin",
+     "results": {"bag":[],"breaks":1,"chance":0,"cleared":0.27689034471880475,"dealt":[["Feixiao",2120.9102914902533],["Welt",3691.4028824555735],["Natasha",2414.2942899488844]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":271,"enemy":654.9979147686047,"enemyHp":29710.70541390391,"express":null,"falls":1,"gold":61,"hp":87,"hpLost":13,"item":null,"kills":1,"limit":300,"ores":[],"penalty":29,"power":375,"reportWon":false,"squadHpHits":4,"streak":0,"trailblazePower":null,"ultimates":1,"won":false},
+     "sha256": {"after":"7f4d3ae16e17f726d8aab810cce78d7fc771be19440053be9c47022554d00de5","fight":"70d403700de80245aea45ad47074313e13d2cf4d89a26ef55d97c2306df2fc33","input":"72f5fe0f69e406e3e86e176703c0cdbfe2b898f3ee88c54eb8c1f3809db91872","record":"0c9d620a5a7c3defa9c43218109c2bebe7ffc032cf769ac3bddf4ff53d181d43","report":"2c099a08b67abbaba0a173c44fb9198b1bf42aefdf9a86804057c7095aab844d","strength":"71081abdd83075710224f210dc6582fa265145cbf30656af47c08c065f54e7ab"}
+    },
+    {
+     "events": 17,
+     "family": "main",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "main-ore-on-kill",
+     "results": {"bag":["White Crystal Ore","Blue Crystal Ore","White Crystal Ore","Blue Crystal Ore"],"breaks":0,"chance":1,"cleared":1,"dealt":[["Kafka",12631.923118276194],["Feixiao",702.6485784475763],["Welt",2502.1506111863855],["Natasha",0],["Luocha",2336.5751864356266]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":98.93361871829256,"enemy":560.9042436526476,"enemyHp":18173.297494345785,"express":null,"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":5,"limit":300,"ores":["White Crystal Ore","Blue Crystal Ore","White Crystal Ore","Blue Crystal Ore"],"penalty":0,"power":1280.8120972592146,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":null,"ultimates":0,"won":true},
+     "sha256": {"after":"20295f5f6f86ebc81337c847aa0363b6728edd546cee553b55bebece40ef3d3e","fight":"5edf5a18c9c1a722b21758135268703a9202f946e366cb2c9efb6abbe3c54b6a","input":"648e94db0713211a4f5f596d4426e73302453a39efe7c2d776b61a6caa25d51a","record":"56a3d232d3b5ef28a41abe995474a982b17a97bfd2e8e3bc4f4a9a42d3bffbe6","report":"029068f57af70df129970b525836a21100378257b9d6c6b48a1d54ad8d64e66f","strength":"83a0de5f9aed8cedd3a745b2f4a5faeb8e1878d62c0bfd6bf4affe238f39f8e6"}
+    },
+    {
+     "events": 53,
+     "family": "elation",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "elation-pearl",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Kafka",16832.454019019377],["Feixiao",2782.3671052244263],["Pearl",7399.9639977012675],["Aha",0]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":{"ahaSpd":120,"instants":3,"luckyStrikes":1,"participants":["Pearl"],"punchlinePeak":1,"punchlineStart":1,"share":0.002033583495719351},"end":198.9997900237795,"enemy":833.789664257564,"enemyHp":27014.785121945075,"express":null,"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":6,"limit":300,"ores":[],"penalty":0,"power":880.0849195737105,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":null,"ultimates":1,"won":true},
+     "sha256": {"after":"f9418c05b58fea58a1554d79ffc251965c455dcab1cc35bdef482ff9bbb6feae","fight":"5e8c698c016fbbe3eb0fd593b986b7b38cda337ee6d14a1c676ebd148de55ccc","input":"28dacdd1578b42bdef2a4395ac5d35e2d7e10954110842f2497af3c6da30eabf","record":"13911e67face57d8e409f1ec95949865be710a880cfe17c8811a3ab7a9c3a216","report":"329f684100033a8d250e09325c269ac015ee4a6f0cd45f4eb18456ad8d71ce8b","strength":"df0d965cac914143cdbdbc6205a6e6e47d57f21317598ec0b7f5d05a6c7ef9a9"}
+    },
+    {
+     "events": 99,
+     "family": "elation",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "elation-yao-guang",
+     "results": {"bag":["Hacking Console Lv. 1"],"breaks":0,"chance":0,"cleared":0.6094178857769265,"dealt":[["Silver Wolf LV.999",3801.57722392472],["Feixiao",6046.212395183861],["Yao Guang",9160.572561452998],["Aha",0]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":{"ahaSpd":150,"hiddenMmr":86,"instants":4,"luckyStrikes":1,"participants":["Yao Guang","Silver Wolf LV.999"],"punchlinePeak":10,"punchlineStart":2,"share":0.07363127563118844},"end":250,"enemy":1155.2227634365372,"enemyHp":31191.01461278651,"express":null,"falls":0,"gold":61,"hp":86,"hpLost":14,"item":null,"kills":3,"limit":250,"ores":[],"penalty":0,"power":784.7846984421317,"reportWon":false,"squadHpHits":0,"streak":0,"trailblazePower":{"consumed":0,"earned":0,"tp":0},"ultimates":1,"won":false},
+     "sha256": {"after":"b78c54e808a447f1d9387629352b40883fcff77073e43da34d14b21bc00ec85f","fight":"3c64145344ee9d54e65d7d17b3702cc5a9a194261da823324a97bf1e8628ca4f","input":"d0893d47cd90a6640c1f6bab886b5dd5db1c3748e0e85983de5574b6f6d3c9bd","record":"5bf6cc28e5c7e1e1f192b94f4693395f3d922b3f5b1d030a2482b337dcc6c625","report":"ec82362895bf8e94caa9806a7914ffd8dc9aea35c7d2507e8aaf3a0c3afbe4dc","strength":"7c09a4683c433df89037d695bace09f961b6588378fc3b4b4dae6c4b489bb74c"}
+    },
+    {
+     "events": 215,
+     "family": "elation",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "elation-bond3-aha1",
+     "results": {"bag":["Hacking Console Lv. 1","Hacking Console Lv. 2"],"breaks":1,"chance":0.08333333333333333,"cleared":0.9668175829786059,"dealt":[["Silver Wolf LV.999",8099.16983327725],["Aventurine • Waveflair",6437.305968446983],["Feixiao",4751.912951929033],["Sparxie",8623.709656527135],["Aha",548.2343642772303],["Aha",1695.6885841269952]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":{"ahaSpd":166,"hiddenMmr":141,"instants":4,"luckyStrikes":36,"participants":["Sparxie","Aventurine • Waveflair","Silver Wolf LV.999"],"punchlinePeak":25,"punchlineStart":3,"share":0.12899981025072185},"end":250,"enemy":1155.2227634365372,"enemyHp":31191.01461278651,"express":null,"falls":0,"gold":61,"hp":89,"hpLost":11,"item":null,"kills":4,"limit":250,"ores":[],"penalty":0,"power":1525.7887164080328,"reportWon":false,"squadHpHits":0,"streak":0,"trailblazePower":{"consumed":0,"earned":0,"tp":0},"ultimates":0,"won":false},
+     "sha256": {"after":"a3e6f3841cd0e6c72cb9f20bde258fa6558586e756ca111b206e970b5e7cf9e0","fight":"4c0a697afcaba1d5fc239bda21308d6dcf3e9eb58b2191fb5bb736ad68baa05a","input":"3129df739f33ef6bb586c9a743737c012da0a92dd88857017550a800b379125e","record":"5d5a9d525d483fb4b9a6f6cb2bd0ef4840919e8be679b134374c8c8d96aaa714","report":"368a7009bfc3410b9b6e6978d0e38d58b7ea8de85b13f8f8f77e78b0493fe8b8","strength":"d68dd86765a18f1f5e3a0a13be017d9758326e30f8626ca7064e172384f76232"}
+    },
+    {
+     "events": 315,
+     "family": "elation",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "elation-bond5-aha2",
+     "results": {"bag":["Prismatic Crystal Ore","Hacking Console Lv. 1","Hacking Console Lv. 2"],"breaks":0,"chance":1,"cleared":1,"dealt":[["Silver Wolf LV.999",6970.14593393397],["Aventurine • Waveflair",7352.284105081566],["Sparkle",3591.8630622280753],["Sparxie",11643.216706490457],["Yao Guang",8644.359553906732],["Aha",863.9924133073481],["Aha",6240.943805752379]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":{"ahaSpd":225,"hiddenMmr":263,"instants":6,"luckyStrikes":95,"participants":["Yao Guang","Sparxie","Aventurine • Waveflair","Silver Wolf LV.999"],"punchlinePeak":55,"punchlineStart":4,"share":0.33128012352885744},"end":178.23512241094636,"enemy":1678.029836322242,"enemyHp":45306.80558070054,"express":null,"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":6,"limit":250,"ores":["Prismatic Crystal Ore"],"penalty":0,"power":3133.556176128095,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":{"consumed":0,"earned":0,"tp":0},"ultimates":0,"won":true},
+     "sha256": {"after":"147ac986820e29af146ee01d2c5ec69478f7f47b46fd4937b269ab5024335d1d","fight":"b5fd76bedca3e4c61a6b63395465b0f2ef52dd0213f5432db629127ff0e500cb","input":"2418282121848c2a70b12f672d0d4aeb9e3b586aefa196181212e28905609324","record":"2cb3566247faba358818f0472c32149febfdbf442de5ab6c0380c8a00ea8419f","report":"185c08af11c7c5f217ab5b3d813efd67893c1e4a550192eadfb5e6ee93a1e0d6","strength":"c812f9b8918710be75c20d02aa8656d859c27606565a2ffc21f29ce4695f020a"}
+    },
+    {
+     "events": 133,
+     "family": "elation",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "elation-silver-wolf-mmr",
+     "results": {"bag":["Hacking Console Lv. 1","Hacking Console Lv. 2","Hacking Console Lv. 3"],"breaks":0,"chance":1,"cleared":1,"dealt":[["Silver Wolf LV.999",18389.39634495239],["Aventurine • Waveflair",3917.0429973251594],["Sparkle",0],["Sparxie",4278.272773091601],["Yao Guang",14061.341562649852],["Aha",0],["Aha",4660.751902681531]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":{"ahaSpd":231,"hiddenMmr":338,"instants":6,"luckyStrikes":102,"participants":["Yao Guang","Sparxie","Aventurine • Waveflair","Silver Wolf LV.999"],"punchlinePeak":84,"punchlineStart":4,"share":0.4078222785681252},"end":88.04542589205083,"enemy":1678.029836322242,"enemyHp":45306.80558070054,"express":null,"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":6,"limit":250,"ores":[],"penalty":0,"power":7230.313961014403,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":{"consumed":0,"earned":0,"tp":0},"ultimates":0,"won":true},
+     "sha256": {"after":"50030e0ba1db077da591ab1f1f0e67aaab0db3a211e88a8216b939a3922b8ace","fight":"599c7071ff6a5292cd1648b94e940abf61e67f381f5b07a270f78091f94e2d5c","input":"92e3eec29ee1a72b3c27347e3d023787754e83b38c3a2529b5460a739e7e91c6","record":"3253fa5019212ed332ee27cdce9270ae224c86f73a0fb71904b707e749811f40","report":"9f78e14a5d324d6661cd9f7b8024b46e3c3b5204761cd86083f6fb37f2b701d1","strength":"6de69fa170ca55f91c74bbd67844a5e61cd20db97829e11d0b5f4f33e6a56f5f"}
+    },
+    {
+     "events": 273,
+     "family": "elation",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "elation-malevolent-smirk",
+     "results": {"bag":["Hacking Console Lv. 1","Hacking Console Lv. 2"],"breaks":0,"chance":1,"cleared":1,"dealt":[["Silver Wolf LV.999",9538.998419245094],["Aventurine • Waveflair",8688.639632064478],["Sparkle",4846.109228767909],["Sparxie",7746.208602146714],["Yao Guang",17766.751625582816],["Aha",823.6816262769829],["Aha",4018.261591470592]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":{"ahaSpd":205,"hiddenMmr":259,"instants":6,"luckyStrikes":77,"participants":["Yao Guang","Sparxie","Aventurine • Waveflair","Silver Wolf LV.999"],"punchlinePeak":55,"punchlineStart":4,"share":0.29498450459465386},"end":178.31210164378194,"enemy":1978.8389157612808,"enemyHp":53428.65072555459,"express":null,"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":6,"limit":250,"ores":[],"penalty":0,"power":2972.2343872895754,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":{"consumed":0,"earned":0,"tp":0},"ultimates":0,"won":true},
+     "sha256": {"after":"e239caa0132959a08bbb399019a8eb0b6c728e0eb276ae1f14658f23c8d8996a","fight":"4e17e22ace4dba5aadd4b1613fdc9ba79d38793f85a33e7bba585ebe04a3d76b","input":"08559340b5be570d6176ae4520b5679741da3e8b0f22200926cb79a33edae967","record":"4fce34a0607ec8e049b1effe4eb3785817d34d55ba9ea16ee2bf3da1fb9481c7","report":"0fdbc99427790956c71debf917f920ee6a0745632dfa4a5a5e981163043bbd07","strength":"3d0b8d1a34b4d1af6dce0958a1a6fc3a29f26bf4a20c128dcf5b69306d5bf2ce"}
+    },
+    {
+     "events": 40,
+     "family": "elation",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "elation-sparkle-laughter",
+     "results": {"bag":[],"breaks":0,"chance":0,"cleared":0.7489254015617641,"dealt":[["Sparkle",9510.545842937507],["Feixiao",4057.3904009550083],["Aha",42.50787976180504]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":{"ahaSpd":80,"instants":2,"luckyStrikes":0,"participants":[],"punchlinePeak":20,"punchlineStart":0,"share":0.0029757339632481513},"end":300,"enemy":560.9042436526476,"enemyHp":18173.297494345785,"express":null,"falls":0,"gold":61,"hp":94,"hpLost":6,"item":null,"kills":3,"limit":300,"ores":[],"penalty":0,"power":473.40873846153846,"reportWon":false,"squadHpHits":0,"streak":0,"trailblazePower":{"consumed":0,"earned":0,"tp":0},"ultimates":1,"won":false},
+     "sha256": {"after":"077b1b43cc1aa37943be6eaa52a061dc09dcf5532577690201b567b629e4b550","fight":"34fd153f4135da787de81bc2c9e375a7a01dfc1697b5d356d74764cc35f6202e","input":"4d2960ae875f0927211941a16c20ce0c87f6129ef1ed4a43dbf483aaa1491f19","record":"b16d11a9c612afec08536e943da1e64cfd88fb39b7dbd3d5f4680f400312f150","report":"48b8f06488adeadec9c822b60f186a7ebb4023c540e9a6078b629a7b3b734a8a","strength":"39cf7a3e3c56968771becdd870c13a281984cb276028e6666117ae5c81c97e3e"}
+    },
+    {
+     "events": 118,
+     "family": "elation",
+     "inputReplays": true,
+     "kind": "Boss",
+     "name": "elation-bond5-boss-early-win",
+     "results": {"bag":["Hacking Console Lv. 1","Hacking Console Lv. 2","Hacking Console Lv. 3"],"breaks":0,"chance":1,"cleared":1,"dealt":[["Silver Wolf LV.999",2888.0485003853864],["Aventurine • Waveflair",4580.7686920097185],["Sparkle",20850.719466168433],["Sparxie",12477.308442451818],["Yao Guang",6203.615937802613],["Aha",0],["Aha",5552.743105696358]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":{"ahaSpd":230,"hiddenMmr":462,"instants":9,"luckyStrikes":123,"participants":["Yao Guang","Sparxie","Aventurine • Waveflair","Silver Wolf LV.999"],"punchlinePeak":88,"punchlineStart":4,"share":0.4135078847012515},"end":88.48423388117226,"enemy":1351.6770613301,"enemyHp":52553.204144514304,"express":null,"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":1,"limit":360,"ores":[],"penalty":0,"power":6706.640544771084,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":{"consumed":0,"earned":0,"tp":0},"ultimates":0,"won":true},
+     "sha256": {"after":"dfccd906cc9a0dcaa2a68aafce44bb1fdb3274993d31cd6fcce2085751c8535b","fight":"74e918547b2e62bf26deba3721a24e2b649c8d85006401c052c47ed4f6ad7856","input":"5b8921a0855359ab4f46a63594875427b12a681445953c029ec2dc29095cfd30","record":"6d0a61d6fd9af4002f898c142ad4f750a715fcd82e00970048f90080a260f17e","report":"965a1d689b7e4f9826fe968fd1d38cb2aaa82b9d814fd5fcfc2005fc333d3fef","strength":"4a32787f699b3a274ba62f5e6539652c332bddf9d3c2a19d88c0d59751343155"}
+    },
+    {
+     "events": 21,
+     "family": "express",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "express-warp",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Welt",4361.543089675646],["Himeko • Nova",6935.974599967258],["March 7th (The Hunt)",6720.534215748221],["Sunday",7969.045518976285],["Astral Express",1027.6876975776643]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":199.92266508040484,"enemy":833.789664257564,"enemyHp":27014.785121945075,"express":{"bonus":0.025,"collisions":1},"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":6,"limit":300,"ores":[],"penalty":0,"power":1056.16,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":{"consumed":0,"earned":45,"tp":45},"ultimates":0,"won":true},
+     "sha256": {"after":"99a6cd0980740bc7cb8c5b3d5aca5dacb1cb0da302f28bffc9e6405c4850ab2a","fight":"a6ffdde6543431a8dfebd4d17ae2863ab60ddbfd5a64d61962538ebeae58b2b9","input":"6090197770c87696812ef88af77dd6f667dbb720baf2b22584a62f5fa29a4213","record":"a242cc350ba11897c3a358b7e542ff19eadca88415f450ec676d1d04f0222681","report":"45b57e5cdf23227ae18a280f963b8deee7d94bf1dc137b3b063e2d4caf3503ff","strength":"809d8edce8523c61da67809d887bb0ae2a931591bd29f3119588ec650ce0a942"}
+    },
+    {
+     "events": 21,
+     "family": "express",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "express-forward2-fuel-rail",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Welt",1607.9935824564673],["Himeko • Nova",8082.329879745841],["March 7th (The Hunt)",1544.0320437948117],["Sunday",6288.845952519037],["Astral Express",13667.813154270352]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":199.16433432884514,"enemy":1155.2227634365372,"enemyHp":31191.01461278651,"express":{"bonus":0.6325000000000001,"collisions":7},"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":5,"limit":250,"ores":[],"penalty":0,"power":1682.1280000000002,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":{"consumed":90,"earned":200,"tp":110},"ultimates":0,"won":true},
+     "sha256": {"after":"513c56edbbbcf390fcea8f5178faba121a6c7a17778e3d426f3493ac7c33c65a","fight":"c662e046f13d41ae8c8e55031d06861fc0504d6c534d96f9a6a8d982276f3f41","input":"8b1c0d1a1ffda779dea81be0e3fc005c49080e59b27ceae66796a456ac56a15f","record":"eea423104a8e33dabd09c06b99983a704ed207473c794fabe644072cf024199d","report":"75d30cc01e9f527f4adcdb74eeb97c90dac651b45ac7ceeca8bce16c75ba55cf","strength":"eebb5d17db4deb4c88ae1df0224b2680a19e0ecfe67067ff65ba10ac2d83f98b"}
+    },
+    {
+     "events": 13,
+     "family": "express",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "express-forward2-early-win",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Welt",3634.659498869157],["Himeko • Nova",3634.659498869157],["March 7th (The Hunt)",0],["Sunday",0],["Astral Express",10903.97849660747]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":99.38261161348782,"enemy":560.9042436526476,"enemyHp":18173.297494345785,"express":{"bonus":0.7275,"collisions":9},"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":5,"limit":300,"ores":[],"penalty":0,"power":3056.016600000001,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":{"consumed":90,"earned":210,"tp":120},"ultimates":0,"won":true},
+     "sha256": {"after":"f56592786333972a64d815cac8e43e586987ae3eb4dee0c770d623c9e380efd2","fight":"911b924a30e08054d4117144a6d8c6d85d3ea829d30f59141022dcc86a8accb2","input":"7c37a5cc0976fd85158a16f5d26265591d5b68c924bd6f613ad2c1443e8d14bc","record":"ded048ca41b7586bb2e166fc8f0eac9d30c24d1f82c7e57c8c590dbb76aa3a0f","report":"8e82fb54c192560f22988c6527197d89684207fe5cac5267023de7ae172be866","strength":"215c5c9c746db2c13b8c0dc6c8d3012bb7a1a7f25dda8c5b0f084a61a0f49ac6"}
+    },
+    {
+     "events": 25,
+     "family": "express",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "express-forward4-spd",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Welt",935.2705029129679],["Himeko • Nova",0],["March 7th (The Hunt)",5637.444800810743],["Sunday",9957.612202814556],["Astral Express",39611.87770651281]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":99.0324507842306,"enemy":2599.1761672708835,"enemyHp":56142.20521305108,"express":{"bonus":1.5,"collisions":23},"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":6,"limit":200,"ores":[],"penalty":0,"power":4422.600000000001,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":{"consumed":200,"earned":545,"tp":345},"ultimates":0,"won":true},
+     "sha256": {"after":"d4bde412f90e702b03c1d931740b741098b8ecd6f5556e526178cae3b03620b9","fight":"fd616c6978cbf5ff437042d077001310a420e500d203def31ffad8be0f69d75c","input":"e3b283255ddf0a59c245d1feada94302d1c72d11ed1522bcafc3408d7ce9e3dc","record":"b4a0a1cf3df789d0a72abf772d9d3361ff95d4a42bc3421ce5415c8ed44a7e01","report":"ede336d1f60887845494eecfb791f538e6b64438b3c97660a731f19ac0e11c87","strength":"0752a74dee24400a8c2a94abf1e4448fdf989d2ea8a4e96a59b79208426536cf"}
+    },
+    {
+     "events": 26,
+     "family": "express",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "express-whistle",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Welt",3514.7995404816584],["Himeko • Nova",7776.354090012608],["March 7th (The Hunt)",3297.811226532666],["Sunday",8733.258743885523],["Astral Express",21984.581979788087]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":199.63190516002945,"enemy":1678.029836322242,"enemyHp":45306.80558070054,"express":{"bonus":0.98,"collisions":8},"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":6,"limit":250,"ores":[],"penalty":0,"power":2103.948,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":{"consumed":90,"earned":205,"tp":115},"ultimates":0,"won":true},
+     "sha256": {"after":"f741c63d533838a483ff24e1c3d204f5a4b9b311dd59114dff250e65b646d2bb","fight":"b071f7d7795c4e061617cc5b828c7dd4ee6f45586cc137516443e850edd2b9aa","input":"1cd469e39a1c54cd8c09eb9e301c95ddb964a93bf4bd2ae6f8e16fbf1013184d","record":"57e6e7afed6605aa627d5548d2e556c4f206a33ea227c6aebb7cfe40e371a856","report":"deed81b84136096587810ee20d46a75e425be87f2bb0e14e970b6188dadf5589","strength":"c581dc7bc1b9ec9fb0a2595fe0a8a08f928c16d2848f0b99d5f3ec407c0926b7"}
+    },
+    {
+     "events": 22,
+     "family": "express",
+     "inputReplays": true,
+     "kind": "Combat",
+     "name": "express-whistle-only",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Welt",4952.729070138787],["Himeko • Nova",4234.4570575359385],["March 7th (The Hunt)",6773.937710216934],["Sunday",5050.375701398954],["Astral Express",6003.285582654461]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":198.77925437048543,"enemy":833.789664257564,"enemyHp":27014.785121945075,"express":{"bonus":0.175,"collisions":1},"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":6,"limit":300,"ores":[],"penalty":0,"power":1248.5549999999998,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":{"consumed":0,"earned":45,"tp":45},"ultimates":0,"won":true},
+     "sha256": {"after":"1fc6fd6d9a5d28c467c91d0b5e15986d00970a0f646a065850b366891b9ce892","fight":"bd758967df4aab6fb822c6b7e7b330d96dffdda51eddb11758a705fb9e42284b","input":"41f7207492f3655b6a7186609fafb59076336fb28d8788c3b53be2524971063d","record":"e5f8463960b756d5cfc81830a8cad3e575f421355e880c902ddfa0ec7a219f19","report":"c1232fe978e3cb49e14f6092e12f18784209c772fa856b755eb86bd8468b3fe3","strength":"ed49887abcd8d0547cce4aa9d37515f4af783d9a96b5803e818d319a56defc83"}
+    },
+    {
+     "events": 16,
+     "family": "express",
+     "inputReplays": true,
+     "kind": "Boss",
+     "name": "express-forward2-boss",
+     "results": {"bag":[],"breaks":0,"chance":1,"cleared":1,"dealt":[["Welt",13035.697968251377],["Himeko • Nova",10371.230034179987],["March 7th (The Hunt)",8085.527251708711],["Sunday",9757.005410763766],["Astral Express",36950.80230548323]],"earned":{"base":6,"drops":0,"interest":5,"streak":0},"elation":null,"end":199.06414297455922,"enemy":2413.5883632835516,"enemyHp":78200.26297038708,"express":{"bonus":0.7275,"collisions":9},"falls":0,"gold":61,"hp":100,"hpLost":0,"item":null,"kills":1,"limit":300,"ores":[],"penalty":0,"power":3056.016600000001,"reportWon":true,"squadHpHits":0,"streak":1,"trailblazePower":{"consumed":90,"earned":210,"tp":120},"ultimates":0,"won":true},
+     "sha256": {"after":"dde5e89223337a58c0b826acd5e2ab8b9c25eb120fe5e60effb157d4b01d3959","fight":"94e59805d30139c4be0c761b8d63a8f54615210284f7fac794602ad38fa30c26","input":"9377ad293d25f272628c421834a5131d297c9163cc41d3f6ca66ec4b416e45d6","record":"bbb98ab8c0caa83240ee2e8ebc0c7908430236052e3ff94e190c27d80c32d8ce","report":"683d4db987722a24abb364de42783a278e3554e5578f463928cdb56887dae66b","strength":"215c5c9c746db2c13b8c0dc6c8d3012bb7a1a7f25dda8c5b0f084a61a0f49ac6"}
+    }
+   ]
+  }
+ },
+ "order": [
+  "1. buildGolden() with an empty kit cache: SCENARIOS in listed order (battle, then the input rebuilt and replayed); ENGINE_CASES in listed order; WHOLE_RUNS in listed order",
+  "2. clearCohort(true): autoplay(seed) for s0 to s39 in that order, A0-1, with the buying policy",
+  "3. clearCohort(false): the same seeds in the same order without the buying policy",
+  "4. oddsTable(): fightOdds(n = 30) for every scenario's board in the listed order",
+  "5. labTable(): teamLab(n = 30, seed \"team-lab\") for LAB_BOARDS in the listed order, LAB_RANKS inside each",
+  "6. buildGolden() a second time (the kit cache now full), compared with the first",
+  "7. kitCacheOrder(): four profileFactor() calls",
+  "8. savedRuns(): playFull47(false), then battle() on the saved preparation state after a JSON round trip, then the damaged copy"
+ ],
+ "orderDependence": {
+  "about": "Defect 13. `differs`: records whose hash differs when the same golden build runs a second time in the same worker (kit cache full instead of empty), with the parts that differ; an empty list means these fights did not happen to meet the defect. `kitCache` shows it directly.",
+  "differs": [],
+  "kitCache": {
+   "about": "profileFactor({ counter: { mult: 1 } }, { limit: 300, spd: 0, boss: false, enemySpd }) for enemy SPD 96 and 104, asked in both orders (the second order on a twin kit with its own cache entries).",
+   "askedFirst104": {
+    "at104": 3.818181818181818,
+    "at96": 3.818181818181818
+   },
+   "askedFirst96": {
+    "at104": 2.5291479820627805,
+    "at96": 2.5291479820627805
+   },
+   "dependsOnOrder": true
+  }
+ },
+ "recordedFrom": {
+  "commit": "0a6eecc",
+  "node": "v26.13.1",
+  "note": "src/lib/currencywars and src/components are unchanged from this commit",
+  "platform": "win32",
+  "version": "2.0.1"
+ },
+ "savedRuns": {
+  "about": "saved-runs-2.0.1/: prep.json is the run before a fight, result-with-report.json the state right after it, unusable.json a damaged copy of the latter.",
+  "at": "P2-1",
+  "damage": [
+   "bench, stats and strategies removed",
+   "on is null, off and log are strings, hp is a string",
+   "shop holds a slot whose name is a number",
+   "bag is an object, not a list",
+   "tsr.tp is a string",
+   "last.gold is null, last.enemies is a string",
+   "last.timeline has a non-event, a null event, no units and a string for end"
+  ],
+  "kind": "Combat",
+  "prepReplaysToResult": true,
+  "sha256": {
+   "prep": "a58dc4e995776815e82291543da2ff222b5dfd8b9a80e78949c00a6a9e25ca33",
+   "result": "3a5c5f257b4b1aaee58c9b615a7ef2aea3a8d303b990872a6dec722dd883325e",
+   "unusable": "dda54bb739ce6238f3db0d527fe6d7f570b8ab12276b80f4ead19f2ae9163316"
+  },
+  "unusableAt201": {
+   "battle": "threw TypeError: s.on is not iterable",
+   "fightOdds": "threw TypeError: Cannot read properties of null (reading 'map')",
+   "teamPower": "threw TypeError: Cannot read properties of null (reading 'map')"
+  }
+ },
+ "sha256": "50790cabbfc459ce1bd14c3c2b5739aee5d5265b4071680ece479532cfa87162",
+ "teamLab": [
+  {
+   "board": "low",
+   "level": 5,
+   "n": 30,
+   "rank": "A0-1",
+   "rows": [
+    {
+     "cleared": 0.4608947699007938,
+     "falls": 0.06666666666666667,
+     "kind": "Combat",
+     "plane": 0,
+     "win": 0
+    },
+    {
+     "cleared": 0.3440058479633905,
+     "falls": 0.2,
+     "kind": "Boss",
+     "plane": 0,
+     "win": 0
+    },
+    {
+     "cleared": 0.1399058669102166,
+     "falls": 0,
+     "kind": "Combat",
+     "plane": 1,
+     "win": 0
+    },
+    {
+     "cleared": 0.16590646599786735,
+     "falls": 0.5,
+     "kind": "Boss",
+     "plane": 1,
+     "win": 0
+    },
+    {
+     "cleared": 0.11774258547217283,
+     "falls": 0,
+     "kind": "Combat",
+     "plane": 2,
+     "win": 0
+    },
+    {
+     "cleared": 0.06539274555662315,
+     "falls": 0.9666666666666667,
+     "kind": "Boss",
+     "plane": 2,
+     "win": 0
+    }
+   ],
+   "seed": "team-lab"
+  },
+  {
+   "board": "low",
+   "level": 5,
+   "n": 30,
+   "rank": "A2-1",
+   "rows": [
+    {
+     "cleared": 0.27678520822033487,
+     "falls": 0.4666666666666667,
+     "kind": "Combat",
+     "plane": 0,
+     "win": 0
+    },
+    {
+     "cleared": 0.24207716019346118,
+     "falls": 0.8333333333333334,
+     "kind": "Boss",
+     "plane": 0,
+     "win": 0
+    },
+    {
+     "cleared": 0.12486758907495323,
+     "falls": 0,
+     "kind": "Combat",
+     "plane": 1,
+     "win": 0
+    },
+    {
+     "cleared": 0.10059470531192162,
+     "falls": 0.8,
+     "kind": "Boss",
+     "plane": 1,
+     "win": 0
+    },
+    {
+     "cleared": 0.10101277991170289,
+     "falls": 0.03333333333333333,
+     "kind": "Combat",
+     "plane": 2,
+     "win": 0
+    },
+    {
+     "cleared": 0.05386789904909547,
+     "falls": 1,
+     "kind": "Boss",
+     "plane": 2,
+     "win": 0
+    }
+   ],
+   "seed": "team-lab"
+  },
+  {
+   "board": "mid",
+   "level": 7,
+   "n": 30,
+   "rank": "A0-1",
+   "rows": [
+    {
+     "cleared": 1,
+     "falls": 0,
+     "kind": "Combat",
+     "plane": 0,
+     "win": 1
+    },
+    {
+     "cleared": 1,
+     "falls": 0,
+     "kind": "Boss",
+     "plane": 0,
+     "win": 1
+    },
+    {
+     "cleared": 1,
+     "falls": 0,
+     "kind": "Combat",
+     "plane": 1,
+     "win": 1
+    },
+    {
+     "cleared": 1,
+     "falls": 0,
+     "kind": "Boss",
+     "plane": 1,
+     "win": 1
+    },
+    {
+     "cleared": 0.8871156622945676,
+     "falls": 0.03333333333333333,
+     "kind": "Combat",
+     "plane": 2,
+     "win": 0.3333333333333333
+    },
+    {
+     "cleared": 0.8317099836014233,
+     "falls": 0.1,
+     "kind": "Boss",
+     "plane": 2,
+     "win": 0
+    }
+   ],
+   "seed": "team-lab"
+  },
+  {
+   "board": "mid",
+   "level": 7,
+   "n": 30,
+   "rank": "A2-1",
+   "rows": [
+    {
+     "cleared": 1,
+     "falls": 0,
+     "kind": "Combat",
+     "plane": 0,
+     "win": 1
+    },
+    {
+     "cleared": 1,
+     "falls": 0.06666666666666667,
+     "kind": "Boss",
+     "plane": 0,
+     "win": 1
+    },
+    {
+     "cleared": 0.9553273386669506,
+     "falls": 0,
+     "kind": "Combat",
+     "plane": 1,
+     "win": 0.7666666666666667
+    },
+    {
+     "cleared": 0.9985069733257593,
+     "falls": 0,
+     "kind": "Boss",
+     "plane": 1,
+     "win": 0.9333333333333333
+    },
+    {
+     "cleared": 0.6943252865741381,
+     "falls": 0,
+     "kind": "Combat",
+     "plane": 2,
+     "win": 0
+    },
+    {
+     "cleared": 0.7106972574662557,
+     "falls": 0.1,
+     "kind": "Boss",
+     "plane": 2,
+     "win": 0
+    }
+   ],
+   "seed": "team-lab"
+  },
+  {
+   "board": "high",
+   "level": 9,
+   "n": 30,
+   "rank": "A0-1",
+   "rows": [
+    {
+     "cleared": 1,
+     "falls": 0,
+     "kind": "Combat",
+     "plane": 0,
+     "win": 1
+    },
+    {
+     "cleared": 1,
+     "falls": 0,
+     "kind": "Boss",
+     "plane": 0,
+     "win": 1
+    },
+    {
+     "cleared": 1,
+     "falls": 0,
+     "kind": "Combat",
+     "plane": 1,
+     "win": 1
+    },
+    {
+     "cleared": 1,
+     "falls": 0,
+     "kind": "Boss",
+     "plane": 1,
+     "win": 1
+    },
+    {
+     "cleared": 1,
+     "falls": 0,
+     "kind": "Combat",
+     "plane": 2,
+     "win": 1
+    },
+    {
+     "cleared": 1,
+     "falls": 0,
+     "kind": "Boss",
+     "plane": 2,
+     "win": 1
+    }
+   ],
+   "seed": "team-lab"
+  },
+  {
+   "board": "high",
+   "level": 9,
+   "n": 30,
+   "rank": "A2-1",
+   "rows": [
+    {
+     "cleared": 1,
+     "falls": 0,
+     "kind": "Combat",
+     "plane": 0,
+     "win": 1
+    },
+    {
+     "cleared": 1,
+     "falls": 0,
+     "kind": "Boss",
+     "plane": 0,
+     "win": 1
+    },
+    {
+     "cleared": 1,
+     "falls": 0,
+     "kind": "Combat",
+     "plane": 1,
+     "win": 1
+    },
+    {
+     "cleared": 1,
+     "falls": 0,
+     "kind": "Boss",
+     "plane": 1,
+     "win": 1
+    },
+    {
+     "cleared": 1,
+     "falls": 0,
+     "kind": "Combat",
+     "plane": 2,
+     "win": 1
+    },
+    {
+     "cleared": 1,
+     "falls": 0,
+     "kind": "Boss",
+     "plane": 2,
+     "win": 1
+    }
+   ],
+   "seed": "team-lab"
+  }
+ ]
+}

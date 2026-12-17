@@ -6,7 +6,10 @@
  *   A later task that only touches Elation should move only "elation" records, and so on.
  * - ENGINE_CASES: hand-written FightIn values played with simulateFight() alone.
  * - WHOLE_RUNS: two whole seeded runs, one digest per fight.
- * - Measurements for the frozen 2.0.1 baseline: clear rates, fightOdds and teamLab.
+ * - Measurements for the frozen 2.0.1 baseline (measureBaseline): clear rates, fightOdds, teamLab, the kit cache's
+ *   order dependence and three saved runs. The baseline was recorded once; nothing writes it now.
+ *
+ * How the files are used and what each scenario is for: docs/CURRENCY_WARS_STAGE1.md.
  *
  * Everything here is test data. The scenario pack SP extends the test pack P47; its numbers (kit multipliers, the
  * A2-1/A3-1 difficulty rows, the two extra basic items) are fixture values, not wiki data.
@@ -16,7 +19,7 @@
  */
 import { createHash } from "node:crypto";
 import { teamLab } from "../../../currencywars/advisor";
-import { simulateFight, type FightIn, type FightOut } from "../../../currencywars/engine";
+import { profileFactor, simulateFight, type FightIn, type FightOut, type Profile } from "../../../currencywars/engine";
 import type { Hit } from "../../../currencywars/moves";
 import type { CwCharInfo, CwStrategy } from "../../../currencywars/parse";
 import { battle, buildFight, chooseEnvironment, fightOdds, newRun, nodeKind, step, teamPower, type BattleReport, type NodeKind, type RunState, type Unit } from "../../../currencywars/run";
@@ -241,9 +244,9 @@ export const SCENARIOS: Scenario[] = [
   sc("main-encounter-easy", "main", "Encounter node at A2, the easy fight", () => ({ rank: "A2-1", plane: 0, node: 6, ...squadB(), extra: { encounter: "easy" } })),
   sc("main-encounter-hard", "main", "Encounter node at A2, the hard fight", () => ({ rank: "A2-1", plane: 0, node: 6, ...squadB(), extra: { encounter: "hard" } })),
   sc("main-boss-p1", "main", "Boss node, First Plane (2 phases)", () => ({ plane: 0, node: 8, ...squadB() })),
-  sc("main-boss-p3", "main", "Boss node, Third Plane (3 phases), the last node of the run", () => ({ plane: 2, node: 6, ...squadC() })),
-  sc("main-boss-p3-rewards", "main", "the same Boss with after-fight rewards: Victory Commendation, Surplus Value, Cost Control, Cleared With No DMG Taken", () => ({ plane: 2, node: 6, ...squadC(), extra: { hp: 55, advantage: ["victory"], strategies: [strat("Surplus Value"), strat("Cost Control"), strat("Cleared With No DMG Taken")] } })),
-  sc("main-revive35-falls", "main", "A3: a killing blow costs 35 Action Value; a weak board that falls", () => ({ rank: "A3-1", plane: 1, node: 3, ...squadA() })),
+  sc("main-boss-p3", "main", "Boss node, Third Plane (3 phases), the last node of the run: won inside the last 100 Action Value (Ultimate Instant)", () => ({ plane: 2, node: 6, on: [U(1, "Feixiao", 3), U(2, "Welt", 3), U(3, "Luocha", 3)], off: [U(4, "Natasha", 3)] })),
+  sc("main-boss-p3-rewards", "main", "the same Boss won at once (3-star Kafka's entry move), with after-fight rewards: Victory Commendation, Surplus Value, Cost Control, Cleared With No DMG Taken", () => ({ plane: 2, node: 6, ...squadC(), extra: { hp: 55, advantage: ["victory"], strategies: [strat("Surplus Value"), strat("Cost Control"), strat("Cleared With No DMG Taken")] } })),
+  sc("main-revive35-falls", "main", "A3: a killing blow costs 35 Action Value; a fragile board that falls several times to a fast Boss (Boss and Third Plane Enhancement)", () => ({ rank: "A3-1", plane: 2, node: 6, on: [U(1, "Welt"), U(2, "March 7th (The Hunt)")], off: [U(3, "Natasha")], extra: { affixes: ["Boss Enhancement", "Third Plane Enhancement"] } })),
   sc("main-boss-p3-loss", "main", "a lost Boss fight: falls, Squad HP lost, the win streak ends", () => ({ plane: 2, node: 6, ...squadA(), extra: { streak: 3 } })),
   sc("main-star-shifting", "main", "Star Shifting: the 1-cost character fights at 3-star", () => ({ plane: 0, node: 3, on: [U(1, "Welt"), U(2, "Feixiao")], off: [U(3, "Natasha")], extra: { strategies: [strat("Star Shifting")] } })),
   sc("main-natural-3star", "main", "the same board with a real 3-star Welt and no Strategy", () => ({ plane: 0, node: 3, on: [U(1, "Welt", 3), U(2, "Feixiao")], off: [U(3, "Natasha")] })),
@@ -265,7 +268,8 @@ export const SCENARIOS: Scenario[] = [
   sc("main-lucky-items", "main", "Lucky Strike Rate from equipment", () => ({ rank: "A2-1", plane: 0, node: 5, ...lucky() })),
   sc("main-affix-lost-luck", "main", "the same board under Lost Luck", () => ({ rank: "A2-1", plane: 0, node: 5, ...lucky(), extra: { affixes: ["Lost Luck"] } })),
   sc("main-affix-lead-by-example", "main", "Lead by Example", () => ({ rank: "A2-1", plane: 0, node: 5, ...squadB(), extra: { affixes: ["Lead by Example"] } })),
-  sc("main-affix-time-assassin", "main", "Time Assassin and Squad Life Assassin at a Combat node", () => ({ rank: "A2-1", plane: 0, node: 3, ...squadB(), extra: { affixes: ["Time Assassin", "Squad Life Assassin"] } })),
+  // Tick 6 is a roll on which the Time Assassin spawns (it has a 50% chance); the early board lets both assassins attack.
+  sc("main-affix-time-assassin", "main", "Time Assassin and Squad Life Assassin at a Combat node: countdown and Squad HP lost to their attacks, and a fall", () => ({ rank: "A2-1", plane: 0, node: 3, ...squadA(), extra: { affixes: ["Time Assassin", "Squad Life Assassin"], tick: 6 } })),
   sc("main-ore-on-kill", "main", "settlement: an ore chance per defeated enemy", () => ({ plane: 0, node: 3, ...squadB(), extra: { oreOnKill: 0.5 } })),
 
   // ---- (b) Elation: no Express
@@ -363,7 +367,7 @@ const brutes = (n: number, hp: number, atk: number, spd = 100) => Array.from({ l
 /** Hand-written fights for simulateFight() alone: nothing of the run is involved. */
 export const ENGINE_CASES: EngineCase[] = [
   { name: "engine-waves-win", about: "two waves, an On-Field and an Off-Field attacker", seed: "cw3:engine:waves",
-    input: { allies: [fa("Striker", 900), fa("Support", 400, 0.2, { place: "off" })], enemies: waves5(2400), limit: 300, reviveCost: 15, boss: false } },
+    input: { allies: [fa("Striker", 900), fa("Support", 400, 0.2, { place: "off" })], enemies: waves5(400), limit: 300, reviveCost: 15, boss: false } },
   { name: "engine-flat-loss", about: "a reference fight (no luck, no spread) that runs out of time", seed: "cw3:engine:flat",
     input: { allies: [fa("Lone", 150)], enemies: [fe("Wall", 40000, { boss: true, phases: 2 })], limit: 300, reviveCost: 15, boss: true, flat: true } },
   { name: "engine-boss-phases-instant", about: "a 3-phase boss that lasts into the last 100 Action Value (Ultimate Instant)", seed: "cw3:engine:boss",
@@ -434,39 +438,81 @@ const n1 = (x: number | null) => (x === null ? "none" : (Math.round(x * 10) / 10
 const scenarioLine = (r: ScenarioRecord) => `${r.name} | ${r.state.kind} P${r.state.plane + 1}-${r.state.node + 1} ${r.state.rank} | ${r.report.won ? "won" : "lost"} | cleared ${n1(r.fight.cleared * 100)}% | end ${n1(r.fight.end)} of ${n1(r.fight.limit)} | kills ${r.fight.kills} | falls ${r.fight.falls} | penalty ${n1(r.fight.penalty)} | events ${r.fight.events.length}`;
 const engineLine = (r: EngineRecord) => `${r.name} | ${r.fight.won ? "won" : "lost"} | cleared ${n1(r.fight.cleared * 100)}% | end ${n1(r.fight.end)} of ${n1(r.fight.limit)} | kills ${r.fight.kills} | falls ${r.fight.falls} | penalty ${n1(r.fight.penalty)} | events ${r.fight.events.length}`;
 
-/** The golden file's text: an index for readers, then every record in order, numbers in full. Ends with a newline. */
-export function goldenText(g: Golden): string {
+/**
+ * The golden file's text: an index for readers, what moved since the frozen 2.0.1 baseline, then every record in
+ * order, numbers in full. Ends with a newline.
+ */
+export function goldenText(g: Golden, sinceBaseline: Since | null): string {
   const part = (key: string, v: unknown, expand: number) => ` ${JSON.stringify(key)}: ${pretty(canon(v), expand, " ")}`;
   return `{\n${[
     part("format", 1, 0),
     part("about", "Currency Wars golden fights. Written by cw-golden.test.ts; never edit by hand. See docs/CURRENCY_WARS_STAGE1.md.", 0),
     part("index", [...g.scenarios.map(scenarioLine), ...g.engine.map(engineLine), ...g.runs.map((r) => `${r.name} | ${r.battles.length} fights | ${r.final.result ?? r.final.phase} | HP ${r.final.hp}`)], 1),
+    part("since 2.0.1", sinceBaseline, 3),
     part("scenarios", g.scenarios, 4),
     part("engine", g.engine, 4),
     part("runs", g.runs, 4),
   ].join(",\n")}\n}\n`;
 }
 
-// --------------------------------------------------------------------------------------------- baseline measurements
+// --------------------------------------------------------------------------------------------- results and the baseline
 
-/** One line per record for the frozen baseline: a hash of each part (to see which part moved) and the plain results. */
+/**
+ * One entry per record for the frozen baseline. `results` are the plain outcomes (they keep their meaning when a later
+ * task adds fields to the input or to events); `sha256` is a hash of each part of the full record, which moves on any
+ * change at all, a new field included.
+ */
 export function summaries(g: Golden) {
   const fightOf = (f: FightOut, allies: FightIn["allies"], enemies: FightIn["enemies"]) => ({
     won: f.won, cleared: f.cleared, end: f.end, limit: f.limit, kills: f.kills, falls: f.falls, penalty: f.penalty, squadHpHits: f.squadHpHits, ultimates: f.ultimates, breaks: f.breaks,
-    events: f.events.length, dealt: allies.map((a, i): [string, number] => [a.name, f.dealt[i] ?? 0]), enemyHp: enemies.reduce((n, e) => n + e.hp, 0),
+    dealt: allies.map((a, i): [string, number] => [a.name, f.dealt[i] ?? 0]), enemyHp: enemies.reduce((n, e) => n + e.hp, 0),
   });
   return {
     scenarios: g.scenarios.map((r) => ({
-      name: r.name, family: r.family, kind: r.state.kind,
+      name: r.name, family: r.family, kind: r.state.kind, events: r.fight.events.length, inputReplays: r.inputReplays,
       sha256: { record: shaOf(r), strength: shaOf(r.strength), input: shaOf(r.input), fight: shaOf(r.fight), report: shaOf(r.report), after: shaOf(r.after) },
-      ...fightOf(r.fight, r.input.allies, r.input.enemies),
-      reportWon: r.report.won, chance: r.report.chance, power: r.report.power, enemy: r.report.enemy, hpLost: r.report.hpLost, earned: r.report.gold,
-      gold: r.after.gold, hp: r.after.hp, streak: r.after.streak, bag: r.after.bag, trailblazePower: r.after.trailblazePower,
+      results: {
+        ...fightOf(r.fight, r.input.allies, r.input.enemies),
+        reportWon: r.report.won, chance: r.report.chance, power: r.report.power, enemy: r.report.enemy, hpLost: r.report.hpLost, earned: r.report.gold, ores: r.report.ores, item: r.report.item ?? null,
+        express: r.report.express ?? null, elation: r.report.elation ?? null,
+        gold: r.after.gold, hp: r.after.hp, streak: r.after.streak, bag: r.after.bag, trailblazePower: r.after.trailblazePower,
+      },
     })),
-    engine: g.engine.map((r) => ({ name: r.name, sha256: { record: shaOf(r), input: shaOf(r.input), fight: shaOf(r.fight) }, ...fightOf(r.fight, r.input.allies, r.input.enemies) })),
-    runs: g.runs.map((r) => ({ name: r.name, sha256: { record: shaOf(r) }, fights: r.battles.length, final: r.final })),
+    engine: g.engine.map((r) => ({ name: r.name, events: r.fight.events.length, sha256: { record: shaOf(r), input: shaOf(r.input), fight: shaOf(r.fight) }, results: fightOf(r.fight, r.input.allies, r.input.enemies) })),
+    runs: g.runs.map((r) => {
+      const { state, ...final } = r.final;
+      const wins = r.battles.filter((b) => b !== null && typeof b === "object" && !Array.isArray(b) && b.won === true).length;
+      return { name: r.name, sha256: { record: shaOf(r), state }, results: { fights: r.battles.length, wins, final } };
+    }),
   };
 }
+export type Summaries = ReturnType<typeof summaries>;
+
+interface Row { name: string; results: unknown }
+export interface Moved { same: number; moved: string[]; added: string[]; removed: string[] }
+/** Which records' plain results differ from an older list: "name: the fields that moved". */
+function movedRows(was: Row[], now: Row[]): Moved {
+  const old = new Map(was.map((r) => [r.name, canon(r.results)]));
+  const names = new Set(now.map((r) => r.name));
+  const out: Moved = { same: 0, moved: [], added: [], removed: was.filter((r) => !names.has(r.name)).map((r) => r.name) };
+  for (const r of now) {
+    const a = old.get(r.name), b = canon(r.results);
+    if (a === undefined) { out.added.push(r.name); continue; }
+    const fields = a !== null && b !== null && typeof a === "object" && typeof b === "object" && !Array.isArray(a) && !Array.isArray(b)
+      ? [...new Set([...Object.keys(a), ...Object.keys(b)])].sort().filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]))
+      : JSON.stringify(a) === JSON.stringify(b) ? [] : ["results"];
+    if (fields.length) out.moved.push(`${r.name}: ${fields.join(", ")}`); else out.same++;
+  }
+  return out;
+}
+/**
+ * What the current fights do differently from the frozen 2.0.1 baseline, by plain results. It is part of the golden
+ * file, so a record that starts or stops matching 2.0.1 shows there. Scenario names start with their family.
+ */
+export function since(baseline: Summaries, now: Summaries) {
+  return { scenarios: movedRows(baseline.scenarios, now.scenarios), engine: movedRows(baseline.engine, now.engine), runs: movedRows(baseline.runs, now.runs) };
+}
+export type Since = ReturnType<typeof since>;
 
 /** The cohort of the existing clear-rate test: seeds s0 to s39 at A0-1 on PACK, with and without the buying policy. */
 export const COHORT_SEEDS = Array.from({ length: 40 }, (_, i) => `s${i}`);
@@ -512,3 +558,96 @@ export function savedRuns() {
     damage: ["bench, stats and strategies removed", "on is null, off and log are strings, hp is a string", "shop holds a slot whose name is a number", "bag is an object, not a list", "tsr.tp is a string", "last.gold is null, last.enemies is a string", "last.timeline has a non-event, a null event, no units and a string for end"],
   };
 }
+/** A saved run as file text: the value as the code made it (key order kept), one timeline event per line. */
+export const savedText = (json: string): string => `${pretty(JSON.parse(json) as Json, 4)}\n`;
+
+// --------------------------------------------------------------------------------------------- the frozen baseline
+
+/** The order the baseline was measured in, in one test worker that had run no fight before. */
+export const MEASURE_ORDER = [
+  `1. buildGolden() with an empty kit cache: ${GOLDEN_ORDER.join("; ")}`,
+  "2. clearCohort(true): autoplay(seed) for s0 to s39 in that order, A0-1, with the buying policy",
+  "3. clearCohort(false): the same seeds in the same order without the buying policy",
+  "4. oddsTable(): fightOdds(n = 30) for every scenario's board in the listed order",
+  "5. labTable(): teamLab(n = 30, seed \"team-lab\") for LAB_BOARDS in the listed order, LAB_RANKS inside each",
+  "6. buildGolden() a second time (the kit cache now full), compared with the first",
+  "7. kitCacheOrder(): four profileFactor() calls",
+  "8. savedRuns(): playFull47(false), then battle() on the saved preparation state after a JSON round trip, then the damaged copy",
+];
+
+/**
+ * Defect 13 shown directly. engine.profileFactor() keeps its result under a key that rounds the enemies' SPD to the
+ * nearest 10, but measures with the exact SPD. So whichever SPD is asked first decides the answer for both. The two
+ * kits fight the same way (`taunt: false` changes nothing) and differ only so each has its own cache entries.
+ */
+export function kitCacheOrder() {
+  const ctx = (enemySpd: number) => ({ limit: 300, spd: 0, boss: false, enemySpd });
+  const kit: Profile = { counter: { mult: 1 } }, twin: Profile = { counter: { mult: 1 }, taunt: false };
+  const a96 = profileFactor(kit, ctx(96)), a104 = profileFactor(kit, ctx(104));
+  const b104 = profileFactor(twin, ctx(104)), b96 = profileFactor(twin, ctx(96));
+  return {
+    about: "profileFactor({ counter: { mult: 1 } }, { limit: 300, spd: 0, boss: false, enemySpd }) for enemy SPD 96 and 104, asked in both orders (the second order on a twin kit with its own cache entries).",
+    askedFirst96: { at96: a96, at104: a104 }, askedFirst104: { at104: b104, at96: b96 },
+    dependsOnOrder: a96 !== b96 || a104 !== b104,
+  };
+}
+
+const tried = (f: () => unknown): string => { try { f(); return "returned"; } catch (e) { return `threw ${e instanceof Error ? `${e.name}: ${e.message}` : String(e)}`; } };
+
+/**
+ * Everything baseline-2.0.1.json holds, measured from the code as it is now, in MEASURE_ORDER. `g` must be the first
+ * buildGolden() of the worker. Used once, on the untouched 2.0.1 code; the file is never written again. Later tasks
+ * can call the parts (clearCohort, oddsTable, labTable) to compare with it.
+ */
+export function measureBaseline(g: Golden, header: { [key: string]: Json }) {
+  const first = summaries(g);
+  const smart = clearCohort(true);
+  const passive = clearCohort(false);
+  const odds = oddsTable();
+  const lab = labTable();
+  const second = summaries(buildGolden());
+  const parts = (a: Record<string, string>, b: Record<string, string>) => Object.keys(a).filter((k) => a[k] !== b[k]);
+  const differs = [
+    ...first.scenarios.flatMap((r, i) => { const p = parts(r.sha256, second.scenarios[i].sha256); return p.length ? [`${r.name}: ${p.join(", ")}`] : []; }),
+    ...first.engine.flatMap((r, i) => { const p = parts(r.sha256, second.engine[i].sha256); return p.length ? [`${r.name}: ${p.join(", ")}`] : []; }),
+    ...first.runs.flatMap((r, i) => { const p = parts(r.sha256, second.runs[i].sha256); return p.length ? [`${r.name}: ${p.join(", ")}`] : []; }),
+  ];
+  const kitCache = kitCacheOrder();
+  const saved = savedRuns();
+  const replayed = battle(JSON.parse(saved.prep) as RunState, P47);
+  const bad = JSON.parse(saved.unusable) as RunState;
+  const body = {
+    format: 1,
+    about: "Currency Wars as played by the untouched 2.0.1 code. Frozen: recorded once and never rewritten. See docs/CURRENCY_WARS_STAGE1.md.",
+    ...header,
+    order: MEASURE_ORDER,
+    golden: {
+      about: "The first golden-fights.json: a hash of its records and, per record, the plain results and a hash of each part. The full file is in the repository history at the commit that added this baseline.",
+      sha256: shaOf({ scenarios: g.scenarios, engine: g.engine, runs: g.runs }),
+      inputDoesNotReplay: first.scenarios.filter((r) => !r.inputReplays).map((r) => r.name),
+      summaries: first,
+    },
+    orderDependence: {
+      about: "Defect 13. `differs`: records whose hash differs when the same golden build runs a second time in the same worker (kit cache full instead of empty), with the parts that differ; an empty list means these fights did not happen to meet the defect. `kitCache` shows it directly.",
+      differs,
+      kitCache,
+    },
+    clearRates: {
+      about: "The cohort of the test \"a sensible player usually clears A0 and a passive one doesn't\" in currencywars-run.test.ts: PACK, A0-1, seeds s0 to s39.",
+      asserted: { smart: "rate > 0.5", passive: "rate < 0.2" },
+      smart, passive,
+    },
+    fightOdds: odds,
+    teamLab: lab,
+    savedRuns: {
+      about: "saved-runs-2.0.1/: prep.json is the run before a fight, result-with-report.json the state right after it, unusable.json a damaged copy of the latter.",
+      at: saved.at, kind: saved.kind, damage: saved.damage,
+      sha256: { prep: shaOf(JSON.parse(saved.prep)), result: shaOf(JSON.parse(saved.result)), unusable: shaOf(JSON.parse(saved.unusable)) },
+      prepReplaysToResult: JSON.stringify(replayed) === saved.result,
+      unusableAt201: { teamPower: tried(() => teamPower(bad, P47)), battle: tried(() => battle({ ...bad, phase: "prep" }, P47)), fightOdds: tried(() => fightOdds(bad, P47, 2)) },
+    },
+  };
+  return { doc: { ...body, sha256: shaOf(body) }, saved };
+}
+/** The baseline file's text. */
+export const baselineText = (doc: unknown): string => `${pretty(canon(doc), 5)}\n`;
