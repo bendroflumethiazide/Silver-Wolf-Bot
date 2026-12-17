@@ -23,7 +23,7 @@ describe("warp simulator", () => {
     let sum = 0;
     for (let i = 0; i < 100000; i++) { const x = rng(); expect(x).toBeGreaterThanOrEqual(0); expect(x).toBeLessThan(1); sum += x; }
     expect(sum / 100000).toBeCloseTo(0.5, 2);
-  }, 30_000); // 100,000 expect() pairs: over the default 5 s on a busy machine
+  });
 
   it("long-run rates match published consolidated rates and rules hold", () => {
     const { pulls } = simulatePulls(banner, INITIAL_SIM_STATE, createRng("rates"), 300000);
@@ -44,5 +44,5 @@ describe("warp simulator", () => {
     const share = five.filter((p) => p.featured).length / five.length;
     expect(share).toBeGreaterThan(0.62);
     expect(share).toBeLessThan(0.71);
-  }, 30_000); // 300,000 pulls with an expect() each: over the default 5 s on a busy machine
+  });
 });

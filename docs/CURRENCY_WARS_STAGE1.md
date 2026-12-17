@@ -20,11 +20,21 @@ coordinator's check chains them. Most runs went through the coordinator; the las
 | `npm test` | 25 files, 332 tests. First run: 332 passed (from the first work session's record; its output was not kept). Later runs: 331 or 330 passed, the rest timed out (below) |
 | `npm run test:e2e` | **not run**, see below |
 
-**Existing failure, not Currency Wars.** In `warp-simulator.test.ts`, "RNG output is uniform-ish in [0,1)" and
-"long-run rates match published consolidated rates and rules hold" took 4 to 7.5 s on this machine while other work
-was running, against vitest's default 5 s limit. One or both timed out in all four later runs that afternoon, the
-first of them before the golden test existed. They passed in the first run. Both now have a 30 s limit; no
-assertion changed. This is the only change outside Currency Wars.
+**Existing failure, not Currency Wars, not fixed here.** In `warp-simulator.test.ts`, "RNG output is uniform-ish in
+[0,1)" and "long-run rates match published consolidated rates and rules hold" took 4 to 7.5 s on this machine while
+other work was running, against vitest's default 5 s limit. One or both timed out in four runs that afternoon, the
+first of them before the golden test existed. They passed in the first run.
+
+The two tests are unchanged from 2.0.1 (a first version of this task raised their limits to 30 s; review had that
+taken back, because it is outside Currency Wars and loosens a test). What was measured instead:
+
+- Run alone (`vitest run src/lib/__tests__/warp-simulator.test.ts`), they take 1.0 s and 1.5 s and pass.
+- With a runner-level limit and nothing changed in the repository (`--testTimeout=30000`), they pass. So the
+  assertions hold; only the time limit fails, and only under load.
+- The whole suite on this task's tree, with the machine otherwise idle: six runs passed (three with 338 tests, then
+  three with 339 after the last golden test was added), and the Warp file took 4.5 to 5.4 s in each. That leaves
+  little room, so the timeout can come back whenever the machine is busy (two agents running the suite at once is
+  enough). When it does, it is this failure and not a Currency Wars one.
 
 **End-to-end tests could not run.** `npm run test:e2e` is
 `node scripts/prepare-desktop.mjs && playwright test --trace off`. It needs:
@@ -38,7 +48,7 @@ assertion changed. This is the only change outside Currency Wars.
 `tests/e2e/app.spec.ts` and `mobile.spec.ts` open the Currency Wars pages, so stage 1 should run them once before it
 is called done.
 
-After this task: 26 files, 338 tests, all passing (the 6 new ones are in `cw-golden.test.ts`).
+After this task: 26 files, 339 tests (the 7 new ones are in `cw-golden.test.ts`).
 
 ### Files
 
@@ -48,7 +58,7 @@ After this task: 26 files, 338 tests, all passing (the 6 new ones are in `cw-gol
 | `fixtures/cw/scenarios.ts` | The scenario pack `SP`, the scenarios, the engine-only cases, the whole runs, the stable serializer, and the baseline measurements. |
 | `cw-golden.test.ts` | Compares the current code with `golden-fights.json` exactly, and checks that the frozen files are unedited and still load. |
 | `fixtures/cw/golden-fights.json` | Every record as the code plays it **now**. Later tasks rewrite it on purpose. |
-| `fixtures/cw/baseline-2.0.1.json` | 2.0.1's results. **Frozen.** |
+| `fixtures/cw/baseline-2.0.1.json` | 2.0.1's results, with the complete first golden records. **Frozen.** |
 | `fixtures/cw/saved-runs-2.0.1/` | Three values a browser could hold under the `cwRun` key, made by 2.0.1. **Frozen.** |
 
 ### What is recorded
@@ -60,7 +70,9 @@ After this task: 26 files, 338 tests, all passing (the 6 new ones are in `cw-gol
    builds it), the full fight output, which is also the timeline (`fight`), the battle report without its timeline
    (`report`), and what `battle()` left behind (`after`: gold, Squad HP, streak, bag, Trailblaze Power, level, the log
    lines it added, the phase and result). `inputReplays` says whether playing the rebuilt input again gave exactly the
-   fight in the report; it is `true` for all 48 on 2.0.1.
+   fight in the report. It is `true` for all 48 on 2.0.1, and the test requires `true` for every scenario: if a later
+   task changes how a fight is assembled, `recordScenario()` has to rebuild the input the new way, and a rewrite of
+   the golden file cannot accept an input that does not replay its fight.
 2. **10 engine-only cases**: a hand-written `FightIn` played with `simulateFight()` and nothing else.
 3. **2 whole runs**: `autoplay("s3")` on `PACK` and `playFull47()` on `P47`, one digest per fight (result, gold, HP,
    streak, and a hash of the full fight) and the final state.
@@ -137,8 +149,9 @@ To rewrite the file after an intended change:
 CW_GOLDEN_UPDATE=1 npx vitest run src/lib/__tests__/cw-golden.test.ts
 ```
 
-Then read the diff and add a line under "Golden records moved on purpose" below. If the file is missing, the test
-records it and fails once, so a missing file is never accepted silently.
+Then read the diff and add a line under "Golden records moved on purpose" below. Nothing but that flag writes the
+file. If the file is missing, the test fails and leaves it missing, so a lost reference cannot be replaced by
+whatever the code does at that moment.
 
 The file's `"since 2.0.1"` part lists every record whose plain results (won, cleared, end, kills, falls, penalty,
 damage per ally, report numbers, gold, HP, streak, bag, Trailblaze Power) differ from the frozen baseline, with the
@@ -155,9 +168,14 @@ block.
 `baseline-2.0.1.json` holds:
 
 - `checks`: the table above.
-- `golden`: a hash of all golden records and, per record, its plain results and a hash of each part (`strength`,
-  `input`, `fight`, `report`, `after`). The full first golden file is in the repository history at the commit that
-  added the baseline.
+- `golden.records`: the complete first golden records, as 2.0.1 played them: for each of the 48 scenarios its board,
+  Strength, assembled input, full fight with every event, report and settled result; the 10 engine cases with input
+  and fight; the 2 whole runs. They are laid out as `golden-fights.json` lays them out (one event per line), so the
+  two files can be compared side by side after later tasks have rewritten the golden file. This is most of the
+  file (about 1 MB).
+- `golden.summaries`: per record, its plain results and a hash of each part (`strength`, `input`, `fight`, `report`,
+  `after`). `golden.sha256` is the hash of `records`. Both are worked out from the records, and a test checks that
+  they still are.
 - `clearRates`: the cohort of the existing test "a sensible player usually clears A0 and a passive one doesn't"
   (`PACK`, A0-1, seeds `s0` to `s39`), with each run's result.
 - `fightOdds`: `fightOdds(n = 30)` for every scenario's board.
@@ -184,11 +202,23 @@ returns 2.529 for both when 96 is asked first and 3.818 for both when 104 is ask
 **How it was recorded.** `measureBaseline()` in `scenarios.ts` computes the whole file. For the recording, a
 temporary test file ran alone in a new worker: it called `buildGolden()`, then `measureBaseline()` with the checks
 above, and wrote the result with `baselineText()` and the saved runs with `savedText()`. That file was then
-deleted, so nothing writes these files now. It was recorded twice (the second time only to correct the wording of
-the `checks` note); both recordings gave byte-identical saved runs and the same results. The test
-"baseline-2.0.1.json has not been edited" checks the file against its own hash and against the hash kept in the
-test. `clearCohort()`, `oddsTable()` and `labTable()` stay in `scenarios.ts` so the last task can measure the same
-things again and compare.
+deleted, so nothing writes these files now.
+
+It was recorded four times, each time from the same untouched code. The second only corrected the wording of the
+`checks` note. The third, after review, added `golden.records` (the first two kept only summaries and hashes, which
+would have left the original inputs, events and reports unreadable once the golden file is rewritten) and corrected
+the note on the Warp tests. The fourth only corrected the test count in that note. The third and fourth compared
+themselves with the recording before them and refused to write on any difference: clear rates, `fightOdds`,
+`teamLab`, the order check, the saved-run hashes, the summaries and the records' hash were all the same, the
+records were equal to `golden-fights.json`, and the three saved runs came out byte-identical, so those files were
+left as they were. This is the last recording: the file is frozen from here.
+
+Two tests guard it. "baseline-2.0.1.json has not been edited" checks the file against its own hash and against the
+hash kept in the test. "the baseline holds the complete original golden records, and its summaries are worked out
+from them" checks that the records are whole (48, 10 and 2; every scenario has its board, Strength, input, report,
+fight with events, and settled result), that they hash to `golden.sha256`, and that running `summaries()` over them
+gives exactly the stored summaries. `clearCohort()`, `oddsTable()` and `labTable()` stay in `scenarios.ts` so the
+last task can measure the same things again and compare.
 
 ### Saved runs
 
@@ -207,7 +237,7 @@ The page stores the run with `kvSet("cwRun", run)` and reads it back with no che
 damaged copy throws: `teamPower()` gives "Cannot read properties of null (reading 'map')" and `battle()` gives
 "s.on is not iterable". Task 9 has to make it load or end cleanly.
 
-The current test checks that the three files are unedited, that the preparation run can fight and the result run
+The current tests check that the three files are unedited, that the preparation run can fight and the result run
 can move on, and that the damaged copy is still JSON.
 
 ### Found while recording

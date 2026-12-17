@@ -28,14 +28,16 @@ const read = (name: string): string => readFileSync(join(DIR, name), "utf8").rep
 const UPDATE = !!process.env.CW_GOLDEN_UPDATE && process.env.CW_GOLDEN_UPDATE !== "0";
 
 /** sha256 of baseline-2.0.1.json's content. The file is frozen; this never changes. */
-const BASELINE_SHA256 = "50790cabbfc459ce1bd14c3c2b5739aee5d5265b4071680ece479532cfa87162";
+const BASELINE_SHA256 = "bb22f8c2f368b23f391d06947aebdabd012842bd7dbbb94ec42a03a246916c8a";
 
 interface Baseline {
   format: number; sha256: string;
-  golden: { sha256: string; summaries: Summaries };
+  /** `records`: the complete first golden records, as 2.0.1 played them. `summaries` and `sha256` are worked out from them. */
+  golden: { sha256: string; inputDoesNotReplay: string[]; summaries: Summaries; records: Golden };
   savedRuns: { sha256: { prep: string; result: string; unusable: string } };
 }
-const baseline = (): Baseline => JSON.parse(read("baseline-2.0.1.json")) as Baseline;
+let baselineFile: Baseline | undefined;
+const baseline = (): Baseline => (baselineFile ??= JSON.parse(read("baseline-2.0.1.json")) as Baseline);
 
 // The kit cache in engine.ts lasts as long as the test worker, so the golden build always runs first, whatever tests are selected.
 let golden: Golden;
@@ -60,12 +62,9 @@ describe("Currency Wars golden fights", () => {
 
   it("plays every scenario, engine case and whole run exactly as recorded", () => {
     const text = goldenText(golden, since(baseline().golden.summaries, summaries(golden)));
-    if (UPDATE || !existsSync(GOLDEN_FILE)) {
-      writeFileSync(GOLDEN_FILE, text, "utf8");
-      // A missing file is recorded but not accepted silently: the next run compares.
-      expect(UPDATE, "golden-fights.json was missing and has been recorded from the current code; check it and run again").toBe(true);
-      return;
-    }
+    // Only the explicit flag writes the file. A missing file fails and stays missing, so it can never be replaced by accident.
+    if (UPDATE) { writeFileSync(GOLDEN_FILE, text, "utf8"); return; }
+    if (!existsSync(GOLDEN_FILE)) expect.fail("golden-fights.json is missing. Restore it from the repository; only CW_GOLDEN_UPDATE=1 records it again from the current code.");
     const was = read("golden-fights.json");
     if (was === text) return;
     // Name the records that moved and the first difference in each (the full text is too long to print).
@@ -83,9 +82,11 @@ describe("Currency Wars golden fights", () => {
     expect.fail(`golden-fights.json no longer matches (${lines.length} difference${lines.length === 1 ? "" : "s"}). If the change is intended, rewrite it with CW_GOLDEN_UPDATE=1 and say why in docs/CURRENCY_WARS_STAGE1.md.\n${lines.slice(0, 80).join("\n")}`);
   });
 
-  it("records every scenario in the listed order, with whether its rebuilt input replays the fight", () => {
+  it("records every scenario in the listed order, and each recorded input replays the reported fight", () => {
     expect(stable(golden.scenarios.map((r) => r.name))).toBe(stable(SCENARIOS.map((s) => s.name)));
-    for (const r of golden.scenarios) expect(typeof r.inputReplays, r.name).toBe("boolean");
+    // The recorded input is the one the reported fight was played from: playing it again gives exactly that fight.
+    // If assembly changes, recordScenario() has to follow it; a rewrite of the golden file cannot accept an input that does not.
+    for (const r of golden.scenarios) expect(r.inputReplays, `${r.name}: the rebuilt input no longer replays the fight battle() reported`).toBe(true);
   });
 });
 
@@ -94,6 +95,25 @@ describe("Currency Wars 2.0.1 baseline (frozen)", () => {
     const { sha256, ...rest } = baseline();
     expect(shaOf(rest)).toBe(sha256);
     expect(sha256).toBe(BASELINE_SHA256);
+  });
+
+  it("the baseline holds the complete original golden records, and its summaries are worked out from them", () => {
+    const { records, summaries: kept, sha256, inputDoesNotReplay } = baseline().golden;
+    expect(records.scenarios.length).toBe(48);
+    expect(records.engine.length).toBe(10);
+    expect(records.runs.length).toBe(2);
+    expect(shaOf(records)).toBe(sha256);
+    expect(stable(summaries(records))).toBe(stable(kept));
+    // Complete, not digests: every scenario has its board, Strength, assembled input, report, settled result and all its events.
+    for (const r of records.scenarios) {
+      for (const part of ["state", "strength", "input", "report", "fight", "after"] as const) expect(r[part], `${r.name}.${part}`).toBeTruthy();
+      expect(r.input.allies.length, r.name).toBeGreaterThan(0);
+      expect(r.input.enemies.length, r.name).toBeGreaterThan(0);
+      expect(r.fight.events.length, r.name).toBeGreaterThan(0);
+    }
+    for (const r of records.engine) expect(r.fight.events.length, r.name).toBeGreaterThan(0);
+    expect(inputDoesNotReplay).toEqual([]);
+    expect(records.scenarios.every((r) => r.inputReplays)).toBe(true);
   });
 
   it("the runs saved by 2.0.1 have not been edited", () => {

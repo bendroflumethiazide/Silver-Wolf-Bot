@@ -622,10 +622,11 @@ export function measureBaseline(g: Golden, header: { [key: string]: Json }) {
     ...header,
     order: MEASURE_ORDER,
     golden: {
-      about: "The first golden-fights.json: a hash of its records and, per record, the plain results and a hash of each part. The full file is in the repository history at the commit that added this baseline.",
+      about: "The first golden-fights.json. `records` are its complete records as 2.0.1 played them (every assembled input, fight, event and report, in the layout of golden-fights.json). `sha256` is the hash of `records`. `summaries` are worked out from the records: per record, the plain results and a hash of each part.",
       sha256: shaOf({ scenarios: g.scenarios, engine: g.engine, runs: g.runs }),
       inputDoesNotReplay: first.scenarios.filter((r) => !r.inputReplays).map((r) => r.name),
       summaries: first,
+      records: { scenarios: g.scenarios, engine: g.engine, runs: g.runs },
     },
     orderDependence: {
       about: "Defect 13. `differs`: records whose hash differs when the same golden build runs a second time in the same worker (kit cache full instead of empty), with the parts that differ; an empty list means these fights did not happen to meet the defect. `kitCache` shows it directly.",
@@ -649,5 +650,18 @@ export function measureBaseline(g: Golden, header: { [key: string]: Json }) {
   };
   return { doc: { ...body, sha256: shaOf(body) }, saved };
 }
-/** The baseline file's text. */
-export const baselineText = (doc: unknown): string => `${pretty(canon(doc), 5)}\n`;
+/**
+ * The baseline file's text. Its parts are opened four levels deep; `golden.records` is laid out as golden-fights.json
+ * lays out the same records (one event per line), so the two files can be read side by side.
+ */
+export function baselineText(doc: unknown): string {
+  type Obj = { [key: string]: Json };
+  const isObj = (v: Json): v is Obj => v !== null && typeof v === "object" && !Array.isArray(v);
+  const open = (v: Obj, indent: string, each: (key: string, value: Json, inner: string) => string) =>
+    `{\n${Object.keys(v).map((k) => `${indent} ${JSON.stringify(k)}: ${each(k, v[k], `${indent} `)}`).join(",\n")}\n${indent}}`;
+  const top = canon(doc);
+  if (!isObj(top)) throw new Error("the baseline is an object");
+  return `${open(top, "", (k, v, i) => (k === "golden" && isObj(v)
+    ? open(v, i, (k2, v2, i2) => (k2 === "records" && isObj(v2) ? open(v2, i2, (_k3, v3, i3) => pretty(v3, 4, i3)) : pretty(v2, 3, i2)))
+    : pretty(v, 4, i)))}\n`;
+}
