@@ -270,11 +270,11 @@
      {"cost":3,"id":"a0","idle":false,"maxHp":1400,"name":"Feixiao","place":"on","side":"ally","stars":1},
      {"cost":1,"id":"a1","idle":false,"maxHp":1000,"name":"Welt","place":"on","side":"ally","stars":1},
      {"cost":2,"id":"a2","idle":false,"maxHp":1200,"name":"Natasha","place":"off","side":"ally","stars":1},
-     {"id":"e0","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e1","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e2","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e3","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e4","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":2}
+     {"id":"e0","maxHp":3634.659498869157,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e1","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e2","maxHp":3634.659498869157,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e3","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e4","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":2}
     ],
     "won": false
    },
@@ -303,11 +303,25 @@
    "report": {
     "chance": 0,
     "cleared": 0.6420752563474506,
+    "combat": {
+     "avLeft": 0,
+     "breaks": 2,
+     "cleared": 0.6420752563474506,
+     "dealt": [4432.235426501494,4337.716930519211,2898.6722903398445],
+     "end": 300,
+     "falls": 0,
+     "kills": 3,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 2,
+     "won": false
+    },
     "enemies": [
      "Furiae Warrior",
      "Furiae Archer"
     ],
     "enemy": 560.9042436526476,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -318,11 +332,16 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"hp":-7,"source":"Uncleared node"},
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 375,
     "saved": false,
     "trotter": false,
     "won": false,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -501,11 +520,11 @@
      {"cost":3,"id":"a0","idle":false,"maxHp":1400,"name":"Feixiao","place":"on","side":"ally","stars":1},
      {"cost":1,"id":"a1","idle":false,"maxHp":1000,"name":"Welt","place":"on","side":"ally","stars":1},
      {"cost":2,"id":"a2","idle":false,"maxHp":1200,"name":"Natasha","place":"off","side":"ally","stars":1},
-     {"id":"e0","maxHp":3201,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e1","maxHp":3201,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e2","maxHp":3201,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e3","maxHp":3201,"name":"Furiae Warrior","side":"enemy","wave":2},
-     {"id":"e4","maxHp":3201,"name":"Furiae Archer","side":"enemy","wave":2}
+     {"id":"e0","maxHp":3201.3019066414286,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e1","maxHp":3201.3019066414286,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e2","maxHp":3201.3019066414286,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e3","maxHp":3201.3019066414286,"name":"Furiae Warrior","side":"enemy","wave":2},
+     {"id":"e4","maxHp":3201.3019066414286,"name":"Furiae Archer","side":"enemy","wave":2}
     ],
     "won": false
    },
@@ -534,11 +553,25 @@
    "report": {
     "chance": 0,
     "cleared": 0.7667383516768316,
+    "combat": {
+     "avLeft": 0,
+     "breaks": 2,
+     "cleared": 0.7667383516768316,
+     "dealt": [5034.383766876666,2328.882671731425,4909.538296982646],
+     "end": 300,
+     "falls": 0,
+     "kills": 3,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 2,
+     "won": false
+    },
     "enemies": [
      "Furiae Warrior",
      "Furiae Archer"
     ],
     "enemy": 494.0280720125661,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -549,11 +582,16 @@
     "kind": "Strategy",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"hp":-6,"source":"Uncleared node"},
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 375,
     "saved": false,
     "trotter": false,
     "won": false,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -738,12 +776,12 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"Welt","place":"on","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Natasha","place":"off","side":"ally","stars":2},
      {"cost":3,"id":"a4","idle":false,"maxHp":1400,"name":"Luocha","place":"off","side":"ally","stars":1},
-     {"id":"e0","maxHp":3002,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e1","maxHp":3002,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e2","maxHp":3002,"name":"Furiae Warrior","side":"enemy","wave":2},
-     {"id":"e3","maxHp":3002,"name":"Furiae Warrior","side":"enemy","wave":2},
-     {"elite":true,"id":"e4","maxHp":7504,"name":"Moonlit Pegasus","side":"enemy","wave":2},
-     {"elite":true,"id":"e5","maxHp":7504,"name":"Furiae Praetor","side":"enemy","wave":2}
+     {"id":"e0","maxHp":3001.6427913272305,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e1","maxHp":3001.6427913272305,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e2","maxHp":3001.6427913272305,"name":"Furiae Warrior","side":"enemy","wave":2},
+     {"id":"e3","maxHp":3001.6427913272305,"name":"Furiae Warrior","side":"enemy","wave":2},
+     {"elite":true,"id":"e4","maxHp":7504.1069783180765,"name":"Moonlit Pegasus","side":"enemy","wave":2},
+     {"elite":true,"id":"e5","maxHp":7504.1069783180765,"name":"Furiae Praetor","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -775,12 +813,26 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 200.2197034357814,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [15432.208184926556,2529.575753554445,2192.006669594045,4681.718543399193,2179.275970470836],
+     "end": 99.78029656421859,
+     "falls": 0,
+     "kills": 6,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "enemies": [
      "Furiae Warrior",
      "Moonlit Pegasus",
      "Furiae Praetor"
     ],
     "enemy": 833.789664257564,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -791,11 +843,15 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 1280.8120972592146,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -957,10 +1013,10 @@
      {"cost":3,"id":"a0","idle":false,"maxHp":1400,"name":"Feixiao","place":"on","side":"ally","stars":1},
      {"cost":1,"id":"a1","idle":false,"maxHp":1000,"name":"Welt","place":"on","side":"ally","stars":1},
      {"cost":2,"id":"a2","idle":false,"maxHp":1200,"name":"Natasha","place":"off","side":"ally","stars":1},
-     {"id":"e0","maxHp":330,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e1","maxHp":330,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e2","maxHp":330,"name":"Furiae Warrior","side":"enemy","wave":2},
-     {"id":"e3","maxHp":330,"name":"Furiae Archer","side":"enemy","wave":2}
+     {"id":"e0","maxHp":329.8085292369,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e1","maxHp":329.8085292369,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e2","maxHp":329.8085292369,"name":"Furiae Warrior","side":"enemy","wave":2},
+     {"id":"e3","maxHp":329.8085292369,"name":"Furiae Archer","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -988,10 +1044,24 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": null,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [329.8085292369,329.8085292369,659.6170584738],
+     "end": 99.50723796209786,
+     "falls": 0,
+     "kills": 4,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "enemies": [
      "Independent Venture"
     ],
     "enemy": 122.15130712477774,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 2,
@@ -1005,11 +1075,18 @@
      "White Crystal Ore",
      "White Crystal Ore"
     ],
+    "payments": [
+     {"items":["White Crystal Ore"],"source":"Reward"},
+     {"items":["White Crystal Ore"],"source":"Reward"},
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"},
+     {"gold":2,"source":"Reward"}
+    ],
     "power": 375,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -1194,11 +1271,11 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"Welt","place":"on","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Natasha","place":"off","side":"ally","stars":2},
      {"cost":3,"id":"a4","idle":false,"maxHp":1400,"name":"Luocha","place":"off","side":"ally","stars":1},
-     {"id":"e0","maxHp":5722,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e1","maxHp":5722,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e2","maxHp":5722,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e3","maxHp":5722,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e4","maxHp":5722,"name":"Furiae Archer","side":"enemy","wave":2}
+     {"id":"e0","maxHp":5722.288606609778,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e1","maxHp":5722.288606609778,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e2","maxHp":5722.288606609778,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e3","maxHp":5722.288606609778,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e4","maxHp":5722.288606609778,"name":"Furiae Archer","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -1229,11 +1306,25 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 108.46967678326808,
+     "breaks": 1,
+     "cleared": 1,
+     "dealt": [15461.733539041976,1788.7398539089809,5195.874660362893,4251.719364003541,1913.3756157314995],
+     "end": 191.53032321673192,
+     "falls": 0,
+     "kills": 5,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "enemies": [
      "Furiae Archer",
      "Furiae Warrior"
     ],
     "enemy": 883.0692294150892,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 2,
@@ -1244,11 +1335,16 @@
     "kind": "Encounter",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"},
+     {"gold":2,"source":"Encounter"}
+    ],
     "power": 1280.8120972592146,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -1446,11 +1542,11 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"Welt","place":"on","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Natasha","place":"off","side":"ally","stars":2},
      {"cost":3,"id":"a4","idle":false,"maxHp":1400,"name":"Luocha","place":"off","side":"ally","stars":1},
-     {"id":"e0","maxHp":8266,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e1","maxHp":8266,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e2","maxHp":8266,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e3","maxHp":8266,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e4","maxHp":8266,"name":"Furiae Warrior","side":"enemy","wave":2}
+     {"id":"e0","maxHp":8265.527987325235,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e1","maxHp":8265.527987325235,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e2","maxHp":8265.527987325235,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e3","maxHp":8265.527987325235,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e4","maxHp":8265.527987325235,"name":"Furiae Warrior","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -1481,11 +1577,25 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 100.92507051490247,
+     "breaks": 1,
+     "cleared": 1,
+     "dealt": [19077.16362824446,2871.7544945983564,5533.936234046123,11885.355908961892,1959.429670775346],
+     "end": 199.07492948509753,
+     "falls": 0,
+     "kills": 5,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "enemies": [
      "Furiae Warrior",
      "Furiae Archer"
     ],
     "enemy": 1275.544442488462,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 5,
@@ -1497,11 +1607,17 @@
     "kind": "Encounter",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"},
+     {"gold":5,"source":"Encounter"},
+     {"items":["Tin Shield"],"source":"Encounter"}
+    ],
     "power": 1280.8120972592146,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -1708,7 +1824,7 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"Welt","place":"on","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Natasha","place":"off","side":"ally","stars":2},
      {"cost":3,"id":"a4","idle":false,"maxHp":1400,"name":"Luocha","place":"off","side":"ally","stars":1},
-     {"boss":true,"id":"e0","maxHp":52553,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"side":"enemy","wave":1}
+     {"boss":true,"id":"e0","maxHp":52553.204144514304,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"side":"enemy","wave":1}
     ],
     "won": true
    },
@@ -1735,10 +1851,24 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 72.2011815343285,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [26423.669643139114,5021.331118822138,8503.71863049749,8771.5630290574,3832.9217229981678],
+     "end": 287.7988184656715,
+     "falls": 0,
+     "kills": 1,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 1,
+     "won": true
+    },
     "enemies": [
      "Savage God, Mad King, Incarnation of Strife"
     ],
     "enemy": 1351.6770613301,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -1749,11 +1879,15 @@
     "kind": "Boss",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 1280.8120972592146,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -1936,7 +2070,7 @@
      {"cost":1,"id":"a1","idle":false,"maxHp":1600,"name":"Welt","place":"on","side":"ally","stars":3},
      {"cost":3,"id":"a2","idle":false,"maxHp":2240,"name":"Luocha","place":"on","side":"ally","stars":3},
      {"cost":2,"id":"a3","idle":false,"maxHp":1920,"name":"Natasha","place":"off","side":"ally","stars":3},
-     {"boss":true,"id":"e0","maxHp":107872,"name":"Savage God, Mad King, Incarnation of Strife","phases":3,"side":"enemy","wave":1}
+     {"boss":true,"id":"e0","maxHp":107872.44547776137,"name":"Savage God, Mad King, Incarnation of Strife","phases":3,"side":"enemy","wave":1}
     ],
     "won": true
    },
@@ -1962,10 +2096,24 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 22.4950086273667,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [23337.063566276644,20121.525443955506,43179.30306468642,21234.553402842797],
+     "end": 277.5049913726333,
+     "falls": 0,
+     "kills": 1,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 1,
+     "won": true
+    },
     "enemies": [
      "Savage God, Mad King, Incarnation of Strife"
     ],
     "enemy": 3329.396465363005,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -1976,11 +2124,15 @@
     "kind": "Boss",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 1595.88,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -2055,7 +2207,7 @@
     "log": [
      "Surplus Value: +4 gold.",
      "Cleared With No DMG Taken: +1 gold.",
-     "Victory Commendation: +40 squad HP.",
+     "Victory Commendation: +37 squad HP.",
      "P3-7 Boss vs Strifront Legion: cleared · +11 gold.",
      "Run cleared with 100 squad HP."
     ],
@@ -2142,7 +2294,7 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1600,"name":"Welt","place":"on","side":"ally","stars":3},
      {"cost":3,"id":"a3","idle":false,"maxHp":2240,"name":"Luocha","place":"on","side":"ally","stars":3},
      {"cost":2,"id":"a4","idle":false,"maxHp":1920,"name":"Natasha","place":"off","side":"ally","stars":3},
-     {"boss":true,"id":"e0","maxHp":107872,"name":"Savage God, Mad King, Incarnation of Strife","phases":3,"side":"enemy","wave":1}
+     {"boss":true,"id":"e0","maxHp":107872.44547776137,"name":"Savage God, Mad King, Incarnation of Strife","phases":3,"side":"enemy","wave":1}
     ],
     "won": true
    },
@@ -2169,10 +2321,24 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 300,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [107872.44547776137,0,0,0,0],
+     "end": 0,
+     "falls": 0,
+     "kills": 1,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "enemies": [
      "Savage God, Mad King, Incarnation of Strife"
     ],
     "enemy": 3329.396465363005,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -2183,11 +2349,19 @@
     "kind": "Boss",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"},
+     {"gold":4,"source":"Surplus Value"},
+     {"hp":8,"source":"Cost Control"},
+     {"gold":1,"source":"Cleared With No DMG Taken"},
+     {"hp":37,"source":"Victory Commendation"}
+    ],
     "power": 5595.949834254144,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -2370,7 +2544,7 @@
      {"cost":1,"id":"a0","idle":false,"maxHp":1000,"name":"Welt","place":"on","side":"ally","stars":1},
      {"cost":1,"id":"a1","idle":false,"maxHp":1000,"name":"March 7th (The Hunt)","place":"on","side":"ally","stars":1},
      {"cost":2,"id":"a2","idle":false,"maxHp":1200,"name":"Natasha","place":"off","side":"ally","stars":1},
-     {"boss":true,"id":"e0","maxHp":234774,"name":"Savage God, Mad King, Incarnation of Strife","phases":3,"side":"enemy","wave":1}
+     {"boss":true,"id":"e0","maxHp":234773.99558801975,"name":"Savage God, Mad King, Incarnation of Strife","phases":3,"side":"enemy","wave":1}
     ],
     "won": false
    },
@@ -2397,11 +2571,25 @@
    "name": "main-revive35-falls",
    "report": {
     "chance": 0,
-    "cleared": 0.05,
+    "cleared": 0.013852964947608943,
+    "combat": {
+     "avLeft": 0,
+     "breaks": 0,
+     "cleared": 0.013852964947608943,
+     "dealt": [819.2038444418786,1071.2730647362769,1361.839022312779],
+     "end": 184.22175718463578,
+     "falls": 4,
+     "kills": 0,
+     "penalty": 140,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": false
+    },
     "enemies": [
      "Savage God, Mad King, Incarnation of Strife"
     ],
     "enemy": 4287.639630141349,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -2412,11 +2600,17 @@
     "kind": "Boss",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"hp":-78,"source":"Uncleared node"},
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"},
+     {"source":"Trailblaze Power","tp":20}
+    ],
     "power": 341,
     "saved": false,
     "trotter": false,
     "won": false,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [
@@ -2585,7 +2779,7 @@
      {"cost":3,"id":"a0","idle":false,"maxHp":1400,"name":"Feixiao","place":"on","side":"ally","stars":1},
      {"cost":1,"id":"a1","idle":false,"maxHp":1000,"name":"Welt","place":"on","side":"ally","stars":1},
      {"cost":2,"id":"a2","idle":false,"maxHp":1200,"name":"Natasha","place":"off","side":"ally","stars":1},
-     {"boss":true,"id":"e0","maxHp":107872,"name":"Savage God, Mad King, Incarnation of Strife","phases":3,"side":"enemy","wave":1}
+     {"boss":true,"id":"e0","maxHp":107872.44547776137,"name":"Savage God, Mad King, Incarnation of Strife","phases":3,"side":"enemy","wave":1}
     ],
     "won": false
    },
@@ -2610,10 +2804,24 @@
    "report": {
     "chance": 0,
     "cleared": 0.1137310714330284,
+    "combat": {
+     "avLeft": 0,
+     "breaks": 0,
+     "cleared": 0.1137310714330284,
+     "dealt": [6371.083680142342,2022.2852309656396,3875.079891178757],
+     "end": 285,
+     "falls": 1,
+     "kills": 0,
+     "penalty": 15,
+     "squadHpHits": 0,
+     "ultimates": 1,
+     "won": false
+    },
     "enemies": [
      "Savage God, Mad King, Incarnation of Strife"
     ],
     "enemy": 3329.396465363005,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -2624,11 +2832,16 @@
     "kind": "Boss",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"hp":-38,"source":"Uncleared node"},
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 375,
     "saved": false,
     "trotter": false,
     "won": false,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -2806,11 +3019,11 @@
      {"cost":1,"id":"a0","idle":false,"maxHp":1600,"name":"Welt","place":"on","side":"ally","stars":3},
      {"cost":3,"id":"a1","idle":false,"maxHp":1400,"name":"Feixiao","place":"on","side":"ally","stars":1},
      {"cost":2,"id":"a2","idle":false,"maxHp":1200,"name":"Natasha","place":"off","side":"ally","stars":1},
-     {"id":"e0","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e1","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e2","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e3","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e4","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":2}
+     {"id":"e0","maxHp":3634.659498869157,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e1","maxHp":3634.659498869157,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e2","maxHp":3634.659498869157,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e3","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e4","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":2}
     ],
     "won": false
    },
@@ -2839,11 +3052,25 @@
    "report": {
     "chance": 0.375,
     "cleared": 0.8484792944242732,
+    "combat": {
+     "avLeft": 0,
+     "breaks": 1,
+     "cleared": 0.8484792944242732,
+     "dealt": [5979.056232344606,4952.12011267423,4488.49029034609],
+     "end": 300,
+     "falls": 0,
+     "kills": 4,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 2,
+     "won": false
+    },
     "enemies": [
      "Furiae Warrior",
      "Furiae Archer"
     ],
     "enemy": 560.9042436526476,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -2854,11 +3081,16 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"hp":-6,"source":"Uncleared node"},
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 561,
     "saved": false,
     "trotter": false,
     "won": false,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -3041,11 +3273,11 @@
      {"cost":1,"id":"a0","idle":false,"maxHp":1600,"name":"Welt","place":"on","side":"ally","stars":3},
      {"cost":3,"id":"a1","idle":false,"maxHp":1400,"name":"Feixiao","place":"on","side":"ally","stars":1},
      {"cost":2,"id":"a2","idle":false,"maxHp":1200,"name":"Natasha","place":"off","side":"ally","stars":1},
-     {"id":"e0","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e1","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e2","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e3","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":2},
-     {"id":"e4","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":2}
+     {"id":"e0","maxHp":3634.659498869157,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e1","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e2","maxHp":3634.659498869157,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e3","maxHp":3634.659498869157,"name":"Furiae Warrior","side":"enemy","wave":2},
+     {"id":"e4","maxHp":3634.659498869157,"name":"Furiae Warrior","side":"enemy","wave":2}
     ],
     "won": false
    },
@@ -3074,11 +3306,25 @@
    "report": {
     "chance": 0.2916666666666667,
     "cleared": 0.8392389151107681,
+    "combat": {
+     "avLeft": 0,
+     "breaks": 1,
+     "cleared": 0.8392389151107681,
+     "dealt": [5989.918700391074,4903.003502506827,4358.816270242096],
+     "end": 300,
+     "falls": 0,
+     "kills": 4,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 2,
+     "won": false
+    },
     "enemies": [
      "Furiae Warrior",
      "Furiae Archer"
     ],
     "enemy": 560.9042436526476,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -3089,11 +3335,16 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"hp":-6,"source":"Uncleared node"},
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 561,
     "saved": false,
     "trotter": false,
     "won": false,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -3267,11 +3518,11 @@
      {"cost":1,"id":"a0","idle":false,"maxHp":1900,"name":"Welt","place":"on","side":"ally","stars":4},
      {"cost":3,"id":"a1","idle":false,"maxHp":1400,"name":"Feixiao","place":"on","side":"ally","stars":1},
      {"cost":2,"id":"a2","idle":false,"maxHp":1200,"name":"Natasha","place":"off","side":"ally","stars":1},
-     {"id":"e0","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e1","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e2","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e3","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e4","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":2}
+     {"id":"e0","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e1","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e2","maxHp":3634.659498869157,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e3","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e4","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":2}
     ],
     "won": false
    },
@@ -3300,11 +3551,25 @@
    "report": {
     "chance": 0.625,
     "cleared": 0.8287763459003096,
+    "combat": {
+     "avLeft": 0,
+     "breaks": 1,
+     "cleared": 0.8287763459003096,
+     "dealt": [5351.530572499773,5295.396085341485,4414.672432481893],
+     "end": 300,
+     "falls": 0,
+     "kills": 4,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 2,
+     "won": false
+    },
     "enemies": [
      "Furiae Archer",
      "Furiae Warrior"
     ],
     "enemy": 560.9042436526476,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -3315,11 +3580,16 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"hp":-6,"source":"Uncleared node"},
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 792.65,
     "saved": false,
     "trotter": false,
     "won": false,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -3490,11 +3760,11 @@
      {"cost":3,"id":"a0","idle":false,"maxHp":1400,"name":"Feixiao","place":"on","side":"ally","stars":1},
      {"cost":1,"id":"a1","idle":false,"maxHp":1600,"name":"March 7th (The Hunt)","place":"off","side":"ally","stars":4},
      {"cost":2,"id":"a2","idle":false,"maxHp":1200,"name":"Natasha","place":"off","side":"ally","stars":1},
-     {"id":"e0","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e1","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e2","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e3","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e4","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":2}
+     {"id":"e0","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e1","maxHp":3634.659498869157,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e2","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e3","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e4","maxHp":3634.659498869157,"name":"Furiae Warrior","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -3523,11 +3793,25 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 100.30572467460297,
+     "breaks": 1,
+     "cleared": 1,
+     "dealt": [1457.8200460444623,14206.78041100728,2508.6970372940414],
+     "end": 199.69427532539703,
+     "falls": 0,
+     "kills": 5,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "enemies": [
      "Furiae Archer",
      "Furiae Warrior"
     ],
     "enemy": 560.9042436526476,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -3538,11 +3822,15 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 725.45,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -3730,12 +4018,12 @@
      {"cost":1,"id":"a1","idle":false,"maxHp":1300,"name":"Welt","place":"on","side":"ally","stars":2},
      {"cost":5,"id":"a2","idle":true,"maxHp":2340,"name":"Kafka","place":"off","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Natasha","place":"off","side":"ally","stars":2},
-     {"id":"e0","maxHp":3002,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e1","maxHp":3002,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e2","maxHp":3002,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e3","maxHp":3002,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"elite":true,"id":"e4","maxHp":7504,"name":"Furiae Praetor","side":"enemy","wave":2},
-     {"elite":true,"id":"e5","maxHp":7504,"name":"Furiae Praetor","side":"enemy","wave":2}
+     {"id":"e0","maxHp":3001.6427913272305,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e1","maxHp":3001.6427913272305,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e2","maxHp":3001.6427913272305,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e3","maxHp":3001.6427913272305,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"elite":true,"id":"e4","maxHp":7504.1069783180765,"name":"Furiae Praetor","side":"enemy","wave":2},
+     {"elite":true,"id":"e5","maxHp":7504.1069783180765,"name":"Furiae Praetor","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -3766,12 +4054,26 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 12.71415951408784,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [7981.208211078819,11900.07585320085,0,7133.501057665407],
+     "end": 287.28584048591216,
+     "falls": 0,
+     "kills": 6,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 2,
+     "won": true
+    },
     "enemies": [
      "Furiae Warrior",
      "Furiae Archer",
      "Furiae Praetor"
     ],
     "enemy": 833.789664257564,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -3782,11 +4084,15 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 808.5434173669468,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -3973,11 +4279,11 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"Welt","place":"on","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Natasha","place":"off","side":"ally","stars":2},
      {"cost":3,"id":"a4","idle":false,"maxHp":1400,"name":"Luocha","place":"off","side":"ally","stars":1},
-     {"id":"e0","maxHp":6238,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e1","maxHp":6238,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e2","maxHp":6238,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e3","maxHp":6238,"name":"Furiae Warrior","side":"enemy","wave":2},
-     {"id":"e4","maxHp":6238,"name":"Furiae Warrior","side":"enemy","wave":2}
+     {"id":"e0","maxHp":6238.2029225573015,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e1","maxHp":6238.2029225573015,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e2","maxHp":6238.2029225573015,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e3","maxHp":6238.2029225573015,"name":"Furiae Warrior","side":"enemy","wave":2},
+     {"id":"e4","maxHp":6238.2029225573015,"name":"Furiae Warrior","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -4008,11 +4314,25 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 72.717548806291,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [18804.954166768028,2079.131628720801,4606.581543583968,4341.648002065534,1358.6992716481782],
+     "end": 177.282451193709,
+     "falls": 0,
+     "kills": 5,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "enemies": [
      "Furiae Warrior",
      "Furiae Archer"
     ],
     "enemy": 1155.2227634365372,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -4023,11 +4343,15 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 1594.2183203987197,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -4231,12 +4555,12 @@
      {"cost":5,"id":"a5","idle":false,"maxHp":2340,"name":"Jade","place":"off","side":"ally","stars":2},
      {"cost":3,"id":"a6","idle":false,"maxHp":1,"name":"Quintet Joint","place":"on","side":"ally","stars":1,"summon":{"bond":"High-Cloud Quintet","emoji":"🎐","note":"2400% base DMG; squad +60% DMG Amplification per attack (stacks)","spd":400}},
      {"cost":3,"id":"a7","idle":false,"maxHp":1,"name":"Crimson Thorns","place":"on","side":"ally","stars":1,"summon":{"bond":"DoT","emoji":"🌹","note":"200 SPD; detonates DoT (+40% finalization per DoT inflicted)","spd":200}},
-     {"id":"e0","maxHp":5034,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e1","maxHp":5034,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e2","maxHp":5034,"name":"Furiae Warrior","side":"enemy","wave":2},
-     {"id":"e3","maxHp":5034,"name":"Furiae Warrior","side":"enemy","wave":2},
-     {"elite":true,"id":"e4","maxHp":12585,"name":"Furiae Praetor","side":"enemy","wave":2},
-     {"elite":true,"id":"e5","maxHp":12585,"name":"Moonlit Pegasus","side":"enemy","wave":2}
+     {"id":"e0","maxHp":5034.0895089667265,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e1","maxHp":5034.0895089667265,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e2","maxHp":5034.0895089667265,"name":"Furiae Warrior","side":"enemy","wave":2},
+     {"id":"e3","maxHp":5034.0895089667265,"name":"Furiae Warrior","side":"enemy","wave":2},
+     {"elite":true,"id":"e4","maxHp":12585.223772416815,"name":"Furiae Praetor","side":"enemy","wave":2},
+     {"elite":true,"id":"e5","maxHp":12585.223772416815,"name":"Moonlit Pegasus","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -4271,6 +4595,19 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 175,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [10068.179017933453,0,0,0,0,0,33685.99345167785,1552.633111089233],
+     "end": 75,
+     "falls": 0,
+     "kills": 6,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "enemies": [
      "Furiae Archer",
      "Furiae Warrior",
@@ -4278,6 +4615,7 @@
      "Moonlit Pegasus"
     ],
     "enemy": 1678.029836322242,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -4288,11 +4626,15 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 3072.5398528150254,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -4495,11 +4837,11 @@
      {"cost":2,"id":"a1","idle":false,"maxHp":1560,"name":"Robin","place":"on","side":"ally","stars":2},
      {"cost":2,"id":"a2","idle":false,"maxHp":1200,"name":"Natasha","place":"off","side":"ally","stars":1},
      {"cost":3,"id":"a3","idle":false,"maxHp":1,"name":"Quintet Joint","place":"on","side":"ally","stars":1,"summon":{"bond":"High-Cloud Quintet","emoji":"🎐","note":"300% base DMG; squad +10% DMG Amplification per attack (stacks)","spd":200}},
-     {"id":"e0","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e1","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e2","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e3","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e4","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":2}
+     {"id":"e0","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e1","maxHp":3634.659498869157,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e2","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e3","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e4","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -4529,11 +4871,25 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 0.9584142684470862,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [6208.754994099383,6099.959980923997,4427.255145983439,1437.327373338964],
+     "end": 299.0415857315529,
+     "falls": 0,
+     "kills": 5,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 1,
+     "won": true
+    },
     "enemies": [
      "Furiae Archer",
      "Furiae Warrior"
     ],
     "enemy": 560.9042436526476,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -4544,11 +4900,15 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 647.95,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -4727,11 +5087,11 @@
      {"cost":3,"id":"a1","idle":false,"maxHp":1820,"name":"Feixiao","place":"on","side":"ally","stars":2},
      {"cost":2,"id":"a2","idle":false,"maxHp":1560,"name":"Natasha","place":"off","side":"ally","stars":2},
      {"cost":4,"id":"a3","idle":false,"maxHp":2080,"name":"Dan Heng • Permansor Terrae","place":"off","side":"ally","stars":2},
-     {"id":"e0","maxHp":6238,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e1","maxHp":6238,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e2","maxHp":6238,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e3","maxHp":6238,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e4","maxHp":6238,"name":"Furiae Archer","side":"enemy","wave":2}
+     {"id":"e0","maxHp":6238.2029225573015,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e1","maxHp":6238.2029225573015,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e2","maxHp":6238.2029225573015,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e3","maxHp":6238.2029225573015,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e4","maxHp":6238.2029225573015,"name":"Furiae Archer","side":"enemy","wave":2}
     ],
     "won": false
    },
@@ -4761,11 +5121,25 @@
    "report": {
     "chance": 0.041666666666666664,
     "cleared": 0.795302657552607,
+    "combat": {
+     "avLeft": 0,
+     "breaks": 1,
+     "cleared": 0.795302657552607,
+     "dealt": [6227.0411222476505,4429.847333381885,7094.476773401794,7054.931584279983],
+     "end": 250,
+     "falls": 0,
+     "kills": 3,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": false
+    },
     "enemies": [
      "Furiae Warrior",
      "Furiae Archer"
     ],
     "enemy": 1155.2227634365372,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -4776,11 +5150,16 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"hp":-12,"source":"Uncleared node"},
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 1202.8535980148883,
     "saved": false,
     "trotter": false,
     "won": false,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -4984,12 +5363,12 @@
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Natasha","place":"off","side":"ally","stars":2},
      {"cost":3,"id":"a4","idle":false,"maxHp":1400,"name":"Luocha","place":"off","side":"ally","stars":1},
      {"cost":4,"id":"a5","idle":false,"maxHp":1,"name":"Belobog Robot","place":"on","side":"ally","stars":1,"summon":{"bond":"Mr. Yang","emoji":"🤖","note":"400% base DMG","spd":150}},
-     {"id":"e0","maxHp":3002,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e1","maxHp":3002,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e2","maxHp":3002,"name":"Furiae Warrior","side":"enemy","wave":2},
-     {"id":"e3","maxHp":3002,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"elite":true,"id":"e4","maxHp":7504,"name":"Furiae Praetor","side":"enemy","wave":2},
-     {"elite":true,"id":"e5","maxHp":7504,"name":"Moonlit Pegasus","side":"enemy","wave":2}
+     {"id":"e0","maxHp":3001.6427913272305,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e1","maxHp":3001.6427913272305,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e2","maxHp":3001.6427913272305,"name":"Furiae Warrior","side":"enemy","wave":2},
+     {"id":"e3","maxHp":3001.6427913272305,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"elite":true,"id":"e4","maxHp":7504.1069783180765,"name":"Furiae Praetor","side":"enemy","wave":2},
+     {"elite":true,"id":"e5","maxHp":7504.1069783180765,"name":"Moonlit Pegasus","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -5022,6 +5401,19 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 166.66666666666666,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [14924.691137505903,2527.1056407879937,1255.1636175383355,4144.181194391529,2115.1679741682888,2048.4755575530244],
+     "end": 133.33333333333334,
+     "falls": 0,
+     "kills": 6,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "enemies": [
      "Furiae Archer",
      "Furiae Warrior",
@@ -5029,6 +5421,7 @@
      "Moonlit Pegasus"
     ],
     "enemy": 833.789664257564,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -5039,11 +5432,15 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 1280.8120972592146,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -5218,11 +5615,11 @@
      {"cost":4,"id":"a0","idle":false,"maxHp":2080,"name":"Serval","place":"on","side":"ally","stars":2},
      {"cost":5,"id":"a1","idle":false,"maxHp":1800,"name":"Kafka","place":"on","side":"ally","stars":1},
      {"cost":2,"id":"a2","idle":false,"maxHp":1200,"name":"Natasha","place":"off","side":"ally","stars":1},
-     {"id":"e0","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e1","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e2","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e3","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e4","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":2}
+     {"id":"e0","maxHp":3634.659498869157,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e1","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e2","maxHp":3634.659498869157,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e3","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e4","maxHp":3634.659498869157,"name":"Furiae Warrior","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -5251,11 +5648,25 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 100.38259633549023,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [5252.844881861159,11029.972737545484,1890.4798749391423],
+     "end": 199.61740366450977,
+     "falls": 0,
+     "kills": 5,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "enemies": [
      "Furiae Warrior",
      "Furiae Archer"
     ],
     "enemy": 560.9042436526476,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -5266,11 +5677,15 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 672.6237623762377,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -5420,11 +5835,11 @@
     "units": [
      {"cost":3,"id":"a0","idle":false,"maxHp":2240,"name":"Feixiao","place":"on","side":"ally","stars":3},
      {"cost":3,"id":"a1","idle":false,"maxHp":2240,"name":"Luocha","place":"on","side":"ally","stars":3},
-     {"id":"e0","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e1","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e2","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e3","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e4","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":2}
+     {"id":"e0","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e1","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e2","maxHp":3634.659498869157,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e3","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e4","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -5452,11 +5867,25 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 100.88740251376294,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [15459.543786645994,2713.7537076997887],
+     "end": 199.11259748623706,
+     "falls": 0,
+     "kills": 5,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "enemies": [
      "Furiae Archer",
      "Furiae Warrior"
     ],
     "enemy": 560.9042436526476,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -5467,11 +5896,15 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 858,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -5677,7 +6110,7 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"Welt","place":"on","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Natasha","place":"off","side":"ally","stars":2},
      {"cost":3,"id":"a4","idle":false,"maxHp":1400,"name":"Luocha","place":"off","side":"ally","stars":1},
-     {"boss":true,"id":"e0","maxHp":61369,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"side":"enemy","wave":1}
+     {"boss":true,"id":"e0","maxHp":61369.1900508822,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"side":"enemy","wave":1}
     ],
     "won": true
    },
@@ -5706,10 +6139,24 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 41.64405944280304,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [25550.93922813416,9505.420076722387,13781.584261998149,8628.828935047155,3902.4175489803456],
+     "end": 288.35594055719696,
+     "falls": 0,
+     "kills": 1,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 2,
+     "won": true
+    },
     "enemies": [
      "Savage God, Mad King, Incarnation of Strife"
     ],
     "enemy": 1578.4256700329781,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -5720,11 +6167,15 @@
     "kind": "Boss",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 1280.8120972592146,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [
@@ -5909,11 +6360,11 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"Welt","place":"on","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Natasha","place":"off","side":"ally","stars":2},
      {"cost":3,"id":"a4","idle":false,"maxHp":1400,"name":"Luocha","place":"off","side":"ally","stars":1},
-     {"id":"e0","maxHp":5722,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e1","maxHp":5722,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e2","maxHp":5722,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e3","maxHp":5722,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e4","maxHp":5722,"name":"Furiae Archer","side":"enemy","wave":2}
+     {"id":"e0","maxHp":5722.288606609778,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e1","maxHp":5722.288606609778,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e2","maxHp":5722.288606609778,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e3","maxHp":5722.288606609778,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e4","maxHp":5722.288606609778,"name":"Furiae Archer","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -5946,11 +6397,25 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 128.79162465985596,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [15325.368558975908,4538.663426701217,3811.215665690186,784.0021409939127,4152.193240687667],
+     "end": 191.20837534014404,
+     "falls": 0,
+     "kills": 5,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "enemies": [
      "Furiae Archer",
      "Furiae Warrior"
     ],
     "enemy": 883.0692294150892,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 2,
@@ -5961,11 +6426,16 @@
     "kind": "Encounter",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"},
+     {"gold":2,"source":"Encounter"}
+    ],
     "power": 1280.8120972592146,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [
@@ -6143,11 +6613,11 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"Welt","place":"on","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Natasha","place":"off","side":"ally","stars":2},
      {"cost":3,"id":"a4","idle":false,"maxHp":1400,"name":"Luocha","place":"off","side":"ally","stars":1},
-     {"id":"e0","maxHp":4244,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e1","maxHp":4244,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e2","maxHp":4244,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e3","maxHp":4244,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e4","maxHp":4244,"name":"Furiae Archer","side":"enemy","wave":2}
+     {"id":"e0","maxHp":4244.386487700559,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e1","maxHp":4244.386487700559,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e2","maxHp":4244.386487700559,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e3","maxHp":4244.386487700559,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e4","maxHp":4244.386487700559,"name":"Furiae Archer","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -6180,11 +6650,25 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 170.4346013769973,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [10210.575258993445,1831.907486506137,2522.584204108232,4708.73840557181,1948.1270833231706],
+     "end": 99.5653986230027,
+     "falls": 0,
+     "kills": 5,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "enemies": [
      "Furiae Warrior",
      "Furiae Archer"
     ],
     "enemy": 654.9979147686047,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -6195,11 +6679,15 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 1280.8120972592146,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [
@@ -6413,7 +6901,7 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"Welt","place":"on","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Natasha","place":"off","side":"ally","stars":2},
      {"cost":3,"id":"a4","idle":false,"maxHp":1400,"name":"Luocha","place":"off","side":"ally","stars":1},
-     {"boss":true,"id":"e0","maxHp":61369,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"side":"enemy","wave":1}
+     {"boss":true,"id":"e0","maxHp":61369.1900508822,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"side":"enemy","wave":1}
     ],
     "won": true
    },
@@ -6442,10 +6930,24 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 91.8083974112568,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [26857.58074761839,6534.198913454669,14907.295151942604,9195.410689531474,3874.7045483350685],
+     "end": 288.1916025887432,
+     "falls": 0,
+     "kills": 1,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 1,
+     "won": true
+    },
     "enemies": [
      "Savage God, Mad King, Incarnation of Strife"
     ],
     "enemy": 1578.4256700329781,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -6456,11 +6958,15 @@
     "kind": "Boss",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 1280.8120972592146,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [
@@ -6691,12 +7197,12 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"Welt","place":"on","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Natasha","place":"off","side":"ally","stars":2},
      {"cost":3,"id":"a4","idle":false,"maxHp":1400,"name":"Luocha","place":"off","side":"ally","stars":1},
-     {"id":"e0","maxHp":3505,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e1","maxHp":3505,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e2","maxHp":3505,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e3","maxHp":3505,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"elite":true,"id":"e4","maxHp":8763,"name":"Furiae Praetor","side":"enemy","wave":2},
-     {"elite":true,"id":"e5","maxHp":8763,"name":"Moonlit Pegasus","side":"enemy","wave":2}
+     {"id":"e0","maxHp":3505.1789881216923,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e1","maxHp":3505.1789881216923,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e2","maxHp":3505.1789881216923,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e3","maxHp":3505.1789881216923,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"elite":true,"id":"e4","maxHp":8762.94747030423,"name":"Furiae Praetor","side":"enemy","wave":2},
+     {"elite":true,"id":"e5","maxHp":8762.94747030423,"name":"Moonlit Pegasus","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -6730,6 +7236,19 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 1.3445027401903644,
+     "breaks": 2,
+     "cleared": 1,
+     "dealt": [13940.772354672159,4307.412519395567,6050.073045152078,3389.2404820546576,3859.1124918207697],
+     "end": 298.65549725980964,
+     "falls": 0,
+     "kills": 6,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 2,
+     "won": true
+    },
     "enemies": [
      "Furiae Warrior",
      "Furiae Archer",
@@ -6737,6 +7256,7 @@
      "Moonlit Pegasus"
     ],
     "enemy": 973.6608300338033,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -6747,11 +7267,15 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 1280.8120972592146,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [
@@ -6944,12 +7468,12 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"Welt","place":"on","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Natasha","place":"off","side":"ally","stars":2},
      {"cost":3,"id":"a4","idle":false,"maxHp":1400,"name":"Luocha","place":"off","side":"ally","stars":1},
-     {"id":"e0","maxHp":3505,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e1","maxHp":3505,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e2","maxHp":3505,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e3","maxHp":3505,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"elite":true,"id":"e4","maxHp":8763,"name":"Moonlit Pegasus","side":"enemy","wave":2},
-     {"elite":true,"id":"e5","maxHp":8763,"name":"Moonlit Pegasus","side":"enemy","wave":2}
+     {"id":"e0","maxHp":3505.1789881216923,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e1","maxHp":3505.1789881216923,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e2","maxHp":3505.1789881216923,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e3","maxHp":3505.1789881216923,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"elite":true,"id":"e4","maxHp":8762.94747030423,"name":"Moonlit Pegasus","side":"enemy","wave":2},
+     {"elite":true,"id":"e5","maxHp":8762.94747030423,"name":"Moonlit Pegasus","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -6981,12 +7505,26 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 200.06477707542945,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [19970.505489058996,2386.683843279141,2136.4196007662485,4831.184281173596,2221.8176788172486],
+     "end": 99.93522292457055,
+     "falls": 0,
+     "kills": 6,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "enemies": [
      "Furiae Archer",
      "Furiae Warrior",
      "Moonlit Pegasus"
     ],
     "enemy": 973.6608300338033,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -6997,11 +7535,15 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 1360.4330353061637,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -7209,12 +7751,12 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"Welt","place":"on","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Natasha","place":"off","side":"ally","stars":2},
      {"cost":3,"id":"a4","idle":false,"maxHp":1400,"name":"Luocha","place":"off","side":"ally","stars":1},
-     {"id":"e0","maxHp":3505,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e1","maxHp":3505,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e2","maxHp":3505,"name":"Furiae Warrior","side":"enemy","wave":2},
-     {"id":"e3","maxHp":3505,"name":"Furiae Warrior","side":"enemy","wave":2},
-     {"elite":true,"id":"e4","maxHp":8763,"name":"Moonlit Pegasus","side":"enemy","wave":2},
-     {"elite":true,"id":"e5","maxHp":8763,"name":"Furiae Praetor","side":"enemy","wave":2}
+     {"id":"e0","maxHp":3505.1789881216923,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e1","maxHp":3505.1789881216923,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e2","maxHp":3505.1789881216923,"name":"Furiae Warrior","side":"enemy","wave":2},
+     {"id":"e3","maxHp":3505.1789881216923,"name":"Furiae Warrior","side":"enemy","wave":2},
+     {"elite":true,"id":"e4","maxHp":8762.94747030423,"name":"Moonlit Pegasus","side":"enemy","wave":2},
+     {"elite":true,"id":"e5","maxHp":8762.94747030423,"name":"Furiae Praetor","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -7248,6 +7790,19 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 107.86318438275393,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [17096.002367154328,2127.319160196053,6105.152874837128,4304.085074395355,1914.0514165123693],
+     "end": 192.13681561724607,
+     "falls": 0,
+     "kills": 6,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 1,
+     "won": true
+    },
     "enemies": [
      "Furiae Archer",
      "Furiae Warrior",
@@ -7255,6 +7810,7 @@
      "Furiae Praetor"
     ],
     "enemy": 973.6608300338033,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -7265,11 +7821,15 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 1360.4330353061637,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [
@@ -7466,12 +8026,12 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"Welt","place":"on","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Natasha","place":"off","side":"ally","stars":2},
      {"cost":3,"id":"a4","idle":false,"maxHp":1400,"name":"Luocha","place":"off","side":"ally","stars":1},
-     {"id":"e0","maxHp":3505,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e1","maxHp":3505,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e2","maxHp":3505,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e3","maxHp":3505,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"elite":true,"id":"e4","maxHp":8763,"name":"Furiae Praetor","side":"enemy","wave":2},
-     {"elite":true,"id":"e5","maxHp":8763,"name":"Furiae Praetor","side":"enemy","wave":2}
+     {"id":"e0","maxHp":3505.1789881216923,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e1","maxHp":3505.1789881216923,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e2","maxHp":3505.1789881216923,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e3","maxHp":3505.1789881216923,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"elite":true,"id":"e4","maxHp":8762.94747030423,"name":"Furiae Praetor","side":"enemy","wave":2},
+     {"elite":true,"id":"e5","maxHp":8762.94747030423,"name":"Furiae Praetor","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -7505,11 +8065,25 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 117.9612497473596,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [20146.80463450271,2479.043269274916,2837.8902614798517,3697.3933214922044,2385.4794063455497],
+     "end": 182.0387502526404,
+     "falls": 0,
+     "kills": 6,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "enemies": [
      "Furiae Archer",
      "Furiae Praetor"
     ],
     "enemy": 973.6608300338033,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -7520,11 +8094,15 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 1280.8120972592146,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [
@@ -7658,34 +8236,34 @@
     "events": [
      {"amount":224.1260192600787,"attack":1,"effect":"e2:enemy","from":"e2","kind":"hit","seq":0,"t":93.61467473097922,"to":"a1"},
      {"amount":198.7304549981058,"attack":2,"effect":"e1:enemy","from":"e1","kind":"hit","seq":1,"t":94.83823502323447,"to":"a1"},
-     {"from":"e6","kind":"boon","seq":2,"t":96.93447093533901,"text":"Squad Life Assassin: −2 Squad HP"},
-     {"amount":694.3768988808761,"attack":3,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":3,"t":99.00322765531018,"to":"e0"},
-     {"amount":1262.9507167148404,"attack":4,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":4,"t":99.02507705497555,"to":"e0"},
-     {"amount":639.6599483503178,"attack":5,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":5,"t":99.86836680816486,"to":"e0"},
-     {"attack":5,"from":"a0","kind":"break","seq":6,"t":99.86836680816486,"text":"Feixiao breaks Furiae Warrior's Weakness","to":"e0"},
-     {"amount":323.5105218834541,"attack":5,"effect":"a0:break","from":"a0","kind":"hit","lucky":false,"seq":7,"t":99.86836680816486,"to":"e0"},
+     {"amount":2,"attack":3,"effect":"e6:enemy","from":"e6","kind":"squadDamage","seq":2,"t":96.93447093533901,"text":"Squad Life Assassin: −2 Squad HP"},
+     {"amount":694.3768988808761,"attack":4,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":3,"t":99.00322765531018,"to":"e0"},
+     {"amount":1262.9507167148404,"attack":5,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":4,"t":99.02507705497555,"to":"e0"},
+     {"amount":639.6599483503178,"attack":6,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":5,"t":99.86836680816486,"to":"e0"},
+     {"attack":6,"from":"a0","kind":"break","seq":6,"t":99.86836680816486,"text":"Feixiao breaks Furiae Warrior's Weakness","to":"e0"},
+     {"amount":323.5105218834541,"attack":6,"effect":"a0:break","from":"a0","kind":"hit","lucky":false,"seq":7,"t":99.86836680816486,"to":"e0"},
      {"av":7,"cause":"Time Assassin","from":"e5","kind":"boon","seq":8,"t":108.49832403616908,"text":"Time Assassin: −7 Action Value"},
-     {"amount":228.81540179058914,"attack":6,"effect":"e0:enemy","from":"e0","kind":"hit","seq":9,"t":132.25278790296602,"to":"a1"},
-     {"amount":217.4192473392487,"attack":7,"effect":"e2:enemy","from":"e2","kind":"hit","seq":10,"t":192.9195406694102,"to":"a1"},
-     {"amount":130.9088766119776,"attack":8,"effect":"e1:enemy","from":"e1","kind":"hit","seq":11,"t":194.14310096166545,"to":"a1"},
+     {"amount":228.81540179058914,"attack":7,"effect":"e0:enemy","from":"e0","kind":"hit","seq":9,"t":132.25278790296602,"to":"a1"},
+     {"amount":217.4192473392487,"attack":8,"effect":"e2:enemy","from":"e2","kind":"hit","seq":10,"t":192.9195406694102,"to":"a1"},
+     {"amount":130.9088766119776,"attack":9,"effect":"e1:enemy","from":"e1","kind":"hit","seq":11,"t":194.14310096166545,"to":"a1"},
      {"kind":"fall","seq":12,"t":194.14310096166545,"text":"Welt falls","to":"a1"},
      {"amount":1000,"av":15,"cause":"fall","kind":"revive","seq":13,"t":194.14310096166545,"text":"Welt revives at full HP (−15 Action Value)","to":"a1"},
-     {"from":"e6","kind":"boon","seq":14,"t":196.23933687377,"text":"Squad Life Assassin: −2 Squad HP"},
+     {"amount":2,"attack":10,"effect":"e6:enemy","from":"e6","kind":"squadDamage","seq":14,"t":196.23933687377,"text":"Squad Life Assassin: −2 Squad HP"},
      {"from":"a1","kind":"ultimate","seq":15,"t":199.00322765531018,"text":"Welt: Ultimate"},
-     {"amount":392.4371171028362,"attack":9,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":16,"t":199.00322765531018,"to":"e0"},
-     {"amount":349.770429430222,"attack":9,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":17,"t":199.00322765531018,"to":"e1"},
-     {"amount":400.2331144384388,"attack":9,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":18,"t":199.00322765531018,"to":"e2"},
-     {"amount":402.54030835597763,"attack":9,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":19,"t":199.00322765531018,"to":"e5"},
-     {"amount":403.54001248002186,"attack":9,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":20,"t":199.00322765531018,"to":"e6"},
-     {"amount":171.6796005024909,"attack":9,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":21,"t":199.00322765531018,"to":"e0"},
-     {"amount":203.28635762183407,"attack":9,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":22,"t":199.00322765531018,"to":"e1"},
-     {"amount":205.4644333196406,"attack":9,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":23,"t":199.00322765531018,"to":"e2"},
-     {"amount":199.1873850729497,"attack":9,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":24,"t":199.00322765531018,"to":"e2"},
-     {"amount":423.6609290967968,"attack":10,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":25,"t":199.00322765531018,"text":"Feixiao: Follow-Up ATK","to":"e0"},
-     {"amount":336.1107551689466,"attack":11,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":26,"t":199.00322765531018,"to":"e0"},
+     {"amount":392.4371171028362,"attack":11,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":16,"t":199.00322765531018,"to":"e0"},
+     {"amount":349.770429430222,"attack":11,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":17,"t":199.00322765531018,"to":"e1"},
+     {"amount":400.2331144384388,"attack":11,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":18,"t":199.00322765531018,"to":"e2"},
+     {"amount":402.54030835597763,"attack":11,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":19,"t":199.00322765531018,"to":"e5"},
+     {"amount":403.54001248002186,"attack":11,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":20,"t":199.00322765531018,"to":"e6"},
+     {"amount":171.6796005024909,"attack":11,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":21,"t":199.00322765531018,"to":"e0"},
+     {"amount":203.28635762183407,"attack":11,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":22,"t":199.00322765531018,"to":"e1"},
+     {"amount":205.4644333196406,"attack":11,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":23,"t":199.00322765531018,"to":"e2"},
+     {"amount":199.1873850729497,"attack":11,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":24,"t":199.00322765531018,"to":"e2"},
+     {"amount":423.6609290967968,"attack":12,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":25,"t":199.00322765531018,"text":"Feixiao: Follow-Up ATK","to":"e0"},
+     {"amount":336.1107551689466,"attack":13,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":26,"t":199.00322765531018,"to":"e0"},
      {"kind":"kill","seq":27,"t":199.00322765531018,"text":"Furiae Warrior defeated","to":"e0"},
-     {"amount":1178.6036737030372,"attack":12,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":28,"t":199.02507705497555,"to":"e2"},
-     {"amount":544.2387704125532,"attack":13,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":29,"t":199.86836680816486,"to":"e2"},
+     {"amount":1178.6036737030372,"attack":14,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":28,"t":199.02507705497555,"to":"e2"},
+     {"amount":544.2387704125532,"attack":15,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":29,"t":199.86836680816486,"to":"e2"},
      {"av":7,"cause":"Time Assassin","from":"e5","kind":"boon","seq":30,"t":207.80318997460006,"text":"Time Assassin: −7 Action Value"},
      {"kind":"end","seq":31,"t":271,"text":"Out of Action Value"}
     ],
@@ -7721,13 +8299,13 @@
      {"cost":3,"id":"a0","idle":false,"maxHp":1400,"name":"Feixiao","place":"on","side":"ally","stars":1},
      {"cost":1,"id":"a1","idle":false,"maxHp":1000,"name":"Welt","place":"on","side":"ally","stars":1},
      {"cost":2,"id":"a2","idle":false,"maxHp":1200,"name":"Natasha","place":"off","side":"ally","stars":1},
-     {"id":"e0","maxHp":4244,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e1","maxHp":4244,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e2","maxHp":4244,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e3","maxHp":4244,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e4","maxHp":4244,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e5","maxHp":4244,"name":"Time Assassin","side":"enemy","wave":1},
-     {"id":"e6","maxHp":4244,"name":"Squad Life Assassin","side":"enemy","wave":1}
+     {"id":"e0","maxHp":4244.386487700559,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e1","maxHp":4244.386487700559,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e2","maxHp":4244.386487700559,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e3","maxHp":4244.386487700559,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e4","maxHp":4244.386487700559,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e5","maxHp":4244.386487700559,"name":"Time Assassin","side":"enemy","wave":1},
+     {"id":"e6","maxHp":4244.386487700559,"name":"Squad Life Assassin","side":"enemy","wave":1}
     ],
     "won": false
    },
@@ -7761,11 +8339,25 @@
    "report": {
     "chance": 0,
     "cleared": 0.27368084531342024,
+    "combat": {
+     "avLeft": 0,
+     "breaks": 1,
+     "cleared": 0.27368084531342024,
+     "dealt": [1931.0701697431218,3758.6264123742344,2441.5543904178776],
+     "end": 271,
+     "falls": 1,
+     "kills": 1,
+     "penalty": 29,
+     "squadHpHits": 4,
+     "ultimates": 1,
+     "won": false
+    },
     "enemies": [
      "Furiae Warrior",
      "Furiae Archer"
     ],
     "enemy": 654.9979147686047,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -7776,11 +8368,17 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"hp":-4,"source":"Squad Life Assassin"},
+     {"hp":-9,"source":"Uncleared node"},
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 375,
     "saved": false,
     "trotter": false,
     "won": false,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [
@@ -7956,11 +8554,11 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"Welt","place":"on","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Natasha","place":"off","side":"ally","stars":2},
      {"cost":3,"id":"a4","idle":false,"maxHp":1400,"name":"Luocha","place":"off","side":"ally","stars":1},
-     {"id":"e0","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e1","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e2","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e3","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e4","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":2}
+     {"id":"e0","maxHp":3634.659498869157,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e1","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e2","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e3","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e4","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -7991,11 +8589,25 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 201.06638128170744,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [12499.443234607232,828.6511784239697,2525.599204125123,0,2319.6038771894596],
+     "end": 98.93361871829256,
+     "falls": 0,
+     "kills": 5,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "enemies": [
      "Furiae Warrior",
      "Furiae Archer"
     ],
     "enemy": 560.9042436526476,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -8010,11 +8622,18 @@
      "White Crystal Ore",
      "White Crystal Ore"
     ],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"},
+     {"event":6,"items":["White Crystal Ore"],"source":"Kill"},
+     {"event":12,"items":["White Crystal Ore"],"source":"Kill"},
+     {"event":15,"items":["White Crystal Ore"],"source":"Kill"}
+    ],
     "power": 1280.8120972592146,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -8227,12 +8846,12 @@
      {"cost":3,"id":"a1","idle":false,"maxHp":1820,"name":"Feixiao","place":"on","side":"ally","stars":2},
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"Pearl","place":"off","side":"ally","stars":2},
      {"cost":5,"id":"a3","idle":false,"maxHp":1,"name":"Aha","place":"on","side":"ally","stars":1,"summon":{"bond":"Elation","emoji":"🎭","note":"Aha Instant on every turn","spd":100}},
-     {"id":"e0","maxHp":3002,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e1","maxHp":3002,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e2","maxHp":3002,"name":"Furiae Warrior","side":"enemy","wave":2},
-     {"id":"e3","maxHp":3002,"name":"Furiae Warrior","side":"enemy","wave":2},
-     {"elite":true,"id":"e4","maxHp":7504,"name":"Furiae Praetor","side":"enemy","wave":2},
-     {"elite":true,"id":"e5","maxHp":7504,"name":"Moonlit Pegasus","side":"enemy","wave":2}
+     {"id":"e0","maxHp":3001.6427913272305,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e1","maxHp":3001.6427913272305,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e2","maxHp":3001.6427913272305,"name":"Furiae Warrior","side":"enemy","wave":2},
+     {"id":"e3","maxHp":3001.6427913272305,"name":"Furiae Warrior","side":"enemy","wave":2},
+     {"elite":true,"id":"e4","maxHp":7504.1069783180765,"name":"Furiae Praetor","side":"enemy","wave":2},
+     {"elite":true,"id":"e5","maxHp":7504.1069783180765,"name":"Moonlit Pegasus","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -8270,6 +8889,19 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 101.0002099762205,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [18074.89564403683,2629.5931536974713,6310.296324210772,0],
+     "end": 198.9997900237795,
+     "falls": 0,
+     "kills": 6,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 1,
+     "won": true
+    },
     "elation": {
      "ahaSpd": 100,
      "damage": 14,
@@ -8288,6 +8920,7 @@
      "Moonlit Pegasus"
     ],
     "enemy": 833.789664257564,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -8298,11 +8931,15 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 805.6276312397972,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -8546,11 +9183,11 @@
      {"cost":3,"id":"a1","idle":false,"maxHp":1820,"name":"Feixiao","place":"on","side":"ally","stars":2},
      {"cost":3,"id":"a2","idle":false,"maxHp":1820,"name":"Yao Guang","place":"off","side":"ally","stars":2},
      {"cost":5,"id":"a3","idle":false,"maxHp":1,"name":"Aha","place":"on","side":"ally","stars":1,"summon":{"bond":"Elation","emoji":"🎭","note":"Aha Instant on every turn","spd":130}},
-     {"id":"e0","maxHp":6238,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e1","maxHp":6238,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e2","maxHp":6238,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e3","maxHp":6238,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e4","maxHp":6238,"name":"Furiae Archer","side":"enemy","wave":2}
+     {"id":"e0","maxHp":6238.2029225573015,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e1","maxHp":6238.2029225573015,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e2","maxHp":6238.2029225573015,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e3","maxHp":6238.2029225573015,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e4","maxHp":6238.2029225573015,"name":"Furiae Archer","side":"enemy","wave":2}
     ],
     "won": false
    },
@@ -8588,6 +9225,19 @@
    "report": {
     "chance": 0,
     "cleared": 0.6082077632450347,
+    "combat": {
+     "avLeft": 0,
+     "breaks": 0,
+     "cleared": 0.6082077632450347,
+     "dealt": [3670.501158700438,6309.18983918727,8990.926233098358,0],
+     "end": 250,
+     "falls": 0,
+     "kills": 3,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 1,
+     "won": false
+    },
     "elation": {
      "ahaSpd": 130,
      "damage": 883,
@@ -8605,6 +9255,7 @@
      "Furiae Warrior"
     ],
     "enemy": 1155.2227634365372,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -8615,11 +9266,17 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"hp":-14,"source":"Uncleared node"},
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"},
+     {"items":["Hacking Console Lv. 1"],"source":"Silver Wolf LV.999"}
+    ],
     "power": 727,
     "saved": false,
     "trotter": false,
     "won": false,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -8962,11 +9619,11 @@
      {"cost":3,"id":"a2","idle":false,"maxHp":1820,"name":"Feixiao","place":"on","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Sparxie","place":"off","side":"ally","stars":2},
      {"cost":5,"id":"a4","idle":false,"maxHp":1,"name":"Aha","place":"on","side":"ally","stars":1,"summon":{"bond":"Elation","emoji":"🎭","note":"1★ Aha: Interplay of Tragicomedy in every Aha Instant","once":"bond:Elation","spd":144}},
-     {"id":"e0","maxHp":6238,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e1","maxHp":6238,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e2","maxHp":6238,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e3","maxHp":6238,"name":"Furiae Warrior","side":"enemy","wave":2},
-     {"id":"e4","maxHp":6238,"name":"Furiae Archer","side":"enemy","wave":2}
+     {"id":"e0","maxHp":6238.2029225573015,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e1","maxHp":6238.2029225573015,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e2","maxHp":6238.2029225573015,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e3","maxHp":6238.2029225573015,"name":"Furiae Warrior","side":"enemy","wave":2},
+     {"id":"e4","maxHp":6238.2029225573015,"name":"Furiae Archer","side":"enemy","wave":2}
     ],
     "won": false
    },
@@ -9004,7 +9661,20 @@
    "name": "elation-bond3-aha1",
    "report": {
     "chance": 0.4583333333333333,
-    "cleared": 0.95,
+    "cleared": 0.9518691758234837,
+    "combat": {
+     "avLeft": 0,
+     "breaks": 1,
+     "cleared": 0.9518691758234837,
+     "dealt": [8260.732845565874,7995.153337809344,3931.719744834872,8530.968057734564,971.1913866266771],
+     "end": 250,
+     "falls": 0,
+     "kills": 4,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": false
+    },
     "elation": {
      "ahaSpd": 144,
      "damage": 2666,
@@ -9022,6 +9692,7 @@
      "Furiae Archer"
     ],
     "enemy": 1155.2227634365372,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -9032,11 +9703,17 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"hp":-11,"source":"Uncleared node"},
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"},
+     {"items":["Hacking Console Lv. 1","Hacking Console Lv. 2"],"source":"Silver Wolf LV.999"}
+    ],
     "power": 1302.90417794971,
     "saved": false,
     "trotter": false,
     "won": false,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -9418,12 +10095,12 @@
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Sparxie","place":"off","side":"ally","stars":2},
      {"cost":3,"id":"a4","idle":false,"maxHp":1820,"name":"Yao Guang","place":"off","side":"ally","stars":2},
      {"cost":5,"id":"a5","idle":false,"maxHp":1,"name":"Aha","place":"on","side":"ally","stars":1,"summon":{"bond":"Elation","emoji":"🎭","note":"2★ Aha: Interplay of Tragicomedy in every Aha Instant","once":"bond:Elation","spd":186}},
-     {"id":"e0","maxHp":5034,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e1","maxHp":5034,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e2","maxHp":5034,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e3","maxHp":5034,"name":"Furiae Warrior","side":"enemy","wave":2},
-     {"elite":true,"id":"e4","maxHp":12585,"name":"Moonlit Pegasus","side":"enemy","wave":2},
-     {"elite":true,"id":"e5","maxHp":12585,"name":"Furiae Praetor","side":"enemy","wave":2}
+     {"id":"e0","maxHp":5034.0895089667265,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e1","maxHp":5034.0895089667265,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e2","maxHp":5034.0895089667265,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e3","maxHp":5034.0895089667265,"name":"Furiae Warrior","side":"enemy","wave":2},
+     {"elite":true,"id":"e4","maxHp":12585.223772416815,"name":"Moonlit Pegasus","side":"enemy","wave":2},
+     {"elite":true,"id":"e5","maxHp":12585.223772416815,"name":"Furiae Praetor","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -9464,6 +10141,19 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 71.76487758905364,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [8032.807371440151,4454.6987662456695,8082.2266709338855,13355.845013045882,9238.918886495054,2142.3088725398934],
+     "end": 178.23512241094636,
+     "falls": 0,
+     "kills": 6,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "elation": {
      "ahaSpd": 186,
      "damage": 6537,
@@ -9483,6 +10173,7 @@
      "Furiae Praetor"
     ],
     "enemy": 1678.029836322242,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -9493,11 +10184,16 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"},
+     {"items":["Hacking Console Lv. 1","Hacking Console Lv. 2"],"source":"Silver Wolf LV.999"}
+    ],
     "power": 1957.7048689138578,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -9752,12 +10448,12 @@
      {"cost":2,"id":"a3","idle":false,"maxHp":1920,"name":"Sparxie","place":"off","side":"ally","stars":3},
      {"cost":3,"id":"a4","idle":false,"maxHp":2240,"name":"Yao Guang","place":"off","side":"ally","stars":3},
      {"cost":5,"id":"a5","idle":false,"maxHp":1,"name":"Aha","place":"on","side":"ally","stars":1,"summon":{"bond":"Elation","emoji":"🎭","note":"2★ Aha: Interplay of Tragicomedy in every Aha Instant","once":"bond:Elation","spd":185}},
-     {"id":"e0","maxHp":5034,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e1","maxHp":5034,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e2","maxHp":5034,"name":"Furiae Warrior","side":"enemy","wave":2},
-     {"id":"e3","maxHp":5034,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"elite":true,"id":"e4","maxHp":12585,"name":"Moonlit Pegasus","side":"enemy","wave":2},
-     {"elite":true,"id":"e5","maxHp":12585,"name":"Furiae Praetor","side":"enemy","wave":2}
+     {"id":"e0","maxHp":5034.0895089667265,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e1","maxHp":5034.0895089667265,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e2","maxHp":5034.0895089667265,"name":"Furiae Warrior","side":"enemy","wave":2},
+     {"id":"e3","maxHp":5034.0895089667265,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"elite":true,"id":"e4","maxHp":12585.223772416815,"name":"Moonlit Pegasus","side":"enemy","wave":2},
+     {"elite":true,"id":"e5","maxHp":12585.223772416815,"name":"Furiae Praetor","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -9798,6 +10494,19 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 161.68400587474548,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [6376.065527530933,9839.554626361814,0,3325.6147388598074,24683.234687519056,1082.336000428928],
+     "end": 88.31599412525453,
+     "falls": 0,
+     "kills": 6,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "elation": {
      "ahaSpd": 185,
      "damage": 4335,
@@ -9817,6 +10526,7 @@
      "Furiae Praetor"
     ],
     "enemy": 1678.029836322242,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -9827,11 +10537,16 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"},
+     {"items":["Hacking Console Lv. 1","Hacking Console Lv. 2","Hacking Console Lv. 3"],"source":"Silver Wolf LV.999"}
+    ],
     "power": 3709.9486389963367,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -10241,12 +10956,12 @@
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Sparxie","place":"off","side":"ally","stars":2},
      {"cost":3,"id":"a4","idle":false,"maxHp":1820,"name":"Yao Guang","place":"off","side":"ally","stars":2},
      {"cost":5,"id":"a5","idle":false,"maxHp":1,"name":"Aha","place":"on","side":"ally","stars":1,"summon":{"bond":"Elation","emoji":"🎭","note":"2★ Aha: Interplay of Tragicomedy in every Aha Instant","once":"bond:Elation","spd":170}},
-     {"id":"e0","maxHp":5937,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e1","maxHp":5937,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e2","maxHp":5937,"name":"Furiae Warrior","side":"enemy","wave":2},
-     {"id":"e3","maxHp":5937,"name":"Furiae Warrior","side":"enemy","wave":2},
-     {"elite":true,"id":"e4","maxHp":14841,"name":"Furiae Praetor","side":"enemy","wave":2},
-     {"elite":true,"id":"e5","maxHp":14841,"name":"Furiae Praetor","side":"enemy","wave":2}
+     {"id":"e0","maxHp":5936.516747283843,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e1","maxHp":5936.516747283843,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e2","maxHp":5936.516747283843,"name":"Furiae Warrior","side":"enemy","wave":2},
+     {"id":"e3","maxHp":5936.516747283843,"name":"Furiae Warrior","side":"enemy","wave":2},
+     {"elite":true,"id":"e4","maxHp":14841.291868209606,"name":"Furiae Praetor","side":"enemy","wave":2},
+     {"elite":true,"id":"e5","maxHp":14841.291868209606,"name":"Furiae Praetor","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -10289,6 +11004,19 @@
    "report": {
     "chance": 0.75,
     "cleared": 1,
+    "combat": {
+     "avLeft": 71.68789835621806,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [12399.579939937219,7744.458189674312,5583.41231032238,9869.44883930554,15854.57099681896,1977.1804494961746],
+     "end": 178.31210164378194,
+     "falls": 0,
+     "kills": 6,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "elation": {
      "ahaSpd": 170,
      "damage": 6702,
@@ -10307,6 +11035,7 @@
      "Furiae Praetor"
     ],
     "enemy": 1978.8389157612808,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -10319,11 +11048,17 @@
     "ores": [
      "White Crystal Ore"
     ],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"},
+     {"event":47,"items":["White Crystal Ore"],"source":"Aha"},
+     {"items":["Hacking Console Lv. 1","Hacking Console Lv. 2"],"source":"Silver Wolf LV.999"}
+    ],
     "power": 1957.7048689138578,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [
@@ -10519,11 +11254,11 @@
      {"cost":4,"id":"a0","idle":false,"maxHp":2080,"name":"Sparkle","place":"on","side":"ally","stars":2},
      {"cost":3,"id":"a1","idle":false,"maxHp":1400,"name":"Feixiao","place":"on","side":"ally","stars":1},
      {"cost":5,"id":"a2","idle":false,"maxHp":1,"name":"Aha","place":"on","side":"ally","stars":1,"summon":{"bond":"Elation","emoji":"🎭","note":"Aha Instant on every turn","spd":80}},
-     {"id":"e0","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e1","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e2","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e3","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e4","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":2}
+     {"id":"e0","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e1","maxHp":3634.659498869157,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e2","maxHp":3634.659498869157,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e3","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e4","maxHp":3634.659498869157,"name":"Furiae Warrior","side":"enemy","wave":2}
     ],
     "won": false
    },
@@ -10559,6 +11294,19 @@
    "report": {
     "chance": 0.041666666666666664,
     "cleared": 0.7497203325648379,
+    "combat": {
+     "avLeft": 0,
+     "breaks": 0,
+     "cleared": 0.7497203325648379,
+     "dealt": [9575.894161603623,4025.3980604646604,23.59841919237469],
+     "end": 300,
+     "falls": 0,
+     "kills": 3,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 2,
+     "won": false
+    },
     "elation": {
      "ahaSpd": 80,
      "damage": 24,
@@ -10575,6 +11323,7 @@
      "Furiae Warrior"
     ],
     "enemy": 560.9042436526476,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -10585,11 +11334,16 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"hp":-6,"source":"Uncleared node"},
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"}
+    ],
     "power": 472,
     "saved": false,
     "trotter": false,
     "won": false,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -10813,7 +11567,7 @@
      {"cost":2,"id":"a3","idle":false,"maxHp":1920,"name":"Sparxie","place":"off","side":"ally","stars":3},
      {"cost":3,"id":"a4","idle":false,"maxHp":2240,"name":"Yao Guang","place":"off","side":"ally","stars":3},
      {"cost":5,"id":"a5","idle":false,"maxHp":1,"name":"Aha","place":"on","side":"ally","stars":1,"summon":{"bond":"Elation","emoji":"🎭","note":"2★ Aha: Interplay of Tragicomedy in every Aha Instant","once":"bond:Elation","spd":181}},
-     {"boss":true,"id":"e0","maxHp":52553,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"side":"enemy","wave":1}
+     {"boss":true,"id":"e0","maxHp":52553.204144514304,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"side":"enemy","wave":1}
     ],
     "won": true
    },
@@ -10849,6 +11603,19 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 271.4377486719085,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [448.2257886996075,1382.6466249464395,20408.89370911382,21003.81081317407,8217.416126862074,1092.2110817182727],
+     "end": 88.56225132809153,
+     "falls": 0,
+     "kills": 1,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "elation": {
      "ahaSpd": 181,
      "damage": 5330,
@@ -10865,6 +11632,7 @@
      "Savage God, Mad King, Incarnation of Strife"
     ],
     "enemy": 1351.6770613301,
+    "estimates": true,
     "gold": {
      "base": 6,
      "drops": 0,
@@ -10875,11 +11643,16 @@
     "kind": "Boss",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"},
+     {"items":["Hacking Console Lv. 1","Hacking Console Lv. 2","Hacking Console Lv. 3"],"source":"Silver Wolf LV.999"}
+    ],
     "power": 3639.4425093632963,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -11075,12 +11848,12 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"March 7th (The Hunt)","place":"off","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Sunday","place":"off","side":"ally","stars":2},
      {"cost":5,"id":"a4","idle":false,"maxHp":1,"name":"Astral Express","place":"on","side":"ally","stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"Warp at battle start","once":"store:express","spd":0}},
-     {"id":"e0","maxHp":3002,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e1","maxHp":3002,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e2","maxHp":3002,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e3","maxHp":3002,"name":"Furiae Warrior","side":"enemy","wave":2},
-     {"elite":true,"id":"e4","maxHp":7504,"name":"Furiae Praetor","side":"enemy","wave":2},
-     {"elite":true,"id":"e5","maxHp":7504,"name":"Moonlit Pegasus","side":"enemy","wave":2}
+     {"id":"e0","maxHp":3001.6427913272305,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e1","maxHp":3001.6427913272305,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e2","maxHp":3001.6427913272305,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e3","maxHp":3001.6427913272305,"name":"Furiae Warrior","side":"enemy","wave":2},
+     {"elite":true,"id":"e4","maxHp":7504.1069783180765,"name":"Furiae Praetor","side":"enemy","wave":2},
+     {"elite":true,"id":"e5","maxHp":7504.1069783180765,"name":"Moonlit Pegasus","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -11112,6 +11885,19 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 100.07733491959516,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [4777.450159705137,6627.443821622516,6901.603468137522,8030.645363282725,677.6423091971742],
+     "end": 199.92266508040484,
+     "falls": 0,
+     "kills": 6,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "enemies": [
      "Furiae Archer",
      "Furiae Warrior",
@@ -11119,6 +11905,7 @@
      "Moonlit Pegasus"
     ],
     "enemy": 833.789664257564,
+    "estimates": true,
     "express": {
      "collisions": 1,
      "fuel": 0,
@@ -11134,11 +11921,16 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"},
+     {"source":"Trailblaze Power","tp":45}
+    ],
     "power": 1030.4,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -11348,11 +12140,11 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"March 7th (The Hunt)","place":"off","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Sunday","place":"off","side":"ally","stars":2},
      {"cost":5,"id":"a4","idle":false,"maxHp":1,"name":"Astral Express","place":"on","side":"ally","stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"300 SPD","once":"store:express","spd":300}},
-     {"id":"e0","maxHp":6238,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e1","maxHp":6238,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e2","maxHp":6238,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e3","maxHp":6238,"name":"Furiae Warrior","side":"enemy","wave":2},
-     {"id":"e4","maxHp":6238,"name":"Furiae Archer","side":"enemy","wave":2}
+     {"id":"e0","maxHp":6238.2029225573015,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e1","maxHp":6238.2029225573015,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e2","maxHp":6238.2029225573015,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e3","maxHp":6238.2029225573015,"name":"Furiae Warrior","side":"enemy","wave":2},
+     {"id":"e4","maxHp":6238.2029225573015,"name":"Furiae Archer","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -11383,11 +12175,25 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 51.38895723444875,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [7251.121251785762,6372.080856662724,5312.955032958978,5918.434795601146,6336.422675777896],
+     "end": 198.61104276555125,
+     "falls": 0,
+     "kills": 5,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "enemies": [
      "Furiae Warrior",
      "Furiae Archer"
     ],
     "enemy": 1155.2227634365372,
+    "estimates": true,
     "express": {
      "collisions": 5,
      "fuel": 25,
@@ -11403,11 +12209,21 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"},
+     {"event":0,"source":"Express Fuel","tp":5},
+     {"event":5,"source":"Express Fuel","tp":5},
+     {"event":21,"source":"Express Fuel","tp":5},
+     {"event":24,"source":"Express Fuel","tp":5},
+     {"event":28,"source":"Express Fuel","tp":5},
+     {"source":"Trailblaze Power","tp":45}
+    ],
     "power": 1030.4,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -11598,11 +12414,11 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1600,"name":"March 7th (The Hunt)","place":"off","side":"ally","stars":3},
      {"cost":2,"id":"a3","idle":false,"maxHp":1920,"name":"Sunday","place":"off","side":"ally","stars":3},
      {"cost":5,"id":"a4","idle":false,"maxHp":1,"name":"Astral Express","place":"on","side":"ally","stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"300 SPD","once":"store:express","spd":300}},
-     {"id":"e0","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e1","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e2","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e3","maxHp":3635,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e4","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":2}
+     {"id":"e0","maxHp":3634.659498869157,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e1","maxHp":3634.659498869157,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e2","maxHp":3634.659498869157,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e3","maxHp":3634.659498869157,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e4","maxHp":3634.659498869157,"name":"Furiae Warrior","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -11633,11 +12449,25 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 200.41768476681318,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [486.107898579721,1627.1930956137471,0,7269.318997738314,8790.677502414002],
+     "end": 99.58231523318682,
+     "falls": 0,
+     "kills": 5,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "enemies": [
      "Furiae Warrior",
      "Furiae Archer"
     ],
     "enemy": 560.9042436526476,
+    "estimates": true,
     "express": {
      "collisions": 2,
      "fuel": 10,
@@ -11653,11 +12483,18 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"},
+     {"event":0,"source":"Express Fuel","tp":5},
+     {"event":5,"source":"Express Fuel","tp":5},
+     {"source":"Trailblaze Power","tp":45}
+    ],
     "power": 1769.0400000000004,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -11840,12 +12677,12 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1600,"name":"March 7th (The Hunt)","place":"off","side":"ally","stars":3},
      {"cost":2,"id":"a3","idle":false,"maxHp":1920,"name":"Sunday","place":"off","side":"ally","stars":3},
      {"cost":5,"id":"a4","idle":false,"maxHp":1,"name":"Astral Express","place":"on","side":"ally","stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"1199 SPD","once":"store:express","spd":1199}},
-     {"id":"e0","maxHp":6238,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e1","maxHp":6238,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e2","maxHp":6238,"name":"Furiae Warrior","side":"enemy","wave":2},
-     {"id":"e3","maxHp":6238,"name":"Furiae Warrior","side":"enemy","wave":2},
-     {"elite":true,"id":"e4","maxHp":15595,"name":"Moonlit Pegasus","side":"enemy","wave":2},
-     {"elite":true,"id":"e5","maxHp":15595,"name":"Furiae Praetor","side":"enemy","wave":2}
+     {"id":"e0","maxHp":6238.022801450121,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e1","maxHp":6238.022801450121,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e2","maxHp":6238.022801450121,"name":"Furiae Warrior","side":"enemy","wave":2},
+     {"id":"e3","maxHp":6238.022801450121,"name":"Furiae Warrior","side":"enemy","wave":2},
+     {"elite":true,"id":"e4","maxHp":15595.0570036253,"name":"Moonlit Pegasus","side":"enemy","wave":2},
+     {"elite":true,"id":"e5","maxHp":15595.0570036253,"name":"Furiae Praetor","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -11877,12 +12714,26 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 183.31943286071726,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [0,0,0,0,56142.20521305108],
+     "end": 16.680567139282736,
+     "falls": 0,
+     "kills": 6,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "enemies": [
      "Furiae Warrior",
      "Moonlit Pegasus",
      "Furiae Praetor"
     ],
     "enemy": 2599.1761672708835,
+    "estimates": true,
     "express": {
      "collisions": 2,
      "fuel": 0,
@@ -11898,11 +12749,16 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"},
+     {"source":"Trailblaze Power","tp":45}
+    ],
     "power": 1769.0400000000004,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -12117,12 +12973,12 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"March 7th (The Hunt)","place":"off","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Sunday","place":"off","side":"ally","stars":2},
      {"cost":5,"id":"a4","idle":false,"maxHp":1,"name":"Astral Express","place":"on","side":"ally","stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"300 SPD","once":"store:express","spd":300}},
-     {"id":"e0","maxHp":5034,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e1","maxHp":5034,"name":"Furiae Warrior","side":"enemy","wave":1},
-     {"id":"e2","maxHp":5034,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e3","maxHp":5034,"name":"Furiae Warrior","side":"enemy","wave":2},
-     {"elite":true,"id":"e4","maxHp":12585,"name":"Moonlit Pegasus","side":"enemy","wave":2},
-     {"elite":true,"id":"e5","maxHp":12585,"name":"Moonlit Pegasus","side":"enemy","wave":2}
+     {"id":"e0","maxHp":5034.0895089667265,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e1","maxHp":5034.0895089667265,"name":"Furiae Warrior","side":"enemy","wave":1},
+     {"id":"e2","maxHp":5034.0895089667265,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e3","maxHp":5034.0895089667265,"name":"Furiae Warrior","side":"enemy","wave":2},
+     {"elite":true,"id":"e4","maxHp":12585.223772416815,"name":"Moonlit Pegasus","side":"enemy","wave":2},
+     {"elite":true,"id":"e5","maxHp":12585.223772416815,"name":"Moonlit Pegasus","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -12154,12 +13010,26 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 50.751722950837575,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [8434.255118067913,12388.071662646069,10128.99162435033,8221.985501810992,6133.501673825232],
+     "end": 199.24827704916243,
+     "falls": 0,
+     "kills": 6,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "enemies": [
      "Furiae Warrior",
      "Furiae Archer",
      "Moonlit Pegasus"
     ],
     "enemy": 1678.029836322242,
+    "estimates": true,
     "express": {
      "collisions": 5,
      "fuel": 25,
@@ -12175,11 +13045,21 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"},
+     {"event":0,"source":"Express Fuel","tp":5},
+     {"event":4,"source":"Express Fuel","tp":5},
+     {"event":19,"source":"Express Fuel","tp":5},
+     {"event":23,"source":"Express Fuel","tp":5},
+     {"event":27,"source":"Express Fuel","tp":5},
+     {"source":"Trailblaze Power","tp":45}
+    ],
     "power": 1030.4,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -12384,12 +13264,12 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"March 7th (The Hunt)","place":"off","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Sunday","place":"off","side":"ally","stars":2},
      {"cost":5,"id":"a4","idle":false,"maxHp":1,"name":"Astral Express","place":"on","side":"ally","stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"Whistle after Ultimate","once":"store:express","spd":0}},
-     {"id":"e0","maxHp":3002,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e1","maxHp":3002,"name":"Furiae Archer","side":"enemy","wave":1},
-     {"id":"e2","maxHp":3002,"name":"Furiae Archer","side":"enemy","wave":2},
-     {"id":"e3","maxHp":3002,"name":"Furiae Warrior","side":"enemy","wave":2},
-     {"elite":true,"id":"e4","maxHp":7504,"name":"Moonlit Pegasus","side":"enemy","wave":2},
-     {"elite":true,"id":"e5","maxHp":7504,"name":"Furiae Praetor","side":"enemy","wave":2}
+     {"id":"e0","maxHp":3001.6427913272305,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e1","maxHp":3001.6427913272305,"name":"Furiae Archer","side":"enemy","wave":1},
+     {"id":"e2","maxHp":3001.6427913272305,"name":"Furiae Archer","side":"enemy","wave":2},
+     {"id":"e3","maxHp":3001.6427913272305,"name":"Furiae Warrior","side":"enemy","wave":2},
+     {"elite":true,"id":"e4","maxHp":7504.1069783180765,"name":"Moonlit Pegasus","side":"enemy","wave":2},
+     {"elite":true,"id":"e5","maxHp":7504.1069783180765,"name":"Furiae Praetor","side":"enemy","wave":2}
     ],
     "won": true
    },
@@ -12421,6 +13301,19 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 12.980517611476216,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [7813.028327646795,8272.164913512765,6495.122782735756,4434.469098049758,0],
+     "end": 287.0194823885238,
+     "falls": 0,
+     "kills": 6,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 1,
+     "won": true
+    },
     "enemies": [
      "Furiae Archer",
      "Furiae Warrior",
@@ -12428,6 +13321,7 @@
      "Furiae Praetor"
     ],
     "enemy": 833.789664257564,
+    "estimates": true,
     "express": {
      "collisions": 0,
      "fuel": 0,
@@ -12443,11 +13337,16 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"},
+     {"source":"Trailblaze Power","tp":45}
+    ],
     "power": 1030.4,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -12643,7 +13542,7 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1600,"name":"March 7th (The Hunt)","place":"off","side":"ally","stars":3},
      {"cost":2,"id":"a3","idle":false,"maxHp":1920,"name":"Sunday","place":"off","side":"ally","stars":3},
      {"cost":5,"id":"a4","idle":false,"maxHp":1,"name":"Astral Express","place":"on","side":"ally","stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"300 SPD","once":"store:express","spd":300}},
-     {"boss":true,"id":"e0","maxHp":78200,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"side":"enemy","wave":1}
+     {"boss":true,"id":"e0","maxHp":78200.26297038708,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"side":"enemy","wave":1}
     ],
     "won": true
    },
@@ -12670,10 +13569,24 @@
    "report": {
     "chance": 1,
     "cleared": 1,
+    "combat": {
+     "avLeft": 100.93585702544078,
+     "breaks": 0,
+     "cleared": 1,
+     "dealt": [18847.092502615094,13959.816825348882,13281.006490508062,24795.739807451453,7316.60734446358],
+     "end": 199.06414297455922,
+     "falls": 0,
+     "kills": 1,
+     "penalty": 0,
+     "squadHpHits": 0,
+     "ultimates": 0,
+     "won": true
+    },
     "enemies": [
      "Savage God, Mad King, Incarnation of Strife"
     ],
     "enemy": 2413.5883632835516,
+    "estimates": true,
     "express": {
      "collisions": 5,
      "fuel": 25,
@@ -12689,11 +13602,21 @@
     "kind": "Boss",
     "opponent": "Strifront Legion",
     "ores": [],
+    "payments": [
+     {"gold":6,"source":"Base income"},
+     {"gold":5,"source":"Interest"},
+     {"event":0,"source":"Express Fuel","tp":5},
+     {"event":3,"source":"Express Fuel","tp":5},
+     {"event":12,"source":"Express Fuel","tp":5},
+     {"event":14,"source":"Express Fuel","tp":5},
+     {"event":16,"source":"Express Fuel","tp":5},
+     {"source":"Trailblaze Power","tp":45}
+    ],
     "power": 1769.0400000000004,
     "saved": false,
     "trotter": false,
     "won": true,
-    "xp": 2
+    "xp": 0
    },
    "state": {
     "affixes": [],
@@ -13574,26 +14497,26 @@
     "end": 263,
     "events": [
      {"amount":546.8806230928749,"attack":1,"effect":"e2:enemy","from":"e2","kind":"hit","seq":0,"t":90.83062598481774,"to":"a1"},
-     {"from":"e4","kind":"boon","seq":1,"t":92.80789305921644,"text":"Squad Life Assassin: −2 Squad HP"},
-     {"amount":539.4792966311797,"attack":2,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":2,"t":98.62976740533486,"to":"e3"},
-     {"amount":640.3995739854872,"attack":3,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":3,"t":99.64955932204612,"to":"e3"},
+     {"amount":2,"attack":2,"effect":"e4:enemy","from":"e4","kind":"squadDamage","seq":1,"t":92.80789305921644,"text":"Squad Life Assassin: −2 Squad HP"},
+     {"amount":539.4792966311797,"attack":3,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":2,"t":98.62976740533486,"to":"e3"},
+     {"amount":640.3995739854872,"attack":4,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":3,"t":99.64955932204612,"to":"e3"},
      {"av":7,"cause":"Time Assassin","from":"e3","kind":"boon","seq":4,"t":100.1968130096793,"text":"Time Assassin: −7 Action Value"},
-     {"amount":353.1193769071251,"attack":4,"effect":"e0:enemy","from":"e0","kind":"hit","seq":5,"t":102.42376356385647,"to":"a1"},
+     {"amount":353.1193769071251,"attack":5,"effect":"e0:enemy","from":"e0","kind":"hit","seq":5,"t":102.42376356385647,"to":"a1"},
      {"kind":"fall","seq":6,"t":102.42376356385647,"text":"Guard falls","to":"a1"},
      {"amount":900,"av":15,"cause":"fall","kind":"revive","seq":7,"t":102.42376356385647,"text":"Guard revives at full HP (−15 Action Value)","to":"a1"},
-     {"amount":400,"attack":5,"effect":"e1:enemy","from":"e1","kind":"hit","seq":8,"t":105.92984583694486,"to":"a0"},
+     {"amount":400,"attack":6,"effect":"e1:enemy","from":"e1","kind":"hit","seq":8,"t":105.92984583694486,"to":"a0"},
      {"kind":"fall","seq":9,"t":105.92984583694486,"text":"Blade falls","to":"a0"},
      {"amount":400,"av":0,"cause":"fall","kind":"revive","seq":10,"t":105.92984583694486,"text":"Blade revives at full HP","to":"a0","waived":15},
-     {"amount":639.5221635047346,"attack":6,"effect":"e2:enemy","from":"e2","kind":"hit","seq":11,"t":190.83062598481774,"to":"a1"},
-     {"from":"e4","kind":"boon","seq":12,"t":192.80789305921644,"text":"Squad Life Assassin: −2 Squad HP"},
-     {"amount":320.121129383333,"attack":7,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":13,"t":198.62976740533486,"to":"e3"},
+     {"amount":639.5221635047346,"attack":7,"effect":"e2:enemy","from":"e2","kind":"hit","seq":11,"t":190.83062598481774,"to":"a1"},
+     {"amount":2,"attack":8,"effect":"e4:enemy","from":"e4","kind":"squadDamage","seq":12,"t":192.80789305921644,"text":"Squad Life Assassin: −2 Squad HP"},
+     {"amount":320.121129383333,"attack":9,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":13,"t":198.62976740533486,"to":"e3"},
      {"kind":"kill","seq":14,"t":198.62976740533486,"text":"Time Assassin defeated","to":"e3"},
-     {"amount":209.03044935315847,"attack":7,"effect":"a1:overkill","from":"a1","kind":"hit","lucky":false,"seq":15,"t":198.62976740533486,"to":"e4"},
-     {"amount":683.5700851585716,"attack":8,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":16,"t":199.64955932204612,"to":"e4"},
-     {"amount":260.47783649526536,"attack":9,"effect":"e0:enemy","from":"e0","kind":"hit","seq":17,"t":202.42376356385648,"to":"a1"},
+     {"amount":209.03044935315847,"attack":9,"effect":"a1:overkill","from":"a1","kind":"hit","lucky":false,"seq":15,"t":198.62976740533486,"to":"e4"},
+     {"amount":683.5700851585716,"attack":10,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":16,"t":199.64955932204612,"to":"e4"},
+     {"amount":260.47783649526536,"attack":11,"effect":"e0:enemy","from":"e0","kind":"hit","seq":17,"t":202.42376356385648,"to":"a1"},
      {"kind":"fall","seq":18,"t":202.42376356385648,"text":"Guard falls","to":"a1"},
      {"amount":900,"av":15,"cause":"fall","kind":"revive","seq":19,"t":202.42376356385648,"text":"Guard revives at full HP (−15 Action Value)","to":"a1"},
-     {"amount":400,"attack":10,"effect":"e1:enemy","from":"e1","kind":"hit","seq":20,"t":205.92984583694488,"to":"a0"},
+     {"amount":400,"attack":12,"effect":"e1:enemy","from":"e1","kind":"hit","seq":20,"t":205.92984583694488,"to":"a0"},
      {"kind":"fall","seq":21,"t":205.92984583694488,"text":"Blade falls","to":"a0"},
      {"amount":400,"av":0,"cause":"fall","kind":"revive","seq":22,"t":205.92984583694488,"text":"Blade revives at full HP","to":"a0","waived":15},
      {"kind":"end","seq":23,"t":263,"text":"Out of Action Value"}
@@ -13791,7 +14714,7 @@
      "end": 99.37891230068635,
      "enemy": 104.97172933126737,
      "falls": 0,
-     "fight": "3f82964812b75f2e6a79ed624343623c9d167193fde7a0eb225d3a9c90a44c5c",
+     "fight": "e97214118bf7b2a0c1524f999852dee969b9cc7a8de8e84b40bb71a3a421e67c",
      "gold": 10,
      "hp": 100,
      "hpLost": 0,
@@ -13814,7 +14737,7 @@
      "end": 98.94027067907155,
      "enemy": 122.15130712477774,
      "falls": 0,
-     "fight": "c3b3e0aca83eb9c8205cc253079c9670ac101b8ab5cff441d3beb40364d868b1",
+     "fight": "4ac2f60d4fa91922eda471d03d451f2dbc22c4787cc70c45775e0e15cd7409ec",
      "gold": 21,
      "hp": 100,
      "hpLost": 0,
@@ -13837,7 +14760,7 @@
      "end": 298.9792284941068,
      "enemy": 494.0280720125661,
      "falls": 0,
-     "fight": "fe98e8a064557ddf0c1b11c1a219d3d15e0bf51df9d33dd99dfb14df0e7e9dc0",
+     "fight": "cb8c0207af71a6225e40d2a96c9c720763f58bcfd3b91b4300c34082f285d9e4",
      "gold": 18,
      "hp": 100,
      "hpLost": 0,
@@ -13860,7 +14783,7 @@
      "end": 298.5108809728408,
      "enemy": 560.9042436526476,
      "falls": 0,
-     "fight": "913eae294f151d2b0b53a20e5e63548a0b5d995613fc2fcdd34d7619ab287f1b",
+     "fight": "a290a882c4f7c07ce07d6f65ca1fc425051054e855967e75842435e0f1c77c33",
      "gold": 11,
      "hp": 100,
      "hpLost": 0,
@@ -13883,7 +14806,7 @@
      "end": 199.83756906958297,
      "enemy": 833.789664257564,
      "falls": 0,
-     "fight": "f0417f251e9a77207d4c20a14ee415de3655995e77a771790c3a26aedc1644d6",
+     "fight": "f431372f08d1970970c2f90f5d366eadcd3f806909e909226da111b70eb49e21",
      "gold": 11,
      "hp": 100,
      "hpLost": 0,
@@ -13906,7 +14829,7 @@
      "end": 298.9634821600048,
      "enemy": 840.2355472349197,
      "falls": 0,
-     "fight": "040ec4dd8e7f5573b477ba8eb2a2b1cfb54aa4e8deba29c35678e95c1ff55000",
+     "fight": "7ae41103ce487c3e63694150d8bfc33d24f79af395640c5958861652f8b0a19a",
      "gold": 13,
      "hp": 100,
      "hpLost": 0,
@@ -13929,7 +14852,7 @@
      "end": 360,
      "enemy": 1351.6770613301,
      "falls": 0,
-     "fight": "460482ac8caf03ac60cf254d00f2ae0f38dde5cf81b37b533cb48456ae9a7e61",
+     "fight": "ec932d6b2d8d59f7a9cab2d9f3fa3db2aaf035657ff7448036db0eecb22ae488",
      "gold": 11,
      "hp": 89,
      "hpLost": 11,
@@ -13952,7 +14875,7 @@
      "end": 250,
      "enemy": 1155.2227634365372,
      "falls": 0,
-     "fight": "3a211e0088da79aa0ea787ef2cf7f4d4e155062c12644b60815e6314121aa54c",
+     "fight": "028762103e7a0d7009245025f76bd3d13a842b7302fbedf92bb68e86a2f66f56",
      "gold": 10,
      "hp": 78,
      "hpLost": 11,
@@ -13975,7 +14898,7 @@
      "end": 250,
      "enemy": 1335.1499451347786,
      "falls": 0,
-     "fight": "6f1a6685cf230d3c1369c4e4fa37e58aa271d7941bc86c6132c10d239af0e65f",
+     "fight": "989775fb26c3f834ba300fdd7db2b1c064b91cd1afb883ee93253d2f3128244d",
      "gold": 10,
      "hp": 67,
      "hpLost": 11,
@@ -13998,7 +14921,7 @@
      "end": 250,
      "enemy": 1678.029836322242,
      "falls": 0,
-     "fight": "9ed652661bc8d1b2e64cfd7e4064850e7a3d9cb1d42c9789ede606a8eed3baf1",
+     "fight": "e9bcc2e2ccf94bba440cfd4712fdfc2f043cee0b4b834429cae9ca0771031570",
      "gold": 11,
      "hp": 55,
      "hpLost": 12,
@@ -14021,7 +14944,7 @@
      "end": 250,
      "enemy": 1625.1014352495927,
      "falls": 0,
-     "fight": "ae73a236196541b4688754407b9514ba772914840e2c50ceb5f0bebb20349c72",
+     "fight": "9a7601e9b5645c1602a48c8c9aa94fbbd69c6337af296e5f1ca4c1f5b222d104",
      "gold": 10,
      "hp": 44,
      "hpLost": 11,
@@ -14044,7 +14967,7 @@
      "end": 298.9754806155106,
      "enemy": 2413.5883632835516,
      "falls": 0,
-     "fight": "56da147bbb726cdd4f6d151f82a566c02918f163773a5488118dc64cf2426516",
+     "fight": "411ca808753a9705598d6625a690dd8189f3dbc433ecb6e0107a447d1461c942",
      "gold": 10,
      "hp": 44,
      "hpLost": 0,
@@ -14067,7 +14990,7 @@
      "end": 200,
      "enemy": 1988.9791387209348,
      "falls": 0,
-     "fight": "1d5cc51d0e175fda92b0a6b3d781aa08a8cac942839382b7ab4c12194aaaa8db",
+     "fight": "01671a50942f862fd8e5868a74596e53cec7712145f6009ca3f16a98bf04d957",
      "gold": 10,
      "hp": 28,
      "hpLost": 16,
@@ -14085,12 +15008,12 @@
      "at": "P3-2",
      "bag": 6,
      "chance": 0.5416666666666666,
-     "cleared": 0.95,
+     "cleared": 0.9799751474057906,
      "earned": {"base":6,"drops":0,"interest":0,"streak":0},
      "end": 200,
      "enemy": 2068.748227232868,
      "falls": 0,
-     "fight": "b345d0d417ba1c1485c99dfa6015fb4eedd6f063e0e8ab2ad8b0c1f43c5a1dc1",
+     "fight": "3a206668ab2402c98e67b56eaf71a09c79d93e0b113a6468f6d4d81b654e3c94",
      "gold": 12,
      "hp": 12,
      "hpLost": 16,
@@ -14113,10 +15036,10 @@
      "end": 200,
      "enemy": 2599.1761672708835,
      "falls": 0,
-     "fight": "faad28bec4b0eca1a0f2037084721ad981071832b9a496c6819602f1a76a6dfc",
+     "fight": "e00f6e6f851357bb535e8df661b9d15e55cb00e81c86188a7a84080d169d50b1",
      "gold": 10,
      "hp": 0,
-     "hpLost": 19,
+     "hpLost": 12,
      "kills": 5,
      "kind": "Combat",
      "level": 7,
@@ -14136,7 +15059,7 @@
     "phase": "over",
     "plane": 2,
     "result": "defeated",
-    "state": "19ef69bc7b92a08c759b63d41581c835924dd1ba6f6a5f7e5f74183c87832802",
+    "state": "29295079b0764d3f8e44426efce8484fdb788d083f70d7dfa60279eb7f0e7db6",
     "stats": {
      "bestStreak": 4,
      "goldEarned": 128,
@@ -14165,7 +15088,7 @@
      "end": 98.94665048713796,
      "enemy": 104.97172933126737,
      "falls": 0,
-     "fight": "064437407efc60ff19a7d648b71a8498c84328e75044b964a1c28ca70885687a",
+     "fight": "8d3db2c53e7b887aa8f036637df3b54bc6a41b5ae0304e3ed23e3400bd268038",
      "gold": 10,
      "hp": 100,
      "hpLost": 0,
@@ -14188,7 +15111,7 @@
      "end": 99.05255838669837,
      "enemy": 122.15130712477774,
      "falls": 0,
-     "fight": "2932192ba67831bf747dfb66441654ca69caa64dadd79e05636e656a92a0dd73",
+     "fight": "97479211ff14aa9f486cba03980c19a5a68c34c587e6319bcbc1920ec90b93d0",
      "gold": 21,
      "hp": 100,
      "hpLost": 0,
@@ -14211,7 +15134,7 @@
      "end": 300,
      "enemy": 500.7859977264398,
      "falls": 0,
-     "fight": "9b3532f5322c3b9f674388b2791620429e64689b7a530dd287447b24a22af61d",
+     "fight": "cd1a2bd21d6f2a89d3a812b74f28218c1a9c74add676d5076854f6e94bed1f14",
      "gold": 42,
      "hp": 93,
      "hpLost": 7,
@@ -14234,7 +15157,7 @@
      "end": 300,
      "enemy": 568.5769841828753,
      "falls": 0,
-     "fight": "4971d701cf0c9dc40e15a9e4b0a1f99e3090afbdd6109477a93e40f72f908f99",
+     "fight": "d7fa51f573079ff255854a6650d06cb82f690330495ceca865374ddec5782ddc",
      "gold": 48,
      "hp": 86,
      "hpLost": 7,
@@ -14257,7 +15180,7 @@
      "end": 300,
      "enemy": 845.1952683745402,
      "falls": 0,
-     "fight": "f4df72ad4589010d770f8a0018c4ef1c385c9bee17b63a6af1be4332baa1c22a",
+     "fight": "cfded93a3e92e8e5ec05a03f57ab2d18558dbc95812527e2e9a584b98f7d0f82",
      "gold": 54,
      "hp": 78,
      "hpLost": 8,
@@ -14280,7 +15203,7 @@
      "end": 300,
      "enemy": 851.7293260949704,
      "falls": 0,
-     "fight": "e8c95ebc556ec0e986584719a148ca5cc5fb618b160d3cea8963d2c00eed2053",
+     "fight": "33c235c9c83633b320d1214fab64bbd0980220bed24d3a703dac85befa510378",
      "gold": 60,
      "hp": 71,
      "hpLost": 7,
@@ -14303,7 +15226,7 @@
      "end": 360,
      "enemy": 1370.166968457045,
      "falls": 0,
-     "fight": "0c010283f6079be3c4df619b0b7a3fff12b39685360159a6de5859eca9aa0be8",
+     "fight": "157f889df51826da456b4643afdb1161c189fb0d597fde797273eb2dd3388ba2",
      "gold": 66,
      "hp": 54,
      "hpLost": 17,
@@ -14326,7 +15249,7 @@
      "end": 250,
      "enemy": 1170.876607790234,
      "falls": 0,
-     "fight": "8da6c9008e0d9565c9eb74fd226ef0065cef77cf5ba1ebf4591b48a00391440d",
+     "fight": "64436756328049976ba75fc59af98fed40af15ca65a943a9afc0285b7f9a7cac",
      "gold": 72,
      "hp": 37,
      "hpLost": 17,
@@ -14349,7 +15272,7 @@
      "end": 250,
      "enemy": 1353.2418924989502,
      "falls": 0,
-     "fight": "14ded5f75b34eccfed73d04494950e32491b17348d37ff7dab3810b6d2d893de",
+     "fight": "1c81f704fa226c4360b6e7ca0793885dcea93f0521685b7986207a97c9e14fcf",
      "gold": 78,
      "hp": 20,
      "hpLost": 17,
@@ -14372,7 +15295,7 @@
      "end": 250,
      "enemy": 1700.7679771467072,
      "falls": 0,
-     "fight": "e03bdf00e19e19fd286b587866d3bfd4f22a06e7ebc2c4a997f9dab594f789cc",
+     "fight": "a0abca8dd27efcee81c94ed8ab9c1d0af230ffa94e6b34f6b19186cdbaba8e57",
      "gold": 84,
      "hp": 2,
      "hpLost": 18,
@@ -14395,10 +15318,10 @@
      "end": 250,
      "enemy": 1647.122369853314,
      "falls": 0,
-     "fight": "97cbe3dde2ad987d6fca1d01d1634fc4bdf703f09fcfc9057a1243fccf342348",
+     "fight": "f807b1e2415f7dbd3187baea43875909592e3241cfeb323fbb3e8bfc57beead4",
      "gold": 90,
      "hp": 0,
-     "hpLost": 18,
+     "hpLost": 2,
      "kills": 1,
      "kind": "Combat",
      "level": 6,
@@ -14418,7 +15341,7 @@
     "phase": "over",
     "plane": 1,
     "result": "defeated",
-    "state": "c21e4a38372c78b0b43ca3e771597be67d585d7d2bc27d0ad5c6e565e61bb042",
+    "state": "a1c433196085c5447a4d0c333d503239acd5f6d6423d8fd9e7568677643c1fe1",
     "stats": {
      "bestStreak": 0,
      "goldEarned": 75,

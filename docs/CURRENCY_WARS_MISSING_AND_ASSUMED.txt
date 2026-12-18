@@ -452,6 +452,45 @@ the pack whose roster and pages they use. ASSUMED storage limit of 1,024 factors
 the oldest insertion evicted first, gives room for about 100 characters at four stars
 in both positions and further variations on the board. Eviction only costs a replay.
 
+Stage 1, task 9. Settling the played fight and loading saved runs
+
+VERIFIED rule values, as recorded in affixes.ts, rules.ts and advantage.ts.
+Squad Life Assassin takes 2 Squad HP per attack. Emergency Hemostasis takes 20% of
+enemy Max HP on entry and restores 15% after action up to three times. Surplus Value
+gives 1 gold per 30 remaining AV up to 4. Cost Control gives 1 HP per 10 up to 8.
+Cleared With No DMG Taken gives 1 gold if no character was knocked down. Victory
+Commendation lists 40% Squad HP on defeating the final boss with at least one cycle
+left. The percentage and trigger are listed. Interpreting the cycle and the HP basis
+is separate.
+
+PLAYED. fight/settlement.ts reads the units, effects, countdown and events through
+the end of the fight. Enemy Max HP keeps its full precision. The record includes
+starting HP for Emergency Hemostasis and a separate amount for Squad Life Assassin.
+The viewer and settlement use the same HP changes and charged AV penalties. A waived
+penalty costs nothing. A Reward node has no countdown. The run checks actual falls
+for Cleared With No DMG Taken, even on a loss. The two AV strategies require a win.
+Reward nodes and Woof Woof Dan can change the node result. The combat record keeps
+the fight's own result.
+
+PLAYED. Payments name their source and record actual changes, including HP and XP
+caps, character copies and equipment conversions. Kills, Aha ore and Express Fuel
+link to the earning event by sequence number. Light Rail counts granted stacks.
+Elation's share uses damage dealt to enemies. Hidden MMR and Aha Instants come
+from the same events. Items and ore types that need a roll use the seeded run.
+
+ASSUMED. One remaining cycle for Victory Commendation is 100 AV, following Ultimate
+Instant. The percentage uses squad Max HP including increases from Strategies.
+2.0.1 always restored up to 40 HP. The existing income, drop, streak and XP
+assumptions stand. The engine caps progress on a loss at 99%. The 5% to 95% band
+only sizes the HP charge. Direct Squad HP damage is counted first when the combined
+charge exceeds the HP available. The report records each reduction that fit.
+
+NOT PLAYED as reward inputs. Display Strength, estimated chance, the old Express
+Strength bonus and the old Elation forecast. MISSING from 2.0.1 saves are individual
+payments and some precise combat facts. The viewer labels old estimates. Loading a
+valid saved result leaves its inventory and report in place without running settlement
+again. An unusable record is explained and cleared without completion rewards.
+
 Contents: 1. Characters · 2. Investment Environments and Strategies · 3. Data check notes · 4.
 Readings of unclear wiki text · 5. Every assumed number · 6. Pictures · 7. Features not built or not
 finished · 8. What was never checked against the real game

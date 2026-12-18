@@ -4,8 +4,9 @@ import { ArrowDownToLine, CalendarDays, Lightbulb, Link2, Search, ThumbsUp, Coff
 import { useEffect, useMemo, useRef, useState } from "react";
 import { WolfComment } from "@/components/SilverWolf";
 import { kvGet, kvSet } from "@/lib/db";
+import { loadSavedRun } from "@/lib/currencywars/savedRun";
 import {
-  advance, ASSUMED, at, autoSpot, battle, buy, buyXp, chooseEnvironment, combineBag, deployed, enemyPower, equip, lineupValue, openOre, units,
+  nextNode, ASSUMED, at, autoSpot, battle, buy, buyXp, chooseEnvironment, combineBag, deployed, enemyPower, equip, lineupValue, openOre, units,
   moveUnit, newRun, nodeKind, nodeKinds, objectives, pickEncounter, pickStrategy, pickSupply, rankGain, refresh, RULES, runBonds, sell, skipSupply, teamPower, teamSize,
   affixesOf, autoArrange, canSellItems, cardUses, countdownOf, gardenItem, gmAction, gmConsole, pickChoice, enemyItemEffects, enemyFactors, isFrenzied, fightOdds, itemPrice, maxHpOf, strategyDifficultyOf, refreshCostOf, sellItem, toggleLock, unitPower, xpToNext, type NodeKind, type RunState, type Spot, type Unit, type Zone,
   ahaStats, choosePlotArmor, equipAha, gradeRulesOf, rerollEnvironments, rerollSupply, pickTea, placedBondStates, refreshStrategy, settle, useSwap as swapProtagonist,
@@ -184,22 +185,44 @@ function UnitTile({ u, place, pack, selected, onClick, label, crowned, turbulenc
   );
 }
 
+function RewardBreakdown({ run }: { run: RunState }) {
+  const payments = run.last?.payments;
+  if (!payments?.length) return null;
+  return (
+    <details className="text-xs sm:col-span-3">
+      <summary className="cursor-pointer text-muted">Reward breakdown</summary>
+      <ul className="mt-2 space-y-1">{payments.map((p, i) => <li key={i}>
+        <b>{p.source}</b> · {[
+          p.gold && `${p.gold} gold`, p.xp && `${p.xp} XP`, p.hp && `${p.hp > 0 ? "+" : ""}${p.hp} HP`, p.tp && `${p.tp} TP`,
+          ...p.items ?? [], ...p.consumed?.map((x) => `used ${x}`) ?? [],
+          ...p.equipped?.map((x) => `${x.count} × ${x.name} equipped`) ?? [],
+          ...p.characters?.map((x) => `${x.count} × ${x.name} (one-star copies)`) ?? [],
+        ].filter(Boolean).join(" · ")}
+      </li>)}</ul>
+    </details>
+  );
+}
+
 function Report({ run, pack, onNext }: { run: RunState; pack: CwPack; onNext: () => void }) {
   const r = run.last!;
-  const total = r.gold.base + r.gold.streak + r.gold.interest + r.gold.drops;
+  const income = r.gold.base + r.gold.streak + r.gold.interest + r.gold.drops;
+  const total = r.payments?.reduce((n, p) => n + (p.gold ?? 0), 0) ?? income;
+  const xp = r.payments?.reduce((n, p) => n + (p.xp ?? 0), 0) ?? r.xp;
   return (
     <Panel title={<span className={r.won ? "text-ok" : "text-bad"}>{r.kind === "Reward" ? "Reward node cleared" : r.won ? "Node cleared" : "Not cleared in time"}</span>} actions={<Button variant="primary" size="sm" onClick={onNext}>Next node →</Button>}>
       <div className="grid gap-3 text-sm sm:grid-cols-3">
         <div><p className="text-xs text-muted">Fight</p><p>{r.opponent || "Enemies"}{r.enemies.length ? <span className="block text-xs text-faint">{r.enemies.join(", ")}</span> : null}</p>
-          {r.kind !== "Reward" && <p className="mt-1 text-xs text-muted">Your strength {Math.round(r.power)} vs {Math.round(r.enemy)} · estimated win chance {Math.round(r.chance * 100)}%</p>}</div>
-        <div><p className="text-xs text-muted">Gold +{total}</p><p className="text-xs">Base {r.gold.base} · streak {r.gold.streak} · interest {r.gold.interest}{r.gold.drops ? ` · drops ${r.gold.drops}` : ""}</p>{r.item && <p className="mt-1 flex items-center gap-1 text-xs">Dropped <ItemIcon pack={pack} name={r.item} size={12} /> {r.item}</p>}
+          {r.kind !== "Reward" && <p className="mt-1 text-xs text-muted">Estimated strength {Math.round(r.power)} vs {Math.round(r.enemy)} · estimated win chance {Math.round(r.chance * 100)}%</p>}</div>
+        <div><p className="text-xs text-muted">Gold +{total}</p><p className="text-xs">Base {r.gold.base} · streak {r.gold.streak} · interest {r.gold.interest}{r.gold.drops ? ` · drops ${r.gold.drops}` : ""}{total !== income ? ` · other ${total - income}` : ""}</p>{r.item && <p className="mt-1 flex items-center gap-1 text-xs">Dropped <ItemIcon pack={pack} name={r.item} size={12} /> {r.item}</p>}
           {r.ores && r.ores.length > 0 && <p className="mt-1 flex flex-wrap items-center gap-1 text-xs">Ores: {r.ores.map((o, i) => <span key={i} className="inline-flex items-center gap-1"><ItemIcon pack={pack} name={o} size={11} />{o.replace(" Crystal Ore", "")}</span>)} <span className="text-faint">(in Items: tap to open)</span></p>}</div>
-        <div><p className="text-xs text-muted">Squad</p><p className="text-xs">{r.won ? "No HP lost." : `Cleared about ${Math.round(r.cleared * 100)}% → −${r.hpLost} squad HP.`} +{r.xp} XP.</p>
+        <div><p className="text-xs text-muted">Squad</p><p className="text-xs">{!r.won && `Cleared ${Math.round(r.cleared * 100)}%. `}{r.hpLost ? `−${r.hpLost} squad HP.` : "No HP lost."} +{xp} XP.</p>
+          {r.combat && <p className="text-xs text-muted">{r.combat.kills} defeated · {r.combat.falls} falls{r.combat.avLeft !== null && ` · ${Math.floor(r.combat.avLeft)} AV left`}</p>}
           {r.saved && <p className="mt-1 text-xs text-ok">Woof Woof Dan turned this failed fight into a Perfect Clear!</p>}
-          {r.trotter && <p className="mt-1 text-xs text-amber-200">Trotters! (Bubble Wolf) Easier fight, extra ore.</p>}
+          {r.trotter && <p className="mt-1 text-xs text-amber-200">Trotters! (Bubble Wolf) Easier fight{r.won && ", extra ore"}.</p>}
           {r.elation && <p className="mt-1 text-xs text-[#ffb3a5]">Elation: {r.elation.instants} Aha Instant{r.elation.instants === 1 ? "" : "s"} (Aha SPD {r.elation.ahaSpd}), Punchline {r.elation.punchlineStart} → {r.elation.punchlinePeak}, {r.elation.luckyStrikes} Lucky Strike{r.elation.luckyStrikes === 1 ? "" : "s"}, {r.elation.damage === undefined ? `about ${Math.round(r.elation.share * 100)}% of the squad's strength (an estimate from an older version)` : `${r.elation.damage.toLocaleString()} Elation DMG (${Math.round(r.elation.share * 100)}% of the squad's DMG)`}{r.elation.hiddenMmr !== undefined ? `, Hidden MMR ${r.elation.hiddenMmr}` : ""}{r.elation.ore ? ", Aha dropped a crystal ore" : ""}.</p>}
           {r.express && <p className="mt-1 text-xs text-amber-200">Astral Express: {r.express.collisions} collision{r.express.collisions === 1 ? "" : "s"}{r.express.bonus !== undefined ? ` (older estimate, +${Math.round(r.express.bonus * 100)}% strength)` : ` · ${r.express.rail} Light Rail stacks · +${r.express.fuel} TP from Fuel`}.</p>}
           {run.tsr && <p className="mt-1 text-xs text-muted">Trailblaze Power now {run.tsr.tp}.</p>}</div>
+        <RewardBreakdown run={run} />
       </div>
     </Panel>
   );
@@ -277,7 +300,19 @@ export function RunSim({ pack }: { pack: CwPack }) {
   /** The advisor's last answer, and the board it was for. */
   const [advice, setAdvice] = useState<{ at: RunState; report: AdviceReport } | null>(null);
   const [copied, setCopied] = useState(false);
-  useEffect(() => { let live = true; void kvGet<RunState | null>(RUN_KEY, null).then((r) => { if (live) setRun(r); }); return () => { live = false; }; }, []);
+  const [loadError, setLoadError] = useState<string>();
+  useEffect(() => {
+    let live = true;
+    void kvGet<unknown>(RUN_KEY, null).then(async (value) => {
+      if (!live) return;
+      const restored = loadSavedRun(value);
+      if (restored.error) await kvSet(RUN_KEY, null);
+      if (live) { setLoadError(restored.error); setRun(restored.run); }
+    }).catch(() => {
+      if (live) { setLoadError("The saved run could not be read. Starting a new run will replace it."); setRun(null); }
+    });
+    return () => { live = false; };
+  }, []);
   // The ref keeps rapid clicks consistent; the save starts right away (not inside a state updater).
   const runRef = useRef<RunState | null | undefined>(undefined);
   runRef.current = run;
@@ -315,6 +350,7 @@ export function RunSim({ pack }: { pack: CwPack }) {
   }, []);
   const start = (rank: string, seed: string) => {
     // Advantage Layout nodes unlocked now apply to this run.
+    setLoadError(undefined);
     void loadLayout(pack.season).then((l) => { const r = newRun(pack, seed, rank, { advantage: l.unlocked, lastPlaneOne: l.lastPlaneOne }); setSel(null); setRun(r); void kvSet(RUN_KEY, r); });
   };
   // Phantasmal Orbs when a run ends (once per run).
@@ -362,7 +398,7 @@ export function RunSim({ pack }: { pack: CwPack }) {
     return { wanted: want.wanted, ready: craft.length > 0, notes, preferred: want.notes, craft: craft.map((c) => `${c.partner} → ${c.makes}`), who };
   };
   if (run === undefined) return null;
-  if (!run) return <div className="space-y-4"><Setup pack={pack} onStart={start} /><CompanionCollection collection={collection} /><Verbose><Rules /></Verbose></div>;
+  if (!run) return <div className="space-y-4">{loadError && <p role="alert" className="text-sm text-amber-200">{loadError}</p>}<Setup pack={pack} onStart={start} /><CompanionCollection collection={collection} /><Verbose><Rules /></Verbose></div>;
 
   const prep = run.phase === "prep";
   const odds = pack.odds.find((o) => o.level === run.level)?.odds ?? [1, 0, 0, 0, 0];
@@ -545,8 +581,8 @@ export function RunSim({ pack }: { pack: CwPack }) {
       {watching === run.tick && run.last?.timeline && (run.phase === "result" || run.phase === "over")
         ? <BattleView key={run.tick} timeline={run.last.timeline} title={`P${run.plane + 1}-${run.node + 1} ${NODE_LABEL[run.last.kind]}${run.last.opponent ? ` vs ${run.last.opponent}` : ""}`} onDone={() => setWatching(null)} />
         : <>
-          {run.phase === "result" && run.last && <Report run={run} pack={pack} onNext={() => { setSel(null); update((s) => advance(s, pack)); }} />}
-          {run.phase === "over" && <Summary run={run} pack={pack} onNew={quit} />}
+          {run.phase === "result" && run.last && <Report run={run} pack={pack} onNext={() => { setSel(null); update((s) => nextNode(s, pack)); }} />}
+          {run.phase === "over" && <><Summary run={run} pack={pack} onNew={quit} /><RewardBreakdown run={run} /></>}
           {run.phase === "over" && orbsEarned ? <p role="status" className="rounded-lg border border-violet-300/40 bg-violet-500/10 px-3 py-2 text-sm text-violet-100">+{orbsEarned} Phantasmal Orbs for the Advantage Layout.</p> : null}
         </>}
 
