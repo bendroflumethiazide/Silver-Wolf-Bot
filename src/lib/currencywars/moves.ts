@@ -91,8 +91,12 @@ export interface CounterRule {
   every: number;
   /** Whose being attacked counts: the character's own ("After X is attacked"), or any ally's. */
   victim: "self" | "ally";
-  /** "ASSUMED" when the sentence names no victim: any attacked ally counts, as in stage 1. */
-  victimFrom: "page" | "ASSUMED";
+  /**
+   * "ASSUMED" when the sentence names no victim: any attacked ally counts, as in stage 1. "off-field" when the page
+   * counts attacks on the character and the kit is the Off-Field one: no attack reaches an Off-Field character in
+   * this engine, so attacks on any ally count (ASSUMED; see counterRuleAt).
+   */
+  victimFrom: "page" | "ASSUMED" | "off-field";
   /** With no attacker left standing: nothing, or a random enemy when the page says so ("If there is no target to Counter…"). */
   fallback: "none" | "random";
 }
@@ -109,6 +113,14 @@ export function counterRuleOf(sentence: string, row = sentence): CounterRule {
     fallback: COUNTER_FALLBACK.test(row) ? "random" : "none",
   };
 }
+/**
+ * A Counter rule as it is played from a position. On-Field: as read. Off-Field, a rule that counts attacks on the
+ * character counts attacks on any ally instead (ASSUMED, ABILITY_ASSUMED.counter.offFieldSelf in fight/abilities.ts:
+ * enemies only attack On-Field allies here, so the Counter could never come due). The rule says so itself
+ * (`victimFrom: "off-field"`), so the card, the coverage record and the fight all read the same thing.
+ */
+export const counterRuleAt = (rule: CounterRule, place: "on" | "off" | "bench"): CounterRule =>
+  place === "off" && rule.victim === "self" ? { ...rule, victim: "ally", victimFrom: "off-field" } : rule;
 export type MoveKind = "basic" | "skill" | "ultimate" | "followUp" | "counter" | "dot" | "extra" | "summon" | "memo" | "entry";
 export interface Move {
   kind: MoveKind; name: string; hits: Hit[]; text: string; turns?: number; every?: number; cap?: number; ownTurn?: boolean; ownEvery?: number;
@@ -460,7 +472,7 @@ function compile(info: CwCharInfo, stars: number, place: "on" | "off", cost?: nu
   if (entries.length) out.entry = entries;
   if (entryRows.length > 1) out.entryRows = entryRows.map((x) => ({ name: x.name, hits: x.hits }));
   const counter = out.moves.filter((x) => x.kind === "counter");
-  if (counter.length) { out.counter = counter[0].hits; out.counterRule = counter[0].counter ?? counterRuleOf(counter[0].text); }
+  if (counter.length) { out.counter = counter[0].hits; out.counterRule = counterRuleAt(counter[0].counter ?? counterRuleOf(counter[0].text), place); }
   // Damage sentences nothing above plays, with the reason.
   for (const m of out.moves) {
     const played = m.kind === "skill" || m.kind === "basic" || m.kind === "ultimate" || m.kind === "memo" || (m.kind === "extra" && !m.ultOnly) || m.kind === "entry" || m.kind === "dot" || m === bestFu || m === counter[0];
@@ -490,6 +502,6 @@ export function describeHits(hits: Hit[] | undefined): string {
 /** A Counter's rule in words ("after 5 attacks on this character, at the attacker"). */
 export function describeCounter(rule: CounterRule | undefined): string {
   const r = rule ?? { every: 1, victim: "ally", victimFrom: "ASSUMED", fallback: "none" };
-  const who = r.victim === "self" ? "this character" : "an ally";
+  const who = r.victim === "self" ? "this character" : r.victimFrom === "off-field" ? "any ally (ASSUMED for an Off-Field owner: the page counts attacks on this character)" : "an ally";
   return `${r.every > 1 ? `after ${r.every} attacks on ${who}` : `after each attack on ${who}`}, at the attacker${r.fallback === "random" ? " (a random enemy when there is none)" : ""}`;
 }

@@ -133,6 +133,20 @@ describe("position and component coverage (defect 6)", () => {
     expect(again.sentences.filter(s => s.ability === "Cascade").map(s => s.effects.map(e => e.claimId))).toEqual([["compiled-damage"], ["compiled-damage"]]);
   });
 
+  it("says what an Off-Field Counter counts: the squad's attacks, not attacks on an owner no attack can reach", () => {
+    // The same rows as an Off-Field kit. The fight counts attacks on any ally for it (ASSUMED); the first version of
+    // the reason still said "on its owner", which is what the page says and not what is played.
+    const name = "Rear Riders";
+    const rear = coverageOf({ ...pack, characters: [{ name, cost: 3 }], info: { [name]: STAGE2_SYNTHETIC[name] }, strategies: [] });
+    const riposte = rear.sentences.filter(s => s.owner === name && s.ability === "Riposte");
+    expect(riposte.map(s => [s.place, s.effects.map(e => e.claimId)])).toEqual([["off", ["counter"]], ["off", ["counter"]]]);
+    for (const s of riposte) {
+      expect(s.effects[0].reason).toMatch(/^The Counter answers attack 2 on any ally \(ASSUMED: the page counts attacks on its owner, whom no attack reaches Off-Field\) at the attacker, hit by hit\./);
+      expect(s.effects[0].reason).not.toMatch(/on its owner at the attacker/);
+    }
+    expect(profileFor({ ...pack, info: { [name]: STAGE2_SYNTHETIC[name] } }, name, 1, "off", 3).moves!.counterRule).toEqual({ every: 2, victim: "ally", victimFrom: "off-field", fallback: "none" });
+  });
+
   it("does not treat Elation wording or participation as a played effect", () => {
     for (const owner of ["Trailblazer (Elation)", "Evanescia"]) {
       const lines = record.sentences.filter(s => s.owner === owner && /Elation DMG/.test(s.text));

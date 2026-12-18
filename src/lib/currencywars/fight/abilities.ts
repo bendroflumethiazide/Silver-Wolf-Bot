@@ -11,6 +11,8 @@
  *   random number and writes no event: the order of everything it starts is the order of its owners and their lists.
  *   Once the fight is decided (`host.ended()`) it counts nothing and starts nothing: no opening, reactive or
  *   end-of-turn ability follows the last kill or the end of the countdown, whichever ability brought it about.
+ *   The engine says whether a due ability was really used (`host.play` returns it). One that was not, because there
+ *   was nobody to hit, keeps its uses between own turns and its once flag (ABILITY_ASSUMED.use.notUsed).
  * - Hooks: `on(event, …)` is told after the abilities of an event were played, and `signal` tells listeners of things
  *   that are not triggers of this file (a heal, a resource gain, a helper's arrival, an Ultimate cast, an enemy's
  *   attack ending). Elation listens through them; later kits can.
@@ -45,12 +47,16 @@ export const ABILITY_ASSUMED = {
     /**
      * The attacker is no longer standing when the Counter comes due (another Counter to the same attack defeated it):
      * there is nobody to Counter, so it is not used and the count is spent. Stage 1 skipped it too. A page that says
-     * otherwise is followed (Yunli: "If there is no target to Counter, Counters a random enemy target").
+     * otherwise is followed (Yunli: "If there is no target to Counter, Counters a random enemy target"). Not being
+     * used, it spends no use and no once flag (see `use.notUsed`).
      */
     defeatedAttacker: "none" as CounterRule["fallback"],
     /**
      * An Off-Field character whose page counts attacks on the character: enemies only attack On-Field allies in this
      * engine, so an Off-Field owner could never be attacked. Attacks on any ally count for them, as in stage 1.
+     * A kit read from a page for the Off-Field position carries this reading in its rule (moves.ts counterRuleAt:
+     * `victim: "ally"`, `victimFrom: "off-field"`), so the card and the coverage record say what is played. The
+     * dispatcher applies the same to a rule written by hand with `victim: "self"` whose owner stands Off-Field.
      */
     offFieldSelf: "squad" as "squad" | "never",
     /** A Self-Defense strike back and a Squad Life Assassin's hit on Squad HP reach no ally as an attack: not counted (as in stage 1). */
@@ -68,6 +74,14 @@ export const ABILITY_ASSUMED = {
      * of their Max HP. Stage 1's convention for the turn move's cost, applied to every ability that lists a cost.
      */
     hpCost: "share of current HP, not paid at 10% of Max HP or less",
+    /**
+     * An ability that comes due and is not used (a damaging one with no enemy standing in the wave; a Counter whose
+     * attacker is gone and whose page gives no fallback): the events it counted are spent, as stage 1 spent them and
+     * as the defeated-attacker policy above says, so it is due again after its full count. A use "between own turns"
+     * and a once flag are spent only by a real use. The first version spent both, so a capped Follow-Up ATK whose
+     * trigger cleared the wave had no use left for the next wave, and a one-time ability was lost for the fight.
+     */
+    notUsed: "count spent; a capped use and the once flag are kept",
   },
   modifier: {
     /** "Lasting for N turn(s)": N of the holder's own turns, counted down as each of them starts. */
@@ -141,8 +155,11 @@ export function compileAbilities(p: Profile | undefined, o: { ultMult: number; h
 
 export interface AbilityOwner { id: string; place: "on" | "off"; abilities: readonly AbilityDef[] }
 export interface AbilityHost {
-  /** Carry out a due ability. `state` is its state after the use was counted; `counted` the events it took. */
-  play(owner: string, def: AbilityDef, cause: AbilityCause, counted: number): void;
+  /**
+   * Carry out a due ability; `counted` is the number of events it took. Returns whether it was really used: false
+   * when there was nobody to use it on, so no use and no once flag is spent (ABILITY_ASSUMED.use.notUsed).
+   */
+  play(owner: string, def: AbilityDef, cause: AbilityCause, counted: number): boolean;
   /** Whether a condition holds for the owner now. */
   holds(owner: string, condition: AbilityCondition): boolean;
   /** Whether the fight is decided (won, or the countdown used up). Nothing is counted or played from then on. */
@@ -204,9 +221,11 @@ export function createAbilities(owners: readonly AbilityOwner[], host: AbilityHo
         // A use the cap holds back keeps its count: it is due again at the next event once a use is free.
         if (st.count < def.trigger.count || st.left <= 0) continue;
         const counted = st.count;
+        // The events counted are spent either way. The use and the once flag are taken before the ability is played
+        // (nothing it sets off can use it a second time) and given back when it turns out not to have been used.
         st.count = 0; st.left--; st.uses++;
         if (def.once) st.done = true;
-        host.play(o.id, def, c, counted);
+        if (!host.play(o.id, def, c, counted)) { st.left++; st.uses--; if (def.once) st.done = false; }
         ended = host.ended();
         if (ended) break each;
       }

@@ -44,7 +44,5 @@ describe("warp simulator", () => {
     const share = five.filter((p) => p.featured).length / five.length;
     expect(share).toBeGreaterThan(0.62);
     expect(share).toBeLessThan(0.71);
-    // 300,000 pulls take 2 to 6 s here depending on what else the machine runs: the runner's 5 s default failed whole
-    // runs of the suite on time alone. The limit is the only change; every assertion above is as it was.
-  }, 30_000);
+  });
 });

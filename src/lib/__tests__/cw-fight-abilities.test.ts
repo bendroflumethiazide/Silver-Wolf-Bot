@@ -10,7 +10,7 @@ import { kitSizeCacheSize, profileFactor, resetKitSizeCache, simulateFight, type
 import { ABILITY_ASSUMED, abilityCostId, abilityEffectId, compileAbilities, createAbilities, DEFAULT_COUNTER } from "../currencywars/fight/abilities";
 import type { AbilityCause, AbilityDef } from "../currencywars/fight/abilityTypes";
 import { neighbours, reach, reached, targetOf, TARGET_WORDS } from "../currencywars/fight/targets";
-import { counterRuleOf, describeCounter, describeHits, hitsTotal, MOVES_ASSUMED, readHits, settleRiders, type Hit } from "../currencywars/moves";
+import { counterRuleAt, counterRuleOf, describeCounter, describeHits, hitsTotal, MOVES_ASSUMED, readHits, settleRiders, type Hit } from "../currencywars/moves";
 import { profileFor, profileOf, profileSummary } from "../currencywars/profiles";
 import { createRng } from "../warp/simulator";
 import { fa, fe } from "./fixtures/cw/packs";
@@ -379,7 +379,7 @@ describe("abilities as data: ids, effects and hooks", () => {
     const ab = createAbilities([
       { id: "a0", place: "on", abilities: [def("fu", "ally-attack", "others", 2, { caps: { betweenOwnTurns: 1 } }), def("guard", "attacked", "self", 2), def("open", "fight-start", "self", 1, { once: true })] },
       { id: "a1", place: "on", abilities: [def("watch", "attacked", "squad", 1), def("back", "attacked", "self", 1)] },
-    ], { play: (owner, d, cause, counted) => log.push(`${owner}:${d.id}<${cause.actor}#${counted}`), holds: () => true, ended: () => false });
+    ], { play: (owner, d, cause, counted) => { log.push(`${owner}:${d.id}<${cause.actor}#${counted}`); return true; }, holds: () => true, ended: () => false });
     ab.on("attacked", (n) => log.push(`heard attacked ${n.actor}>${n.victim}@${n.attack}`));
     ab.on("heal", (n) => log.push(`heard heal ${n.to} ${n.amount}`));
     ab.emit({ on: "fight-start", actor: "a0" }); ab.emit({ on: "fight-start", actor: "a0" });
@@ -403,8 +403,8 @@ describe("abilities as data: ids, effects and hooks", () => {
     ab.signal({ event: "heal", actor: "a1", to: "a0", amount: 12 });
     ab.signal({ event: "summon", actor: "a2" });
     expect(log.splice(0)).toEqual(["heard heal a0 12"]);
-    expect(() => createAbilities([{ id: "a0", place: "on", abilities: [def("x", "attacked", "self", 0)] }], { play: () => {}, holds: () => true, ended: () => false })).toThrow(/at least 1/);
-    expect(() => createAbilities([{ id: "a0", place: "on", abilities: [def("x", "attacked", "self", 1), def("x", "entry", "self", 1)] }], { play: () => {}, holds: () => true, ended: () => false })).toThrow(/defined twice/);
+    expect(() => createAbilities([{ id: "a0", place: "on", abilities: [def("x", "attacked", "self", 0)] }], { play: () => true, holds: () => true, ended: () => false })).toThrow(/at least 1/);
+    expect(() => createAbilities([{ id: "a0", place: "on", abilities: [def("x", "attacked", "self", 1), def("x", "entry", "self", 1)] }], { play: () => true, holds: () => true, ended: () => false })).toThrow(/defined twice/);
   });
 
   it("plays the opening shield and the turn-end support in the stage 1 order", () => {
@@ -480,7 +480,7 @@ describe("after review: the end of the fight, one attack per activation, costs a
     let ended = false;
     const log: string[] = [];
     const def = (id: string): AbilityDef => ({ id, source: id, trigger: { on: "own-move", scope: "self", count: 1 }, effects: [] });
-    const ab = createAbilities([{ id: "a0", place: "on", abilities: [def("first"), def("winner"), def("after")] }], { play: (_o, d) => { log.push(d.id); if (d.id === "winner") ended = true; }, holds: () => true, ended: () => ended });
+    const ab = createAbilities([{ id: "a0", place: "on", abilities: [def("first"), def("winner"), def("after")] }], { play: (_o, d) => { log.push(d.id); if (d.id === "winner") ended = true; return true; }, holds: () => true, ended: () => ended });
     ab.on("own-move", () => log.push("heard"));
     ab.emit({ on: "own-move", actor: "a0" });
     expect(log.splice(0)).toEqual(["first", "winner", "heard"]);
@@ -572,6 +572,113 @@ describe("after review: the end of the fight, one attack per activation, costs a
     const all = card("Deals Wind DMG to all enemies.");
     expect(all.ult).toMatchObject({ cost: 100, aoe: true });
     expect(profileSummary(all).some((s) => /\(all enemies\)/.test(s))).toBe(true);
+  });
+});
+
+describe("after the second review: a use is spent by a real use, and an Off-Field Counter says what it counts", () => {
+  const weak = { main: "weakest", fallback: "weakest" } as const;
+  const dealt = (out: FightOut, effect: string) => out.events.filter((e) => e.kind === "hit" && e.effect === effect).map((e) => [e.t, Math.round(e.amount!)]);
+  // Striker attacks at 100, 200, 300…: the first wave's only enemy, then the Wall of the second. The Owner of the
+  // ability under test has no turn before 1000, so nothing recharges in the time a test looks at.
+  const twoWaves = (profile: Profile, small: number, limit: number) =>
+    play(flat([fa("Striker", 100, 0, { maxHp: 1e9 }), still("Owner", profile)], [fe("Small", small, { atk: 0, spd: 1 }), fe("Wall", 1e9, { atk: 0, spd: 1, wave: 2, elite: true })], limit));
+  const chase = (every: number): Profile => ({ moves: { turn: [hit(1, "one")], followUp: { hits: [hit(0.8, "one")], every, ownTurn: false, cap: 1 } } });
+
+  it("a capped Follow-Up ATK whose trigger cleared the wave keeps its use for the next wave", () => {
+    // The attack at 100 defeats the first wave: the Follow-Up ATK comes due with nobody to hit. The first version
+    // spent its one use there, so the attack at 200 on the second wave went unanswered until the owner's turn.
+    const out = twoWaves(chase(1), 50, 350);
+    expect(out.events.filter((e) => e.kind === "wave").map((e) => e.t)).toEqual([100]);
+    expect(dealt(out, "a1:follow-up")).toEqual([[200, 80]]);
+    // The cap itself holds: one use between two own turns, so the attack at 300 is not answered, and against one
+    // wave the use is spent at 100.
+    expect(dealt(play(flat([fa("Striker", 100, 0, { maxHp: 1e9 }), still("Owner", chase(1))], [fe("Wall", 1e9, { atk: 0, spd: 1, elite: true })], 350)), "a1:follow-up")).toEqual([[100, 80]]);
+    // The events counted are spent all the same (ASSUMED, as stage 1 and as for a Counter whose attacker is gone):
+    // "after every second attack", due at 200 on an empty wave, is due again after two more attacks, at 400.
+    expect(ABILITY_ASSUMED.use.notUsed).toBe("count spent; a capped use and the once flag are kept");
+    const second = twoWaves(chase(2), 150, 450);
+    expect(second.events.filter((e) => e.kind === "wave").map((e) => e.t)).toEqual([200]);
+    expect(dealt(second, "a1:follow-up")).toEqual([[400, 80]]);
+  });
+
+  it("a one-time ability that comes due on an empty wave is still to come, and is used once", () => {
+    // Reactive: once, after a squadmate's attack. The first version set the once flag at 100 and the shot was lost.
+    const shot: AbilityDef = { id: "shot", source: "Opening Shot", path: "follow-up", trigger: { on: "ally-attack", scope: "others", count: 1 }, once: true, target: weak, effects: [{ kind: "hits", hits: [hit(3, "one")] }] };
+    const out = twoWaves({ abilities: [shot] }, 50, 450);
+    expect(dealt(out, "a1:shot")).toEqual([[200, 300]]);
+    // On the character's own move, with an HP cost: nothing is paid at 100, where the turn move cleared the wave.
+    const flourish: AbilityDef = { id: "flourish", source: "Flourish", path: "follow-up", trigger: { on: "own-move", scope: "self", count: 1 }, once: true, target: weak, effects: [{ kind: "hp-cost", share: 0.1 }, { kind: "hits", hits: [hit(2, "one")] }] };
+    const solo = play(flat([fa("Solo", 100, 0, { maxHp: 1000, profile: { moves: { turn: [hit(1, "one")] }, abilities: [flourish] } })], [fe("Small", 50, { atk: 0, spd: 1 }), fe("Wall", 1e9, { atk: 0, spd: 1, wave: 2, elite: true })], 450));
+    expect(dealt(solo, "a0:turn").map((x) => x[0])).toEqual([100, 200, 300, 400]);
+    expect(dealt(solo, "a0:flourish:self-cost")).toEqual([[200, 100]]);
+    expect(dealt(solo, "a0:flourish")).toEqual([[200, 200]]);
+    // A one-time Counter whose attacker another Counter has already defeated: not used (the documented policy), and
+    // still there for the next attack.
+    const riposte: AbilityDef = { id: "riposte", source: "Riposte", path: "counter", trigger: { on: "attacked", scope: "squad", count: 1 }, once: true, target: { main: "attacker", fallback: "none" }, effects: [{ kind: "attack", mult: 1, aoe: false }] };
+    // Weak attacks at 40 and falls to the first Counter; Tough attacks at 100 and 200.
+    const fight = play(flat([still("Guard", { counter: { mult: 10 } }), still("Second", { abilities: [riposte] }, { place: "off" })], [fe("Weak", 50, { atk: 10, spd: 250 }), fe("Tough", 1e9, { atk: 10, spd: 100, elite: true })], 250));
+    expect(counters(fight, "a0").map((c) => [c.t, c.to])).toEqual([[40, "e0"], [100, "e1"], [200, "e1"]]);
+    expect(counters(fight, "a1").map((c) => [c.t, c.to, c.effect])).toEqual([[100, "e1", "a1:riposte"]]);
+  });
+
+  it("the dispatcher gives back the use and the once flag of an ability its host did not use, and keeps the count spent", () => {
+    let used = false;
+    const log: string[] = [];
+    const capped: AbilityDef = { id: "capped", source: "capped", trigger: { on: "ally-attack", scope: "others", count: 2 }, caps: { betweenOwnTurns: 1 }, effects: [] };
+    const single: AbilityDef = { id: "single", source: "single", trigger: { on: "ally-attack", scope: "others", count: 1 }, once: true, effects: [] };
+    const ab = createAbilities([{ id: "a0", place: "on", abilities: [capped, single] }], { play: (_o, d) => { log.push(d.id); return used; }, holds: () => true, ended: () => false });
+    const attack = () => ab.emit({ on: "ally-attack", actor: "a1" });
+    // Not used: both come due and are played, neither is spent; the count of two starts again.
+    attack(); attack();
+    expect(log.splice(0)).toEqual(["single", "capped", "single"]);
+    expect(ab.state("a0", "capped")).toEqual({ count: 0, left: 1, uses: 0, done: false, lastAttack: 0 });
+    expect(ab.state("a0", "single")).toEqual({ count: 0, left: Infinity, uses: 0, done: false, lastAttack: 0 });
+    // Used: the once flag is set and the one use is taken.
+    used = true;
+    attack(); attack();
+    expect(log.splice(0)).toEqual(["single", "capped"]);
+    expect(ab.state("a0", "capped")).toMatchObject({ count: 0, left: 0, uses: 1 });
+    expect(ab.state("a0", "single")).toMatchObject({ uses: 1, done: true });
+    // Held back by the cap, the count is kept; after the owner's turn it is due at the next attack.
+    attack(); attack();
+    expect(log.splice(0)).toEqual([]);
+    expect(ab.state("a0", "capped")).toMatchObject({ count: 2, left: 0, uses: 1 });
+    ab.recharge("a0");
+    attack();
+    expect(log.splice(0)).toEqual(["capped"]);
+    expect(ab.state("a0", "capped")).toMatchObject({ count: 0, left: 0, uses: 2 });
+  });
+
+  it("an Off-Field kit whose page counts attacks on the character says that it counts the squad's, and plays that", () => {
+    // The rule as the page reads, and as each position plays it.
+    const page = { every: 2, victim: "self", victimFrom: "page", fallback: "none" } as const;
+    expect(counterRuleAt(page, "on")).toBe(page);
+    expect(counterRuleAt(page, "off")).toEqual({ every: 2, victim: "ally", victimFrom: "off-field", fallback: "none" });
+    const allies = { every: 1, victim: "ally", victimFrom: "page", fallback: "random" } as const;
+    expect(counterRuleAt(allies, "off")).toBe(allies);
+    expect(ABILITY_ASSUMED.counter.offFieldSelf).toBe("squad");
+    // The same rows On-Field and Off-Field. The first version said "on this character" for both, while the fight
+    // counted the squad's attacks for the Off-Field owner.
+    const on = profileOf(STAGE2_SYNTHETIC["Twin Riders"], "Twin Riders", 1, "on", 3);
+    const off = profileOf(STAGE2_SYNTHETIC["Rear Riders"], "Rear Riders", 1, "off", 3);
+    expect(on.moves!.counterRule).toEqual(page);
+    expect(off.moves!.counterRule).toEqual({ every: 2, victim: "ally", victimFrom: "off-field", fallback: "none" });
+    const card = (p: Profile) => profileSummary(p).filter((s) => s.startsWith("Counter")).map((s) => s.replace(/\): .*$/, ")"));
+    expect(card(on)).toEqual(["Counter (after 2 attacks on this character, at the attacker)"]);
+    expect(card(off)).toEqual(["Counter (after 2 attacks on any ally (ASSUMED for an Off-Field owner: the page counts attacks on this character), at the attacker)"]);
+    const scope = (p: Profile) => compileAbilities(p, { ultMult: 3 }).find((d) => d.id === "counter")!.trigger;
+    expect([scope(on), scope(off)]).toEqual([{ on: "attacked", scope: "self", count: 2 }, { on: "attacked", scope: "squad", count: 2 }]);
+    // What the card says is what the fight does: Off-Field, every second attack on the ally in front is answered.
+    const out = play(flat([still("Front", undefined), still("Rear Riders", off, { place: "off" })], pair(), 130));
+    const onFront = attacksOn(out, "a0");
+    expect(onFront).toHaveLength(4);
+    expect(attacksOn(out, "a1")).toHaveLength(0);
+    expect(counters(out, "a1").map((c) => [c.answers, c.stacks])).toEqual([[onFront[1], 2], [onFront[3], 2]]);
+    // The typical Counter of a page without numbers carries the same reading.
+    const guard = profileOf(STAGE2_SYNTHETIC["Rear Guard"], "Rear Guard", 1, "off", 2);
+    expect(guard.counter!.rule).toEqual({ every: 1, victim: "ally", victimFrom: "off-field", fallback: "none" });
+    expect(profileSummary(guard)).toContain("Counter (after each attack on any ally (ASSUMED for an Off-Field owner: the page counts attacks on this character), at the attacker)");
+    expect(describeCounter({ every: 1, victim: "ally", victimFrom: "page", fallback: "none" })).toBe("after each attack on an ally, at the attacker");
   });
 });
 

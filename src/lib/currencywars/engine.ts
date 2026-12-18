@@ -861,23 +861,25 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
    * - A damaging ability with no enemy standing in the wave is not used: nothing is paid and nothing else of it
    *   happens (ASSUMED, ABILITY_ASSUMED.use.emptyWave: the turn move was never used on an empty wave in stage 1).
    * - Nothing follows the end of the fight: an effect that wins it (or uses up the countdown) is the ability's last.
+   *
+   * Returns whether the ability was used. The dispatcher spends a use between own turns and a once flag only then.
    */
-  const playAbility = (owner: string, def: AbilityDef, cause: AbilityCause, counted: number) => {
-    if (stop()) return;
+  const playAbility = (owner: string, def: AbilityDef, cause: AbilityCause, counted: number): boolean => {
+    if (stop()) return false;
     const a = allies.find((x) => x.id === owner)!;
     const effect = def.path ? (def.id === def.path ? effectOf(a, def.path) : abilityEffectId(a.id, def)) : undefined;
     const damaging = effect !== undefined && def.effects.some((x) => x.kind === "hits" || x.kind === "attack");
-    if (damaging && !alive().length) return;
+    if (damaging && !alive().length) return false;
     let main: E | undefined, at: number | undefined, lost = false;
     if (def.target?.main === "attacker") {
       const pool = alive();
-      if (!pool.length) return;
+      if (!pool.length) return false;
       // The attacker, while it stands. Without it: nothing (ASSUMED, ABILITY_ASSUMED.counter.defeatedAttacker), or
       // what the page says instead (a random enemy of the wave: the only draw a Counter can make).
       const foe = enemies.find((e) => e.id === cause.actor);
       lost = !foe || foe.hp <= 0 || !pool.includes(foe);
       main = !lost ? foe : def.target.fallback === "random" ? pool[Math.floor(rng() * pool.length) % pool.length] : def.target.fallback === "weakest" ? weakest(pool) : undefined;
-      if (!main) return;
+      if (!main) return false;
     }
     // The activation's attack id, opened where stage 1 opened it: once it is known that the ability is used.
     if (damaging) at = fx.open(effect);
@@ -913,6 +915,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
         if (holders.length) log({ kind: "boon", from: a.id, text: `${a.f.name}: ${def.source}` });
       }
     }
+    return true;
   };
   const holds = (owner: string, c: AbilityCondition) => {
     const a = allies.find((x) => x.id === owner)!;
