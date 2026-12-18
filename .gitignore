@@ -54,3 +54,6 @@ next-env.d.ts
 /dist-desktop/
 /dist-server/
 /release/
+
+# Local Currency Wars wiki snapshots for the offline audit
+/.cw-data/

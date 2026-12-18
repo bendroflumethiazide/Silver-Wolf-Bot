@@ -1,0 +1,82 @@
+/** Local runner. No network in the test suite. For acquisition only, set
+ * CW_ACQUIRE=approved after human approval and select "acquire dated CW snapshot".
+ * CW_PACK=<path> inspects a dated snapshot. CW_DOCS_UPDATE=1 also writes docs.
+ * CW_CAPTURE_BEFORE=1 is a one-time operation on the unchanged stage 1 readers.
+ */
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, it } from "vitest";
+import { acquirePack, readPack } from "../../../scripts/cw-coverage-input";
+import { coverageOf, type CoverageRecord } from "../currencywars/coverage";
+import { FILES, GAPS, generateDocuments, PLANS, ROSTER } from "../currencywars/docgen";
+import { STAGE2_PACK } from "./fixtures/cw/roster-stage2";
+
+if (process.env.CW_ACQUIRE === "approved") it("acquire dated CW snapshot", acquirePack, 180_000);
+
+const read = (file: string) => readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+const doc = (file: string) => read(join("docs", file));
+const previous = () => ({ [GAPS]: doc(GAPS), [PLANS]: doc(PLANS), [ROSTER]: doc(ROSTER) });
+const baseline = "src/lib/__tests__/fixtures/cw/coverage-before.json";
+const hash = (s: string) => createHash("sha256").update(s).digest("hex");
+const shortId = (id: string) => hash(id).slice(0, 24);
+const ids = (record: CoverageRecord) => record.sentences.map(s => shortId(s.id));
+const inventory = (record: CoverageRecord) => ({
+  stars: record.stars, counts: record.counts, ids: ids(record),
+  inventory: { memoAndHelper: record.inventory.memoAndHelper, others: record.inventory.others.map(shortId) },
+});
+
+it("round trips all three reports with preserved narrative and offline fixtures", () => {
+  const pack = STAGE2_PACK;
+  const record = coverageOf(pack);
+  const manual = "A preserved stage note.\n";
+  const once = generateDocuments(pack, record, { [GAPS]: manual, [PLANS]: manual, [ROSTER]: manual });
+  const twice = generateDocuments(pack, record, once);
+  expect(twice).toEqual(once);
+  for (const file of FILES) {
+    expect(once[file].split(manual)).toHaveLength(2);
+    expect(once[file]).toContain(pack.source);
+    for (const s of record.sentences) expect(once[file]).not.toContain(s.text);
+  }
+  expect(once[ROSTER]).toContain(record.counts.partial + " partly played");
+  expect(once[GAPS]).toContain("1,106");
+  expect(once[GAPS]).toContain("NOT PLAYED");
+  expect(once[PLANS]).toContain("| Silver | 1 |");
+  expect(() => generateDocuments(pack, record, { ...once, [GAPS]: once[GAPS].replace("CW GENERATED END", "") })).toThrow(/markers/);
+});
+
+it("reproduces the starting sentence identities and generates the local audit only on explicit request", () => {
+  const fixture = coverageOf(STAGE2_PACK);
+  const path = process.env.CW_PACK;
+  const pack = path ? readPack(path) : undefined;
+  const whole = pack && coverageOf(pack);
+  const snapshot = path && whole && pack ? {
+    ...inventory(whole), sha256: hash(read(path)), date: pack.fetchedAt, version: pack.version,
+  } : undefined;
+  if (process.env.CW_CAPTURE_BEFORE === "1") {
+    writeFileSync(baseline, JSON.stringify({ fixture: inventory(fixture), snapshot }, null, 2) + "\n", { flag: "wx" });
+  }
+  const bytes = read(baseline);
+  expect(hash(bytes)).toBe("6212957a9cab9d2cd56cf65dba8016fb5f99ea62d23256e0d940592ed712782b");
+  const before = JSON.parse(bytes);
+  for (const { ids, counts, inventory } of [before.fixture, before.snapshot]) {
+    expect(ids.length).toBe(counts.played + counts.partial + counts["not-played"] + counts.description);
+    for (const id of inventory.others) expect(ids).toContain(id);
+  }
+  expect(ids(fixture)).toEqual(before.fixture.ids);
+  if (process.env.CW_DOCS_UPDATE === "1" && !pack) throw Error("Set CW_PACK to the approved local snapshot");
+  if (!pack || !whole || !snapshot) return;
+  if (before.snapshot?.sha256 === snapshot.sha256) {
+    expect(snapshot.ids).toEqual(before.snapshot.ids);
+    expect(whole.characters).toHaveLength(60);
+    expect(whole.investments).toHaveLength(370);
+  }
+  expect(new Set(snapshot.ids).size).toBe(snapshot.ids.length);
+  console.log("Local audit", snapshot.date, snapshot.counts, whole.inventory);
+  const old = previous();
+  const docs = generateDocuments(pack, whole, old);
+  expect(generateDocuments(pack, whole, docs)).toEqual(docs);
+  if (process.env.CW_DOCS_UPDATE === "1") {
+    for (const file of FILES) writeFileSync(join("docs", file), docs[file]);
+  } else if (process.env.CW_DOCS_CHECK === "1") expect(docs).toEqual(old);
+});
