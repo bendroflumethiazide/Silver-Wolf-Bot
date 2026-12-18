@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { profileFactor } from "../currencywars/engine";
 import { assembleFight } from "../currencywars/fight/assemble";
+import { describeNode } from "../currencywars/fight/nodeContext";
 import { buildOpposition, countdown, enemySpeed, type OppositionContext } from "../currencywars/fight/opposition";
-import { resolveSquad, type SquadContext } from "../currencywars/fight/squad";
+import { resolveSquad, squadNode, type SquadContext } from "../currencywars/fight/squad";
 import type { CwPack } from "../currencywars/sim";
 
 const pack: CwPack = {
@@ -14,6 +15,8 @@ const pack: CwPack = {
   equipment: { basic: [{ name: "Gloves", tags: [], stats: "On-Field Strength 25%" }], advanced: [] },
 };
 
+// The squad context in the form every caller used before stage 2: the `boss` flag and no `node`. The tests below
+// that were written then run on it unchanged.
 function squadContext(): SquadContext {
   return {
     placed: [{ u: { uid: 7, name: "Pilot", cost: 2, stars: 1, items: ["Gloves"] }, place: "on" }],
@@ -51,6 +54,50 @@ describe("fight assembly from plain combat inputs", () => {
     });
     expect(input).toMatchObject({ limit: 300, boss: false, reviveCost: 35, idleItems: 2 });
     expect(input.enemies).toHaveLength(5);
+  });
+
+  it("takes the node as a legacy boss flag or as a node context, and the node context wins (defect 3)", () => {
+    // Two things that read the node differently: equipment that names "Encounter and Boss Nodes" (the node's type),
+    // and the AoE ATK Bond's "DMG taken by Boss Enemies" (the enemy's class). The Pilot is not a member of the Bond,
+    // so the only thing it gives here is its squad-wide Boss bonus.
+    const level = { count: 4, effect: "30% DMG Amplification. Increases DMG taken by Boss Enemies by 50%.", tier: "silver" } as const;
+    const aoe = { name: "AoE ATK", category: "School", members: ["Somebody else"], summary: "", levels: [level] } as CwPack["bonds"][number];
+    const nodes: CwPack = {
+      ...pack, bonds: [aoe],
+      equipment: { ...pack.equipment!, advanced: [{
+        name: "Node Blade", tags: [], stats: [], users: [], recipe: ["Gloves", "Gloves"],
+        effect: "The wearer's DMG Amplification increases by 20%/30%, and they gain an additional 12%/18% in Encounter and Boss Nodes.",
+      }] },
+    };
+    const read = (where: Pick<SquadContext, "node" | "boss">) => {
+      // Only what `where` says about the node: the base context's own flag is taken out first.
+      const base: Partial<SquadContext> = squadContext();
+      delete base.boss;
+      const squad = resolveSquad(nodes, {
+        ...base, ...where,
+        placed: [{ u: { uid: 7, name: "Pilot", cost: 2, stars: 1, items: ["Node Blade"] }, place: "on" }],
+        touched: [{ bond: aoe, count: 4, active: level, next: null, tier: "silver" }],
+      } as SquadContext);
+      // The Pilot's DMG Amplification: the Blade's own amounts and whatever the Bond gives the squad.
+      return { dmg: Math.round(squad.per[0].stats.dmg * 1e9) / 1e9, bossBonus: squad.effects[0].squad.dmg ?? 0 };
+    };
+    const node = (kind: "Combat" | "Encounter" | "Boss") => describeNode({ kind, plane: 0, lastCombat: false });
+    // The legacy flag is one answer to both questions, as it always was: true is a Boss node against a Boss enemy,
+    // false a Combat node against ordinary waves.
+    expect(squadNode({ boss: true })).toEqual(node("Boss"));
+    expect(squadNode({ boss: false })).toEqual(node("Combat"));
+    expect(read({ boss: true })).toEqual({ dmg: 0.82, bossBonus: 0.5 }); // 20% + 12% from the Blade, 50% from the Bond
+    expect(read({ boss: false })).toEqual({ dmg: 0.2, bossBonus: 0 });
+    // The same two through the node context, which gives the same result.
+    expect(read({ node: node("Boss") })).toEqual(read({ boss: true }));
+    expect(read({ node: node("Combat") })).toEqual(read({ boss: false }));
+    // Only the node context can say "Encounter": the equipment's node clause counts and no Boss enemy is there.
+    expect(read({ node: node("Encounter") })).toEqual({ dmg: 0.32, bossBonus: 0 });
+    // Precedence: with both given the node context is read and the flag is not, whichever way they disagree.
+    expect(squadNode({ node: node("Encounter"), boss: true })).toEqual(node("Encounter"));
+    expect(read({ node: node("Encounter"), boss: true })).toEqual(read({ node: node("Encounter") }));
+    expect(read({ node: node("Combat"), boss: true })).toEqual(read({ boss: false }));
+    expect(read({ node: node("Boss"), boss: false })).toEqual(read({ boss: true }));
   });
 
   it("applies Plot Armor before evaluating rules for allies and enemies", () => {

@@ -373,3 +373,222 @@ Run on 18 December 2026 on the finished task.
 - `REF.limit` 300 and the 200 fallback in `kitSize.ts` were chosen when countdowns were 200 to 360 long.
 - The second-cycle length of the Plane 2 and 3 Boss fights, and a Third Plane node as a single cycle, are ASSUMED
   until a readable source shows them.
+
+## Task 2: node type and enemy class (defect 3)
+
+Done by Claude on the merge of task 1 (`67efe72`). A node is now described twice, by its type and by the classes of
+the enemies fought in it, and every rule reads the one its sentence names. No balance coefficient changed, no working
+record changed and nothing was re-recorded.
+
+### What was wrong
+
+Stage 1 had one flag called `boss`. `teamPower` set it for Boss nodes **and** Encounter nodes
+(`run.ts:2281` at `67efe72`: `kind === "Boss" || kind === "Encounter"`) and handed it to everything that asked about
+the fight. That is the right question for equipment that says "in Encounter and Boss Nodes" and the wrong one for a
+rule that names a Boss enemy, because an Encounter is fought as ordinary waves. Three places read the wrong thing:
+
+| Where (at `67efe72`) | Rule | What it read at an Encounter |
+| --- | --- | --- |
+| `run.ts:1142` `ruleCtx` → `rules.ts:150`, `152`, `194` | Sucker Punch, Precise Demolition, Tactical Eyepiece | a Boss enemy and one wave |
+| `squad.ts:251` Bond context → `combat.ts:336` | AoE ATK | a Boss enemy |
+| `run.ts:2244` `ahaStats` | Aha's own equipment | always "not an Encounter or Boss node" |
+
+The rest of the fight already asked the right question and was left as it was: `affixStats` (enemy class and
+`bossNode` as two arguments), the Assassins, the countdown affixes, Difficulty Modifier, minimum progress, the kit's
+reference fight and `FightIn.boss` (all `kind === "Boss"` or the node type), and the engine's per-enemy checks
+(`EnemyIn.boss` for phases, Execute and Blazing Vengeance). Those are now pinned by tests so the two meanings cannot
+be merged again unnoticed.
+
+### What changed
+
+- **`fight/nodeContext.ts`** (new). `enemyPlan()` says which enemies a node has, as classes and waves, without a
+  random number. `nodeContext(kind, plan)` holds the node's type (`kind`, `bossNode`, `encounterNode`, `combatNode`,
+  `rewardNode`) beside the enemies (`enemies` per class, `bossEnemy`, `followers`, `waves`). `describeNode()` is the
+  two together for a node as the simulator builds it. `encounterOrBossNode(kind)` is the equipment clause.
+- **`fight/opposition.ts`**. `buildOpposition` builds exactly the plan: names are drawn in the plan's order, then the
+  Time Assassin's roll, as before. The counts that used to be written there (4, 5, 5 + 1, the wave split) are now
+  only in `enemyPlan`. It returns the `node` it built from. The wave is built once and the squad's reading of the
+  plan draws nothing: the test counts the draws.
+- **`fight/squad.ts`**. `SquadContext` takes the node as `node: NodeContext`, or as the `boss` flag it had before (see
+  the table below; `squadNode()` turns either into one node context before anything is resolved). Equipment gets the node
+  type, Bonds get `bossEnemy`, Hidden MMR and Onboarding Package read equipment with the node type.
+- **`run.ts`**. `nodeContextOf(s)` is the one place a run's node is described; `teamPower`, `ruleCtx` and
+  `buildFight` use it. `ruleCtx` passes `boss: node.bossEnemy` and `waves: node.waves`. `ahaStats` reads Aha's
+  equipment at the node the run stands on. `battle()` calls its flag `bossNode`.
+- **`fight/assemble.ts`**. The kit's reference fight is shaped by `bossEnemy`; `FightIn.boss` is `bossNode`. Stage 1
+  used `kind === "Boss"` for both, which gives the same values; the two are now named apart.
+- **`rules.ts`, `combat.ts`**. See the next table.
+
+Fields that keep the name `boss`, each with its one meaning written on it:
+
+| Field | Means | Read by |
+| --- | --- | --- |
+| `FightIn.boss` | the node is a Boss node | the engine, for Ultimate Instant only |
+| `EnemyIn.boss` / `elite` | this enemy's class | phases, Execute, Blazing Vengeance, AoE cadence |
+| `CombatCtx.boss` (`rules.ts`) | a Boss-class enemy fights here | Precise Demolition, Tactical Eyepiece |
+| `BondCtx.boss` (`combat.ts`) | a Boss-class enemy fights here | AoE ATK |
+| `ItemCtx.boss`, `ItemContext.boss` | the node is an Encounter or Boss node; ignored when `node` is given | equipment with the node clause |
+| `SquadContext.boss` (`fight/squad.ts`) | the older input, one flag for both questions: `true` is a Boss node against a Boss enemy, `false` a Combat node against ordinary waves; ignored when `node` is given | `squadNode()`, once, before resolution |
+
+A caller must give `SquadContext` one of the two (the type says so). `boss` gives equipment, Bonds and Hidden MMR
+what it gave them before stage 2. It cannot say "Encounter"; only `node` can, and the run passes `node`.
+
+`FightIn.boss` is in `fight/engine.ts`, which the kit task owns in this stage; its meaning is documented in
+`assemble.ts` where it is set, and the comment on the field itself was proposed to Codex.
+
+### Each rule, what it reads and why
+
+Wording is the HSR Wiki's 4.7 text as fetched on 18 December 2026. **The snapshot file itself was not available to
+this task**; the sentences were taken from the fetch output kept in the run log of the stage's research step, and
+nothing was downloaded again. Sentences that were not in that log are marked.
+
+| Rule | Reads | Wording | Label |
+| --- | --- | --- | --- |
+| Showdown Impending | node type (Boss or Encounter) | affix text in `affixes.ts` | VERIFIED, unchanged |
+| Satisfying Brawl | node type (Combat) | affix text | VERIFIED, unchanged |
+| Time Assassin, Squad Life Assassin | node type (Combat or Strategy) | affix text ("During Combat Nodes", "in Combat Notes") | VERIFIED; a Strategy node counting as a Combat node and the Time Assassin's 50% chance are ASSUMED, as in stage 1 |
+| Star-Siphoning Devil | node type (Boss), any enemy class there | affix text | VERIFIED, unchanged |
+| Difficulty Modifier | node type (Encounter or Boss) | sentence not in hand | ASSUMED, unchanged |
+| Minimum progress | node type (Boss from A3, Encounter from A4) | the wiki says only "significantly more" Squad HP | the half and the doubling are ASSUMED (`AFFIX_ASSUMED`), unchanged |
+| Ultimate Instant | node type (Boss), under 100 left | as in task 1 | unchanged |
+| Equipment "an additional X in Encounter and Boss Nodes" | node type | the clause itself | VERIFIED wording; the item's wiki name was not in hand, the code matches the clause |
+| Boss Enhancement | enemy class (Boss) | affix text | VERIFIED, unchanged |
+| Follower Enhancement, Follower Corrosion | enemy class (Normal or Elite) | affix text | VERIFIED, unchanged |
+| Blazing Vengeance | enemy class of the one that died ("non-boss") | affix text | VERIFIED, unchanged |
+| Precise Demolition | enemy class | "DMG up to 50% of Max HP can be dealt to the Boss Enemy." | VERIFIED reading. The other branch (one enemy in five) is ASSUMED, unchanged |
+| Tactical Eyepiece | enemy class | "When ally squad defeats Normal/Elite and Boss enemies, regenerates 25%/75% Energy." | VERIFIED reading. Amounts ASSUMED, unchanged (30, and 1.5 times that with a Boss enemy). The + and ++ sentences were not in hand: read the same way, ASSUMED |
+| Sucker Punch | waves | "At the start of each battle wave, deals 1000% base DMG to the enemy target with the highest Max HP…" | VERIFIED reading. It names neither a node nor a class |
+| AoE ATK, levels 4, 6 and 8 | enemy class | "Increases DMG taken by Boss Enemies by 50%." (the same sentence at each level) | VERIFIED reading. Played as 0.5 squad DMG Amplification for the whole fight: an ASSUMED approximation, unchanged (see the open points) |
+
+Left as they are and not part of this defect: Trotter Virus and Mr. Yang's robot read the node type in
+`escapade.ts`; nothing in `gear.ts` or `affixes.ts` reads either flag wrongly, so neither file was edited.
+
+### What a player's run now does differently
+
+Only where one of the five things in the first table is in play, and only at an Encounter, except for the last two
+rows. The numbers are from the test's A2-1 First Plane board.
+
+| Rule | At an Encounter, stage 1 | Now | Coefficient |
+| --- | --- | --- | --- |
+| Precise Demolition, enemy HP kept | 0.50 | 0.80 | both branches unchanged |
+| Sucker Punch, enemy HP kept | 0.98 (one wave) | 0.96 (two waves) | 1000% per wave, unchanged |
+| Tactical Eyepiece, squad Energy | 45 | 30 | 30 and ×1.5, unchanged |
+| AoE ATK at level 4 or more, squad DMG Amplification | +0.5 | nothing | 0.5, unchanged |
+| Aha's equipment with the node clause (20% + 12% in the fixture) | 0.20 | 0.32 | the item's own numbers |
+| AoE ATK against a Boss enemy at level 6, squad DMG Amplification | +1.0 | +0.5 | 0.5, unchanged |
+| AoE ATK against a Boss enemy at level 8, squad DMG Amplification | +1.5 | +0.5 | 0.5, unchanged |
+
+The last two rows are a second fault on the same line, found while checking the wording: stage 1 added 50% for each
+level reached (1.0 and 1.5 of DMG Amplification), and no level says 100% or 150%. A Bond plays its highest active level, each level's text carries the
+sentence once, so it is 50%. The number is now the named constant `AOE_BOSS_DMG_TAKEN` in `combat.ts`. This is the
+one change here that touches a Boss node's numbers; it is a correction of how often a VERIFIED number is applied,
+not a new number.
+
+### Tests
+
+`cw-fight-nodes.test.ts` is new (20 tests). The oracle gained `checkOpposition` and ten refusal cases (29 → 39).
+`cw-fight-assembly.test.ts` keeps its squad context as it was (`boss: false`, the older form) and gained one test,
+"takes the node as a legacy boss flag or as a node context, and the node context wins": the flag and the node
+context give the same squad for a Boss node and for a Combat node, only the node context gives an Encounter (the
+equipment's 20% + 12% and no Boss bonus), and with both given the node context is the one read.
+
+The new tests were run against stage 1's reading by putting the old flag back in the working tree
+(`ruleCtx` and the Bond context given "Encounter or Boss node", no wave count, AoE ATK added per level, Aha's
+equipment read with `boss: false`) and then restoring the files. Three tests fail there and pass now:
+
+| Defect locus | Test in `cw-fight-nodes.test.ts` | On stage 1's reading |
+| --- | --- | --- |
+| `ruleCtx`: Precise Demolition, Sucker Punch, Tactical Eyepiece | "the same three rules through a real run, into the enemies the fight is given" | Precise Demolition `[0.8, 0.8, 0.8, 0.5, 0.5]` where `[0.8, 0.8, 0.8, 0.8, 0.5]` is expected (the fourth place is the Encounter) |
+| Bond context and the per-level sum: AoE ATK | "AoE ATK: 'Increases DMG taken by Boss Enemies by 50%' needs a Boss enemy, and is 50% at each level that says so" | the Encounter has the bonus |
+| `ahaStats`: Aha's equipment | "Aha's own equipment is read at the node too" | 0.20 where 0.32 is expected |
+
+The other seventeen pass on stage 1's reading as well. They pin what was already right and what the task asked to
+be crossed, with actual amounts:
+
+| What | Test |
+| --- | --- |
+| The plan per node type; type and classes kept apart; a Boss enemy outside a Boss node and followers inside one, as contexts | "plans every node's enemies by class and wave…" |
+| The fight has exactly the planned enemies; planning draws no random number; an ordinary Encounter is five Normal enemies in two waves | "builds exactly the planned enemies…" |
+| Squad, rules and fight get one description at every node of a real run | "gives a real run's squad and fight the same description at every node" |
+| Equipment's node clause at Encounter and Boss, not elsewhere | "equipment: 'an additional X in Encounter and Boss Nodes'…" |
+| Onboarding Package and Hidden MMR | "Onboarding Package and Hidden MMR read equipment with the node's type" |
+| Showdown Impending, Satisfying Brawl | "…move the countdown of the node they name, once" |
+| Both Assassins: where they come, the Time Assassin's 7 off the countdown per attack, the Squad Life Assassin's 2 Squad HP per attack and its payment | "both Assassins come to Combat nodes only, and do what their affix says" |
+| Star-Siphoning Devil, Boss Enhancement, Follower Enhancement and Corrosion, crossed four ways | "Star-Siphoning Devil reads the Boss node; Boss and Follower Enhancement read the enemy's class" |
+| Difficulty Modifier | "…lowers the enemy level at Encounter and Boss nodes only" |
+| Minimum progress | "minimum progress: a Boss node from A3 and an Encounter node from A4…" |
+| The three rules with crossed contexts (Boss enemy at a non-Boss node, followers at a Boss node) | "Precise Demolition…", "Tactical Eyepiece…", "Sucker Punch counts waves…" |
+| Ultimate Instant reads `FightIn.boss` and not `EnemyIn.boss` | "Ultimate Instant follows the node (FightIn.boss), not the enemy (EnemyIn.boss)" |
+| Phases belong to the Boss enemy | "a Boss enemy has phases, at any node, and a follower has none" |
+| Class-specific death effect | "Blazing Vengeance: a follower's death enrages the others, a Boss enemy's does not, whatever the node" |
+| Reference fight shaped by the enemy class | "the kit's reference fight is shaped by the enemy's class, so an Encounter measures like a Combat node" |
+
+A second run with a mistake stage 1 did not make (the Encounter-or-Boss flag also given to `FightIn.boss` and to the
+reference fight) fails three more of these and four oracle tests ("Ultimate Instant at this Encounter node"), so the
+split is guarded in that direction too.
+
+The oracle (`cw-report-oracle.test.ts`) now also checks, for every fight it reads, from the events alone: the
+enemy classes and waves the node type allows, phases only on Boss enemies, Assassins only at Combat and Strategy
+nodes that have the affix, Squad HP hit only by a Squad Life Assassin standing there, Action Value taken by an enemy
+only by a Time Assassin, and Ultimate Instant only at a Boss node and exactly when under 100 was left.
+
+That an Assassin stands in a fight and that it did something are witnessed under different names. The golden
+scenarios must show all of: "Time Assassin stands here", "Squad Life Assassin stands here", "Time Assassin took
+Action Value" and "Squad Life Assassin" (Squad HP actually lost, the witness the oracle had before this task).
+
+### Working records
+
+No scenario of `golden-fights.json` and no row of `clear-rates-stage1.json` changed. Both replay unflagged in the
+suite, and `CW_GOLDEN_UPDATE` was not used in this task. The reason nothing moved is that no fixture pack or scenario
+holds Precise Demolition, Sucker Punch, Tactical Eyepiece, the AoE ATK Bond or a piece of equipment with the node
+clause (checked by searching `fixtures/cw/`); the new test file brings its own. The refactoring of the opposition
+builder therefore shows as byte-identical records, which is what it should do.
+
+`baseline-2.0.1.json`, `saved-runs-2.0.1/` and `clear-rates-stage2-countdown.json` were not touched (`git diff` is
+empty for all three).
+
+### Corrections after review
+
+Codex reviewed the first version of this task and asked for two changes and two corrections of wording. All four
+were made. No record changed and nothing was re-recorded.
+
+- The oracle recorded "a Squad Life Assassin stands here" under the same name as "Squad HP was lost to one", so the
+  second could be satisfied by the first. They now have different names and both are required, and a Time Assassin's
+  Action Value has its own witness too. Checked by taking the damage witness out: "every golden scenario" then fails
+  although the Assassin still stands in the fight. Two refusal cases were added (a Squad HP hit, and a Time
+  Assassin's Action Value, written as another enemy's), which makes 39.
+- `SquadContext` had lost its `boss` field. It is back as a documented older input beside `node`, normalised once by
+  `squadNode()`, with `node` taking precedence; both forms and the precedence are tested (see Tests).
+- The comment on the AoE ATK Bond said squad DMG Amplification was "the same thing" as DMG taken while the Boss is
+  alone. It is not, because of the soft cap; the code and this document now call it an ASSUMED approximation and give
+  the size of the difference.
+- The equipment note for "an additional X in Encounter and Boss Nodes" said "doubled here". The second amount is its
+  own number (20% and 12% in the fixture). The note now reads "+12% more at this node" or "+12% more in Encounter
+  and Boss nodes", from the item's own text.
+
+### Verification
+
+Run on 18 December 2026 on the finished task.
+
+- The coordinator's command (`tsc --noEmit`, `eslint src`, the whole Vitest suite): passes. 605 tests in 43 files,
+  604 passed and 1 skipped (the recorder of the frozen file). That count includes the two test files of the
+  provenance task (defects 4, 7 and 8), which were in the working tree when the corrections after review were made;
+  the first version of this task ended on 585 tests in 41 files.
+- The golden comparison and the oracle ran in that suite without `CW_GOLDEN_UPDATE`.
+- **Not run:** the end-to-end tests and `next build`. No component and no page changed in this task.
+- **Not done:** the wording was not re-read from the snapshot file, which was not present; see above.
+
+### Open points this task leaves
+
+- Tactical Eyepiece's wording gives 25% and 75%, a ratio of three; the simulator's two amounts are 30 and 45. Both
+  are stage 1's ASSUMED numbers and were not changed here. The sentences of the + and ++ versions should be read
+  when the snapshot is at hand.
+- Difficulty Modifier's sentence should be read from the snapshot; the reading is stage 1's.
+- AoE ATK's bonus is played as 0.5 squad-wide DMG Amplification for the whole fight. This is an ASSUMED
+  approximation in two ways. It reaches the right hits only while a Boss enemy is alone, which is how `enemyPlan`
+  builds every Boss fight today; a Boss enemy with followers would need the bonus on the enemy. And it is not 50%
+  more damage: DMG Amplification goes through `damageFactor`'s soft cap, so 0.5 on a fighter with no other
+  amplification is about 44% more (0.5 / (1 + 0.5 / 4)), and less on a fighter who already has some. Playing it as
+  the wiki says needs a "DMG taken" multiplier on the enemy, which fights do not have.
+- The enemy counts per node type are the simulator's own since 2.0.1 (ASSUMED) and are now in one place,
+  `enemyPlan`.

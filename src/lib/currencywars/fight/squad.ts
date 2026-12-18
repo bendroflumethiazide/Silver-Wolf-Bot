@@ -3,6 +3,7 @@
  * part is preparation information only (who takes part, Aha's SPD), and the fight plays Elation itself (elation.ts).
  */
 import { resolveExpress, type ExpressSetup } from "./express";
+import { describeNode, encounterOrBossNode, type NodeContext, type NodeKind } from "./nodeContext";
 import { addStats, bondEffect, HIDDEN_MMR_TIERS, itemEffect, offenseMult, powerMult, statLine, zeroStats, type BondCtx, type Stats, type Summon } from "../combat";
 import { ELATION_KITS, elationPrep, starOf, type AhaState, type MmrTier } from "../elation";
 import { ENGINE_ASSUMED, type CombatStar } from "../engine";
@@ -27,6 +28,12 @@ export interface SummonPower extends Summon { power: number; fighter?: ResolvedF
 
 export interface ItemContext {
   singularity?: { stats: readonly string[]; scale: number };
+  /** The node's type, for equipment whose text names nodes ("in Encounter and Boss Nodes"). */
+  node?: NodeKind;
+  /**
+   * The older way to say the same, kept for callers written before stage 2: true at an Encounter or a Boss node.
+   * It is a node-type flag and says nothing about a Boss enemy. Ignored when `node` is given.
+   */
   boss?: boolean;
   rating?: number;
   meal4?: boolean;
@@ -38,11 +45,30 @@ interface PlotMember {
   uid: number; name: string; cost: number; stars: number; place: "on" | "off"; bonds: string[];
 }
 
-export interface SquadContext {
+/**
+ * Where the squad fights. There are two ways to say it, and a caller must give one:
+ *
+ * - `node` (stage 2): the node's type and, separately, the enemy classes it is fought against (fight/nodeContext.ts).
+ *   This is the only form that can describe an Encounter, which is "an Encounter or Boss node" for equipment and has
+ *   no Boss enemy for Bonds and rules.
+ * - `boss` (the form every caller used until stage 2, kept so they keep working): one flag for both questions.
+ *   `true` is read as a Boss node fought against a Boss enemy, `false` as a Combat node fought against ordinary
+ *   waves. That is what the flag did for equipment, Bonds and Hidden MMR before; the node contexts it stands for are
+ *   built by `squadNode` below. (Stage 1's run also set it at Encounters, which was defect 3; the run now gives `node`.)
+ *
+ * `node` takes precedence: when it is given, `boss` is not read at all.
+ */
+export type SquadNodeInput = { node: NodeContext; boss?: boolean } | { node?: undefined; boss: boolean };
+
+/** The node context a squad input stands for: its `node`, or else the one its legacy `boss` flag means. */
+export function squadNode(input: SquadNodeInput): NodeContext {
+  return input.node ?? describeNode({ kind: input.boss ? "Boss" : "Combat", plane: 0, lastCombat: false });
+}
+
+export type SquadContext = SquadNodeInput & {
   placed: Placed[];
   touched: BondState[];
   bondContext: Omit<BondCtx, "placed" | "boss">;
-  boss: boolean;
   av: number | null;
   singularity?: ItemContext["singularity"];
   aha: AhaState | null;
@@ -60,7 +86,7 @@ export interface SquadContext {
   // Both callbacks use offensive contributions. Display estimates never enter combat rules.
   plotBonus?: (member: PlotMember, all: PlotMember[], share: (member: PlotMember) => number) => { strength: number; spd: number };
   resolveRules?: (units: CombatUnit[], bonds: BondState[], summons: number, promotions: RuleCombat["starUp"]) => RuleCombat;
-}
+};
 
 export const SQUAD_WEIGHTS = {
   /** Extra for an advanced item the wiki lists as good on that character. */
@@ -156,7 +182,7 @@ export function unitItems(u: CombatUnitData, place: "on" | "off", pack: CwPack, 
       for (const line of ctx.singularity.stats) self = addStats(self, statLine(line), ctx.singularity.scale);
       continue;
     }
-    const fx = itemEffect(pack, it, { place, stars: u.stars, boss: !!ctx.boss, privileged: (evo && it === firstAdv) || isPrivileged(it), cost: u.cost, rating: ctx.rating, meal4: ctx.meal4, scripts: ctx.scripts, bigBond: ctx.bigBond });
+    const fx = itemEffect(pack, it, { place, stars: u.stars, node: ctx.node, boss: !!ctx.boss, privileged: (evo && it === firstAdv) || isPrivileged(it), cost: u.cost, rating: ctx.rating, meal4: ctx.meal4, scripts: ctx.scripts, bigBond: ctx.bigBond });
     self = addStats(self, fx.self);
     if (Object.keys(fx.squad).length) squad.push(fx.squad);
     if (fx.notes.length) notes.push(`${it}: ${fx.notes.join(", ")}`);
@@ -178,7 +204,7 @@ export function unitPower(u: SquadUnit, place: "on" | "off", pack: CwPack, ctx: 
  * other, so it goes through the same conversion as the rest of her offence; the fight applies it from the gain that
  * reaches the threshold, and not before (2.0.1 gave it for the whole fight when a forecast said she would get there).
  */
-function hiddenMmrTiers(pack: CwPack, x: Base, stats: Stats, boss: boolean): MmrTier[] | undefined {
+function hiddenMmrTiers(pack: CwPack, x: Base, stats: Stats, node: NodeKind): MmrTier[] | undefined {
   const kit = ELATION_KITS[x.u.name];
   if (!x.eligible || kit?.hiddenMmrStart === undefined) return undefined;
   const { u, place } = x;
@@ -186,7 +212,7 @@ function hiddenMmrTiers(pack: CwPack, x: Base, stats: Stats, boss: boolean): Mmr
   const before = offenseMult(stats, place);
   const out: MmrTier[] = [];
   for (const at of HIDDEN_MMR_TIERS) {
-    const up = starOf(kit.mmrDmgAt180, u.stars) / 100 + (itemEffect(pack, shades, { place, stars: u.stars, boss, mmr: at }).self.dmg ?? 0);
+    const up = starOf(kit.mmrDmgAt180, u.stars) / 100 + (itemEffect(pack, shades, { place, stars: u.stars, node, boss: encounterOrBossNode(node), mmr: at }).self.dmg ?? 0);
     const mult = before > 0 ? offenseMult(addStats(stats, { dmg: up }), place) / before : 1;
     if (mult !== (out[out.length - 1]?.mult ?? 1)) out.push({ at, mult });
   }
@@ -194,7 +220,7 @@ function hiddenMmrTiers(pack: CwPack, x: Base, stats: Stats, boss: boolean): Mmr
 }
 
 // One final combat record. Keep power and noBonds for the existing estimates and UI only.
-function resolveFighter(pack: CwPack, x: Base, beforeSpeed: Stats, plot: number, noBonds: number, input: SquadContext) {
+function resolveFighter(pack: CwPack, x: Base, beforeSpeed: Stats, plot: number, noBonds: number, input: SquadContext, node: NodeContext) {
   const { u, eligible, place, info } = x;
   // Preserve the reference context exactly, without reversing a floating-point SPD addition.
   const referenceSpd = x.spd + beforeSpeed.spd;
@@ -213,7 +239,8 @@ function resolveFighter(pack: CwPack, x: Base, beforeSpeed: Stats, plot: number,
     items: eligible ? u.items : [], plotArmor: input.holders.has(u.uid),
     profile: eligible ? profileOf(info, u.name, u.stars, place, u.cost, typicalMoves(pack)) : undefined,
     measurement: eligible ? kitScale(pack, u.name, u.stars, place, u.cost, info) : undefined,
-    hiddenMmr: hiddenMmrTiers(pack, x, stats, input.boss),
+    // Awesome Shades is read as equipment, so it gets the node's type like any other piece (none of its tiers names a node or an enemy).
+    hiddenMmr: hiddenMmrTiers(pack, x, stats, node.kind),
     stats, plot, noBonds, power: x.display * powerMult(stats, place),
   };
 }
@@ -221,7 +248,9 @@ function resolveFighter(pack: CwPack, x: Base, beforeSpeed: Stats, plot: number,
 export type ResolvedFighter = ReturnType<typeof resolveFighter>;
 
 export function resolveSquad(pack: CwPack, input: SquadContext) {
-  const { placed, boss, av, touched, store, rollCall7, robot } = input;
+  const { placed, av, touched, store, rollCall7, robot } = input;
+  // One description of the node from here on, whichever form the caller used (SquadNodeInput).
+  const node = squadNode(input);
   const characters = placed.filter((x) => !x.u.npc);
   const candidates = characters.filter(({ u, place }) => permits(infoOf(pack, u.name), place));
   const promotions = input.promotions?.(candidates.map((x) => x.u)) ?? new Map<number, { stars: 3 | 4 }>();
@@ -232,14 +261,15 @@ export function resolveSquad(pack: CwPack, input: SquadContext) {
   // Stellaron Hunter Cartridges with the squad's Script Equipment (1/2/3 pieces at Bond 2/3/5).
   const restaurant = touched.find((b) => b.bond.name === "The Grand Restaurant");
   const hunters = touched.find((b) => b.bond.name === "Stellaron Hunters")?.count ?? 0;
-  const ctx = { singularity: input.singularity, boss, rating: restaurant ? fighters.filter((x) => restaurant.bond.members.includes(x.u.name)).reduce((n, x) => n + x.u.stars, 0) : 0, meal4: (restaurant?.count ?? 0) >= 4,
+  // Equipment reads the node's type. `boss` repeats it in the older form (ItemContext.boss).
+  const ctx = { singularity: input.singularity, node: node.kind, boss: encounterOrBossNode(node.kind), rating: restaurant ? fighters.filter((x) => restaurant.bond.members.includes(x.u.name)).reduce((n, x) => n + x.u.stars, 0) : 0, meal4: (restaurant?.count ?? 0) >= 4,
     scripts: hunters >= 5 ? 3 : hunters >= 3 ? 2 : hunters >= 2 ? 1 : 0, bigBond: touched.some((b) => b.tier && b.count >= 4) };
   const items = new Map(fighters.map((x) => [x.u.uid, unitItems(x.u, x.place, pack, ctx)]));
   const raw = fighters.reduce((n, x) => n + x.display * powerMult(items.get(x.u.uid)!.self, x.place), 0);
   // Equipment passives that help the whole squad (Weapon Master, Meteor Wings, Sturdy Plate…).
   const aStar = input.aha?.star ?? 0;
   // Aha's Survival/Support equipment works for the squad all the time (Aha User Manual ⑥).
-  const ahaSquad = aStar ? input.ahaItems.map((it) => itemEffect(pack, it, { place: "on", stars: aStar, boss }).squad) : [];
+  const ahaSquad = aStar ? input.ahaItems.map((it) => itemEffect(pack, it, { place: "on", stars: aStar, node: node.kind, boss: encounterOrBossNode(node.kind) }).squad) : [];
   const squadItems = [...[...items.values()].flatMap((x) => x.squad), ...ahaSquad].reduce<Stats>((a, b) => addStats(a, b), zeroStats());
   const bonds = touched.filter((b) => b.tier);
   const teamBonds = bonds.filter((b) => b.bond.category !== input.plotBondCategory);
@@ -248,7 +278,8 @@ export function resolveSquad(pack: CwPack, input: SquadContext) {
       uid: u.uid, name: u.name, cost: u.cost, stars: u.stars, items: u.items, place,
       base: base * offenseMult(items.get(u.uid)!.self, place),
     })),
-    ...input.bondContext, boss,
+    // Bonds read the enemy's class (BondCtx.boss): the AoE ATK Bond's "DMG taken by Boss Enemies".
+    ...input.bondContext, boss: node.bossEnemy,
   };
   const effects = teamBonds.map((b) => bondEffect(pack, b, bctx));
   // Every character's kit for where they stand: team buffs, enemy debuffs, ally actions, shields, healing, named summons (kits.ts).
@@ -294,7 +325,7 @@ export function resolveSquad(pack: CwPack, input: SquadContext) {
   }
   const per = roster.map((x) => {
     const p = active.find((p) => p.x === x);
-    return resolveFighter(pack, x, p?.stats ?? zeroStats(), p?.plot ?? 0, p?.noBonds ?? 0, input);
+    return resolveFighter(pack, x, p?.stats ?? zeroStats(), p?.plot ?? 0, p?.noBonds ?? 0, input, node);
   });
   // Elation before the fight: who takes part and how fast Aha is. Information only; the fight plays Elation itself.
   const elation = elationPrep(
@@ -320,7 +351,7 @@ export function resolveSquad(pack: CwPack, input: SquadContext) {
       const stats = x.eligible
         ? addStats(addStats(unitItems(x.u, x.place, pack, ctx).self, squadItems), { ...store, spd: 0 })
         : zeroStats();
-      const fighter = resolveFighter(pack, x, stats, 0, 0, input);
+      const fighter = resolveFighter(pack, x, stats, 0, 0, input, node);
       return { ...m, fighter, power: fighter.offense };
     }
     // ASSUMED Bond shares apply to individual offensive contributions, never display Strength.

@@ -7,6 +7,7 @@
  * (summons' base SPD, the share of damage a summon deals) are stated assumptions (SUMMON_ASSUMED).
  */
 import { helperShare } from "./fight/express";
+import { encounterOrBossNode, type NodeKind } from "./fight/nodeContext";
 import { parseStatLine, type StatKey } from "./stats";
 import { baseItem, isPrivileged } from "./items";
 import { specialItem } from "./specialItems";
@@ -70,7 +71,18 @@ export function statLine(line: string, privileged = false): Partial<Stats> {
 }
 
 export interface ItemCtx {
-  place: "on" | "off"; stars: number; boss: boolean; privileged?: boolean;
+  place: "on" | "off"; stars: number;
+  /**
+   * The node's type, for equipment whose text names nodes. Today that is one sentence: "…and they gain an additional
+   * X in Encounter and Boss Nodes" (VERIFIED wording), which is about where the fight is, not about a Boss enemy.
+   */
+  node?: NodeKind;
+  /**
+   * The older way to say the same, kept for callers written before stage 2: true at an Encounter or a Boss node.
+   * A node-type flag despite its name; no item reads whether a Boss enemy is present. Ignored when `node` is given.
+   */
+  boss: boolean;
+  privileged?: boolean;
   /** The wearer's cost; "Restaurant Star Rating" (total stars of deployed The Grand Restaurant characters) and whether that Bond is at 4. */
   cost?: number; rating?: number; meal4?: boolean;
   /** Script Equipment pieces the squad has (Stellaron Hunters); Hidden MMR this fight; a Bond with 4+ characters is active. */
@@ -180,7 +192,11 @@ export function itemEffect(pack: CwPack, name: string, ctx: ItemCtx): ItemEffect
     const k = ctx.stars >= 3 ? 6 : ctx.stars >= 2 ? 3 : 1;
     add("self", { spd: v(m) * k, dmg: v(m, 3) * k }); hit(`×${k} at ${ctx.stars}★`);
   } else if ((m = new RegExp(`DMG Amplification increases by ${NUM}, and they gain an additional ${NUM} in Encounter and Boss Nodes`, "i").exec(t))) {
-    add("self", { dmg: v(m) + (ctx.boss ? v(m, 3) : 0) }); hit(ctx.boss ? "doubled here" : "doubles in Encounter/Boss nodes");
+    // The sentence names the node, so an Encounter counts even though it is fought as ordinary waves.
+    // The second amount is added to the first there; it is its own number on the page, not a doubling.
+    const here = ctx.node ? encounterOrBossNode(ctx.node) : ctx.boss;
+    const more = `+${Math.round(v(m, 3) * 100)}% more`;
+    add("self", { dmg: v(m) + (here ? v(m, 3) : 0) }); hit(here ? `${more} at this node` : `${more} in Encounter and Boss nodes`);
   } else if ((m = new RegExp(`for every 10 SPD the wearer has, they gain ${NUM} On-Field Strength and ${NUM} Off-Field Strength`, "i").exec(t))) {
     add("self", { on: v(m) * 11, off: v(m, 3) * 11 }); hit("about 110 SPD assumed");
   } else if ((m = new RegExp(`if the wearer is (on|off)-field, increases their Lucky Strike DMG by ${NUM}`, "i").exec(t))) {
@@ -245,6 +261,12 @@ export const SUMMON_ASSUMED = {
   chimeraStarMult: 1.5,
 } as const;
 
+/**
+ * AoE ATK Bond, levels 4, 6 and 8: "Increases DMG taken by Boss Enemies by 50%" (VERIFIED number).
+ * How it is played is an ASSUMED approximation (squad DMG Amplification, see the Bond below).
+ */
+export const AOE_BOSS_DMG_TAKEN = 0.5;
+
 export interface BondCtx {
   /** Eligible characters. base is offensive Strength with equipment, before Bond bonuses. */
   placed: { uid: number; name: string; cost: number; stars: number; items: string[]; place: "on" | "off"; base: number }[];
@@ -255,6 +277,10 @@ export interface BondCtx {
   /** Chimera Projectors used (more chimeras) and Trick Snacks used (stars above 1). */
   chimeraExtra?: number;
   chimeraStar?: number;
+  /**
+   * A Boss-class enemy fights at this node. An enemy-class flag, not a node type: it is false at an Encounter node,
+   * whose enemies are ordinary waves (until stage 2 it was true there). The AoE ATK Bond reads it.
+   */
   boss: boolean;
   storeLevel: number;
   /** Advanced-equipment check (Xianzhou Fleet). */
@@ -333,7 +359,16 @@ export function bondEffect(pack: CwPack, b: BondState, ctx: BondCtx): BondEffect
       break;
     }
     case "AoE ATK": {
-      if (ctx.boss) addTo(out.squad, { dmg: 0.5 * [4, 6, 8].filter((c) => lvl >= c).length });
+      // VERIFIED wording, the same sentence at levels 4, 6 and 8: "Increases DMG taken by Boss Enemies by 50%."
+      // It names the enemy's class, so it needs a Boss enemy and not a Boss node. A Bond plays its highest active
+      // level only, so the amount is 50% at each of them (until stage 2 this added 50% per level reached: 100% at 6
+      // and 150% at 8, which no level says).
+      // ASSUMED approximation, as before: played as DMG Amplification for the whole squad for the whole fight. It
+      // reaches the right hits while the Boss is the only enemy, which is the only way the simulator builds one
+      // (enemyPlan), but it is not the same amount as 50% more DMG taken: squad DMG Amplification goes through
+      // damageFactor's soft cap, so 0.5 on a fighter with no other amplification is about 44% more damage
+      // (0.5 / (1 + 0.5 / 4)), and less on one who already has some.
+      if (ctx.boss && lvl >= 4) addTo(out.squad, { dmg: AOE_BOSS_DMG_TAKEN });
       if (lvl >= 6) out.summons.push({ name: "Soul", bond: name, emoji: "👻", spd: 300, share: lvl >= 8 ? 0.2 : 0.12, note: "records DMG taken by the highest-HP enemy and releases it as True DMG" });
       break;
     }

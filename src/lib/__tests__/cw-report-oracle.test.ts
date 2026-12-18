@@ -36,6 +36,20 @@ const ORES = ["White", "Blue", "Gold", "Prismatic"].map((tier) => `${tier} Cryst
 const ORE_ODDS = [[0.6, 0.3, 0.09, 0.01], [0.4, 0.4, 0.17, 0.03], [0.25, 0.4, 0.3, 0.05]]; // per plane
 const STORE_BOND = "Trailblaze Silver Rail";
 const STORE_INCOME = [[2, 20], [4, 45], [6, 75], [8, 125], [10, 225]]; // placed Bond members → Trailblaze Power after a combat
+// Stage 2 (defect 3): the node's type and the classes of the enemies fought there, restated as two separate things.
+// The layout below is the one a run starts with; a run that changed its own (War Frontier, Personal Accident Insurance,
+// Planet of Entertainment) carries it in `layout`.
+const PLANES = [
+  ["Reward", "Reward", "Strategy", "Combat", "Supply", "Combat", "Encounter", "Reward", "Boss"],
+  ["Combat", "Strategy", "Supply", "Combat", "Encounter", "Reward", "Boss"],
+  ["Combat", "Strategy", "Supply", "Combat", "Encounter", "Reward", "Boss"],
+];
+const ASSASSINS = ["Time Assassin", "Squad Life Assassin"];
+const FIVE = "normal:1 normal:1 normal:1 normal:2 normal:2";
+/** Enemies by class and wave. An Encounter is ordinary waves; only a Boss node has a Boss enemy, and it has nothing else. */
+const OPPOSITION: Record<string, string> = { Boss: "boss:1", Reward: "normal:1 normal:1 normal:2 normal:2", Strategy: FIVE, Combat: FIVE, Encounter: FIVE };
+const LAST_COMBAT = "normal:1 normal:1 normal:2 normal:2 elite:2 elite:2";
+const CYCLE = 100;
 /** One-star copies in a character of each star. */
 const COPIES: Record<number, number> = { 1: 1, 2: 3, 3: 9 };
 
@@ -74,6 +88,61 @@ function checkRecord(label: string, tl: Timeline) {
     attacks.set(e.attack!, e.from!);
     expect(e.amount! >= 0 && Number.isFinite(e.amount), `${where} has no amount`).toBe(true);
   }
+}
+
+/**
+ * Who was fought, and what the node's type alone decides (stage 2, defect 3). Read from the stored units and events:
+ * - the enemies' classes and waves follow the node's type as the table above says, so an Encounter has no Boss enemy;
+ * - a Boss enemy has phases (two, three on the Third Plane) and nobody else has any;
+ * - the Assassins come to Combat nodes only (a Strategy node is one), one of each at most, and only for an affix the
+ *   run has; Squad HP is hit in a fight only by a Squad Life Assassin that stands there, and Action Value is taken by
+ *   an enemy only by a Time Assassin. That an Assassin STANDS in a fight and that it DID something are witnessed
+ *   under different names ("… stands here" / "Squad Life Assassin", "Time Assassin took Action Value"), so a run of
+ *   fights where the Assassins only stand around does not count as having seen them act;
+ * - Ultimate Instant belongs to Boss nodes: no other node has it whatever the clock shows, a Boss node has it exactly
+ *   when fewer than 100 Action Value were left before the fight ended, and it starts under 100.
+ */
+function checkOpposition(label: string, before: RunState, kind: string, tl: Timeline, saw: (what: string, when: unknown) => void) {
+  const foes = tl.units.filter((u) => u.side === "enemy");
+  const planned = foes.filter((u) => !ASSASSINS.includes(u.name));
+  const layout = before.layout?.[before.plane] ?? PLANES[before.plane];
+  const lastCombat = kind === "Combat" && layout.lastIndexOf("Combat") === before.node;
+  const shape = planned.map((u) => `${u.boss ? "boss" : u.elite ? "elite" : "normal"}:${u.wave}`).join(" ");
+  expect(shape, `${label}: the enemies of this ${kind} node, by class and wave`).toBe(lastCombat ? LAST_COMBAT : OPPOSITION[kind]);
+  expect(foes.filter((u) => u.boss && u.elite).length, `${label}: an enemy of two classes`).toBe(0);
+  for (const u of foes) expect(u.phases, `${label}: phases of ${u.name}`).toBe(u.boss ? (before.plane === 2 ? 3 : 2) : undefined);
+  const combatNode = kind === "Combat" || kind === "Strategy";
+  for (const name of ASSASSINS) {
+    const n = foes.filter((u) => u.name === name).length;
+    expect(n, `${label}: ${name} at this ${kind} node`).toBeLessThanOrEqual(combatNode && (before.affixes ?? []).includes(name) ? 1 : 0);
+    saw(`${name} stands here`, n);
+  }
+  const idOf = (name: string) => foes.find((u) => u.name === name)?.id;
+  const squadHits = tl.events.filter((e) => e.kind === "squadDamage");
+  for (const e of squadHits) expect(e.from !== undefined && e.from === idOf("Squad Life Assassin"), `${label}: Squad HP was hit by ${e.from ?? "nobody"}, not by a Squad Life Assassin standing there`).toBe(true);
+  const cuts = tl.events.filter((e) => (e.av ?? 0) > 0 && foes.some((u) => u.id === e.from));
+  for (const e of cuts) expect(e.from, `${label}: an enemy other than a Time Assassin took Action Value`).toBe(idOf("Time Assassin"));
+  saw("Time Assassin took Action Value", cuts.length);
+  // Ultimate Instant. The Action Value left at an event is the limit, less the penalties so far, less the time.
+  const instants: number[] = [];
+  let penalty = 0, under = false;
+  for (const e of tl.events) {
+    penalty += e.av ?? 0;
+    const left = tl.limit === null ? Infinity : tl.limit - penalty - e.t;
+    if (e.kind === "ultimate" && !e.from) instants.push(left);
+    else if (e.kind !== "end" && left < CYCLE) under = true;
+  }
+  expect(instants.length, `${label}: Ultimate Instant starts at most once`).toBeLessThanOrEqual(1);
+  if (kind !== "Boss") expect(instants.length, `${label}: Ultimate Instant at this ${kind} node`).toBe(0);
+  else {
+    expect(instants.length === 1, `${label}: Ultimate Instant at this Boss node, which ${under ? "came" : "never came"} under ${CYCLE} Action Value`).toBe(under);
+    for (const left of instants) expect(left, `${label}: Ultimate Instant started with ${left} left`).toBeLessThan(CYCLE);
+  }
+  saw("Encounter: ordinary waves", kind === "Encounter");
+  saw("Boss node: one Boss enemy", kind === "Boss");
+  saw("Elite enemies", lastCombat);
+  saw("Ultimate Instant", instants.length);
+  saw("under 100 left outside a Boss node", kind !== "Boss" && under);
 }
 
 /** What happened, counted from the events alone. */
@@ -156,6 +225,7 @@ function check(label: string, before: RunState, after: RunState, pack: CwPack, i
   const saw = (what: string, when: unknown) => { if (when) into.seen.add(what); };
   checkRecord(label, tl);
   expect(report.kind, `${label}: node kind`).toBe(kind);
+  checkOpposition(label, before, kind, tl, saw);
   into.fights++;
   into.kinds[kind] = (into.kinds[kind] ?? 0) + 1;
 
@@ -413,7 +483,10 @@ describe("the report against an independent reading of the events", () => {
     expect(t.fights).toBe(SCENARIOS.length);
     met(t, "falls", "kills", "penalty", "Squad Life Assassin", "no countdown", "Action Value left", "countdown ran out", "Aha Instant", "Hidden MMR", "Elation ore",
       "Elation Lucky Strike", "Punchline at the start", "Aha's SPD", "collision", "Express Fuel", "Light Rail", "Squad HP charged", "Uncleared node", "short of the minimum progress",
-      "Store income", "Store income with Fuel", "Hacking Console", "Reward gold", "Encounter equipment", "ore for a kill", "a kill with no ore");
+      "Store income", "Store income with Fuel", "Hacking Console", "Reward gold", "Encounter equipment", "ore for a kill", "a kill with no ore",
+      // Stage 2 (defect 3): every kind of opposition, both Assassins, and a clock under 100 with and without Ultimate Instant.
+      "Encounter: ordinary waves", "Boss node: one Boss enemy", "Elite enemies", "Time Assassin stands here", "Squad Life Assassin stands here", "Time Assassin took Action Value",
+      "Ultimate Instant", "under 100 left outside a Boss node");
     expect(t.elation).toBeGreaterThan(5);
     expect(t.express).toBeGreaterThan(5);
     expect(t.losses).toBeGreaterThan(5);
@@ -453,6 +526,8 @@ describe("the report against an independent reading of the events", () => {
     for (const kind of ["Reward", "Strategy", "Combat", "Encounter", "Boss"]) expect(t.kinds[kind] ?? 0, `${kind} nodes in the extra seeds`).toBeGreaterThan(0);
     expect(t.losses, "lost fights in the extra seeds").toBeGreaterThan(0);
     met(t, "falls", "penalty", "Reward gold", "Streak", "Aha Instant", "Squad HP charged");
+    // Stage 2 (defect 3): whole runs from A2 meet Encounter nodes as ordinary waves, and Boss nodes with their one Boss.
+    met(t, "Encounter: ordinary waves", "Boss node: one Boss enemy", "Elite enemies", "Ultimate Instant", "under 100 left outside a Boss node");
     expect(t.fights).toBeGreaterThan(60);
     expect(t.rolls, "rolls after a fight that the oracle made itself").toBeGreaterThan(30);
   }, 120_000);
@@ -638,6 +713,40 @@ describe("the report against an independent reading of the events", () => {
     refuses("an item from a source the oracle does not work out", ITEMS, scenario("main-boss-p1"), (s, r) => { r.payments!.push({ source: "Basic Armament", items: ["Tin Shield"] }); s.bag.push("Tin Shield"); });
     refuses("an item used up with nothing to show for it", ITEMS, scenario("main-encounter-hard"), (s, r) => { unbag(s, r.item!); r.payments!.push({ source: "Whatever Dice", consumed: [r.item!] }); });
     refuses("a payment that pays nothing", /pays nothing/, scenario("main-combat-p1"), (_, r) => { r.payments!.push({ source: "Kill", event: r.timeline!.events.find((e) => e.kind === "kill")!.seq }); });
-    expect(refused).toBe(29);
+    // Stage 2 (defect 3): the node's type and the enemies' classes. The record is changed where no payment reads it,
+    // so only the restated table of who is fought where, and where Ultimate Instant belongs, can refuse it.
+    const foe = (r: BattleReport, k = 0) => r.timeline!.units.filter((u) => u.side === "enemy")[k];
+    const OPPONENTS = /the enemies of this \w+ node, by class and wave/;
+    refuses("a Boss enemy written into an Encounter", OPPONENTS, scenario("main-encounter-hard"), (_, r) => { foe(r).boss = true; });
+    refuses("an Encounter's wave written as Elite enemies", OPPONENTS, scenario("main-encounter-easy"), (_, r) => { foe(r, 4).elite = true; });
+    refuses("a follower written into a Boss node", OPPONENTS, scenario("main-boss-p1"), (_, r) => { const boss = foe(r); r.timeline!.units.push({ ...boss, id: "e1", name: "Follower", boss: undefined, phases: undefined }); });
+    refuses("a Boss enemy with the wrong number of phases", /phases of /, scenario("main-boss-p3"), (_, r) => { foe(r).phases = 2; });
+    refuses("a Squad Life Assassin written into an Encounter", /Squad Life Assassin at this Encounter node/, { ...scenario("main-encounter-easy"), affixes: ["Squad Life Assassin"] }, (_, r) => {
+      const foes = r.timeline!.units.filter((u) => u.side === "enemy");
+      r.timeline!.units.push({ ...foes[0], id: `e${foes.length}`, name: "Squad Life Assassin" });
+    });
+    refuses("a Time Assassin the run has no affix for", /Time Assassin at this Combat node/, scenario("main-combat-p1"), (_, r) => {
+      const foes = r.timeline!.units.filter((u) => u.side === "enemy");
+      r.timeline!.units.push({ ...foes[0], id: `e${foes.length}`, name: "Time Assassin" });
+    });
+    refuses("Ultimate Instant written into an Encounter", /Ultimate Instant at this Encounter node/, scenario("main-encounter-hard"), (_, r) => {
+      const wave = r.timeline!.events.find((e) => e.kind === "wave")!;
+      wave.kind = "ultimate"; delete wave.from; wave.text = "Ultimate Instant: the squad deals 200% DMG";
+    });
+    refuses("Ultimate Instant taken out of a Boss fight that came under 100", /Ultimate Instant at this Boss node, which came under 100/, scenario("main-boss-p3"), (_, r) => {
+      r.timeline!.events.find((e) => e.kind === "ultimate" && !e.from)!.kind = "phase";
+    });
+    // What an Assassin does belongs to that Assassin: the same events under another enemy's name are refused.
+    const assassin = (r: BattleReport, name: string) => r.timeline!.units.find((u) => u.name === name)!.id;
+    refuses("a Squad HP hit written as another enemy's", /Squad HP was hit by e\d+, not by a Squad Life Assassin standing there/, scenario("main-affix-time-assassin"), (_, r) => {
+      // Written consistently, effect and all, so that only the rule about who may hit Squad HP can object.
+      const from = assassin(r, "Squad Life Assassin"), to = foe(r).id;
+      for (const e of r.timeline!.events) if (e.kind === "squadDamage" && e.from === from) e.from = to;
+      for (const x of (r.timeline!.effects ?? []) as readonly { owner?: string }[]) if (x.owner === from) x.owner = to;
+    });
+    refuses("a Time Assassin's Action Value written as another enemy's", /an enemy other than a Time Assassin took Action Value/, scenario("main-affix-time-assassin"), (_, r) => {
+      r.timeline!.events.find((e) => (e.av ?? 0) > 0 && e.from === assassin(r, "Time Assassin"))!.from = foe(r).id;
+    });
+    expect(refused).toBe(39);
   });
 });

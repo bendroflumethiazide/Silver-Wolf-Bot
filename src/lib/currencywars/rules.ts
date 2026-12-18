@@ -72,7 +72,14 @@ export interface CombatCtx {
   units: CombatUnit[];
   /** Fight length in Action Value. */
   av: number;
+  /**
+   * A Boss-class enemy fights at this node. An enemy-class flag, not a node type: it is false at an Encounter node,
+   * whose enemies are ordinary waves (until stage 2 it was true there). Precise Demolition's Boss branch and Tactical
+   * Eyepiece read it. No rule here reads the node's type.
+   */
   boss: boolean;
+  /** Waves of enemies in this fight (Sucker Punch: "each battle wave"). Without it: one for a Boss enemy, else two. */
+  waves?: number;
   /** Active Bonds: all, and non-independent (Faction/School) ones. */
   bonds: number;
   sharedBonds: number;
@@ -147,8 +154,15 @@ export function combatRules(names: readonly string[], c: CombatCtx, starUp: Rule
     // Prismatic: other members' attacks deal 1% of the Role Model's accumulated DMG (about half its total on average, ~2.5 attacks each).
     if (name === "Role Model: Prismatic") unit(top.uid, { dealt: 0.01 * 0.5 * 2.5 * Math.max(0, c.units.length - 1) });
   }
-  if (has.has("Sucker Punch")) { baseHit(1000 * (c.boss ? 1 : 2)); squad({ dmg: 0.3 * RULE_ASSUMED.fragileTarget }); }
+  // Sucker Punch (VERIFIED wording): "At the start of each battle wave, deals 1000% base DMG to the enemy target with
+  // the highest Max HP and inflicts "Fragility" on the target…". It names neither a node nor a class: it counts waves.
+  // An Encounter has two (until stage 2 it was counted as a Boss fight, one).
+  if (has.has("Sucker Punch")) { baseHit(1000 * (c.waves ?? (c.boss ? 1 : 2))); squad({ dmg: 0.3 * RULE_ASSUMED.fragileTarget }); }
   if (has.has("Volley of Arrows")) baseHit((c.units.reduce((n, u) => n + u.stars, 0) + 8) * 1600);
+  // Precise Demolition (VERIFIED wording): "At the start of each wave, "Heavy Strike" immediately deals 999999% of
+  // base DMG to the enemy with the highest HP. DMG up to 50% of Max HP can be dealt to the Boss Enemy." The 50% belongs
+  // to the Boss ENEMY, so an Encounter's ordinary waves take the other branch (until stage 2 they lost half).
+  // ASSUMED, unchanged: without a Boss enemy the strike is worth one enemy in five.
   if (has.has("Precise Demolition")) out.enemyMult *= c.boss ? 0.5 : 1 - 1 / 5;
   if (has.has("Liquidate")) out.enemyMult *= 1 - RULE_ASSUMED.executeAt;
   if (has.has("Star Rating Suppression")) { squad({ spd: 0.1 }); for (const u of c.units) if (u.stars > c.enemyStar) unit(u.uid, { dealt: 0.2 }); }
@@ -191,6 +205,11 @@ export function combatRules(names: readonly string[], c: CombatCtx, starUp: Rule
   if (has.has("Elite Talent Investment")) for (const u of c.units.filter((x) => x.cost === 5)) unit(u.uid, { str: 0.15, dmg: 0.15 });
   if (has.has("Intern Development Plan")) for (const u of c.units.filter((x) => x.cost === 1)) unit(u.uid, { str: 0.08 });
   if (has.has("Eidolon Ascension")) for (const u of on) unit(u.uid, { on: RULE_ASSUMED.eidolonStr });
+  // Tactical Eyepiece (VERIFIED wording): "When ally squad defeats Normal/Elite and Boss enemies, regenerates 25%/75%
+  // Energy." The larger amount belongs to a defeated Boss ENEMY, so it needs one in the fight, not a Boss node.
+  // ASSUMED, unchanged: played as squad Energy from the start, and the Boss amount as 1.5 times the wave amount (a Boss
+  // fight has one defeat, at its end). The + and ++ versions are read the same way; their own sentences were not in
+  // hand when this was checked (ASSUMED).
   if (has.has("Tactical Eyepiece") || has.has("Tactical Eyepiece+") || has.has("Tactical Eyepiece++")) squad({ energy: RULE_ASSUMED.eyepieceEnergy * (c.boss ? 1.5 : 1) });
   if (has.has("Middle Class")) { const twos = c.units.filter((u) => u.stars === 2).length; squad({ mit: 0.05 * twos, str: 0.15 * twos }); }
   for (const u of c.units) {
