@@ -2,6 +2,7 @@
  * The record of a Currency Wars fight for the battle viewer: units, events in Action Value (AV) order and turns.
  * The battle engine (engine.ts) writes it as the fight happens; the helpers here read it back at any moment.
  */
+import { remainingAv, type PenaltyCause } from "./fight/clock";
 
 export interface TlUnit {
   id: string;
@@ -20,8 +21,17 @@ export interface TlUnit {
   summon?: { emoji: string; bond: string; spd: number; note?: string; scripted?: boolean };
 }
 export type TlKind = "hit" | "fall" | "revive" | "kill" | "phase" | "wave" | "ultimate" | "end" | "aha" | "elation" | "punchline" | "banger" | "dispel" | "laughter" | "ore" | "boon" | "mmr" | "heal" | "shield" | "break";
-/** `av`: Action Value this event takes off the countdown (a killing blow's penalty, a Time Assassin's hit). */
-export interface TlEvent { t: number; kind: TlKind; from?: string; to?: string; amount?: number; text?: string; lucky?: boolean; punchline?: number; av?: number }
+/**
+ * `av`: Action Value this event takes off the countdown (a killing blow's penalty, a Time Assassin's hit).
+ *
+ * Since 3.0 the engine also writes (a fight saved by 2.0.1 has none of these, and every helper here reads both):
+ * - `seq`: the event's place in the fight, strictly increasing. Events are stored in this order; `t` never decreases.
+ * - `effect`, `attack`: on damage, the effect that dealt it and the use of a move it belongs to (fight/effects.ts).
+ *   Every damage event then names its actor in `from`, the owner of that effect: a burn names the enemy that set it,
+ *   and an HP cost names the character who paid it (`from` and `to` are the same). 2.0.1 left both without one.
+ * - `cause`, `waived`: on a penalty, what it was for and the Action Value that was not charged (fight/clock.ts).
+ */
+export interface TlEvent { t: number; kind: TlKind; from?: string; to?: string; amount?: number; text?: string; lucky?: boolean; punchline?: number; av?: number; seq?: number; effect?: string; attack?: number; cause?: PenaltyCause; waived?: number }
 export interface Timeline {
   units: TlUnit[];
   events: TlEvent[];
@@ -47,6 +57,22 @@ export function hpAt(tl: Timeline, t: number): Map<string, number> {
     else if (e.kind === "heal") hp.set(e.to, Math.min(tl.units.find((u) => u.id === e.to)?.maxHp ?? Infinity, (hp.get(e.to) ?? 0) + (e.amount ?? 0)));
   }
   return hp;
+}
+
+/** Action Value taken off the countdown by AV time `t` (killing blows, Time Assassins, Caught in Recollection). */
+export function penaltyAt(tl: Pick<Timeline, "events">, t: number): number {
+  let n = 0;
+  for (const e of tl.events) if (e.t <= t) n += e.av ?? 0;
+  return n;
+}
+
+/**
+ * Action Value left on the countdown at AV time `t`, or null when the fight has none: the battle clock's own sum
+ * (fight/clock.ts), read back from the record. At `tl.end` it is the fight's final Action Value.
+ * A fight saved by 2.0.1 reads the same way; it never recorded Caught in Recollection, so that penalty isn't in it.
+ */
+export function avLeftAt(tl: Pick<Timeline, "events" | "limit">, t: number): number | null {
+  return remainingAv(tl.limit, t, penaltyAt(tl, t));
 }
 
 /** Turns from the timeline (older saved fights have none recorded: rebuild them from hits). */

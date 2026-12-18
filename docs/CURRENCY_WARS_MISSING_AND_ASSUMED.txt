@@ -79,6 +79,77 @@ effect text does not say how to treat an idle member.
   units contribute no offensive share. Quintet's action count, the Belobog
   Robot and the Express still use forecasts pending their timeline tasks.
 
+Stage 1, task 4. The battle clock and who dealt what (fight/clock.ts, fight/effects.ts)
+
+VERIFIED, from the wiki as before. A node has an Action Value countdown. A killing blow
+revives the character at once and takes 15 off the countdown (35 from Cobalt Silver). A
+Time Assassin's attack takes 7. Caught in Recollection takes 5 per memosprite summoned.
+Boss fights enter Ultimate Instant with less than 100 Action Value left. Showdown
+Impending: Boss Node countdown −30, Encounter Node +20. Satisfying Brawl: Combat Node
+countdown −30, Boss Node +20.
+
+PLAYED on one clock since this task. Action Value left = limit − elapsed − penalties,
+never below zero. The fight's stop condition, Ultimate Instant, the final Action Value,
+the rewards for Action Value left (Surplus Value, Cost Control, Victory Commendation) and
+the battle viewer read that one value. In 2.0.1 those rewards used limit − end, without
+the penalties, and Caught in Recollection was taken off without being shown. A report
+saved by 2.0.1 has no event for Caught in Recollection, so the viewer still cannot show
+that penalty for an old fight.
+
+ASSUMED, because the wiki only says that the countdown loses Action Value. The reasons
+are beside the code in engine.ts (header) and fight/clock.ts.
+- An action due at the very moment the countdown reaches zero still happens.
+- A penalty that uses up the countdown ends the fight at that moment. The rest of the
+  enemy's action (the other targets of an area attack) and any Counter to it are NOT
+  PLAYED. 2.0.1 played them and then moved the clock back to limit − penalty.
+- A fight with no countdown (Reward nodes) has nothing to take a penalty from. The
+  penalty is recorded as waived, as Blade's is.
+- The fight is over the moment the last enemy of the last wave is defeated. The rest of
+  the turn in progress is NOT PLAYED: the turn move after a lethal Ultimate or Follow-Up
+  ATK, its HP cost, a heal, a shield. 2.0.1 played them after the win.
+- A defeated enemy stops attacking. When a Counter defeats it part-way through an area
+  attack, the allies it had not reached are not hit. 2.0.1 hit them, and could charge a
+  killing blow's penalty after the fight was won.
+- Ultimate Instant starts at the moment the clock shows less than 100, penalties
+  included: at the fall or Time Assassin cut that crossed the line, so a Counter to that
+  blow already deals 200%, and from the first event when the countdown starts under 100.
+  The threshold and the 200% are VERIFIED; the wiki does not say when within an action
+  the check is made. 2.0.1 looked only before each scheduled action. The clock is read
+  at every moment something is written to the fight, an Elation note included; with
+  nothing written between two moments, Ultimate Instant shows at the later one.
+- A turn move with no enemy left in the wave (the Ultimate just cleared it) is not used,
+  so its HP cost is not paid either. 2.0.1 took the HP for an attack that hit nothing.
+  A move that is not used is not counted: it does not advance a squadmate's "every N
+  ally attacks" Follow-Up ATK and gives no point to the character's own "after using
+  Skill" Follow-Up ATK. 2.0.1 counted it. A Follow-Up ATK that comes due on the attack
+  that cleared the wave still has nobody to hit and is spent, as in 2.0.1; the wiki
+  does not say whether it would wait for the next wave.
+- A won fight is shown as at least 1 Action Value long (as in 2.0.1).
+- The countdown is never shorter than 50 after affixes (as in 2.0.1; no countdown on the
+  wiki comes near it).
+- Satisfying Brawl's −30 also applies to the fight at a Strategy node, which is played
+  as a Combat fight (as in 2.0.1).
+
+Countdown affixes change the clock only. Enemy HP is sized from the node's own
+countdown, before Showdown Impending and Satisfying Brawl, and so is the reference fight
+that measures a kit (both sizes stay ASSUMED: ENEMY_ASSUMED.hpScale, and the conversion
+in fight/assemble.ts). In 2.0.1 a Boss under Showdown Impending had 330/360 of its HP.
+Still sized from the countdown after affixes, until their own tasks play them in the
+fight: the Bond effects that average over the countdown, the Elation forecast, the
+Belobog Robot's action count, the Express's collisions, countdown-averaged rules, and a
+one-strike helper's size.
+
+Identities carry no numbers. Every instance of damage names the effect that dealt it
+(owner, path, source) and the attack it belongs to. One attack is one use of a move:
+its hits, its Break DMG and its overkill share an id, and a DoT tick or a Magma
+Bombardment burn keeps the id of the attack that applied it. Every instance also names
+its actor, the owner of the effect: a burn names the enemy that set it, an HP cost the
+character who paid it. A burn cannot defeat (as in 2.0.1), and its event records the HP
+really taken once 1 HP is left; 2.0.1 recorded the full 12% and the viewer then showed
+0 HP for a character the fight kept alive. That grouping is the
+simulator's bookkeeping, not wiki data. Elation and Express hits are tagged but their
+size and timing are still decided before the fight.
+
 Contents: 1. Characters · 2. Investment Environments and Strategies · 3. Data check notes · 4.
 Readings of unclear wiki text · 5. Every assumed number · 6. Pictures · 7. Features not built or not
 finished · 8. What was never checked against the real game
@@ -838,8 +909,9 @@ ASSUMED.
   have changed in 4.7.
 - Enemies. The wiki's table gives ATK, HP and SPD boosts per rank step, not base values. Enemies are
   therefore generic by type (normal, elite, boss): HP comes from the node's strength over the
-  countdown, ATK is a share of an ally's HP, SPD is 95 / 105 / 115. Named enemies' own skills are
-  not played; only the 43 affixes and a simple area-attack pattern for elites and bosses are.
+  node's own countdown (before countdown affixes), ATK is a share of an ally's HP, SPD is 95 / 105 /
+  115. Named enemies' own skills are not played; only the 43 affixes and a simple area-attack
+  pattern for elites and bosses are.
 - Weakness Types. Every attack reduces Toughness by the same amount whatever its element; elements
   and Weakness implants have no effect.
 - "X% of Max HP" and "X% of DEF". The mode doesn't publish ATK, HP or DEF values, so these are
@@ -934,9 +1006,10 @@ Enemy HP, ATK and how they grow with rank and plane. hpScale and hpExponent were
 scripted player clears low ranks and fails high ones; they are not from the wiki.
 
     ENEMY_ASSUMED = {
-      # Enemy HP = node strength × countdown / 100 × this. Tuned so a scripted player's clear rates
-      # stay where they were: 0.95 until 2.0.0 (87% / 66% / 14% at A2 / A4 / A6 over 100 runs each),
-      # 1.08 since 2.0.1 read more of each kit's damage (93% / 63% / 16%; A0 98%, A8 0%). The
+      # Enemy HP = node strength × the node's own countdown / 100 × this (the countdown before
+      # Showdown Impending and Satisfying Brawl, which change the clock only). Tuned so a scripted
+      # player's clear rates stay where they were: 0.95 until 2.0.0 (87% / 66% / 14% at A2 / A4 / A6
+      # over 100 runs each), 1.08 since 2.0.1 read more of each kit's damage (93% / 63% / 16%; A0 98%, A8 0%). The
       # targets are a judgement, not data from the game.
       hpScale: 1.08,
       hpExponent: 0.36,

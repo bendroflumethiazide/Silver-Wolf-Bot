@@ -15,16 +15,22 @@ export interface AssemblyContext {
 
 export function assembleFight(ctx: AssemblyContext, rng: () => number) {
   const { squad: tp, opposition } = ctx;
-  const { kind, limit, active } = opposition;
+  const { kind, active } = opposition;
+  // The fight runs on the effective countdown (base + affixes).
+  const limit = opposition.countdown?.limit ?? null;
+  // Defect 14: a countdown affix changes the clock and nothing else. Like enemy HP, the kit's reference fight is
+  // measured over the node's own countdown, so Showdown Impending and Satisfying Brawl cannot resize anyone's hits
+  // (2.0.1 measured over the changed limit: +20 Action Value at an Encounter made a kit with an Ultimate hit 8% lighter).
+  const referenceLimit = opposition.countdown?.base ?? null;
   const boss = kind === "Boss";
   // DMG_SCALE only makes the numbers read like the game's (a 1-cost hits for about a thousand); it scales DMG and enemy HP alike.
   const squadMult = (1 + tp.elation.repellency * 0.5) * ENGINE_ASSUMED.dmgScale;
   const fighter = (p: ResolvedFighter): FighterIn => {
     const ks = p.measurement;
     // ASSUMED existing conversion: offensive Strength × damage scale / measured kit factor.
-    // The reference fight keeps its own clock. Purchased SPD affects only the played turns.
+    // The reference fight keeps its own clock. Purchased SPD and countdown affixes affect only the played turns.
     const factor = !ks ? 1 : ks.wiki ? ks.power / ks.scale : profileFactor(p.profile, {
-      limit, spd: p.referenceSpd, boss, enemySpd: enemySpeed(opposition, boss ? "boss" : "normal"), energy: p.energy,
+      limit: referenceLimit, spd: p.referenceSpd, boss, enemySpd: enemySpeed(opposition, boss ? "boss" : "normal"), energy: p.energy,
     }) / ks.scale;
     return {
       name: p.name, cost: p.cost, stars: p.combatStar, place: p.place, hit: (p.offense * squadMult) / factor, spd: p.spd,
@@ -42,7 +48,7 @@ export function assembleFight(ctx: AssemblyContext, rng: () => number) {
     if (m.fighter) allies.push(fighter(m.fighter));
     else allies.push(helper(m.name, m.power * squadMult, { emoji: m.emoji, bond: m.bond, spd: m.spd, note: m.note }));
   }
-  if (tp.express.bonus > 0) allies.push(helper("Astral Express", squadHit * tp.express.bonus, { emoji: "🚂", bond: "Trailblaze Silver Rail", spd: tp.express.spd, note: tp.express.spd ? `${tp.express.spd} SPD` : "crashes in at the start" }, 5));
+  if (tp.express.bonus > 0) allies.push({ ...helper("Astral Express", squadHit * tp.express.bonus, { emoji: "🚂", bond: "Trailblaze Silver Rail", spd: tp.express.spd, note: tp.express.spd ? `${tp.express.spd} SPD` : "crashes in at the start" }, 5), express: true });
   if (tp.robot) allies.push(helper("Belobog Robot", squadHit * tp.robot.bonus, { emoji: "🤖", bond: "Mr. Yang", spd: tp.robot.spd, note: `${tp.robot.mult}% base DMG` }, 4));
   // Elation: Aha takes part as an attacker; Elation Skills, Punchline and Certified Banger happen at their own times.
   const el = tp.elation;

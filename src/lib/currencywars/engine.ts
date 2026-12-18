@@ -15,11 +15,28 @@
  * Toughness sizes and what a Weakness Break does, hit variance, AoE share, and enemies' attack patterns. The game
  * doesn't publish these for Currency Wars.
  *
+ * Time (fight/clock.ts): one clock that only moves forward. Action Value left = limit − elapsed − penalties. Events
+ * are written in the order they happen, each with the next sequence number, and nothing is written after the end.
+ * ASSUMED, because the wiki only says that the countdown loses Action Value:
+ * - an action due at the very moment the countdown reaches zero still happens (as in 2.0.1);
+ * - a penalty that uses up the countdown ends the fight at once, at the current time: the rest of that enemy action
+ *   and any Counter to it are not played (2.0.1 played them, then moved the clock back to "limit − penalty");
+ * - a fight with no countdown (Reward nodes) has nothing to take a penalty from: it is recorded as waived;
+ * - the fight is over the moment the last enemy of the last wave is defeated: the rest of the turn in progress (the
+ *   turn move after a lethal Ultimate, its HP cost, a heal, a shield) is not played (2.0.1 played it);
+ * - a defeated enemy stops attacking: the allies its area attack had not reached yet are not hit (2.0.1 hit them, and
+ *   could charge a killing blow after the fight was won);
+ * - Ultimate Instant starts the moment the countdown shows less than 100, penalties included, so a Counter to the
+ *   blow whose penalty crossed the line already deals 200% (2.0.1 looked only before each scheduled action).
+ * Damage (fight/effects.ts): every instance names the effect that dealt it and the attack it belongs to.
+ *
  * A character's damage stays anchored to their wiki On/Off-Field Strength: their kit (Profile) decides HOW it is
  * delivered (Ultimates, AoE, DoT, follow-ups, counters, ramping), and `profileFactor` normalises each profile
  * against a plain attacker in two reference fights (a wave fight and a boss fight). So an AoE kit is better against
  * waves and worse against a boss, a DoT kit better against fast enemies, a counter kit better when enemies attack a lot.
  */
+import { createClock, type Penalty } from "./fight/clock";
+import { allyId, createEffects, enemyId, type DamagePath, type DamageTag, type Effect } from "./fight/effects";
 import type { Hit } from "./moves";
 import type { Timeline, TlEvent, TlKind, TlUnit } from "./timeline";
 
@@ -119,6 +136,8 @@ export interface FighterIn {
   profile?: Profile;
   /** A summon or helper: never targeted, acts on its own SPD (0 = one strike at the start worth the whole fight). */
   summon?: { emoji: string; bond: string; spd: number; note?: string; scripted?: boolean };
+  /** This helper is the Astral Express: its strikes are recorded as Express hits. */
+  express?: boolean;
   idle?: boolean;
 }
 export interface EnemyIn {
@@ -148,8 +167,14 @@ export interface FightIn {
 export interface FightOut extends Timeline {
   /** Share of all enemy HP removed. */
   cleared: number;
-  /** Killing blows the squad took, and the Action Value they cost. */
+  /** Killing blows the squad took, and all the Action Value taken off the countdown (killing blows, Time Assassins, Caught in Recollection). */
   falls: number; penalty: number;
+  /** Every penalty in order, charged or waived, with its cause (fight/clock.ts). `penalty` is the sum charged. */
+  penalties: Penalty[];
+  /** Action Value left on the countdown when the fight ended (null = the fight had none). */
+  avLeft: number | null;
+  /** Everything that could deal damage in this fight; a damage event names one by id (fight/effects.ts). */
+  effects: Effect[];
   /** DMG dealt by each ally (same order as the input). */
   dealt: number[];
   /** Squad HP lost to Squad Life Assassins. */
@@ -159,8 +184,11 @@ export interface FightOut extends Timeline {
 
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 
-interface A { i: number; f: FighterIn; id: string; hp: number; shield: number; energy: number; next: number; acts: number; ramp: number; fua: number; fuLeft: number; countered: number; frozen: number; shut: boolean; stalled: boolean; burn: { dmg: number; turns: number }[]; gap: number }
-interface E { i: number; f: EnemyIn; id: string; hp: number; max: number; tough: number; maxTough: number; broken: boolean; next: number; acts: number; dots: { from: A; dmg: number; turns: number }[]; fury: number; up: number; hemo: number; jail: boolean; phase: number; gap: number }
+interface A { i: number; f: FighterIn; id: string; hp: number; shield: number; energy: number; next: number; acts: number; ramp: number; fua: number; fuLeft: number; countered: number; frozen: number; shut: boolean; stalled: boolean; burn: { dmg: number; turns: number; from: E; attack: number }[]; gap: number }
+interface E { i: number; f: EnemyIn; id: string; hp: number; max: number; tough: number; maxTough: number; broken: boolean; next: number; acts: number; dots: { from: A; dmg: number; turns: number; attack: number }[]; fury: number; up: number; hemo: number; jail: boolean; phase: number; gap: number }
+
+/** What the fight feed calls a move that isn't a plain turn. */
+const LABEL: Partial<Record<DamagePath, string>> = { "follow-up": "Follow-Up ATK", counter: "Counter", entry: "enters combat" };
 
 export function simulateFight(input: FightIn, rng: () => number): FightOut {
   const X = ENGINE_ASSUMED;
@@ -169,6 +197,20 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
   const turns: { t: number; id: string }[] = [];
   const units: TlUnit[] = [];
   const spread = () => (input.flat ? 1 : 1 - X.variance + rng() * 2 * X.variance);
+
+  // One clock for the whole fight (fight/clock.ts) and one registry of who can deal damage (fight/effects.ts).
+  const clock = createClock(input.limit, X.openEnd);
+  const fx = createEffects([...input.allies.map((_, i) => allyId(i)), ...input.enemies.map((_, i) => enemyId(i))]);
+  const effectOf = (x: A | E, path: DamagePath) => `${x.id}:${path}`;
+  /** A penalty has used up the countdown: the fight stops where it is, and whatever was still to come is not played. */
+  const over = () => clock.spent;
+  let seq = 0, closed = false;
+  /** The one place an event is written: at the clock's time, in order, damage only from a registered effect, nothing after the end. */
+  const log = (e: Omit<TlEvent, "t" | "seq">) => {
+    if (closed) throw new Error("fight: an event was logged after the end of the fight");
+    if (e.kind === "hit") fx.damage(e);
+    events.push({ t: clock.now, seq: seq++, ...e });
+  };
 
   // Speed Alternation: the two fastest lose 40% SPD Amplification, the two slowest gain 25%.
   const spdOf = input.allies.map((f) => f.spd);
@@ -180,21 +222,48 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
   const gapOf = (i: number, f: FighterIn) => 10000 / (f.summon ? Math.max(1, f.summon.spd) : X.baseSpd * Math.max(0.2, 1 + spdOf[i]) * (f.profile?.spdMult ?? 1));
   const allies: A[] = input.allies.map((f, i) => {
     const gap = gapOf(i, f);
-    units.push({ id: `a${i}`, name: f.name, side: "ally", maxHp: Math.round(f.maxHp), cost: f.cost, stars: f.stars, place: f.place, idle: !!f.idle, summon: f.summon });
+    units.push({ id: allyId(i), name: f.name, side: "ally", maxHp: Math.round(f.maxHp), cost: f.cost, stars: f.stars, place: f.place, idle: !!f.idle, summon: f.summon });
     // Energy starts half full (as in the main game) plus any initial Energy; the first turn comes at 10000 / SPD.
-    return { i, f, id: `a${i}`, hp: f.maxHp, shield: 0, energy: (f.profile?.ult ? f.profile.ult.cost * X.energy.start : 0) + (f.energy ?? 0), next: f.idle ? Infinity : f.summon && !f.summon.spd ? 1 : gap * (input.flat ? 1 : 0.985 + rng() * 0.015), acts: 0, ramp: 0, fua: 0, fuLeft: f.profile?.moves?.followUp?.cap ?? Infinity, countered: -1, frozen: 0,
+    return { i, f, id: allyId(i), hp: f.maxHp, shield: 0, energy: (f.profile?.ult ? f.profile.ult.cost * X.energy.start : 0) + (f.energy ?? 0), next: f.idle ? Infinity : f.summon && !f.summon.spd ? 1 : gap * (input.flat ? 1 : 0.985 + rng() * 0.015), acts: 0, ramp: 0, fua: 0, fuLeft: f.profile?.moves?.followUp?.cap ?? Infinity, countered: -1, frozen: 0,
       shut: (affix.has("Frontend Shutdown") && f.place === "on") || (affix.has("Backend Shutdown") && f.place === "off"), stalled: false, burn: [], gap };
   });
   const enemies: E[] = input.enemies.map((f, i) => {
     const maxTough = f.boss ? X.toughness.boss : f.elite ? X.toughness.elite : X.toughness.normal;
     const gap = 10000 / Math.max(20, f.spd);
-    units.push({ id: `e${i}`, name: f.name, side: "enemy", maxHp: Math.round(f.hp), boss: f.boss, elite: f.elite, phases: f.boss ? f.phases : undefined, wave: f.wave });
-    return { i, f, id: `e${i}`, hp: f.hp * (affix.has("Emergency Hemostasis") ? 0.8 : 1), max: f.hp, tough: maxTough, maxTough, broken: false, next: 0, acts: 0, dots: [], fury: 0, up: 0, hemo: 3, jail: affix.has("Get Out of Jail Free Card"), phase: 0, gap };
+    units.push({ id: enemyId(i), name: f.name, side: "enemy", maxHp: Math.round(f.hp), boss: f.boss, elite: f.elite, phases: f.boss ? f.phases : undefined, wave: f.wave });
+    return { i, f, id: enemyId(i), hp: f.hp * (affix.has("Emergency Hemostasis") ? 0.8 : 1), max: f.hp, tough: maxTough, maxTough, broken: false, next: 0, acts: 0, dots: [], fury: 0, up: 0, hemo: 3, jail: affix.has("Get Out of Jail Free Card"), phase: 0, gap };
   });
   const totalHp = enemies.reduce((n, e) => n + e.max, 0) || 1;
   let removed = enemies.reduce((n, e) => n + (e.max - e.hp), 0);
   const fighters = allies.filter((a) => !a.f.idle && !(a.f.summon?.scripted));
   const targets = () => { const on = allies.filter((a) => !a.f.summon && !a.f.idle && a.f.place === "on"); return on.length ? on : allies.filter((a) => !a.f.summon && !a.f.idle); };
+
+  // Every way this fight can deal damage, registered once: an actor owns one effect per part of its kit.
+  const scriptedBy = new Set((input.scripted ?? []).map((x) => x.ally));
+  for (const a of allies) {
+    const p = a.f.profile ?? {};
+    // Still scripted: Elation Skills and Aha's hits are decided before the fight (combat.ts).
+    if (scriptedBy.has(a.i)) fx.register(a.id, "elation", "Elation");
+    if (a.f.idle || a.f.summon?.scripted) continue;
+    if (a.f.summon) fx.register(a.id, a.f.express ? "express" : "helper", a.f.summon.bond);
+    else {
+      fx.register(a.id, "turn", "turn move");
+      if (p.ult) fx.register(a.id, "ultimate", "Ultimate");
+      if (p.followUp || p.moves?.followUp) fx.register(a.id, "follow-up", "Follow-Up ATK");
+      if (p.counter || p.moves?.counter) fx.register(a.id, "counter", "Counter");
+      if (p.moves?.entry) fx.register(a.id, "entry", "entering combat");
+      if (p.hpCost) fx.register(a.id, "self-cost", "HP cost of the turn move");
+    }
+    if (p.dot || p.moves?.dot) fx.register(a.id, "dot", "DoT");
+    fx.register(a.id, "break", "Weakness Break");
+    fx.register(a.id, "overkill", "overkill carried to the next enemy");
+  }
+  for (const e of enemies) {
+    fx.register(e.id, "enemy", "attack");
+    if (affix.has("Self-Defense")) fx.register(e.id, "enemy", "Self-Defense", `${e.id}:self-defense`);
+    if (affix.has("Magma Bombardment")) fx.register(e.id, "burn", "Magma Bombardment");
+  }
+
   // Lead by Example / Hog the Stage: who deals how much.
   const top = [...fighters].filter((a) => !a.f.summon).sort((x, y) => y.f.hit / y.gap - x.f.hit / x.gap)[0];
   const outMult = (a: A) => {
@@ -211,20 +280,33 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
   const takenMult = affix.has("Rusting Treasury") ? 1 - 0.04 * rust : 1;
   const enemyDmgMult = affix.has("Rusting Treasury") ? 1 + 0.03 * rust : 1;
 
-  let t = 0, wave = 1, penalty = 0, falls = 0, kills = 0, squadHpHits = 0, ultimates = 0, breaks = 0, enemyActs = 0, incoming = 0, instant = false, lastActor: A | null = null;
+  let wave = 1, falls = 0, kills = 0, squadHpHits = 0, ultimates = 0, breaks = 0, enemyActs = 0, incoming = 0, instant = false, lastActor: A | null = null;
   const dealt = allies.map(() => 0);
-  if (affix.has("Caught in Recollection")) penalty += 5 * (input.summoned ?? 0);
-  const left = () => (input.limit === null ? Infinity : input.limit - penalty - t);
+  // Caught in Recollection: every memosprite summoned at the start takes 5 off the countdown.
+  if (affix.has("Caught in Recollection") && (input.summoned ?? 0) > 0) {
+    const pen = clock.penalize("Caught in Recollection", 5 * (input.summoned ?? 0));
+    log({ kind: "boon", av: pen.amount, cause: pen.cause, waived: pen.waived, text: pen.amount ? `Caught in Recollection: −${pen.amount} Action Value` : "Caught in Recollection: no countdown to cut" });
+  }
   const alive = () => enemies.filter((e) => e.f.wave === wave && e.hp > 0);
-  const startWave = () => { for (const e of alive()) e.next = t + e.gap * (input.flat ? 1 : 0.9 + rng() * 0.2); };
+  const lastWave = Math.max(1, ...enemies.map((e) => e.f.wave));
+  /** The fight is over: the last enemy of the last wave is down, or a penalty has used up the countdown. Nothing else is played. */
+  const stop = () => over() || (wave >= lastWave && !alive().length);
+  /** Ultimate Instant (VERIFIED: a boss fight with less than 100 Action Value left). Read after every change of the clock. */
+  const checkInstant = () => {
+    if (instant || !input.boss || over() || (clock.remaining() ?? Infinity) >= 100) return;
+    instant = true;
+    log({ kind: "ultimate", text: "Ultimate Instant: the squad deals 200% DMG" });
+  };
+  const startWave = () => { for (const e of alive()) e.next = clock.now + e.gap * (input.flat ? 1 : 0.9 + rng() * 0.2); };
   startWave();
-  if (affix.has("It's A Trap")) for (const a of targets()) if (rng() < 0.4) { a.next += 0.2 * a.gap; events.push({ t: 0.1, kind: "boon", to: a.id, text: `It's A Trap: ${a.f.name} is delayed` }); }
-  const shieldAll = (a: A) => { const p = a.f.profile?.shield; if (!p) return; for (const x of targets()) x.shield = Math.max(x.shield, x.f.maxHp * p * (1 + (a.f.support ?? 0))); events.push({ t, kind: "shield", from: a.id, text: `${a.f.name} shields the squad` }); };
+  checkInstant();
+  if (affix.has("It's A Trap")) for (const a of targets()) if (rng() < 0.4) { a.next += 0.2 * a.gap; if (!over()) log({ kind: "boon", to: a.id, text: `It's A Trap: ${a.f.name} is delayed` }); }
+  const shieldAll = (a: A) => { const p = a.f.profile?.shield; if (!p || over()) return; for (const x of targets()) x.shield = Math.max(x.shield, x.f.maxHp * p * (1 + (a.f.support ?? 0))); log({ kind: "shield", from: a.id, text: `${a.f.name} shields the squad` }); };
   for (const a of fighters) shieldAll(a);
 
   /** One instance of DMG from an ally to an enemy. */
-  const strike = (a: A, e: E, base: number, o: { lucky?: boolean; text?: string; direct?: boolean; dot?: boolean } = {}) => {
-    if (e.hp <= 0) return 0;
+  const strike = (a: A, e: E, base: number, tag: DamageTag, o: { lucky?: boolean; text?: string; direct?: boolean; dot?: boolean } = {}) => {
+    if (over() || e.hp <= 0) return 0;
     let amount = base;
     let lucky = false;
     if (!o.dot) {
@@ -240,39 +322,45 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     amount = Math.max(0, amount);
     let hpAfter = e.hp - amount;
     // Get Out of Jail Free Card: once per enemy, a lethal attack leaves it at 10% of Max HP.
-    if (e.jail && hpAfter < e.max * 0.01) { e.jail = false; hpAfter = Math.max(hpAfter, e.max * 0.1); amount = Math.max(0, e.hp - hpAfter); events.push({ t, kind: "boon", to: e.id, text: `${e.f.name}: Get Out of Jail Free Card` }); }
+    if (e.jail && hpAfter < e.max * 0.01) { e.jail = false; hpAfter = Math.max(hpAfter, e.max * 0.1); amount = Math.max(0, e.hp - hpAfter); log({ kind: "boon", to: e.id, text: `${e.f.name}: Get Out of Jail Free Card` }); }
     const ex = a.f.profile?.execute;
     if (ex && !e.f.boss && hpAfter > 0 && hpAfter < e.max * ex) { amount += hpAfter; hpAfter = 0; }
     const hit = Math.min(e.hp, amount);
     e.hp = Math.max(0, hpAfter);
     removed += hit; dealt[a.i] += hit;
-    events.push({ t, kind: "hit", from: a.id, to: e.id, amount: hit, lucky, text: o.text ?? (lucky ? `${a.f.name}: Lucky Strike! ${Math.round(hit).toLocaleString()}` : undefined) });
+    log({ kind: "hit", from: a.id, to: e.id, amount: hit, lucky, text: o.text ?? (lucky ? `${a.f.name}: Lucky Strike! ${Math.round(hit).toLocaleString()}` : undefined), ...tag });
     if (e.f.boss && e.f.phases && e.f.phases > 1) {
+      // Phases follow the hit that crossed them, at the same moment and in order.
       const crossed = Math.min(e.f.phases - 1, Math.floor(((e.max - e.hp) / e.max) * e.f.phases + 1e-9));
-      for (let k = e.phase + 1; k <= crossed; k++) { events.push({ t: t + 0.01 * k, kind: "phase", to: e.id, text: `${e.f.name}: phase ${k + 1}` }); e.tough = e.maxTough; e.broken = false; }
+      for (let k = e.phase + 1; k <= crossed; k++) { log({ kind: "phase", to: e.id, text: `${e.f.name}: phase ${k + 1}` }); e.tough = e.maxTough; e.broken = false; }
       e.phase = Math.max(e.phase, crossed);
     }
     if (e.hp <= 0) {
       kills++;
-      // Same moment as the hit (events keep their order): the last enemy is shown defeated when the fight ends.
-      events.push({ t, kind: "kill", to: e.id, text: `${e.f.name} defeated` });
+      log({ kind: "kill", to: e.id, text: `${e.f.name} defeated` });
       if (affix.has("Blazing Vengeance") && !e.f.boss) for (const o2 of alive()) o2.fury++;
     }
     // Self-Defense: an enemy hit by an on-field character's attack strikes back for 100% of its ATK (can't defeat).
-    if (o.direct && affix.has("Self-Defense") && a.f.place === "on" && !a.f.summon && e.hp > 0) { const back = Math.min(a.hp - 1, e.f.atk * (1 - clamp(a.f.mit, 0, X.mitCap))); if (back > 0) { a.hp -= back; events.push({ t, kind: "hit", from: e.id, to: a.id, amount: back }); } }
+    if (o.direct && affix.has("Self-Defense") && a.f.place === "on" && !a.f.summon && e.hp > 0) {
+      const back = Math.min(a.hp - 1, e.f.atk * (1 - clamp(a.f.mit, 0, X.mitCap)));
+      if (back > 0) { a.hp -= back; const effect = `${e.id}:self-defense`; log({ kind: "hit", from: e.id, to: a.id, amount: back, effect, attack: fx.open(effect) }); }
+    }
     return hit;
   };
-  /** An ally's attack: one enemy (the weakest) or all of them; Toughness, DoT and the kit's extras. */
-  const attack = (a: A, mult: number, aoe: boolean, label?: string) => {
+  /** An ally's attack: one enemy (the weakest) or all of them; Toughness, DoT and the kit's extras. `at` is its attack id when the caller opened it. */
+  const attack = (a: A, mult: number, aoe: boolean, path: DamagePath, at?: number) => {
     const pool = alive();
-    if (!pool.length) return;
+    if (over() || !pool.length) return;
     const p = a.f.profile ?? {};
+    const effect = effectOf(a, path);
+    const tag: DamageTag = { effect, attack: at ?? fx.open(effect) };
+    const label = LABEL[path];
     const power = a.f.hit * mult * (1 + a.ramp);
     const list = aoe ? pool : [pool.reduce((lo, e) => (e.hp < lo.hp ? e : lo), pool[0])];
     for (const e of list) {
       const want = aoe ? power * X.aoeShare : power;
       const before = e.hp;
-      strike(a, e, want, { direct: true, text: label && e === list[0] ? `${a.f.name}: ${label}` : undefined });
+      strike(a, e, want, tag, { direct: true, text: label && e === list[0] ? `${a.f.name}: ${label}` : undefined });
       // Overkill from a single-target hit carries on to the next weakest enemy.
       if (!aoe && e.hp <= 0 && !a.shut && !a.stalled) {
         let spare = (want - before) * X.overkillCarry;
@@ -281,35 +369,38 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
           if (!rest.length) break;
           const next = rest.reduce((lo, x) => (x.hp < lo.hp ? x : lo), rest[0]);
           const hpNow = next.hp;
-          strike(a, next, spare, { lucky: false });
+          strike(a, next, spare, { effect: effectOf(a, "overkill"), attack: tag.attack }, { lucky: false });
           spare = next.hp <= 0 ? spare - hpNow : 0;
         }
       }
       if (e.hp <= 0) continue;
-      if (p.dot && !a.shut && !a.stalled) e.dots.push({ from: a, dmg: a.f.hit * p.dot.share * (aoe ? X.aoeShare : 1), turns: p.dot.turns });
-      touch(a, e, aoe);
+      if (p.dot && !a.shut && !a.stalled) e.dots.push({ from: a, dmg: a.f.hit * p.dot.share * (aoe ? X.aoeShare : 1), turns: p.dot.turns, attack: tag.attack });
+      touch(a, e, aoe, tag.attack);
     }
     a.shut = false; a.stalled = false;
   };
-  /** Toughness and Weakness Break after an attack reaches an enemy. */
-  const touch = (a: A, e: E, wide: boolean) => {
-    if (e.hp <= 0 || e.broken) return;
+  /** Toughness and Weakness Break after an attack reaches an enemy: the Break DMG belongs to that attack. */
+  const touch = (a: A, e: E, wide: boolean, at: number) => {
+    if (over() || e.hp <= 0 || e.broken) return;
     e.tough -= (1 + (a.f.brk ?? 0)) * (a.f.profile?.breaker ?? 1) * (wide ? 0.6 : 1);
     if (e.tough > 0) return;
     e.broken = true; breaks++;
     e.next += e.gap * X.breakDelay;
-    events.push({ t, kind: "break", from: a.id, to: e.id, text: `${a.f.name} breaks ${e.f.name}'s Weakness` });
-    strike(a, e, a.f.hit * X.breakDmg * (1 + (a.f.brk ?? 0)), { lucky: false });
+    log({ kind: "break", from: a.id, to: e.id, attack: at, text: `${a.f.name} breaks ${e.f.name}'s Weakness` });
+    strike(a, e, a.f.hit * X.breakDmg * (1 + (a.f.brk ?? 0)), { effect: effectOf(a, "break"), attack: at }, { lucky: false });
     if (affix.has("Break and Rebuild")) { e.next -= e.gap * 0.2; e.up += 0.4; }
   };
   /**
    * A move with the wiki's numbers: each hit is `mult` × the attacker's 100%-of-ATK DMG, to one enemy (the weakest),
    * its neighbours in the wave, every enemy, a random enemy, or shared evenly among all of them.
    */
-  const strikeHits = (a: A, hits: Hit[], label?: string) => {
+  const strikeHits = (a: A, hits: Hit[], path: DamagePath, at?: number) => {
     const first = alive();
-    if (!first.length) return;
+    if (over() || !first.length) return;
     const p = a.f.profile ?? {};
+    const effect = effectOf(a, path);
+    const tag: DamageTag = { effect, attack: at ?? fx.open(effect) };
+    const label = LABEL[path];
     const power = a.f.hit * (1 + a.ramp);
     let main = first.reduce((lo, e) => (e.hp < lo.hp ? e : lo), first[0]);
     const reached = new Set<E>();
@@ -318,23 +409,23 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       const now = alive();
       if (!now.length) break;
       if (main.hp <= 0) main = now.reduce((lo, e) => (e.hp < lo.hp ? e : lo), now[0]);
-      const at = now.indexOf(main);
-      const list = h.target === "all" || h.target === "split" ? now : h.target === "random" ? [now[Math.floor(rng() * now.length) % now.length]] : h.target === "adjacent" ? [now[at - 1], now[at + 1]].filter((e): e is E => !!e) : [main];
+      const idx = now.indexOf(main);
+      const list = h.target === "all" || h.target === "split" ? now : h.target === "random" ? [now[Math.floor(rng() * now.length) % now.length]] : h.target === "adjacent" ? [now[idx - 1], now[idx + 1]].filter((e): e is E => !!e) : [main];
       if (h.target === "all" || h.target === "split") wide = true;
       for (const e of list) {
         // "ATK × (0.3 × Break Effect + 300%)": the Break Effect part grows with the attacker's own.
-        strike(a, e, (power * (h.mult + (h.brk ?? 0) * (a.f.brk ?? 0))) / (h.target === "split" ? now.length : 1), { direct: true, text: label && !said ? `${a.f.name}: ${label}` : undefined });
+        strike(a, e, (power * (h.mult + (h.brk ?? 0) * (a.f.brk ?? 0))) / (h.target === "split" ? now.length : 1), tag, { direct: true, text: label && !said ? `${a.f.name}: ${label}` : undefined });
         said = true; reached.add(e);
       }
     }
     for (const e of reached) {
       if (e.hp <= 0) continue;
       const d = p.moves?.dot;
-      if (d && !a.shut && !a.stalled && e === main) e.dots.push({ from: a, dmg: a.f.hit * d.mult, turns: d.turns });
-      else if (!d && p.dot && !a.shut && !a.stalled && e === main) e.dots.push({ from: a, dmg: a.f.hit * p.dot.share, turns: p.dot.turns });
+      if (d && !a.shut && !a.stalled && e === main) e.dots.push({ from: a, dmg: a.f.hit * d.mult, turns: d.turns, attack: tag.attack });
+      else if (!d && p.dot && !a.shut && !a.stalled && e === main) e.dots.push({ from: a, dmg: a.f.hit * p.dot.share, turns: p.dot.turns, attack: tag.attack });
       // "If the target is Weakness Broken … deals Break DMG to this target": on the main target of the turn move.
-      if (e === main && e.broken && p.moves?.brokenHit && !label && hits === p.moves.turn) strike(a, e, a.f.hit * X.breakDmg * (1 + (a.f.brk ?? 0)) * p.moves.brokenHit, { lucky: false, text: `${a.f.name}: Break DMG on a broken target` });
-      touch(a, e, wide);
+      if (e === main && e.broken && p.moves?.brokenHit && path === "turn") strike(a, e, a.f.hit * X.breakDmg * (1 + (a.f.brk ?? 0)) * p.moves.brokenHit, { effect: effectOf(a, "break"), attack: tag.attack }, { lucky: false, text: `${a.f.name}: Break DMG on a broken target` });
+      touch(a, e, wide, tag.attack);
     }
     a.shut = false; a.stalled = false;
   };
@@ -343,48 +434,64 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     for (const o of fighters) {
       if (o === by || o.f.summon) continue;
       const real = o.f.profile?.moves?.followUp;
-      if (real) { if (!real.ownTurn && ++o.fua >= real.every && o.fuLeft > 0) { o.fua = 0; o.fuLeft--; strikeHits(o, real.hits, "Follow-Up ATK"); } continue; }
+      if (real) { if (!real.ownTurn && ++o.fua >= real.every && o.fuLeft > 0) { o.fua = 0; o.fuLeft--; strikeHits(o, real.hits, "follow-up"); } continue; }
       const fu = o.f.profile?.followUp;
       if (!fu) continue;
-      if (++o.fua >= fu.every) { o.fua = 0; attack(o, fu.mult, false, "Follow-Up ATK"); }
+      if (++o.fua >= fu.every) { o.fua = 0; attack(o, fu.mult, false, "follow-up"); }
     }
   };
 
   const allyTurn = (a: A) => {
+    const t = clock.now;
     turns.push({ t, id: a.id });
-    for (const b of a.burn) { a.hp = Math.max(1, a.hp - b.dmg); events.push({ t, kind: "hit", to: a.id, amount: b.dmg }); b.turns--; }
+    // A burn keeps the id of the enemy attack that set it.
+    // It cannot defeat: the event records what was really taken once 1 HP is left.
+    for (const b of a.burn) { const d = Math.max(0, Math.min(b.dmg, a.hp - 1)); a.hp -= d; if (d > 0) log({ kind: "hit", from: b.from.id, to: a.id, amount: d, effect: effectOf(b.from, "burn"), attack: b.attack }); b.turns--; }
     a.burn = a.burn.filter((b) => b.turns > 0);
-    if (a.frozen > 0) { a.frozen--; events.push({ t, kind: "boon", to: a.id, text: `${a.f.name} is Frozen` }); a.next = t + a.gap; return; }
+    if (a.frozen > 0) { a.frozen--; log({ kind: "boon", to: a.id, text: `${a.f.name} is Frozen` }); a.next = t + a.gap; return; }
     // Overheat Protection: an on-field character acting twice in a row may freeze.
     if (affix.has("Overheat Protection") && lastActor === a && a.f.place === "on" && !a.f.summon && rng() < 0.24) { a.frozen = 1; }
     lastActor = a;
     const p = a.f.profile ?? {};
     if (a.f.summon) {
-      // A one-strike helper (SPD 0) brings the whole fight's worth at once.
-      attack(a, a.f.summon.spd ? 1 : (input.limit ?? 150) / 100, false);
+      // A one-strike helper (SPD 0) brings the whole fight's worth at once. That size is still a forecast from the
+      // countdown; it moves into the fight with the Express task.
+      attack(a, a.f.summon.spd ? 1 : (input.limit ?? 150) / 100, false, a.f.express ? "express" : "helper");
       a.next = a.f.summon.spd ? t + a.gap : Infinity;
       a.acts++;
       return;
     }
     if (p.ult && a.energy >= p.ult.cost) {
       a.energy -= p.ult.cost; ultimates++;
-      events.push({ t, kind: "ultimate", from: a.id, text: `${a.f.name}: Ultimate` });
-      if (p.moves?.ult) strikeHits(a, p.moves.ult); else attack(a, p.ult.mult ?? X.ultMult, p.ult.aoe);
+      log({ kind: "ultimate", from: a.id, text: `${a.f.name}: Ultimate` });
+      if (p.moves?.ult) strikeHits(a, p.moves.ult, "ultimate"); else attack(a, p.ult.mult ?? X.ultMult, p.ult.aoe, "ultimate");
+      afterAllyAttack(a);
+      // The Ultimate, or a Follow-Up ATK to it, won the fight: the turn move is never used.
+      if (stop()) return;
+    }
+    // The turn move is one attack: the HP it costs and the hits it deals share its id. With no enemy left in the
+    // wave (the Ultimate cleared it and the next has not arrived) there is nothing to attack: the move is not used,
+    // so nothing is paid and nothing that counts uses of a move counts this one.
+    const fu = p.moves?.followUp;
+    if (alive().length) {
+      const turn = fx.open(effectOf(a, "turn"));
+      if (p.hpCost && a.hp > a.f.maxHp * 0.1) { const c = a.hp * p.hpCost; a.hp -= c; log({ kind: "hit", from: a.id, to: a.id, amount: c, effect: effectOf(a, "self-cost"), attack: turn }); }
+      if (p.moves?.turn) strikeHits(a, p.moves.turn, "turn", turn); else attack(a, 1 + (p.hpCost ?? 0) * 2, !!p.aoe, "turn", turn);
+      // A Follow-Up ATK the wiki ties to the character's own Skill or Basic ATK (each one, or a point per use).
+      if (fu?.ownTurn && (!fu.ownEvery || ++a.fua >= fu.ownEvery)) { a.fua = 0; strikeHits(a, fu.hits, "follow-up"); }
+      // Squadmates' reactive Follow-Up ATKs count the attack that was made.
       afterAllyAttack(a);
     }
-    if (p.hpCost && a.hp > a.f.maxHp * 0.1) { const c = a.hp * p.hpCost; a.hp -= c; events.push({ t, kind: "hit", to: a.id, amount: c }); }
-    if (p.moves?.turn) strikeHits(a, p.moves.turn); else attack(a, 1 + (p.hpCost ?? 0) * 2, !!p.aoe);
-    // A Follow-Up ATK the wiki ties to the character's own action; reactive ones recharge now.
-    const fu = p.moves?.followUp;
-    if (fu?.ownTurn && (!fu.ownEvery || ++a.fua >= fu.ownEvery)) { a.fua = 0; strikeHits(a, fu.hits, "Follow-Up ATK"); }
+    // A reactive Follow-Up ATK's uses "between own turns" recharge with the turn itself.
     if (fu) a.fuLeft = fu.cap ?? Infinity;
-    afterAllyAttack(a);
+    // Won: no heal, shield or anything else follows the last kill.
+    if (stop()) return;
     if (p.ramp) a.ramp = Math.min(p.ramp.max, a.ramp + p.ramp.per);
     energize(a, p.energyPerAction ?? X.energy.perAction);
     if (p.energyGive) for (const o of fighters) if (o !== a) energize(o, p.energyGive);
     if (p.heal) {
       const hurt = targets().filter((x) => x.hp < x.f.maxHp).sort((x, y) => x.hp / x.f.maxHp - y.hp / y.f.maxHp)[0];
-      if (hurt) { const amt = Math.min(hurt.f.maxHp - hurt.hp, hurt.f.maxHp * p.heal * (1 + (a.f.support ?? 0))); hurt.hp += amt; events.push({ t, kind: "heal", from: a.id, to: hurt.id, amount: amt, text: `${a.f.name} heals ${hurt.f.name}` }); }
+      if (hurt) { const amt = Math.min(hurt.f.maxHp - hurt.hp, hurt.f.maxHp * p.heal * (1 + (a.f.support ?? 0))); hurt.hp += amt; log({ kind: "heal", from: a.id, to: hurt.id, amount: amt, text: `${a.f.name} heals ${hurt.f.name}` }); }
     }
     if (p.shield && a.acts % 3 === 2) shieldAll(a);
     if (p.advance) { const ally = fighters.filter((o) => o !== a && !o.f.summon).sort((x, y) => y.f.hit - x.f.hit)[0]; if (ally) ally.next = Math.max(t + 0.01, ally.next - ally.gap * p.advance); }
@@ -392,40 +499,49 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     a.next = t + a.gap;
   };
 
-  const hurt = (e: E, a: A, raw: number) => {
+  /** One enemy attack reaching one ally. `at` is the id of the enemy's attack (an AoE reaches several allies with one id). */
+  const hurt = (e: E, a: A, raw: number, at: number) => {
+    if (over()) return;
     let dmg = raw * (1 - clamp(a.f.mit, 0, X.mitCap));
     if (affix.has("Prey on the Weak") && a.f.stars === 1) dmg *= 1.2;
     if (affix.has("Extra Strike")) dmg *= 1 + 0.08 * Math.max(0, 3 - (a.f.items ?? 3));
     const absorbed = Math.min(a.shield, dmg);
     a.shield -= absorbed; dmg -= absorbed;
-    events.push({ t, kind: "hit", from: e.id, to: a.id, amount: Math.min(dmg, a.hp) });
+    log({ kind: "hit", from: e.id, to: a.id, amount: Math.min(dmg, a.hp), effect: effectOf(e, "enemy"), attack: at });
     a.hp -= dmg;
     energize(a, X.energy.perHitTaken);
     if (affix.has("Heavy Footfall")) a.next += a.gap * 0.08;
-    if (affix.has("Magma Bombardment")) a.burn.push({ dmg: a.f.maxHp * 0.12, turns: 3 });
+    if (affix.has("Magma Bombardment")) a.burn.push({ dmg: a.f.maxHp * 0.12, turns: 3, from: e, attack: at });
     if (a.hp <= 0) {
-      const cost = a.f.profile?.noPenalty ? 0 : input.reviveCost;
-      falls++; penalty += cost;
-      events.push({ t: t + 0.01, kind: "fall", to: a.id, text: `${a.f.name} falls` });
+      // The fall, the revive and its penalty happen at the moment of the killing blow, in that order.
+      falls++;
+      log({ kind: "fall", to: a.id, text: `${a.f.name} falls` });
       a.hp = a.f.maxHp; a.burn = [];
-      events.push({ t: t + 0.02, kind: "revive", to: a.id, amount: a.f.maxHp, av: cost, text: cost ? `${a.f.name} revives at full HP (−${cost} Action Value)` : `${a.f.name} revives at full HP` });
+      const pen = a.f.profile?.noPenalty ? clock.waive("fall", input.reviveCost, a.id, "kit") : clock.penalize("fall", input.reviveCost, a.id);
+      log({ kind: "revive", to: a.id, amount: a.f.maxHp, av: pen.amount, cause: pen.cause, waived: pen.waived, text: pen.amount ? `${a.f.name} revives at full HP (−${pen.amount} Action Value)` : `${a.f.name} revives at full HP` });
       if (affix.has("Cryogenic Hibernation")) a.frozen = 2;
+      // ASSUMED: when that penalty uses up the countdown the fight is over at once; no Counter answers.
+      if (over()) return;
+      // The penalty may have brought the countdown under 100: the Counter below already deals 200%.
+      checkInstant();
     }
     // Counters: whoever has one answers an attack on an on-field ally.
     for (const c of fighters) {
       if (c.f.summon || e.hp <= 0) continue;
       const real = c.f.profile?.moves?.counter;
       // A Counter with wiki numbers answers once per enemy action.
-      if (real) { if (c.countered !== enemyActs) { c.countered = enemyActs; strikeHits(c, real, "Counter"); } continue; }
+      if (real) { if (c.countered !== enemyActs) { c.countered = enemyActs; strikeHits(c, real, "counter"); } continue; }
       const k = c.f.profile?.counter;
-      if (k) attack(c, k.mult, false, "Counter");
+      if (k) attack(c, k.mult, false, "counter");
     }
   };
   const enemyTurn = (e: E) => {
+    const t = clock.now;
     turns.push({ t, id: e.id });
     enemyActs++;
     if (affix.has("Enemy Incoming")) incoming = Math.min(10, incoming + 1);
-    for (const d of e.dots) { if (e.hp > 0) strike(d.from, e, d.dmg, { dot: true, text: undefined }); d.turns--; }
+    // A DoT tick keeps the id of the attack that applied it.
+    for (const d of e.dots) { if (e.hp > 0) strike(d.from, e, d.dmg, { effect: effectOf(d.from, "dot"), attack: d.attack }, { dot: true, text: undefined }); d.turns--; }
     e.dots = e.dots.filter((d) => d.turns > 0);
     if (e.hp <= 0) return;
     if (e.broken) { e.broken = false; e.tough = e.maxTough; }
@@ -433,22 +549,31 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     if (pool.length) {
       const mult = enemyDmgMult * (1 + 0.1 * incoming) * (1 + 0.08 * e.fury) * (1 + e.up);
       e.fury = 0;
-      if (e.f.assassin === "time") { penalty += 7; events.push({ t, kind: "boon", from: e.id, av: 7, text: "Time Assassin: −7 Action Value" }); }
-      else if (e.f.assassin === "squad") { squadHpHits += 2; events.push({ t, kind: "boon", from: e.id, text: "Squad Life Assassin: −2 Squad HP" }); }
+      if (e.f.assassin === "time") {
+        const pen = clock.penalize("Time Assassin", 7, e.id);
+        log({ kind: "boon", from: e.id, av: pen.amount, cause: pen.cause, waived: pen.waived, text: pen.amount ? `Time Assassin: −${pen.amount} Action Value` : "Time Assassin: no countdown to cut" });
+        checkInstant();
+      }
+      else if (e.f.assassin === "squad") { squadHpHits += 2; log({ kind: "boon", from: e.id, text: "Squad Life Assassin: −2 Squad HP" }); }
       else {
+        const at = fx.open(effectOf(e, "enemy"));
         const every = e.f.boss ? X.bossAoeEvery : e.f.elite ? X.eliteAoeEvery : 0;
-        if (every && e.acts % every === every - 1) for (const a of pool) hurt(e, a, e.f.atk * X.bossAoeShare * mult * spread());
-        else {
+        if (every && e.acts % every === every - 1) {
+          // A Counter may defeat the attacker, or a penalty use up the countdown, part-way: the rest is not played (and draws no roll).
+          for (const a of pool) { if (stop() || e.hp <= 0) break; hurt(e, a, e.f.atk * X.bossAoeShare * mult * spread(), at); }
+        } else {
           const taunt = pool.filter((a) => a.f.profile?.taunt);
           const first = pool[0];
           const a = affix.has("Magma Bombardment") && rng() < 0.6 ? first : taunt.length && rng() < 0.7 ? taunt[Math.floor(rng() * taunt.length)] : pool[Math.floor(rng() * pool.length)];
-          hurt(e, a, e.f.atk * mult * spread());
+          hurt(e, a, e.f.atk * mult * spread(), at);
         }
       }
     }
-    if (affix.has("Emergency Hemostasis") && e.hemo > 0 && e.hp > 0) { e.hemo--; const h = Math.min(e.max - e.hp, e.max * 0.15); e.hp += h; removed -= h; events.push({ t, kind: "heal", to: e.id, amount: h }); }
+    // The countdown is used up, or a Counter won the fight: nothing of this action is still to come.
+    if (stop()) return;
+    if (affix.has("Emergency Hemostasis") && e.hemo > 0 && e.hp > 0) { e.hemo--; const h = Math.min(e.max - e.hp, e.max * 0.15); e.hp += h; removed -= h; log({ kind: "heal", to: e.id, amount: h }); }
     // Stalled on Repeat: after every 7 enemy actions the squad's next attacks deal 1.
-    if (affix.has("Stalled on Repeat") && enemyActs % 7 === 0) { for (const a of fighters) a.stalled = true; events.push({ t, kind: "boon", text: "Stalled on Repeat: the squad's next attacks deal 1 DMG" }); }
+    if (affix.has("Stalled on Repeat") && enemyActs % 7 === 0) { for (const a of fighters) a.stalled = true; log({ kind: "boon", text: "Stalled on Repeat: the squad's next attacks deal 1 DMG" }); }
     e.acts++;
     // Carried by Inertia: after its first action an enemy acts again at once.
     e.next = affix.has("Carried by Inertia") && e.acts === 1 ? t + 0.5 : t + e.gap;
@@ -458,39 +583,52 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
   let si = 0;
   const notes = [...(input.notes ?? [])].sort((x, y) => x.t - y.t);
   let ni = 0;
-  const lastWave = Math.max(1, ...enemies.map((e) => e.f.wave));
   // "When entering combat…" moves happen once, before anyone acts.
-  for (const a of fighters) { const en = a.f.profile?.moves?.entry; if (en && !a.f.summon) strikeHits(a, en, "enters combat"); }
+  for (const a of fighters) { const en = a.f.profile?.moves?.entry; if (en && !a.f.summon) strikeHits(a, en, "entry"); }
   let won = false;
   for (let guard = 0; guard < 20000; guard++) {
     if (!alive().length) {
-      if (wave < lastWave) { wave++; events.push({ t, kind: "wave", text: `Wave ${wave}` }); startWave(); continue; }
-      won = true; break;
+      if (wave >= lastWave) { won = true; break; }
+      if (over()) break;
+      wave++; log({ kind: "wave", text: `Wave ${wave}` }); startWave(); continue;
     }
+    // A penalty used up the countdown: the fight stops at the current time (it never moves back to "limit − penalty").
+    if (over()) break;
     const actors: (A | E)[] = [...fighters, ...alive()];
     const who = actors.reduce((lo, x) => (x.next < lo.next ? x : lo), actors[0]);
     const due = Math.min(who.next, scripted[si]?.t ?? Infinity);
-    const stop = input.limit === null ? X.openEnd : input.limit - penalty;
-    if (due > stop) { t = stop; break; }
-    t = Math.max(t, due);
-    while (ni < notes.length && notes[ni].t <= t) { const n = notes[ni++]; events.push({ t: n.t, kind: n.kind, text: n.text, punchline: n.punchline }); if (n.turn !== undefined && allies[n.turn]) turns.push({ t: n.t, id: allies[n.turn].id }); }
-    if (!instant && input.boss && left() < 100) { instant = true; events.push({ t, kind: "ultimate", text: "Ultimate Instant: the squad deals 200% DMG" }); }
+    // Whatever is due after the countdown has run out never happens. ASSUMED (as in 2.0.1): an action due at the very moment it runs out still does.
+    if (clock.late(due)) { clock.runOut(); break; }
+    // Notes come at their own time, before whatever is due now. A note moves the clock like anything else, so
+    // Ultimate Instant is read there too.
+    const until = Math.max(clock.now, due);
+    while (ni < notes.length && notes[ni].t <= until) { const n = notes[ni++]; clock.reach(n.t); checkInstant(); log({ kind: n.kind, text: n.text, punchline: n.punchline }); if (n.turn !== undefined && allies[n.turn]) turns.push({ t: clock.now, id: allies[n.turn].id }); }
+    clock.reach(due);
+    checkInstant();
     if (scripted[si] && scripted[si].t <= who.next) {
       const x = scripted[si++]; const a = allies[x.ally];
       const pool = alive();
       if (a && pool.length && x.amount > 0) {
-        if (x.all) for (const e of pool) strike(a, e, x.amount / pool.length, { lucky: !!x.lucky, text: e === pool[0] ? x.text : undefined });
-        else strike(a, pool.reduce((lo, e) => (e.hp < lo.hp ? e : lo), pool[0]), x.amount, { lucky: !!x.lucky, text: x.text });
+        // One scripted entry is one attack: an "all enemies" hit shares its id.
+        const effect = effectOf(a, "elation");
+        const tag: DamageTag = { effect, attack: fx.open(effect) };
+        if (x.all) for (const e of pool) strike(a, e, x.amount / pool.length, tag, { lucky: !!x.lucky, text: e === pool[0] ? x.text : undefined });
+        else strike(a, pool.reduce((lo, e) => (e.hp < lo.hp ? e : lo), pool[0]), x.amount, tag, { lucky: !!x.lucky, text: x.text });
       }
       continue;
     }
     if ("shield" in who) allyTurn(who); else enemyTurn(who);
   }
-  const end = won ? Math.max(t, 1) : t;
-  events.push({ t: end, kind: "end", text: won ? "All enemies defeated" : input.limit === null ? "Fight over" : "Out of Action Value" });
-  events.sort((a, b) => a.t - b.t);
-  turns.sort((a, b) => a.t - b.t);
-  return { units, events, end, limit: input.limit, won, kills, turns, cleared: won ? 1 : clamp(removed / totalHp, 0, 0.99), falls, penalty, dealt, squadHpHits, ultimates, breaks };
+  // A win is shown for at least 1 Action Value (a fight won by entry moves alone would otherwise have no length).
+  if (won) clock.reach(1);
+  const end = clock.now;
+  log({ kind: "end", text: won ? "All enemies defeated" : input.limit === null ? "Fight over" : "Out of Action Value" });
+  closed = true;
+  return {
+    units, events, end, limit: input.limit, won, kills, turns, cleared: won ? 1 : clamp(removed / totalHp, 0, 0.99), falls,
+    penalty: clock.penalty, penalties: [...clock.records], avLeft: clock.remaining(), effects: fx.list(),
+    dealt, squadHpHits, ultimates, breaks,
+  };
 }
 
 const factors = new Map<string, number>();
