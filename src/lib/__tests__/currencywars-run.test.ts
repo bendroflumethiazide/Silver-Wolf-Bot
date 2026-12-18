@@ -1459,7 +1459,7 @@ describe("Elation combat", () => {
   it("played in the fight: Lucky Strike is rolled per hit, separately from Punchline", () => {
     const lone = (lucky: number, aha: typeof AHA2 | null) => simulateFight(elationFight([eu("Sparxie", 2, "off", { lucky })], aha), createRng("lucky"));
     const sure = lone(0.95, AHA2);
-    // Without Aha (whose own hits roll the base 5%), a -100% rate never strikes.
+    // Without the Bond's Aha (whose own hits roll the Bond's rate), a -100% rate never strikes.
     const never = lone(-1, null);
     expect(elationSummary(sure)!.luckyStrikes).toBeGreaterThan(10);
     expect(elationHitsOf(sure).filter((e) => e.lucky).length).toBe(elationSummary(sure)!.luckyStrikes);

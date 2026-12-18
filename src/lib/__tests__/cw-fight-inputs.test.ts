@@ -195,7 +195,10 @@ describe("eligibility and offensive Strength", () => {
     expect(boosted.spd).toBeGreaterThan(plain.spd);
     expect(boosted.maxHp).toBeGreaterThan(plain.maxHp);
     const store = copy(0, [], { spd: 12, mitigation: 30, lucky: 12 });
-    expect(store).toMatchObject({ spd: 0.12, mit: 0.3, lucky: 0.12, hit: plain.hit });
+    expect(store).toMatchObject({ spd: 0.12, mit: 0.3, hit: plain.hit });
+    // Task 7 (defect 8): a fighter's rate is the character sheet's, so the base 5% is in it (this said 0.12).
+    expect(plain.lucky).toBe(0.05);
+    expect(store.lucky).toBeCloseTo(0.05 + 0.12, 12);
     expect(copy(0, [], { on: 10 }).hit).toBe(plain.hit);
     expect(copy(0, [], { off: 10 }).hit).toBeCloseTo(plain.hit * 1.1);
     expect(copy(0, [], { dmgAmp: 10 }).hit).toBeGreaterThan(plain.hit);

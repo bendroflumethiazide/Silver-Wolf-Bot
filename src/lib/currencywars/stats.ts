@@ -70,6 +70,11 @@ export interface StatRow {
 }
 
 export const BASE_LUCKY_RATE = 5;
+/**
+ * The same base as the rate a fight rolls against (0.05). It enters combat in one place: the resolved fighter's rate
+ * (fight/squad.ts), for every eligible character, and nowhere after that.
+ */
+export const BASE_LUCKY = BASE_LUCKY_RATE / 100;
 export const BASE_LUCKY_DMG = 100;
 
 /** A missing fourth value borrows only that field's third value (ASSUMED). Zero is data. */

@@ -50,6 +50,9 @@ export function assembleFight(ctx: AssemblyContext, rng: () => number) {
   // contributes its ordinary hit, already converted from its own offence and kit.
   // No display Strength and no helper's damage feeds another helper.
   const ordinary = allies.reduce((n, a) => n + (a.idle ? 0 : a.hit), 0);
+  // ASSUMED: a helper has no character sheet, so it has no Lucky Strike Rate: its hits are never rolled. That goes
+  // for Bond and kit summons, the Astral Express, the Belobog Robot and the Quintet Joint. (A summoned character,
+  // `m.fighter` below, is resolved like any character and has the sheet's rate.)
   const helper = (name: string, hit: number, summon: NonNullable<FighterIn["summon"]>, cost = 3): FighterIn =>
     ({ name, cost, stars: 1, place: "on", hit, spd: 0, maxHp: 1, mit: 0, lucky: 0, luckyDmg: 0, summon });
   for (const m of tp.summons) {
@@ -85,6 +88,10 @@ export function assembleFight(ctx: AssemblyContext, rng: () => number) {
       cartridge: elationCartridge(tp.per.flatMap((x) => x.items)),
       ...(Object.keys(mmr).length ? { mmr } : {}),
     };
+    // ASSUMED: Aha is a helper without a character sheet like the others above, so THEIR resolved Lucky Strike Rate is
+    // 0: no base 5% (2.0.1 gave every Elation hit one). The Bond's listed Lucky Strike Rate by star is VERIFIED and
+    // is added in the fight (elation.ts), so the Bond's Aha strikes at that rate alone. Aeon ★ Aha is a character
+    // with a sheet and is resolved like any other (fight/squad.ts).
     allies.push({ name: "Aha", cost: 5, stars: 1, place: "on", hit: 0, spd: 0, maxHp: 1, mit: 0, lucky: 0, luckyDmg: 0,
       summon: { emoji: "🎭", bond: "Elation", spd: Math.round(tp.elation.ahaSpd), note: tp.elation.bond ? `${tp.elation.bond.star}★ Aha: Interplay of Tragicomedy in every Aha Instant` : "Aha Instant on every turn", ...(tp.elation.bond ? { once: "bond:Elation" } : {}) } });
     elation.base.push(0);

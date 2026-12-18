@@ -12,7 +12,7 @@ import { fieldOf, type CwCharInfo } from "../parse";
 import { kitScale, profileOf, typicalMoves } from "../profiles";
 import type { CombatUnit, RuleCombat } from "../rules";
 import type { BondState, CwPack } from "../sim";
-import { starField, starStrength } from "../stats";
+import { BASE_LUCKY, starField, starStrength } from "../stats";
 
 export interface SquadUnit {
   uid: number; name: string; cost: number; stars: 1 | 2 | 3; items: string[];
@@ -204,7 +204,10 @@ function resolveFighter(pack: CwPack, x: Base, beforeSpeed: Stats, plot: number,
     ownStrength: x.ownStrength, sources: x.sources,
     offense: x.base * offenseMult(stats, place),
     defense: { hp: x.hp + stats.hp, mit: stats.mit },
-    referenceSpd, spd: x.spd + stats.spd, lucky: stats.lucky, luckyDmg: stats.luckyDmg,
+    // Defect 8: the Lucky Strike Rate on the character sheet, base 5% included, once. This is the rate the fight
+    // rolls against for ordinary and Elation hits alike (2.0.1 left the base out of ordinary hits and Elation added
+    // its own). Not clamped here: Lost Luck comes off first, in the fight. A unit that does not fight has none.
+    referenceSpd, spd: x.spd + stats.spd, lucky: eligible ? BASE_LUCKY + stats.lucky : 0, luckyDmg: stats.luckyDmg,
     energy: stats.energy, brk: stats.brk, support: stats.support,
     healingStrength: x.healing, shieldStrength: x.shield,
     items: eligible ? u.items : [], plotArmor: input.holders.has(u.uid),
@@ -280,7 +283,8 @@ export function resolveSquad(pack: CwPack, input: SquadContext) {
   const rules = input.resolveRules?.(
     active.map(({ x, stats }) => ({
       uid: x.u.uid, name: x.u.name, cost: x.u.cost, stars: x.u.stars, items: x.u.items, place: x.place,
-      power: x.base * offenseMult(stats, x.place), lucky: stats.lucky, sharedBonds: shared(x.u.name),
+      // Rules that read a character's Lucky Strike Rate (Lucky One, Overflowing Luck…) read the sheet's rate too.
+      power: x.base * offenseMult(stats, x.place), lucky: BASE_LUCKY + stats.lucky, sharedBonds: shared(x.u.name),
     })),
     // Summons on the field, for rules that count them. The Elation Bond's Aha is one of them (as in 2.0.1, ASSUMED).
     teamBonds, kits.reduce((n, { k }) => n + k.summons.length, 0) + effects.reduce((n, e) => n + e.summons.length, 0) + (input.aha ? 1 : 0), promotions,

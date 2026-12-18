@@ -50,6 +50,9 @@
  *  - No Lucky Strike or "Let There Be Laughter" roll is made for a hit that cannot be played (nobody left to hit).
  *    A hit a Shutdown or Stalled on Repeat cuts to 1 DMG is played: its roll is made here and the engine discards the
  *    result, so the event's flag and its text (written by the engine from the resolved result) say "no Lucky Strike".
+ *    A hit whose Lucky Strike Rate is 0% after Lost Luck draws no roll, as in the engine.
+ *  - The Bond's Aha has no character sheet, so no base 5% Lucky Strike Rate: THEIR hits roll the Bond's listed rate
+ *    by star alone (2.0.1 added the 5% to every Elation hit, Aha's included).
  *  - Toughness: Aha's "Interplay of Tragicomedy" is THEIR attack and reduces Toughness like any attack. Elation
  *    Skills used by characters during the Instant and "Let There Be Laughter" do not (as in 2.0.1).
  * NOT PLAYED: Yao Guang's Punchline from her own Ultimate (`ultPunch`, in the table since 2.0.1); "Let There Be
@@ -73,8 +76,6 @@ export const PUNCHLINE = {
   afterPerElation: 1,
   startBanger: 20,
   bangerTurns: 2,
-  /** Lucky Strike Rate every Elation hit rolls before bonuses. */
-  baseLucky: 0.05,
 } as const;
 
 type Star4 = readonly [number, number, number, number?];
@@ -230,7 +231,7 @@ export interface ElationIn {
   mmr?: Record<number, MmrTier[]>;
 }
 
-/** What the engine tells the Elation state about one ally. */
+/** What the engine tells the Elation state about one ally. `lucky` is the resolved Lucky Strike Rate, the base 5% included. */
 export interface ElationAlly { name: string; cost: number; stars: number; place: "on" | "off"; lucky: number; luckyDmg: number; idle?: boolean; helper?: boolean; hasUltimate?: boolean }
 
 /** One use of an Elation move, opened by the engine: its hits share an attack id. */
@@ -356,8 +357,12 @@ export function createElation(setup: ElationIn, allies: readonly ElationAlly[], 
     const f = allies[who];
     let lucky = false, l = 1;
     if (o.canLucky !== false && !host.flat) {
-      const rate = PUNCHLINE.baseLucky + f.lucky + boost.lucky - host.luckyCut;
-      if (host.rng() < rate && !at.suppressed) { lucky = true; l = 2 + f.luckyDmg + boost.luckyDmg; }
+      // The attacker's resolved rate already holds the sheet's base 5% when they have a sheet (fight/squad.ts). The
+      // Bond's Aha is a helper without one: THEIR resolved rate is 0 (fight/assemble.ts) and only the Bond's listed
+      // rate joins here, as it does for every Elation Skill. Nothing is added for the base. Lost Luck comes off.
+      const rate = Math.min(1, Math.max(0, f.lucky + boost.lucky - host.luckyCut));
+      // As in the engine, a rate of 0% is not rolled for: the fight's random numbers are the same with or without it.
+      if (rate > 0 && host.rng() < rate && !at.suppressed) { lucky = true; l = 2 + f.luckyDmg + boost.luckyDmg; }
     }
     const base = who === aha ? setup.ahaBase : setup.base[who] ?? 0;
     const elation = who === aha ? 1 + squadElation : elationOf(who);
