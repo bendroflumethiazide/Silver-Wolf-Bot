@@ -5,6 +5,7 @@
  * (100%) are the values the game's Stats Details shows.
  */
 import { RULE_ASSUMED } from "./rules";
+import { WIKI } from "../wiki/fandom";
 import type { CwPack } from "./sim";
 
 export type StatKey =
@@ -63,6 +64,8 @@ export function itemBoosts(pack: CwPack, items: string[]): Partial<Record<StatKe
 export interface StatRow {
   key: StatKey;
   label: string;
+  /** Only the base is unused. Equipment still contributes separately. */
+  unusedBase?: UnusedBase;
   /** Final value shown in the header row. */
   total: number;
   percent: boolean;
@@ -91,6 +94,39 @@ export function starStrength(values: readonly number[] | undefined, stars: numbe
   return field.source === "ASSUMED third star"
     ? { value: field.value * RULE_ASSUMED.fourStar, source: "ASSUMED fourth Strength" as const }
     : field;
+}
+
+type UnusedKey = "healing" | "shield" | "dmgAmp";
+interface UnusedBase {
+  key: UnusedKey;
+  label: string;
+  value: number | null;
+  provenance: "VERIFIED" | "ASSUMED" | "MISSING";
+  source: string;
+  status: "not-played";
+  reason: string;
+}
+
+/** Shared by the sheet and the coverage record. Old packs stored both
+ * absent fields and listed zeroes as 0, so their zeroes cannot prove a listing. */
+export function unusedBases(pack: CwPack, name: string, stars: number): UnusedBase[] {
+  const info = pack.info?.[name];
+  const read = (key: UnusedKey, label: string): UnusedBase => {
+    const field = key === "dmgAmp"
+      ? starField(info?.baseDmgAmp === undefined ? undefined : [info.baseDmgAmp], 1)
+      : starField(info?.[key], stars);
+    const borrowed = field.source === "ASSUMED third star";
+    const missing = field.source === "MISSING" || info?.missingStats?.includes(key + (borrowed ? 3 : stars));
+    const uncertain = !info?.missingStats && field.value === 0 && (pack.schema ?? 0) < 6;
+    return {
+      key, label, value: missing ? null : field.value, status: "not-played",
+      provenance: missing ? "MISSING" : borrowed || uncertain || pack.source !== WIKI.name ? "ASSUMED" : "VERIFIED",
+      source: missing ? "No value available" : uncertain ? "Older pack. Zero or absent field unknown" :
+        borrowed ? "Third-star value used at four stars" : pack.source,
+      reason: "No confirmed 4.7 Currency Wars formula.",
+    };
+  };
+  return [read("healing", "Base Healing Strength"), read("shield", "Base Shield Strength"), read("dmgAmp", "Base DMG Amplification")];
 }
 
 /** A page can give a fourth SPD or Off-Field value without a fourth On-Field Strength. */
@@ -134,6 +170,7 @@ export function characterStats(pack: CwPack, name: string, stars: number, items:
   ];
   if (v("breakEff")) rows.push(added("breakEff", "Break Efficiency", null, "", "Break Efficiency"));
   if (v("initialEnergy")) rows.push({ key: "initialEnergy", label: "Initial Energy", total: v("initialEnergy"), percent: false, parts: [{ label: "Initial Energy", value: v("initialEnergy"), boost: true, percent: false }] });
+  for (const base of unusedBases(pack, name, stars)) rows.find(row => row.key === base.key)!.unusedBase = base;
   return rows;
 }
 

@@ -1,4 +1,4 @@
-import { wikiQueryAll, wikiText, WIKI } from "../wiki/fandom";
+import { wikiPage, wikiQueryAll, wikiText, WIKI } from "../wiki/fandom";
 import {
   parseBonds, parseCharacters, parseCharInfo, parseCurrentSeason, parseDifficulty, parseEnvironments, parseEquipment, parseOdds, parseRareEquipment,
   parseOpponents, parseStrategies,
@@ -8,7 +8,15 @@ import {
 
 export const CW_PACK_KEY = "cwPack";
 /** Bump when CwPack gains fields, so the page can ask for a re-download. */
-export const CW_PACK_SCHEMA = 5;
+export const CW_PACK_SCHEMA = 6;
+/** Schema 5 already has all the data required for play. Schema 6 adds diagnostics. */
+export const CW_PLAYABLE_SCHEMA = 5;
+
+export interface CharacterPage {
+  status: "read" | "missing" | "failed" | "unreadable" | "unknown";
+  redirect?: string;
+  error?: string;
+}
 
 export interface CwPack {
   schema?: number;
@@ -26,37 +34,54 @@ export interface CwPack {
   difficulty?: CwDifficulty[];
   /** Per-character position, roles and strength by star, from "<Name> (<Season>)" pages. */
   info?: Record<string, CwCharInfo>;
+  /** Older downloads have unknown history even if they have usable values. */
+  pages?: Record<string, CharacterPage>;
   fetchedAt: string;
   source: string;
   license: string;
 }
 
-/**
- * Character pages in batches of 25 titles. The wiki sends long answers in parts, so each batch follows every
- * continuation (up to 30 requests), and pages that only point to another page are then read one by one. Missing
- * pages are skipped.
- */
-async function downloadCharInfo(names: string[], season: string, fetchFn: typeof fetch): Promise<Record<string, CwCharInfo>> {
-  const out: Record<string, CwCharInfo> = {};
+/** Keep completed pages across batches and continuations. Only retry unresolved
+ * titles individually, using the parse API to follow redirects. */
+async function downloadCharInfo(names: string[], season: string, fetchFn: typeof fetch) {
+  const info: Record<string, CwCharInfo> = Object.create(null);
+  const pages: Record<string, CharacterPage> = Object.create(null);
   const suffix = ` (${season})`;
+  const message = (e: unknown) => e instanceof Error ? e.message : String(e);
+  function read(name: string, text: string, redirect?: string) {
+    const parsed = parseCharInfo(text);
+    if (parsed) info[name] = parsed;
+    pages[name] = { status: parsed ? "read" : "unreadable", redirect };
+  }
   for (let i = 0; i < names.length; i += 25) {
-    const titles = names.slice(i, i + 25).map((n) => n + suffix).join("|");
-    const pages = await wikiQueryAll({ prop: "revisions", rvprop: "content", rvslots: "main", titles }, 30, fetchFn);
-    for (const p of Object.values(pages)) {
-      const rev = (p.revisions as { slots?: { main?: { "*"?: string } }; "*"?: string }[] | undefined)?.[0];
+    const batch = names.slice(i, i + 25);
+    const titles = batch.map(n => n + suffix).join("|");
+    const results: Record<string, Record<string, unknown>> = {};
+    let failure: string | undefined;
+    try {
+      await wikiQueryAll({ prop: "revisions", rvprop: "content", rvslots: "main", titles }, 30, fetchFn, results);
+    } catch (e) { failure = message(e); }
+    const byTitle = new Map(Object.values(results).filter(Boolean).map(p => [p.title, p]));
+    for (const name of batch) {
+      const title = name + suffix;
+      const p = byTitle.get(title);
+      if (p && "missing" in p) { pages[name] = { status: "missing" }; continue; }
+      const rev = (p?.revisions as { slots?: { main?: { "*"?: string } }; "*"?: string }[] | undefined)?.[0];
       const text = rev?.slots?.main?.["*"] ?? rev?.["*"];
-      const title = String(p.title ?? "");
-      const info = text ? parseCharInfo(text) : null;
-      if (info && title.endsWith(suffix)) out[title.slice(0, -suffix.length)] = info;
+      const target = typeof text === "string" && /^\s*#redirect\b/i.test(text)
+        ? text.match(/\[\[([^\]|]+)/)?.[1] ?? "unknown target" : undefined;
+      try {
+        if (typeof text === "string" && text && !target) read(name, text);
+        else if (failure !== undefined && !target) pages[name] = { status: "failed", error: failure };
+        else {
+          const page = await wikiPage(title, fetchFn);
+          if (!page) pages[name] = { status: "missing", redirect: target };
+          else read(name, page.text, page.title !== title ? page.title : target);
+        }
+      } catch (e) { pages[name] = { status: "failed", error: message(e), redirect: target }; }
     }
   }
-  // A page that only points to another one ("#REDIRECT", e.g. "March 7th (The Hunt) (…)") comes back without content
-  // in a batch: read those one by one, which follows the pointer.
-  await Promise.all(names.filter((n) => !out[n]).map(async (n) => {
-    const info = await wikiText(n + suffix, fetchFn).then(parseCharInfo).catch(() => null);
-    if (info) out[n] = info;
-  }));
-  return out;
+  return { info, pages };
 }
 
 /** Download the current Currency Wars season from the wiki (about ten requests). */
@@ -83,11 +108,11 @@ export async function downloadCwPack(fetchFn: typeof fetch = fetch): Promise<CwP
     oddsFrom = "Currency Wars: Zero-Sum Game";
     odds = parseOdds(await optional(oddsFrom));
   }
-  const info = await downloadCharInfo(characters.map((c) => c.name), cur.season, fetchFn).catch(() => ({}));
+  const { info, pages } = await downloadCharInfo(characters.map((c) => c.name), cur.season, fetchFn);
   return {
     schema: CW_PACK_SCHEMA, season: cur.season, version: cur.version, characters, bonds, odds, oddsFrom,
     equipment: { ...parseEquipment(equipText), ...parseRareEquipment(equipText) }, environments: parseEnvironments(envText), strategies: parseStrategies(stratText),
-    opponents: parseOpponents(oppText), difficulty: parseDifficulty(oppText), info,
+    opponents: parseOpponents(oppText), difficulty: parseDifficulty(oppText), info, pages,
     fetchedAt: new Date().toISOString(), source: WIKI.name, license: WIKI.license,
   };
 }

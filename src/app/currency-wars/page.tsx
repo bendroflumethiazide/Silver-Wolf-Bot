@@ -15,7 +15,7 @@ import { TrackedProvider } from "@/components/currencywars/tracking";
 import { SimpleProvider, SimpleToggle } from "@/components/currencywars/simple";
 import { Button, ErrorBox, Notice, PageHeader, Panel, Tabs } from "@/components/ui";
 import { kvGet, kvSet } from "@/lib/db";
-import { CW_PACK_KEY, CW_PACK_SCHEMA, downloadCwPack, type CwPack } from "@/lib/currencywars/sim";
+import { CW_PACK_KEY, CW_PACK_SCHEMA, CW_PLAYABLE_SCHEMA, downloadCwPack, type CwPack } from "@/lib/currencywars/sim";
 import { WIKI } from "@/lib/wiki/fandom";
 
 type Tab = "run" | "builder" | "equipment" | "investments" | "roster" | "advantage";
@@ -31,6 +31,7 @@ export default function CurrencyWarsPage() {
     try { await kvSet(CW_PACK_KEY, await downloadCwPack()); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
   };
   const outdated = !!pack && (pack.schema ?? 1) < CW_PACK_SCHEMA;
+  const needsUpdate = !!pack && (pack.schema ?? 1) < CW_PLAYABLE_SCHEMA;
   const update = <Button size="sm" variant={outdated ? "primary" : "ghost"} onClick={get} disabled={busy}><RefreshCw size={14} className={busy ? "animate-spin" : ""} /> {busy ? "Updating…" : "Update"}</Button>;
 
   return (
@@ -39,7 +40,7 @@ export default function CurrencyWarsPage() {
       <PageHeader title="Currency Wars" subtitle={pack ? `${pack.season} (Version ${pack.version}): run simulator, team builder and every item.` : "Run simulator, team builder, equipment and investments."}
         actions={pack ? <div className="flex flex-wrap gap-2"><SimpleToggle /><DataCheckButton pack={pack} open={check} onToggle={() => setCheck((v) => !v)} /><Link href="/guides/view?g=currency-wars" className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm text-muted hover:text-text"><BookOpen size={14} /> Guide</Link>{update}</div> : undefined} />
       {err && <ErrorBox>{err}</ErrorBox>}
-      {outdated && <Notice tone="warn" title="New Currency Wars data available" open>Press Update to download the latest: equipment, Emblems, Investment Environments and Strategies, opponents, difficulty ranks, and every character&apos;s stats, abilities, Eidolons and recommended equipment.</Notice>}
+      {outdated && <Notice tone="warn" title="New Currency Wars data available" open>{needsUpdate ? "Press Update to download the data needed for a run." : "Character download history is unknown for this pack. You can keep playing or press Update to refresh the data check."}</Notice>}
       {pack && check && <DataCheckPanel pack={pack} onClose={() => setCheck(false)} />}
       {pack === undefined ? null : pack ? (
         <TrackedProvider>
@@ -51,7 +52,7 @@ export default function CurrencyWarsPage() {
             { id: "roster", label: "Roster" },
             { id: "advantage", label: "Advantage" },
           ]} />
-          {tab === "run" && (outdated ? <Panel><p className="text-sm text-muted">Update the data first (button above).</p></Panel> : <RunSim pack={pack} />)}
+          {tab === "run" && (needsUpdate ? <Panel><p className="text-sm text-muted">Update the data first (button above).</p></Panel> : <RunSim pack={pack} />)}
           {tab === "builder" && <TeamBuilder pack={pack} />}
           {tab === "equipment" && <EquipmentTable pack={pack} />}
           {tab === "investments" && <Investments pack={pack} />}

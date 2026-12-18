@@ -11,6 +11,7 @@ import type { CwCharInfo } from "../currencywars/parse";
 import type { CwPack } from "../currencywars/sim";
 import { fa, fe } from "./fixtures/cw/packs";
 import { STAGE2_PACK as pack } from "./fixtures/cw/roster-stage2";
+import { WIKI } from "../wiki/fandom";
 
 const record = coverageOf(pack);
 const sample = (info?: CwCharInfo): CwPack => ({
@@ -18,6 +19,18 @@ const sample = (info?: CwCharInfo): CwPack => ({
 });
 
 describe("position and component coverage (defect 6)", () => {
+  it("separates the three unplayed base stats from ability sentences and value provenance (defect 4)", () => {
+    const p = { ...sample({ ...pack.info!.Jade, healing: [10, 20, 30], shield: [0, 10, 20, 0], baseDmgAmp: 25 }), source: WIKI.name, schema: 6 };
+    const data = coverageOf(p, 4);
+    expect(data.stats).toMatchObject([
+      { key: "healing", value: 30, provenance: "ASSUMED", status: "not-played" },
+      { key: "shield", value: 0, provenance: "VERIFIED", status: "not-played" },
+      { key: "dmgAmp", value: 25, provenance: "VERIFIED", status: "not-played" },
+    ]);
+    expect(coverageOf(sample()).stats.every(s => s.provenance === "MISSING" && s.value === null)).toBe(true);
+    expect(data.stats.every(s => s.reason.includes("formula") && s.owner === "Sample")).toBe(true);
+    expect(data.sentences.map(s => s.id)).toEqual(coverageOf(sample(pack.info!.Jade), 4).sentences.map(s => s.id));
+  });
   it("displays the same totals, position-specific reasons and source in the roster", () => {
     vi.stubGlobal("React", React);
     try {
