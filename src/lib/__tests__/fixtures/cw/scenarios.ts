@@ -297,11 +297,16 @@ export const SCENARIOS: Scenario[] = [
 /** The Strength side of the assembly (teamPower), kept apart from the fight input so a change to one shows as such. */
 function strengthOf(tp: ReturnType<typeof teamPower>) {
   const el = tp.elation;
+  const fighter = (p: typeof tp.per[number]) => ({
+    uid: p.uid, name: p.name, place: p.place, permanentStar: p.permanentStar, combatStar: p.combatStar,
+    eligible: p.eligible, ownStrength: p.ownStrength, sources: p.sources, offense: p.offense, defense: p.defense,
+    referenceSpd: p.referenceSpd, spd: p.spd, power: p.power, noBonds: p.noBonds, plot: p.plot, stats: p.stats,
+  });
   return {
     power: tp.power, raw: tp.raw, bonus: tp.bonus, idle: tp.idle,
     bonds: tp.bonds.map((b) => ({ name: b.bond.name, count: b.count, level: b.active?.count ?? 0 })),
-    per: tp.per.map((p) => ({ uid: p.uid, name: p.name, place: p.place, power: p.power, noBonds: p.noBonds, spd: p.spd, plot: p.plot, stats: p.stats })),
-    summons: tp.summons.map((m) => ({ name: m.name, bond: m.bond, spd: m.spd, share: m.share, power: m.power, character: m.character ?? null })),
+    per: tp.per.map(fighter),
+    summons: tp.summons.map((m) => ({ name: m.name, bond: m.bond, spd: m.spd, share: m.share, power: m.power, character: m.character ?? null, fighter: m.fighter && fighter(m.fighter) })),
     express: tp.express, robot: tp.robot, store: tp.store,
     rules: tp.rules ? { enemyMult: tp.rules.enemyMult, reviveCut: tp.rules.reviveCut, starUp: tp.rules.starUp, notes: tp.rules.notes } : null,
     elation: { active: el.active, ahaSpd: el.ahaSpd, instants: el.instants, damage: el.damage, ahaDamage: el.ahaDamage, punchlineStart: el.punchlineStart, punchlinePeak: el.punchlinePeak, luckyStrikes: el.luckyStrikes, participants: el.participants, ore: el.ore, repellency: el.repellency, hiddenMmr: el.hiddenMmr ?? null, events: el.events.length },

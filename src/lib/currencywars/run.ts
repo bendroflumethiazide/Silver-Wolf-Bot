@@ -1840,6 +1840,15 @@ export function gardenItem(s0: RunState, pack: CwPack, bagIndex: number): RunSta
 /** The GM Console of "Administrator Glo⬛!?" (wiki): enemy HP 50–200% for this combat, up to 9 Gold Coins and 3 Crystal Ores per run, Quick Heal 9. */
 export type GmAction = "hp-" | "hp+" | "gold" | "heal" | "ore";
 export const gmConsole = (s: RunState) => (wornBy(s, "Administrator Glo") ? { hp: ruleN(s, "gmHp") || 100, gold: 9 - ruleN(s, "gmGold"), ores: 3 - ruleN(s, "gmOre"), heals: ITEM_ASSUMED.gmHealsPerNode - ruleN(s, "gmHeal") } : null);
+
+/** The preparation preview and the fight must agree on which equipment affects enemies. */
+export function enemyItemEffects(s: RunState, tp: squad.SquadPower) {
+  return {
+    weakened: weakened(s, tp),
+    gmHp: combatItem(tp, "Administrator Glo") ? gmConsole(s)?.hp : undefined,
+  };
+}
+
 export function gmAction(s0: RunState, action: GmAction): RunState {
   const gm = gmConsole(s0);
   if (!gm || s0.phase !== "prep") return s0;
@@ -2328,7 +2337,7 @@ export function buildFight(s: RunState, pack: CwPack, tp: ReturnType<typeof team
     opposition: {
       kind, plane: s.plane, limit, boost, active, siphoned, frenzied, companion, lastCombat,
       strength: enemyPower(s, pack, kind), trotterMult: trotter ? ESCAPADE_ASSUMED.trotterMult : 1,
-      weakened: weakened(s, tp), gmHp: combatItem(tp, "Administrator Glo") ? gmConsole(s)?.hp : undefined,
+      ...enemyItemEffects(s, tp),
       opponent: oppData, hardEncounter: s.encounter === "hard",
     },
   }, rng);

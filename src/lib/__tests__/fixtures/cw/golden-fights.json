@@ -316,9 +316,9 @@
     },
     "idle": [],
     "per": [
-     {"name":"Feixiao","noBonds":150,"place":"on","plot":0,"power":150,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Welt","noBonds":100,"place":"on","plot":0,"power":100,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Natasha","noBonds":125,"place":"off","plot":0,"power":125,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Feixiao","noBonds":150,"offense":150,"ownStrength":150,"permanentStar":1,"place":"on","plot":0,"power":150,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Welt","noBonds":100,"offense":100,"ownStrength":100,"permanentStar":1,"place":"on","plot":0,"power":100,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Natasha","noBonds":125,"offense":125,"ownStrength":125,"permanentStar":1,"place":"off","plot":0,"power":125,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
     ],
     "power": 375,
     "raw": 375,
@@ -543,9 +543,9 @@
     },
     "idle": [],
     "per": [
-     {"name":"Feixiao","noBonds":150,"place":"on","plot":0,"power":150,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Welt","noBonds":100,"place":"on","plot":0,"power":100,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Natasha","noBonds":125,"place":"off","plot":0,"power":125,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Feixiao","noBonds":150,"offense":150,"ownStrength":150,"permanentStar":1,"place":"on","plot":0,"power":150,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Welt","noBonds":100,"offense":100,"ownStrength":100,"permanentStar":1,"place":"on","plot":0,"power":100,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Natasha","noBonds":125,"offense":125,"ownStrength":125,"permanentStar":1,"place":"off","plot":0,"power":125,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
     ],
     "power": 375,
     "raw": 375,
@@ -771,11 +771,11 @@
     },
     "idle": [],
     "per": [
-     {"name":"Kafka","noBonds":200,"place":"on","plot":0,"power":292.0353982300885,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Feixiao","noBonds":276,"place":"on","plot":0,"power":308.15533980582524,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Welt","noBonds":184,"place":"on","plot":0,"power":205.43689320388347,"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
-     {"name":"Natasha","noBonds":229.99999999999997,"place":"off","plot":0,"power":287.6116504854369,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
-     {"name":"Luocha","noBonds":150,"place":"off","plot":0,"power":187.5728155339806,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Kafka","noBonds":200,"offense":285.7142857142857,"ownStrength":200,"permanentStar":1,"place":"on","plot":0,"power":292.0353982300885,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Feixiao","noBonds":276,"offense":258.8235294117647,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":308.15533980582524,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Welt","noBonds":184,"offense":172.54901960784312,"ownStrength":160,"permanentStar":2,"place":"on","plot":0,"power":205.43689320388347,"referenceSpd":0.04,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Natasha","noBonds":229.99999999999997,"offense":241.56862745098042,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":287.6116504854369,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Luocha","noBonds":150,"offense":181.1764705882353,"ownStrength":150,"permanentStar":1,"place":"off","plot":0,"power":187.5728155339806,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
     ],
     "power": 1280.8120972592146,
     "raw": 1040,
@@ -974,9 +974,9 @@
     },
     "idle": [],
     "per": [
-     {"name":"Feixiao","noBonds":150,"place":"on","plot":0,"power":150,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Welt","noBonds":100,"place":"on","plot":0,"power":100,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Natasha","noBonds":125,"place":"off","plot":0,"power":125,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Feixiao","noBonds":150,"offense":150,"ownStrength":150,"permanentStar":1,"place":"on","plot":0,"power":150,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Welt","noBonds":100,"offense":100,"ownStrength":100,"permanentStar":1,"place":"on","plot":0,"power":100,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Natasha","noBonds":125,"offense":125,"ownStrength":125,"permanentStar":1,"place":"off","plot":0,"power":125,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
     ],
     "power": 375,
     "raw": 375,
@@ -1199,11 +1199,11 @@
     },
     "idle": [],
     "per": [
-     {"name":"Kafka","noBonds":200,"place":"on","plot":0,"power":292.0353982300885,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Feixiao","noBonds":276,"place":"on","plot":0,"power":308.15533980582524,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Welt","noBonds":184,"place":"on","plot":0,"power":205.43689320388347,"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
-     {"name":"Natasha","noBonds":229.99999999999997,"place":"off","plot":0,"power":287.6116504854369,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
-     {"name":"Luocha","noBonds":150,"place":"off","plot":0,"power":187.5728155339806,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Kafka","noBonds":200,"offense":285.7142857142857,"ownStrength":200,"permanentStar":1,"place":"on","plot":0,"power":292.0353982300885,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Feixiao","noBonds":276,"offense":258.8235294117647,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":308.15533980582524,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Welt","noBonds":184,"offense":172.54901960784312,"ownStrength":160,"permanentStar":2,"place":"on","plot":0,"power":205.43689320388347,"referenceSpd":0.04,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Natasha","noBonds":229.99999999999997,"offense":241.56862745098042,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":287.6116504854369,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Luocha","noBonds":150,"offense":181.1764705882353,"ownStrength":150,"permanentStar":1,"place":"off","plot":0,"power":187.5728155339806,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
     ],
     "power": 1280.8120972592146,
     "raw": 1040,
@@ -1438,11 +1438,11 @@
     },
     "idle": [],
     "per": [
-     {"name":"Kafka","noBonds":200,"place":"on","plot":0,"power":292.0353982300885,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Feixiao","noBonds":276,"place":"on","plot":0,"power":308.15533980582524,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Welt","noBonds":184,"place":"on","plot":0,"power":205.43689320388347,"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
-     {"name":"Natasha","noBonds":229.99999999999997,"place":"off","plot":0,"power":287.6116504854369,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
-     {"name":"Luocha","noBonds":150,"place":"off","plot":0,"power":187.5728155339806,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Kafka","noBonds":200,"offense":285.7142857142857,"ownStrength":200,"permanentStar":1,"place":"on","plot":0,"power":292.0353982300885,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Feixiao","noBonds":276,"offense":258.8235294117647,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":308.15533980582524,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Welt","noBonds":184,"offense":172.54901960784312,"ownStrength":160,"permanentStar":2,"place":"on","plot":0,"power":205.43689320388347,"referenceSpd":0.04,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Natasha","noBonds":229.99999999999997,"offense":241.56862745098042,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":287.6116504854369,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Luocha","noBonds":150,"offense":181.1764705882353,"ownStrength":150,"permanentStar":1,"place":"off","plot":0,"power":187.5728155339806,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
     ],
     "power": 1280.8120972592146,
     "raw": 1040,
@@ -1679,11 +1679,11 @@
     },
     "idle": [],
     "per": [
-     {"name":"Kafka","noBonds":200,"place":"on","plot":0,"power":292.0353982300885,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Feixiao","noBonds":276,"place":"on","plot":0,"power":308.15533980582524,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Welt","noBonds":184,"place":"on","plot":0,"power":205.43689320388347,"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
-     {"name":"Natasha","noBonds":229.99999999999997,"place":"off","plot":0,"power":287.6116504854369,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
-     {"name":"Luocha","noBonds":150,"place":"off","plot":0,"power":187.5728155339806,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Kafka","noBonds":200,"offense":285.7142857142857,"ownStrength":200,"permanentStar":1,"place":"on","plot":0,"power":292.0353982300885,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Feixiao","noBonds":276,"offense":258.8235294117647,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":308.15533980582524,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Welt","noBonds":184,"offense":172.54901960784312,"ownStrength":160,"permanentStar":2,"place":"on","plot":0,"power":205.43689320388347,"referenceSpd":0.04,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Natasha","noBonds":229.99999999999997,"offense":241.56862745098042,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":287.6116504854369,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Luocha","noBonds":150,"offense":181.1764705882353,"ownStrength":150,"permanentStar":1,"place":"off","plot":0,"power":187.5728155339806,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
     ],
     "power": 1280.8120972592146,
     "raw": 1040,
@@ -1897,10 +1897,10 @@
     },
     "idle": [],
     "per": [
-     {"name":"Feixiao","noBonds":429,"place":"on","plot":0,"power":429,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Welt","noBonds":286,"place":"on","plot":0,"power":286,"spd":0.08,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Luocha","noBonds":429,"place":"on","plot":0,"power":480.48,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":3},
-     {"name":"Natasha","noBonds":357.5,"place":"off","plot":0,"power":400.40000000000003,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4}
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Feixiao","noBonds":429,"offense":330,"ownStrength":330,"permanentStar":3,"place":"on","plot":0,"power":429,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Welt","noBonds":286,"offense":220,"ownStrength":220,"permanentStar":3,"place":"on","plot":0,"power":286,"referenceSpd":0.08,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.08,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Luocha","noBonds":429,"offense":369.6,"ownStrength":330,"permanentStar":3,"place":"on","plot":0,"power":480.48,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":3},
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Natasha","noBonds":357.5,"offense":308.00000000000006,"ownStrength":275,"permanentStar":3,"place":"off","plot":0,"power":400.40000000000003,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4}
     ],
     "power": 1595.88,
     "raw": 1501.5,
@@ -2093,11 +2093,11 @@
     },
     "idle": [],
     "per": [
-     {"name":"Kafka","noBonds":2600,"place":"on","plot":0,"power":3806.6298342541436,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0.1,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Feixiao","noBonds":429,"place":"on","plot":0,"power":480.99999999999994,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0.1,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Welt","noBonds":286,"place":"on","plot":0,"power":320.66666666666663,"spd":0.08,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0.1,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
-     {"name":"Luocha","noBonds":429,"place":"on","plot":0,"power":538.72,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0.1,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
-     {"name":"Natasha","noBonds":357.5,"place":"off","plot":0,"power":448.9333333333334,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0.1,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0.08},"eligible":true,"name":"Kafka","noBonds":2600,"offense":2857.1428571428573,"ownStrength":2000,"permanentStar":3,"place":"on","plot":0,"power":3806.6298342541436,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0.1,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0.08},"eligible":true,"name":"Feixiao","noBonds":429,"offense":355.88235294117646,"ownStrength":330,"permanentStar":3,"place":"on","plot":0,"power":480.99999999999994,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0.1,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0.08},"eligible":true,"name":"Welt","noBonds":286,"offense":237.2549019607843,"ownStrength":220,"permanentStar":3,"place":"on","plot":0,"power":320.66666666666663,"referenceSpd":0.08,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.08,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0.1,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0.08},"eligible":true,"name":"Luocha","noBonds":429,"offense":398.5882352941177,"ownStrength":330,"permanentStar":3,"place":"on","plot":0,"power":538.72,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0.1,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0.08},"eligible":true,"name":"Natasha","noBonds":357.5,"offense":332.15686274509807,"ownStrength":275,"permanentStar":3,"place":"off","plot":0,"power":448.9333333333334,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0.1,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
     ],
     "power": 5595.949834254144,
     "raw": 4101.5,
@@ -2315,9 +2315,9 @@
     },
     "idle": [],
     "per": [
-     {"name":"Welt","noBonds":100,"place":"on","plot":0,"power":108,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.08,"support":0},"uid":1},
-     {"name":"March 7th (The Hunt)","noBonds":100,"place":"on","plot":0,"power":108,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.08,"support":0},"uid":2},
-     {"name":"Natasha","noBonds":125,"place":"off","plot":0,"power":125,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Welt","noBonds":100,"offense":108,"ownStrength":100,"permanentStar":1,"place":"on","plot":0,"power":108,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.08,"support":0},"uid":1},
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"March 7th (The Hunt)","noBonds":100,"offense":108,"ownStrength":100,"permanentStar":1,"place":"on","plot":0,"power":108,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.08,"support":0},"uid":2},
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Natasha","noBonds":125,"offense":125,"ownStrength":125,"permanentStar":1,"place":"off","plot":0,"power":125,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
     ],
     "power": 341,
     "raw": 325,
@@ -2518,9 +2518,9 @@
     },
     "idle": [],
     "per": [
-     {"name":"Feixiao","noBonds":150,"place":"on","plot":0,"power":150,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Welt","noBonds":100,"place":"on","plot":0,"power":100,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Natasha","noBonds":125,"place":"off","plot":0,"power":125,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Feixiao","noBonds":150,"offense":150,"ownStrength":150,"permanentStar":1,"place":"on","plot":0,"power":150,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Welt","noBonds":100,"offense":100,"ownStrength":100,"permanentStar":1,"place":"on","plot":0,"power":100,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Natasha","noBonds":125,"offense":125,"ownStrength":125,"permanentStar":1,"place":"off","plot":0,"power":125,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
     ],
     "power": 375,
     "raw": 375,
@@ -2737,9 +2737,9 @@
     },
     "idle": [],
     "per": [
-     {"name":"Welt","noBonds":286,"place":"on","plot":0,"power":286,"spd":0.08,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Feixiao","noBonds":150,"place":"on","plot":0,"power":150,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Natasha","noBonds":125,"place":"off","plot":0,"power":125,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Welt","noBonds":286,"offense":220,"ownStrength":220,"permanentStar":1,"place":"on","plot":0,"power":286,"referenceSpd":0.08,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.08,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Feixiao","noBonds":150,"offense":150,"ownStrength":150,"permanentStar":1,"place":"on","plot":0,"power":150,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Natasha","noBonds":125,"offense":125,"ownStrength":125,"permanentStar":1,"place":"off","plot":0,"power":125,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
     ],
     "power": 561,
     "raw": 561,
@@ -2964,9 +2964,9 @@
     },
     "idle": [],
     "per": [
-     {"name":"Welt","noBonds":286,"place":"on","plot":0,"power":286,"spd":0.08,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Feixiao","noBonds":150,"place":"on","plot":0,"power":150,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Natasha","noBonds":125,"place":"off","plot":0,"power":125,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Welt","noBonds":286,"offense":220,"ownStrength":220,"permanentStar":3,"place":"on","plot":0,"power":286,"referenceSpd":0.08,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.08,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Feixiao","noBonds":150,"offense":150,"ownStrength":150,"permanentStar":1,"place":"on","plot":0,"power":150,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Natasha","noBonds":125,"offense":125,"ownStrength":125,"permanentStar":1,"place":"off","plot":0,"power":125,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
     ],
     "power": 561,
     "raw": 561,
@@ -3177,9 +3177,9 @@
     },
     "idle": [],
     "per": [
-     {"name":"Welt","noBonds":493,"place":"on","plot":0,"power":517.65,"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.05,"support":0},"uid":1},
-     {"name":"Feixiao","noBonds":150,"place":"on","plot":0,"power":150,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Natasha","noBonds":125,"place":"off","plot":0,"power":125,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
+     {"combatStar":4,"defense":{"hp":0.9,"mit":0},"eligible":true,"name":"Welt","noBonds":493,"offense":357,"ownStrength":340,"permanentStar":1,"place":"on","plot":0,"power":517.65,"referenceSpd":0.12,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.05,"support":0},"uid":1},
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Feixiao","noBonds":150,"offense":150,"ownStrength":150,"permanentStar":1,"place":"on","plot":0,"power":150,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Natasha","noBonds":125,"offense":125,"ownStrength":125,"permanentStar":1,"place":"off","plot":0,"power":125,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
     ],
     "power": 792.65,
     "raw": 768,
@@ -3394,9 +3394,9 @@
     },
     "idle": [],
     "per": [
-     {"name":"Feixiao","noBonds":150,"place":"on","plot":0,"power":150,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"March 7th (The Hunt)","noBonds":429,"place":"off","plot":0,"power":450.45000000000005,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.05,"support":0},"uid":2},
-     {"name":"Natasha","noBonds":125,"place":"off","plot":0,"power":125,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Feixiao","noBonds":150,"offense":150,"ownStrength":150,"permanentStar":1,"place":"on","plot":0,"power":150,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":4,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"March 7th (The Hunt)","noBonds":429,"offense":346.5,"ownStrength":330,"permanentStar":1,"place":"off","plot":0,"power":450.45000000000005,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"ASSUMED third star","shield":"MISSING","spd":"MISSING","strength":"ASSUMED fourth Strength"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.05,"support":0},"uid":2},
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Natasha","noBonds":125,"offense":125,"ownStrength":125,"permanentStar":1,"place":"off","plot":0,"power":125,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
     ],
     "power": 725.45,
     "raw": 704,
@@ -3635,10 +3635,10 @@
      "Kafka"
     ],
     "per": [
-     {"name":"Feixiao","noBonds":276,"place":"on","plot":0,"power":297.6470588235294,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Welt","noBonds":184,"place":"on","plot":0,"power":262.8571428571429,"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Kafka","noBonds":0,"place":"off","plot":0,"power":0,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
-     {"name":"Natasha","noBonds":229.99999999999997,"place":"off","plot":0,"power":248.03921568627447,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":4}
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Feixiao","noBonds":276,"offense":258.8235294117647,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":297.6470588235294,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Welt","noBonds":184,"offense":228.57142857142858,"ownStrength":160,"permanentStar":2,"place":"on","plot":0,"power":262.8571428571429,"referenceSpd":0.04,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":false,"name":"Kafka","noBonds":0,"offense":0,"ownStrength":0,"permanentStar":2,"place":"off","plot":0,"power":0,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Natasha","noBonds":229.99999999999997,"offense":215.68627450980392,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":248.03921568627447,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":4}
     ],
     "power": 808.5434173669468,
     "raw": 690,
@@ -3857,11 +3857,11 @@
     },
     "idle": [],
     "per": [
-     {"name":"Kafka","noBonds":200,"place":"on","plot":0,"power":341.834635952283,"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0.12,"luckyDmg":0,"mit":0.38,"off":0,"on":0,"spd":0.12,"str":0,"support":0},"uid":1},
-     {"name":"Feixiao","noBonds":276,"place":"on","plot":0,"power":390.30927835051546,"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0.12,"luckyDmg":0,"mit":0.38,"off":0,"on":0,"spd":0.12,"str":0,"support":0},"uid":2},
-     {"name":"Welt","noBonds":184,"place":"on","plot":0,"power":260.2061855670103,"spd":0.16,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0.12,"luckyDmg":0,"mit":0.38,"off":0,"on":0,"spd":0.12,"str":0,"support":0},"uid":3},
-     {"name":"Natasha","noBonds":229.99999999999997,"place":"off","plot":0,"power":364.2886597938144,"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0.12,"luckyDmg":0,"mit":0.38,"off":0,"on":0,"spd":0.12,"str":0.12,"support":0},"uid":4},
-     {"name":"Luocha","noBonds":150,"place":"off","plot":0,"power":237.5795607350964,"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0.12,"luckyDmg":0,"mit":0.38,"off":0,"on":0,"spd":0.12,"str":0.12,"support":0},"uid":5}
+     {"combatStar":1,"defense":{"hp":0,"mit":0.38},"eligible":true,"name":"Kafka","noBonds":200,"offense":285.7142857142857,"ownStrength":200,"permanentStar":1,"place":"on","plot":0,"power":341.834635952283,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0.12,"luckyDmg":0,"mit":0.38,"off":0,"on":0,"spd":0.12,"str":0,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.38},"eligible":true,"name":"Feixiao","noBonds":276,"offense":258.8235294117647,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":390.30927835051546,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0.12,"luckyDmg":0,"mit":0.38,"off":0,"on":0,"spd":0.12,"str":0,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.38},"eligible":true,"name":"Welt","noBonds":184,"offense":172.54901960784312,"ownStrength":160,"permanentStar":2,"place":"on","plot":0,"power":260.2061855670103,"referenceSpd":0.04,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.16,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0.12,"luckyDmg":0,"mit":0.38,"off":0,"on":0,"spd":0.12,"str":0,"support":0},"uid":3},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.38},"eligible":true,"name":"Natasha","noBonds":229.99999999999997,"offense":241.56862745098042,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":364.2886597938144,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0.12,"luckyDmg":0,"mit":0.38,"off":0,"on":0,"spd":0.12,"str":0.12,"support":0},"uid":4},
+     {"combatStar":1,"defense":{"hp":0,"mit":0.38},"eligible":true,"name":"Luocha","noBonds":150,"offense":181.1764705882353,"ownStrength":150,"permanentStar":1,"place":"off","plot":0,"power":237.5795607350964,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0.12,"luckyDmg":0,"mit":0.38,"off":0,"on":0,"spd":0.12,"str":0.12,"support":0},"uid":5}
     ],
     "power": 1594.2183203987197,
     "raw": 1040,
@@ -4090,12 +4090,12 @@
     },
     "idle": [],
     "per": [
-     {"name":"Kafka","noBonds":368,"place":"on","plot":0,"power":871.578947368421,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":1.9399999999999997,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.28,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Serval","noBonds":322,"place":"on","plot":0,"power":762.6315789473683,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":1.9399999999999997,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.28,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Feixiao","noBonds":276,"place":"on","plot":0,"power":636.5656565656565,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":1.7999999999999998,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.28,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
-     {"name":"Robin","noBonds":229.99999999999997,"place":"on","plot":0,"power":530.4713804713804,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":1.7999999999999998,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.28,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":4},
-     {"name":"Huohuo","noBonds":322,"place":"off","plot":0,"power":762.6315789473683,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":1.9399999999999997,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.28,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":5},
-     {"name":"Jade","noBonds":368,"place":"off","plot":0,"power":871.578947368421,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":1.9399999999999997,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.28,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":6}
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.28},"eligible":true,"name":"Kafka","noBonds":368,"offense":738.047138047138,"ownStrength":320,"permanentStar":2,"place":"on","plot":0,"power":871.578947368421,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":1.9399999999999997,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.28,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.28},"eligible":true,"name":"Serval","noBonds":322,"offense":645.7912457912457,"ownStrength":280,"permanentStar":2,"place":"on","plot":0,"power":762.6315789473683,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":1.9399999999999997,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.28,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.28},"eligible":true,"name":"Feixiao","noBonds":276,"offense":537.9310344827586,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":636.5656565656565,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":1.7999999999999998,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.28,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.28},"eligible":true,"name":"Robin","noBonds":229.99999999999997,"offense":448.27586206896547,"ownStrength":200,"permanentStar":2,"place":"on","plot":0,"power":530.4713804713804,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":1.7999999999999998,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.28,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":4},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.28},"eligible":true,"name":"Huohuo","noBonds":322,"offense":645.7912457912457,"ownStrength":280,"permanentStar":2,"place":"off","plot":0,"power":762.6315789473683,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":1.9399999999999997,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.28,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":5},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.28},"eligible":true,"name":"Jade","noBonds":368,"offense":738.047138047138,"ownStrength":320,"permanentStar":2,"place":"off","plot":0,"power":871.578947368421,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":1.9399999999999997,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.28,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":6}
     ],
     "power": 9615.817546303933,
     "raw": 1886,
@@ -4325,9 +4325,9 @@
     },
     "idle": [],
     "per": [
-     {"name":"Feixiao","noBonds":276,"place":"on","plot":0,"power":353.0232558139535,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.30000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Robin","noBonds":229.99999999999997,"place":"on","plot":0,"power":294.18604651162786,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.30000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Natasha","noBonds":125,"place":"off","plot":0,"power":159.88372093023256,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.30000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Feixiao","noBonds":276,"offense":306.9767441860465,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":353.0232558139535,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.30000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Robin","noBonds":229.99999999999997,"offense":255.8139534883721,"ownStrength":200,"permanentStar":2,"place":"on","plot":0,"power":294.18604651162786,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.30000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Natasha","noBonds":125,"offense":159.88372093023256,"ownStrength":125,"permanentStar":1,"place":"off","plot":0,"power":159.88372093023256,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.30000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
     ],
     "power": 937.1744186046511,
     "raw": 631,
@@ -4549,9 +4549,9 @@
     },
     "idle": [],
     "per": [
-     {"name":"Dan Heng • Imbibitor Lunae","noBonds":416.85359801488835,"place":"on","plot":0,"power":416.85359801488835,"spd":0.05,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0.1,"spd":0.05,"str":0,"support":0},"uid":1},
-     {"name":"Feixiao","noBonds":276,"place":"on","plot":0,"power":276,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Natasha","noBonds":229.99999999999997,"place":"off","plot":0,"power":229.99999999999997,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Dan Heng • Imbibitor Lunae","noBonds":416.85359801488835,"offense":352,"ownStrength":320,"permanentStar":2,"place":"on","plot":0,"power":416.85359801488835,"referenceSpd":0.05,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.05,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0.1,"spd":0.05,"str":0,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Feixiao","noBonds":276,"offense":240,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":276,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Natasha","noBonds":229.99999999999997,"offense":200,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":229.99999999999997,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
     ],
     "power": 1202.8535980148883,
     "raw": 922.8535980148883,
@@ -4566,7 +4566,7 @@
      "spd": 0
     },
     "summons": [
-     {"bond":"Twin Dragons' Call","character":{"cost":4,"name":"Dan Heng • Permansor Terrae","place":"off","sourceUid":1,"stars":2},"name":"Dan Heng • Permansor Terrae","power":280,"share":0,"spd":100}
+     {"bond":"Twin Dragons' Call","character":{"cost":4,"name":"Dan Heng • Permansor Terrae","place":"off","sourceUid":1,"stars":2},"fighter":{"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Dan Heng • Permansor Terrae","noBonds":0,"offense":280,"ownStrength":280,"permanentStar":2,"place":"off","plot":0,"power":331.58808933002484,"referenceSpd":0.05,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.05,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0.1,"spd":0.05,"str":0,"support":0},"uid":-1},"name":"Dan Heng • Permansor Terrae","power":280,"share":0,"spd":100}
     ]
    }
   },
@@ -4784,11 +4784,11 @@
     },
     "idle": [],
     "per": [
-     {"name":"Kafka","noBonds":200,"place":"on","plot":0,"power":292.0353982300885,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Feixiao","noBonds":276,"place":"on","plot":0,"power":308.15533980582524,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Welt","noBonds":184,"place":"on","plot":0,"power":205.43689320388347,"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
-     {"name":"Natasha","noBonds":229.99999999999997,"place":"off","plot":0,"power":287.6116504854369,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
-     {"name":"Luocha","noBonds":150,"place":"off","plot":0,"power":187.5728155339806,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Kafka","noBonds":200,"offense":285.7142857142857,"ownStrength":200,"permanentStar":1,"place":"on","plot":0,"power":292.0353982300885,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Feixiao","noBonds":276,"offense":258.8235294117647,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":308.15533980582524,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Welt","noBonds":184,"offense":172.54901960784312,"ownStrength":160,"permanentStar":2,"place":"on","plot":0,"power":205.43689320388347,"referenceSpd":0.04,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Natasha","noBonds":229.99999999999997,"offense":241.56862745098042,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":287.6116504854369,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Luocha","noBonds":150,"offense":181.1764705882353,"ownStrength":150,"permanentStar":1,"place":"off","plot":0,"power":187.5728155339806,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
     ],
     "power": 1485.7420328206888,
     "raw": 1040,
@@ -4999,9 +4999,9 @@
     },
     "idle": [],
     "per": [
-     {"name":"Serval","noBonds":322,"place":"on","plot":0,"power":334.7524752475248,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Kafka","noBonds":200,"place":"on","plot":0,"power":207.92079207920793,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Natasha","noBonds":125,"place":"off","plot":0,"power":129.95049504950495,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Serval","noBonds":322,"offense":280,"ownStrength":280,"permanentStar":2,"place":"on","plot":0,"power":334.7524752475248,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Kafka","noBonds":200,"offense":200,"ownStrength":200,"permanentStar":1,"place":"on","plot":0,"power":207.92079207920793,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Natasha","noBonds":125,"offense":125,"ownStrength":125,"permanentStar":1,"place":"off","plot":0,"power":129.95049504950495,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
     ],
     "power": 672.6237623762377,
     "raw": 647,
@@ -5196,8 +5196,8 @@
     },
     "idle": [],
     "per": [
-     {"name":"Feixiao","noBonds":429,"place":"on","plot":0,"power":429,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Luocha","noBonds":429,"place":"on","plot":0,"power":429,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2}
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Feixiao","noBonds":429,"offense":330,"ownStrength":330,"permanentStar":3,"place":"on","plot":0,"power":429,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Luocha","noBonds":429,"offense":330,"ownStrength":330,"permanentStar":3,"place":"on","plot":0,"power":429,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2}
     ],
     "power": 858,
     "raw": 858,
@@ -5441,11 +5441,11 @@
     },
     "idle": [],
     "per": [
-     {"name":"Kafka","noBonds":200,"place":"on","plot":0,"power":292.0353982300885,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Feixiao","noBonds":276,"place":"on","plot":0,"power":308.15533980582524,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Welt","noBonds":184,"place":"on","plot":0,"power":205.43689320388347,"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
-     {"name":"Natasha","noBonds":229.99999999999997,"place":"off","plot":0,"power":287.6116504854369,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
-     {"name":"Luocha","noBonds":150,"place":"off","plot":0,"power":187.5728155339806,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Kafka","noBonds":200,"offense":285.7142857142857,"ownStrength":200,"permanentStar":1,"place":"on","plot":0,"power":292.0353982300885,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Feixiao","noBonds":276,"offense":258.8235294117647,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":308.15533980582524,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Welt","noBonds":184,"offense":172.54901960784312,"ownStrength":160,"permanentStar":2,"place":"on","plot":0,"power":205.43689320388347,"referenceSpd":0.04,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Natasha","noBonds":229.99999999999997,"offense":241.56862745098042,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":287.6116504854369,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Luocha","noBonds":150,"offense":181.1764705882353,"ownStrength":150,"permanentStar":1,"place":"off","plot":0,"power":187.5728155339806,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
     ],
     "power": 1280.8120972592146,
     "raw": 1040,
@@ -5677,11 +5677,11 @@
     },
     "idle": [],
     "per": [
-     {"name":"Kafka","noBonds":200,"place":"on","plot":0,"power":292.0353982300885,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Feixiao","noBonds":276,"place":"on","plot":0,"power":308.15533980582524,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Welt","noBonds":184,"place":"on","plot":0,"power":205.43689320388347,"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
-     {"name":"Natasha","noBonds":229.99999999999997,"place":"off","plot":0,"power":287.6116504854369,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
-     {"name":"Luocha","noBonds":150,"place":"off","plot":0,"power":187.5728155339806,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Kafka","noBonds":200,"offense":285.7142857142857,"ownStrength":200,"permanentStar":1,"place":"on","plot":0,"power":292.0353982300885,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Feixiao","noBonds":276,"offense":258.8235294117647,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":308.15533980582524,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Welt","noBonds":184,"offense":172.54901960784312,"ownStrength":160,"permanentStar":2,"place":"on","plot":0,"power":205.43689320388347,"referenceSpd":0.04,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Natasha","noBonds":229.99999999999997,"offense":241.56862745098042,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":287.6116504854369,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Luocha","noBonds":150,"offense":181.1764705882353,"ownStrength":150,"permanentStar":1,"place":"off","plot":0,"power":187.5728155339806,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
     ],
     "power": 1280.8120972592146,
     "raw": 1040,
@@ -5894,11 +5894,11 @@
     },
     "idle": [],
     "per": [
-     {"name":"Kafka","noBonds":200,"place":"on","plot":0,"power":292.0353982300885,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Feixiao","noBonds":276,"place":"on","plot":0,"power":308.15533980582524,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Welt","noBonds":184,"place":"on","plot":0,"power":205.43689320388347,"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
-     {"name":"Natasha","noBonds":229.99999999999997,"place":"off","plot":0,"power":287.6116504854369,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
-     {"name":"Luocha","noBonds":150,"place":"off","plot":0,"power":187.5728155339806,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Kafka","noBonds":200,"offense":285.7142857142857,"ownStrength":200,"permanentStar":1,"place":"on","plot":0,"power":292.0353982300885,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Feixiao","noBonds":276,"offense":258.8235294117647,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":308.15533980582524,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Welt","noBonds":184,"offense":172.54901960784312,"ownStrength":160,"permanentStar":2,"place":"on","plot":0,"power":205.43689320388347,"referenceSpd":0.04,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Natasha","noBonds":229.99999999999997,"offense":241.56862745098042,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":287.6116504854369,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Luocha","noBonds":150,"offense":181.1764705882353,"ownStrength":150,"permanentStar":1,"place":"off","plot":0,"power":187.5728155339806,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
     ],
     "power": 1280.8120972592146,
     "raw": 1040,
@@ -6144,11 +6144,11 @@
     },
     "idle": [],
     "per": [
-     {"name":"Kafka","noBonds":200,"place":"on","plot":0,"power":292.0353982300885,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Feixiao","noBonds":276,"place":"on","plot":0,"power":308.15533980582524,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Welt","noBonds":184,"place":"on","plot":0,"power":205.43689320388347,"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
-     {"name":"Natasha","noBonds":229.99999999999997,"place":"off","plot":0,"power":287.6116504854369,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
-     {"name":"Luocha","noBonds":150,"place":"off","plot":0,"power":187.5728155339806,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Kafka","noBonds":200,"offense":285.7142857142857,"ownStrength":200,"permanentStar":1,"place":"on","plot":0,"power":292.0353982300885,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Feixiao","noBonds":276,"offense":258.8235294117647,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":308.15533980582524,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Welt","noBonds":184,"offense":172.54901960784312,"ownStrength":160,"permanentStar":2,"place":"on","plot":0,"power":205.43689320388347,"referenceSpd":0.04,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Natasha","noBonds":229.99999999999997,"offense":241.56862745098042,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":287.6116504854369,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Luocha","noBonds":150,"offense":181.1764705882353,"ownStrength":150,"permanentStar":1,"place":"off","plot":0,"power":187.5728155339806,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
     ],
     "power": 1280.8120972592146,
     "raw": 1040,
@@ -6393,11 +6393,11 @@
     },
     "idle": [],
     "per": [
-     {"name":"Kafka","noBonds":200,"place":"on","plot":0,"power":292.0353982300885,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Feixiao","noBonds":276,"place":"on","plot":0,"power":308.15533980582524,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Welt","noBonds":184,"place":"on","plot":0,"power":205.43689320388347,"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
-     {"name":"Natasha","noBonds":229.99999999999997,"place":"off","plot":0,"power":287.6116504854369,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
-     {"name":"Luocha","noBonds":150,"place":"off","plot":0,"power":187.5728155339806,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Kafka","noBonds":200,"offense":285.7142857142857,"ownStrength":200,"permanentStar":1,"place":"on","plot":0,"power":292.0353982300885,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Feixiao","noBonds":276,"offense":258.8235294117647,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":308.15533980582524,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Welt","noBonds":184,"offense":172.54901960784312,"ownStrength":160,"permanentStar":2,"place":"on","plot":0,"power":205.43689320388347,"referenceSpd":0.04,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Natasha","noBonds":229.99999999999997,"offense":241.56862745098042,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":287.6116504854369,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Luocha","noBonds":150,"offense":181.1764705882353,"ownStrength":150,"permanentStar":1,"place":"off","plot":0,"power":187.5728155339806,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
     ],
     "power": 1280.8120972592146,
     "raw": 1040,
@@ -6623,11 +6623,11 @@
     },
     "idle": [],
     "per": [
-     {"name":"Kafka","noBonds":238.0952380952381,"place":"on","plot":0,"power":322.0338983050848,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Feixiao","noBonds":328.57142857142856,"place":"on","plot":0,"power":357.77777777777777,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Welt","noBonds":184,"place":"on","plot":0,"power":205.43689320388347,"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
-     {"name":"Natasha","noBonds":229.99999999999997,"place":"off","plot":0,"power":287.6116504854369,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
-     {"name":"Luocha","noBonds":150,"place":"off","plot":0,"power":187.5728155339806,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Kafka","noBonds":238.0952380952381,"offense":285.7142857142857,"ownStrength":200,"permanentStar":1,"place":"on","plot":0,"power":322.0338983050848,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Feixiao","noBonds":328.57142857142856,"offense":258.8235294117647,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":357.77777777777777,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Welt","noBonds":184,"offense":172.54901960784312,"ownStrength":160,"permanentStar":2,"place":"on","plot":0,"power":205.43689320388347,"referenceSpd":0.04,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Natasha","noBonds":229.99999999999997,"offense":241.56862745098042,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":287.6116504854369,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Luocha","noBonds":150,"offense":181.1764705882353,"ownStrength":150,"permanentStar":1,"place":"off","plot":0,"power":187.5728155339806,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
     ],
     "power": 1360.4330353061637,
     "raw": 1130.6666666666665,
@@ -6870,11 +6870,11 @@
     },
     "idle": [],
     "per": [
-     {"name":"Kafka","noBonds":238.0952380952381,"place":"on","plot":0,"power":322.0338983050848,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Feixiao","noBonds":328.57142857142856,"place":"on","plot":0,"power":357.77777777777777,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Welt","noBonds":184,"place":"on","plot":0,"power":205.43689320388347,"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
-     {"name":"Natasha","noBonds":229.99999999999997,"place":"off","plot":0,"power":287.6116504854369,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
-     {"name":"Luocha","noBonds":150,"place":"off","plot":0,"power":187.5728155339806,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Kafka","noBonds":238.0952380952381,"offense":285.7142857142857,"ownStrength":200,"permanentStar":1,"place":"on","plot":0,"power":322.0338983050848,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Feixiao","noBonds":328.57142857142856,"offense":258.8235294117647,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":357.77777777777777,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Welt","noBonds":184,"offense":172.54901960784312,"ownStrength":160,"permanentStar":2,"place":"on","plot":0,"power":205.43689320388347,"referenceSpd":0.04,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Natasha","noBonds":229.99999999999997,"offense":241.56862745098042,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":287.6116504854369,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Luocha","noBonds":150,"offense":181.1764705882353,"ownStrength":150,"permanentStar":1,"place":"off","plot":0,"power":187.5728155339806,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
     ],
     "power": 1360.4330353061637,
     "raw": 1130.6666666666665,
@@ -7103,11 +7103,11 @@
     },
     "idle": [],
     "per": [
-     {"name":"Kafka","noBonds":200,"place":"on","plot":0,"power":292.0353982300885,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Feixiao","noBonds":276,"place":"on","plot":0,"power":308.15533980582524,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Welt","noBonds":184,"place":"on","plot":0,"power":205.43689320388347,"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
-     {"name":"Natasha","noBonds":229.99999999999997,"place":"off","plot":0,"power":287.6116504854369,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
-     {"name":"Luocha","noBonds":150,"place":"off","plot":0,"power":187.5728155339806,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Kafka","noBonds":200,"offense":285.7142857142857,"ownStrength":200,"permanentStar":1,"place":"on","plot":0,"power":292.0353982300885,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Feixiao","noBonds":276,"offense":258.8235294117647,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":308.15533980582524,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Welt","noBonds":184,"offense":172.54901960784312,"ownStrength":160,"permanentStar":2,"place":"on","plot":0,"power":205.43689320388347,"referenceSpd":0.04,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Natasha","noBonds":229.99999999999997,"offense":241.56862745098042,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":287.6116504854369,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Luocha","noBonds":150,"offense":181.1764705882353,"ownStrength":150,"permanentStar":1,"place":"off","plot":0,"power":187.5728155339806,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
     ],
     "power": 1280.8120972592146,
     "raw": 1040,
@@ -7342,9 +7342,9 @@
     },
     "idle": [],
     "per": [
-     {"name":"Feixiao","noBonds":150,"place":"on","plot":0,"power":150,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Welt","noBonds":100,"place":"on","plot":0,"power":100,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Natasha","noBonds":125,"place":"off","plot":0,"power":125,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Feixiao","noBonds":150,"offense":150,"ownStrength":150,"permanentStar":1,"place":"on","plot":0,"power":150,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Welt","noBonds":100,"offense":100,"ownStrength":100,"permanentStar":1,"place":"on","plot":0,"power":100,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Natasha","noBonds":125,"offense":125,"ownStrength":125,"permanentStar":1,"place":"off","plot":0,"power":125,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
     ],
     "power": 375,
     "raw": 375,
@@ -7564,11 +7564,11 @@
     },
     "idle": [],
     "per": [
-     {"name":"Kafka","noBonds":200,"place":"on","plot":0,"power":292.0353982300885,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Feixiao","noBonds":276,"place":"on","plot":0,"power":308.15533980582524,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Welt","noBonds":184,"place":"on","plot":0,"power":205.43689320388347,"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
-     {"name":"Natasha","noBonds":229.99999999999997,"place":"off","plot":0,"power":287.6116504854369,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
-     {"name":"Luocha","noBonds":150,"place":"off","plot":0,"power":187.5728155339806,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Kafka","noBonds":200,"offense":285.7142857142857,"ownStrength":200,"permanentStar":1,"place":"on","plot":0,"power":292.0353982300885,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Feixiao","noBonds":276,"offense":258.8235294117647,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":308.15533980582524,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Welt","noBonds":184,"offense":172.54901960784312,"ownStrength":160,"permanentStar":2,"place":"on","plot":0,"power":205.43689320388347,"referenceSpd":0.04,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Natasha","noBonds":229.99999999999997,"offense":241.56862745098042,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":287.6116504854369,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Luocha","noBonds":150,"offense":181.1764705882353,"ownStrength":150,"permanentStar":1,"place":"off","plot":0,"power":187.5728155339806,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
     ],
     "power": 1280.8120972592146,
     "raw": 1040,
@@ -7865,9 +7865,9 @@
     },
     "idle": [],
     "per": [
-     {"name":"Kafka","noBonds":200,"place":"on","plot":0,"power":292.0353982300885,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Feixiao","noBonds":276,"place":"on","plot":0,"power":308.15533980582524,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Pearl","noBonds":184,"place":"off","plot":0,"power":205.43689320388347,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
+     {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Kafka","noBonds":200,"offense":285.7142857142857,"ownStrength":200,"permanentStar":1,"place":"on","plot":0,"power":292.0353982300885,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.48000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Feixiao","noBonds":276,"offense":258.8235294117647,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":308.15533980582524,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Pearl","noBonds":184,"offense":172.54901960784312,"ownStrength":160,"permanentStar":2,"place":"off","plot":0,"power":205.43689320388347,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
     ],
     "power": 879.8063580052435,
     "raw": 660,
@@ -8259,9 +8259,9 @@
     },
     "idle": [],
     "per": [
-     {"name":"Silver Wolf LV.999","noBonds":175,"place":"on","plot":0,"power":175,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Feixiao","noBonds":276,"place":"on","plot":0,"power":276,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"name":"Yao Guang","noBonds":276,"place":"off","plot":0,"power":276,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Silver Wolf LV.999","noBonds":175,"offense":175,"ownStrength":175,"permanentStar":1,"place":"on","plot":0,"power":175,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Feixiao","noBonds":276,"offense":240,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":276,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Yao Guang","noBonds":276,"offense":240,"ownStrength":240,"permanentStar":2,"place":"off","plot":0,"power":276,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
     ],
     "power": 778.1749043512675,
     "raw": 727,
@@ -8905,10 +8905,10 @@
     },
     "idle": [],
     "per": [
-     {"name":"Silver Wolf LV.999","noBonds":322,"place":"on","plot":0,"power":375.2825918762089,"spd":0.06,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.1,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.06,"str":0.03,"support":0},"uid":1},
-     {"name":"Aventurine • Waveflair","noBonds":322,"place":"on","plot":0,"power":375.2825918762089,"spd":0.06,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.1,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.06,"str":0.03,"support":0},"uid":2},
-     {"name":"Feixiao","noBonds":276,"place":"on","plot":0,"power":284.28000000000003,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.03,"support":0},"uid":3},
-     {"name":"Sparxie","noBonds":229.99999999999997,"place":"off","plot":0,"power":268.05899419729207,"spd":0.06,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.1,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.06,"str":0.03,"support":0},"uid":4}
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Silver Wolf LV.999","noBonds":322,"offense":288.40000000000003,"ownStrength":280,"permanentStar":2,"place":"on","plot":0,"power":375.2825918762089,"referenceSpd":0.06,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.06,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.1,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.06,"str":0.03,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Aventurine • Waveflair","noBonds":322,"offense":288.40000000000003,"ownStrength":280,"permanentStar":2,"place":"on","plot":0,"power":375.2825918762089,"referenceSpd":0.06,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.06,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.1,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.06,"str":0.03,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Feixiao","noBonds":276,"offense":247.20000000000002,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":284.28000000000003,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.03,"support":0},"uid":3},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Sparxie","noBonds":229.99999999999997,"offense":206,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":268.05899419729207,"referenceSpd":0.06,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.06,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.1,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.06,"str":0.03,"support":0},"uid":4}
     ],
     "power": 1476.2554792158207,
     "raw": 1150,
@@ -9822,11 +9822,11 @@
     },
     "idle": [],
     "per": [
-     {"name":"Silver Wolf LV.999","noBonds":322,"place":"on","plot":0,"power":485.41932021466914,"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0.2,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":1},
-     {"name":"Aventurine • Waveflair","noBonds":322,"place":"on","plot":0,"power":428.2479400749064,"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":2},
-     {"name":"Sparkle","noBonds":322,"place":"on","plot":0,"power":428.2479400749064,"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":3},
-     {"name":"Sparxie","noBonds":229.99999999999997,"place":"off","plot":0,"power":305.89138576779027,"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":4},
-     {"name":"Yao Guang","noBonds":276,"place":"off","plot":0,"power":367.06966292134837,"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":5}
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Silver Wolf LV.999","noBonds":322,"offense":353.3333333333333,"ownStrength":280,"permanentStar":2,"place":"on","plot":0,"power":485.41932021466914,"referenceSpd":0.12,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0.2,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Aventurine • Waveflair","noBonds":322,"offense":296.8,"ownStrength":280,"permanentStar":2,"place":"on","plot":0,"power":428.2479400749064,"referenceSpd":0.12,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Sparkle","noBonds":322,"offense":296.8,"ownStrength":280,"permanentStar":2,"place":"on","plot":0,"power":428.2479400749064,"referenceSpd":0.12,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":3},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Sparxie","noBonds":229.99999999999997,"offense":212,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":305.89138576779027,"referenceSpd":0.12,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":4},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Yao Guang","noBonds":276,"offense":254.4,"ownStrength":240,"permanentStar":2,"place":"off","plot":0,"power":367.06966292134837,"referenceSpd":0.12,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":5}
     ],
     "power": 2790.8610092240506,
     "raw": 1472,
@@ -10546,11 +10546,11 @@
     },
     "idle": [],
     "per": [
-     {"name":"Silver Wolf LV.999","noBonds":725.7281553398058,"place":"on","plot":0,"power":1341.9858832506677,"spd":0.32,"stats":{"brk":0,"dealt":0,"dmg":0.85,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.32,"str":0.06,"support":0},"uid":1},
-     {"name":"Aventurine • Waveflair","noBonds":650,"place":"on","plot":0,"power":864.4756554307116,"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":2},
-     {"name":"Sparkle","noBonds":650,"place":"on","plot":0,"power":864.4756554307116,"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":3},
-     {"name":"Sparxie","noBonds":357.5,"place":"off","plot":0,"power":475.4616104868914,"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":4},
-     {"name":"Yao Guang","noBonds":429,"place":"off","plot":0,"power":570.5539325842697,"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":5}
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Silver Wolf LV.999","noBonds":725.7281553398058,"offense":901.5463917525774,"ownStrength":500,"permanentStar":3,"place":"on","plot":0,"power":1341.9858832506677,"referenceSpd":0.32,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.32,"stats":{"brk":0,"dealt":0,"dmg":0.85,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.32,"str":0.06,"support":0},"uid":1},
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Aventurine • Waveflair","noBonds":650,"offense":530,"ownStrength":500,"permanentStar":3,"place":"on","plot":0,"power":864.4756554307116,"referenceSpd":0.12,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":2},
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Sparkle","noBonds":650,"offense":530,"ownStrength":500,"permanentStar":3,"place":"on","plot":0,"power":864.4756554307116,"referenceSpd":0.12,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":3},
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Sparxie","noBonds":357.5,"offense":291.5,"ownStrength":275,"permanentStar":3,"place":"off","plot":0,"power":475.4616104868914,"referenceSpd":0.12,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":4},
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Yao Guang","noBonds":429,"offense":349.8,"ownStrength":330,"permanentStar":3,"place":"off","plot":0,"power":570.5539325842697,"referenceSpd":0.12,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":5}
     ],
     "power": 6001.794254728504,
     "raw": 2812.2281553398057,
@@ -11542,11 +11542,11 @@
     },
     "idle": [],
     "per": [
-     {"name":"Silver Wolf LV.999","noBonds":322,"place":"on","plot":0,"power":485.41932021466914,"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0.2,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":1},
-     {"name":"Aventurine • Waveflair","noBonds":322,"place":"on","plot":0,"power":428.2479400749064,"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":2},
-     {"name":"Sparkle","noBonds":322,"place":"on","plot":0,"power":428.2479400749064,"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":3},
-     {"name":"Sparxie","noBonds":229.99999999999997,"place":"off","plot":0,"power":305.89138576779027,"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":4},
-     {"name":"Yao Guang","noBonds":276,"place":"off","plot":0,"power":367.06966292134837,"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":5}
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Silver Wolf LV.999","noBonds":322,"offense":353.3333333333333,"ownStrength":280,"permanentStar":2,"place":"on","plot":0,"power":485.41932021466914,"referenceSpd":0.12,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0.2,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Aventurine • Waveflair","noBonds":322,"offense":296.8,"ownStrength":280,"permanentStar":2,"place":"on","plot":0,"power":428.2479400749064,"referenceSpd":0.12,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Sparkle","noBonds":322,"offense":296.8,"ownStrength":280,"permanentStar":2,"place":"on","plot":0,"power":428.2479400749064,"referenceSpd":0.12,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":3},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Sparxie","noBonds":229.99999999999997,"offense":212,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":305.89138576779027,"referenceSpd":0.12,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":4},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Yao Guang","noBonds":276,"offense":254.4,"ownStrength":240,"permanentStar":2,"place":"off","plot":0,"power":367.06966292134837,"referenceSpd":0.12,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":5}
     ],
     "power": 2679.0559018395375,
     "raw": 1472,
@@ -11814,8 +11814,8 @@
     },
     "idle": [],
     "per": [
-     {"name":"Sparkle","noBonds":322,"place":"on","plot":0,"power":322,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"name":"Feixiao","noBonds":150,"place":"on","plot":0,"power":150,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2}
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Sparkle","noBonds":322,"offense":280,"ownStrength":280,"permanentStar":2,"place":"on","plot":0,"power":322,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Feixiao","noBonds":150,"offense":150,"ownStrength":150,"permanentStar":1,"place":"on","plot":0,"power":150,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2}
     ],
     "power": 473.2833846153846,
     "raw": 472,
@@ -12656,11 +12656,11 @@
     },
     "idle": [],
     "per": [
-     {"name":"Silver Wolf LV.999","noBonds":650,"place":"on","plot":0,"power":1007.1406457319771,"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0.25,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":1},
-     {"name":"Aventurine • Waveflair","noBonds":650,"place":"on","plot":0,"power":864.4756554307116,"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":2},
-     {"name":"Sparkle","noBonds":650,"place":"on","plot":0,"power":864.4756554307116,"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":3},
-     {"name":"Sparxie","noBonds":357.5,"place":"off","plot":0,"power":475.4616104868914,"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":4},
-     {"name":"Yao Guang","noBonds":429,"place":"off","plot":0,"power":570.5539325842697,"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":5}
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Silver Wolf LV.999","noBonds":650,"offense":654.7058823529412,"ownStrength":500,"permanentStar":3,"place":"on","plot":0,"power":1007.1406457319771,"referenceSpd":0.12,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0.25,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":1},
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Aventurine • Waveflair","noBonds":650,"offense":530,"ownStrength":500,"permanentStar":3,"place":"on","plot":0,"power":864.4756554307116,"referenceSpd":0.12,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":2},
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Sparkle","noBonds":650,"offense":530,"ownStrength":500,"permanentStar":3,"place":"on","plot":0,"power":864.4756554307116,"referenceSpd":0.12,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":3},
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Sparxie","noBonds":357.5,"offense":291.5,"ownStrength":275,"permanentStar":3,"place":"off","plot":0,"power":475.4616104868914,"referenceSpd":0.12,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":4},
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Yao Guang","noBonds":429,"offense":349.8,"ownStrength":330,"permanentStar":3,"place":"off","plot":0,"power":570.5539325842697,"referenceSpd":0.12,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0.12,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0.2,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0.12,"str":0.06,"support":0},"uid":5}
     ],
     "power": 5576.5943823686075,
     "raw": 2736.5,
@@ -12894,10 +12894,10 @@
     },
     "idle": [],
     "per": [
-     {"name":"Welt","noBonds":184,"place":"on","plot":0,"power":206.08,"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":1},
-     {"name":"Himeko • Nova","noBonds":322,"place":"on","plot":0,"power":360.64000000000004,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":2},
-     {"name":"March 7th (The Hunt)","noBonds":184,"place":"off","plot":0,"power":206.08,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":3},
-     {"name":"Sunday","noBonds":229.99999999999997,"place":"off","plot":0,"power":257.59999999999997,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4}
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Welt","noBonds":184,"offense":179.20000000000002,"ownStrength":160,"permanentStar":2,"place":"on","plot":0,"power":206.08,"referenceSpd":0.04,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Himeko • Nova","noBonds":322,"offense":313.6,"ownStrength":280,"permanentStar":2,"place":"on","plot":0,"power":360.64000000000004,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"March 7th (The Hunt)","noBonds":184,"offense":179.20000000000002,"ownStrength":160,"permanentStar":2,"place":"off","plot":0,"power":206.08,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":3},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Sunday","noBonds":229.99999999999997,"offense":224.00000000000003,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":257.59999999999997,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4}
     ],
     "power": 1056.16,
     "raw": 920,
@@ -13128,10 +13128,10 @@
     },
     "idle": [],
     "per": [
-     {"name":"Welt","noBonds":184,"place":"on","plot":0,"power":206.08,"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":1},
-     {"name":"Himeko • Nova","noBonds":322,"place":"on","plot":0,"power":360.64000000000004,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":2},
-     {"name":"March 7th (The Hunt)","noBonds":184,"place":"off","plot":0,"power":206.08,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":3},
-     {"name":"Sunday","noBonds":229.99999999999997,"place":"off","plot":0,"power":257.59999999999997,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4}
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Welt","noBonds":184,"offense":179.20000000000002,"ownStrength":160,"permanentStar":2,"place":"on","plot":0,"power":206.08,"referenceSpd":0.04,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Himeko • Nova","noBonds":322,"offense":313.6,"ownStrength":280,"permanentStar":2,"place":"on","plot":0,"power":360.64000000000004,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"March 7th (The Hunt)","noBonds":184,"offense":179.20000000000002,"ownStrength":160,"permanentStar":2,"place":"off","plot":0,"power":206.08,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":3},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Sunday","noBonds":229.99999999999997,"offense":224.00000000000003,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":257.59999999999997,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4}
     ],
     "power": 1682.1280000000002,
     "raw": 920,
@@ -13345,10 +13345,10 @@
     },
     "idle": [],
     "per": [
-     {"name":"Welt","noBonds":286,"place":"on","plot":0,"power":320.32000000000005,"spd":0.08,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":1},
-     {"name":"Himeko • Nova","noBonds":650,"place":"on","plot":0,"power":728.0000000000001,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":2},
-     {"name":"March 7th (The Hunt)","noBonds":286,"place":"off","plot":0,"power":320.32000000000005,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":3},
-     {"name":"Sunday","noBonds":357.5,"place":"off","plot":0,"power":400.40000000000003,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4}
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Welt","noBonds":286,"offense":246.40000000000003,"ownStrength":220,"permanentStar":3,"place":"on","plot":0,"power":320.32000000000005,"referenceSpd":0.08,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.08,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":1},
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Himeko • Nova","noBonds":650,"offense":560,"ownStrength":500,"permanentStar":3,"place":"on","plot":0,"power":728.0000000000001,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":2},
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"March 7th (The Hunt)","noBonds":286,"offense":246.40000000000003,"ownStrength":220,"permanentStar":3,"place":"off","plot":0,"power":320.32000000000005,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":3},
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Sunday","noBonds":357.5,"offense":308.00000000000006,"ownStrength":275,"permanentStar":3,"place":"off","plot":0,"power":400.40000000000003,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4}
     ],
     "power": 3056.016600000001,
     "raw": 1579.5,
@@ -13587,10 +13587,10 @@
     },
     "idle": [],
     "per": [
-     {"name":"Welt","noBonds":286,"place":"on","plot":0,"power":320.32000000000005,"spd":0.08,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":1},
-     {"name":"Himeko • Nova","noBonds":650,"place":"on","plot":0,"power":728.0000000000001,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":2},
-     {"name":"March 7th (The Hunt)","noBonds":286,"place":"off","plot":0,"power":320.32000000000005,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":3},
-     {"name":"Sunday","noBonds":357.5,"place":"off","plot":0,"power":400.40000000000003,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4}
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Welt","noBonds":286,"offense":246.40000000000003,"ownStrength":220,"permanentStar":3,"place":"on","plot":0,"power":320.32000000000005,"referenceSpd":0.08,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.08,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":1},
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Himeko • Nova","noBonds":650,"offense":560,"ownStrength":500,"permanentStar":3,"place":"on","plot":0,"power":728.0000000000001,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":2},
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"March 7th (The Hunt)","noBonds":286,"offense":246.40000000000003,"ownStrength":220,"permanentStar":3,"place":"off","plot":0,"power":320.32000000000005,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":3},
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Sunday","noBonds":357.5,"offense":308.00000000000006,"ownStrength":275,"permanentStar":3,"place":"off","plot":0,"power":400.40000000000003,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4}
     ],
     "power": 4422.600000000001,
     "raw": 1579.5,
@@ -13830,10 +13830,10 @@
     },
     "idle": [],
     "per": [
-     {"name":"Welt","noBonds":184,"place":"on","plot":0,"power":206.08,"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":1},
-     {"name":"Himeko • Nova","noBonds":354.20000000000005,"place":"on","plot":0,"power":392.84,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.22,"support":0},"uid":2},
-     {"name":"March 7th (The Hunt)","noBonds":184,"place":"off","plot":0,"power":206.08,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":3},
-     {"name":"Sunday","noBonds":229.99999999999997,"place":"off","plot":0,"power":257.59999999999997,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4}
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Welt","noBonds":184,"offense":179.20000000000002,"ownStrength":160,"permanentStar":2,"place":"on","plot":0,"power":206.08,"referenceSpd":0.04,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Himeko • Nova","noBonds":354.20000000000005,"offense":341.59999999999997,"ownStrength":280,"permanentStar":2,"place":"on","plot":0,"power":392.84,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.22,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"March 7th (The Hunt)","noBonds":184,"offense":179.20000000000002,"ownStrength":160,"permanentStar":2,"place":"off","plot":0,"power":206.08,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":3},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Sunday","noBonds":229.99999999999997,"offense":224.00000000000003,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":257.59999999999997,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4}
     ],
     "power": 2103.948,
     "raw": 952.2,
@@ -14067,10 +14067,10 @@
     },
     "idle": [],
     "per": [
-     {"name":"Welt","noBonds":184,"place":"on","plot":0,"power":206.08,"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":1},
-     {"name":"Himeko • Nova","noBonds":354.20000000000005,"place":"on","plot":0,"power":392.84,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.22,"support":0},"uid":2},
-     {"name":"March 7th (The Hunt)","noBonds":184,"place":"off","plot":0,"power":206.08,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":3},
-     {"name":"Sunday","noBonds":229.99999999999997,"place":"off","plot":0,"power":257.59999999999997,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4}
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Welt","noBonds":184,"offense":179.20000000000002,"ownStrength":160,"permanentStar":2,"place":"on","plot":0,"power":206.08,"referenceSpd":0.04,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Himeko • Nova","noBonds":354.20000000000005,"offense":341.59999999999997,"ownStrength":280,"permanentStar":2,"place":"on","plot":0,"power":392.84,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.22,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"March 7th (The Hunt)","noBonds":184,"offense":179.20000000000002,"ownStrength":160,"permanentStar":2,"place":"off","plot":0,"power":206.08,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":3},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Sunday","noBonds":229.99999999999997,"offense":224.00000000000003,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":257.59999999999997,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4}
     ],
     "power": 1248.5549999999998,
     "raw": 952.2,
@@ -14287,10 +14287,10 @@
     },
     "idle": [],
     "per": [
-     {"name":"Welt","noBonds":286,"place":"on","plot":0,"power":320.32000000000005,"spd":0.08,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":1},
-     {"name":"Himeko • Nova","noBonds":650,"place":"on","plot":0,"power":728.0000000000001,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":2},
-     {"name":"March 7th (The Hunt)","noBonds":286,"place":"off","plot":0,"power":320.32000000000005,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":3},
-     {"name":"Sunday","noBonds":357.5,"place":"off","plot":0,"power":400.40000000000003,"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4}
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Welt","noBonds":286,"offense":246.40000000000003,"ownStrength":220,"permanentStar":3,"place":"on","plot":0,"power":320.32000000000005,"referenceSpd":0.08,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.08,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":1},
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Himeko • Nova","noBonds":650,"offense":560,"ownStrength":500,"permanentStar":3,"place":"on","plot":0,"power":728.0000000000001,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":2},
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"March 7th (The Hunt)","noBonds":286,"offense":246.40000000000003,"ownStrength":220,"permanentStar":3,"place":"off","plot":0,"power":320.32000000000005,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":3},
+     {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Sunday","noBonds":357.5,"offense":308.00000000000006,"ownStrength":275,"permanentStar":3,"place":"off","plot":0,"power":400.40000000000003,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4}
     ],
     "power": 3056.016600000001,
     "raw": 1579.5,

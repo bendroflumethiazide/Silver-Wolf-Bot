@@ -32,6 +32,11 @@ value where available. A wholly absent stat remains MISSING. With no character
 page use the unweighted same-cost median or the built-in cost table if the tier
 has no pages. No HP bonus enters that estimate.
 
+ASSUMED fourth-star rule tiers (rules.ts). Grassroots Contribution and Triple
+Threes have no separate fourth-star entry in the recorded rules. Keep the
+third-star multiplier for Grassroots Contribution and the star condition for
+Triple Threes. Cost and item count remain separate conditions.
+
 ASSUMED damage conversion. Apply offensive modifiers to the character's own
 Strength, divide by the measured kit factor and apply the existing damage scale.
 The display estimate still weights HP, SPD, Lucky Strike and mitigation. Store
@@ -40,7 +45,8 @@ mitigation, Lucky Strike Rate and DMG Amplification use their respective stats.
 Owner-based summons use the owner's offensive contribution. For a shared Bond
 effect apply its existing share to each participating offensive contribution.
 For Top 500 and combat rules that compare or transfer Strength, the ASSUMED
-measure is the individual offensive contribution. HP alone cannot trigger gold.
+measure is the individual offensive contribution. Display weights for HP, SPD,
+mitigation and Lucky Strike cannot trigger the gold reward.
 Elation still uses ELATION_ASSUMED.damageScale and the temporary forecast.
 
 Bond membership and combat participation
@@ -54,6 +60,9 @@ effect text does not say how to treat an idle member.
 - Xianzhou Fleet counts equipment on eligible members for Starskiff speed and
   damage, the members' bonus and temporary equipment upgrades.
 - Twin Dragons' Call needs an eligible Imbibitor Lunae to copy his star and gear.
+  ASSUMED the squad-wide Store purchases also apply to Permansor Terrae. He
+  uses the Off-Field Strength purchase, DMG Amplification, SPD, mitigation
+  and Lucky Strike Rate in their respective fields.
   Ingenious Artificer needs an eligible owner for Svarog. Summon uses eligible
   owners only, keeping the named kit summon when it replaces a generic one.
 - Astropolis Merchant Guild and The Grand Restaurant sum the combat stars of

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { simulateFight } from "../currencywars/engine";
-import { battle, buildFight, placedBondStates, teamPower, type RunState } from "../currencywars/run";
+import { battle, buildFight, enemyItemEffects, gmAction, placedBondStates, teamPower, type RunState } from "../currencywars/run";
 import type { CwPack } from "../currencywars/sim";
 import { characterStats, maxStars } from "../currencywars/stats";
 import { emptyTsr, type TsrState } from "../currencywars/trailblazeStore";
@@ -34,6 +34,20 @@ describe("combat stars", () => {
     expect(promoted.ally.stars).toBe(3);
     expect(battle(s, promotionPack)[place][0]?.stars).toBe(1);
     expect(s[place][0]?.stars).toBe(1);
+  });
+
+  it.each([1, 2, 3] as const)("keeps the Grassroots Contribution tier when promoted from %i to four stars", (stars) => {
+    const { ally } = fight(board("Welt", "on", stars, [promotion, "Grassroots Contribution"]));
+    expect(ally.spd).toBeCloseTo(0.35 + 3 * 0.06);
+    expect(ally.mit).toBeCloseTo(3 * 0.04);
+    expect(ally.stars).toBe(4);
+  });
+
+  it.each([1, 2, 3] as const)("keeps the Triple Threes star bonus when promoted from %i to four stars", (stars) => {
+    const { ally, fighter } = fight(board("Welt", "off", stars, [promotion, "Triple Threes"]));
+    expect(ally.spd).toBeCloseTo(0.35 + 0.1);
+    expect(fighter.stats.str).toBeCloseTo(0.05 + 0.25);
+    expect(ally.stars).toBe(4);
   });
 
   it.each(["on", "off"] as const)("uses each available fourth value, including zero (%s)", (place) => {
@@ -146,18 +160,39 @@ describe("eligibility and offensive Strength", () => {
     expect(active.after.rule?.copier).toBe(1);
   });
 
+  it("previews the same Chip and GM Console effects as the fight when the wearer moves", () => {
+    const hp = (s: RunState) => fight(s, P47).input.enemies[0].hp;
+    const s = board("Pearl", "off", 1, []);
+    s.on[1] = u47(2, "Welt");
+    const base = hp(s);
+    s.off[0]!.items = ["Cracking Chip Lv. 3", "Administrator Glo⬛!?"];
+    const equipped = gmAction(s, "hp-");
+    const idle = { ...equipped, on: [equipped.off[0], ...equipped.on.slice(1)], off: equipped.off.map(() => null) };
+    expect(hp(equipped)).toBeCloseTo(base * 0.84 * 0.75);
+    expect(hp(idle)).toBe(base);
+    expect(enemyItemEffects(equipped, teamPower(equipped, P47))).toEqual({ weakened: 0.16, gmHp: 75 });
+    expect(enemyItemEffects(idle, teamPower(idle, P47))).toEqual({ weakened: 0, gmHp: undefined });
+  });
+
   it("keeps the copied fighter's gear SPD and HP out of the size of its hits", () => {
     const name = "Dan Heng • Imbibitor Lunae";
-    const copy = (hp: number, items: string[]) => {
+    const copy = (hp: number, items: string[], stats: TsrState["stats"] = {}) => {
       const pack: CwPack = { ...P47, info: { ...P47.info, [name]: { ...P47.info![name], hp: [hp] } },
         bonds: [{ name: "Twin Dragons' Call", members: [name], category: "Faction", summary: "", levels: [{ count: 1, tier: "bronze", effect: "" }] }] };
-      return fight(board(name, "on", 1, [], items), pack).input.allies[1];
+      const s = board(name, "on", 1, [], items);
+      s.tsr = { ...emptyTsr(), stats };
+      return fight(s, pack).input.allies[1];
     };
     const plain = copy(0, []), boosted = copy(50, ["Roller Skates"]);
     expect(plain.name).toBe("Dan Heng • Permansor Terrae");
     expect(boosted.hit).toBe(plain.hit);
     expect(boosted.spd).toBeGreaterThan(plain.spd);
     expect(boosted.maxHp).toBeGreaterThan(plain.maxHp);
+    const store = copy(0, [], { spd: 12, mitigation: 30, lucky: 12 });
+    expect(store).toMatchObject({ spd: 0.12, mit: 0.3, lucky: 0.12, hit: plain.hit });
+    expect(copy(0, [], { on: 10 }).hit).toBe(plain.hit);
+    expect(copy(0, [], { off: 10 }).hit).toBeCloseTo(plain.hit * 1.1);
+    expect(copy(0, [], { dmgAmp: 10 }).hit).toBeGreaterThan(plain.hit);
   });
 
   it("keeps display-only HP out of the Top 500 Strength threshold", () => {

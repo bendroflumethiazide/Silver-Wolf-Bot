@@ -132,7 +132,12 @@ export function combatRules(names: readonly string[], c: CombatCtx, starUp: Rule
   if (has.has("Fan Club") && off.length >= 4) squad({ spd: 0.15 });
   if (has.has("Positive Energy")) squad({ energy: 0.2 * RULE_ASSUMED.maxEnergy });
   if (has.has("Perfect Start")) squad({ str: 0.4 * RULE_ASSUMED.firstHalf });
-  if (has.has("Grassroots Contribution")) for (const u of c.units.filter((x) => x.cost === 1)) squad({ spd: 0.06 * (u.stars === 3 ? 3 : 1), mit: 0.04 * (u.stars === 3 ? 3 : 1) });
+  // ASSUMED: Grassroots Contribution and Triple Threes list no fourth tier. Keep the third-star benefit.
+  const thirdTier = (u: CombatUnit) => u.stars >= 3;
+  if (has.has("Grassroots Contribution")) for (const u of c.units.filter((x) => x.cost === 1)) {
+    const mult = thirdTier(u) ? 3 : 1;
+    squad({ spd: 0.06 * mult, mit: 0.04 * mult });
+  }
   for (const [name, own, others] of [["Role Model: Silver", 0.25, 0], ["Role Model: Gold", 0.4, 0.1], ["Role Model: Prismatic", 0.7, 0]] as const) {
     if (!has.has(name) || !top) continue;
     unit(top.uid, { str: own });
@@ -179,7 +184,7 @@ export function combatRules(names: readonly string[], c: CombatCtx, starUp: Rule
     const avg = c.av > 0 ? (Math.min(60, c.av) * (0.6 + Math.max(0, 0.6 - c.av / 100)) / 2) / c.av : 0;
     squad({ str: avg, spd: 0.4 * 100 / Math.max(100, c.av) });
   }
-  if (has.has("Triple Threes")) for (const u of c.units) { const k = Number(u.stars === 3) + Number(u.cost === 3) + Number(u.items.length >= 3); if (k) unit(u.uid, { spd: 0.1 * k, str: 0.25 * k }); }
+  if (has.has("Triple Threes")) for (const u of c.units) { const k = Number(thirdTier(u)) + Number(u.cost === 3) + Number(u.items.length >= 3); if (k) unit(u.uid, { spd: 0.1 * k, str: 0.25 * k }); }
   if (has.has("Trauma Team")) { squad({ dmg: 0.15, hp: -0.3 }); out.reviveCut += 20; }
   if (has.has("Tongue Twister") && on[0] && off[0]) {
     unit(on[0].uid, { on: 0.3 * off[0].power / Math.max(1, on[0].power) });
