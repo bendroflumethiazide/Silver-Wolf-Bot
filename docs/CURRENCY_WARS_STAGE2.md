@@ -592,3 +592,171 @@ Run on 18 December 2026 on the finished task.
   the wiki says needs a "DMG taken" multiplier on the enemy, which fights do not have.
 - The enemy counts per node type are the simulator's own since 2.0.1 (ASSUMED) and are now in one place,
   `enemyPlan`.
+
+## Task 3: shared ability execution, Counters and target rules (defects 1 and 9)
+
+Every claim below was read in the code or measured by a test run on 2026-12-18. Where something could not be checked, it says so.
+
+### What was wrong
+
+- **Defect 1, Counters.** Stage 1 kept three loose counters on each ally (`fua`, `fuLeft`, `countered`) and answered attacks in `hurt()` with a loop of its own: every Counter in the squad answered every attack on any On-Field ally, with no count, at the weakest enemy of the wave. The page for Dan Heng • Imbibitor Lunae (On-Field) says otherwise (VERIFIED wording, snapshot 2026-12-18): 'After "Dan Heng • Imbibitor Lunae" is attacked for a total of 5 times, uses a 7-hit attack that deals Imaginary DMG equal to 640%/800%/6,400% of … ATK to the attacker. Starting from the 4th hit, simultaneously deals Imaginary DMG equal to 240%/300%/2,400% of … ATK to all other targets.' The reader kept neither the five, nor whose attacks count, nor the attacker, nor the seven hits.
+- **Defect 9, "all other targets".** `targetOf` in moves.ts read "other enemy targets" and "all other targets" as `adjacent` (at most two enemies), and "all other enemies" and "all enemy targets except the primary target" as `all` (the main target included). `hitsTotal`, the card summary and the kit's size followed the same reading. The existing test for the Counter above asserted it: `[[6.4, "one", 1], [2.4, "adjacent", 1]]`.
+
+### What changed
+
+| File | Change |
+| --- | --- |
+| `fight/abilityTypes.ts` (new) | Plain, serialisable ability definitions: `id` (stable per owner), `source`, `path`, `trigger { on, scope, count }`, `conditions`, `target { main, fallback }`, `effects`, `duration`, `caps`, `once`. |
+| `fight/abilities.ts` (new) | `compileAbilities(profile)` (a kit as abilities, in a fixed order) and `createAbilities(owners, host)`, the one dispatcher of a fight: per owner and ability a state (count, uses left, used once, last attack counted), `emit(cause)` with the actor, the victim and the attack id, hooks (`on`, `signal`) and a store of timed modifiers. `ABILITY_ASSUMED` holds every Counter and modifier policy the pages do not settle. |
+| `fight/targets.ts` (new) | The target patterns in one place: `targetOf` (wording), `reach` (how many enemies a pattern reaches), `reached` (whom one hit reaches), `neighbours`, `weakest`, `TARGET_WORDS`. New pattern `others`. |
+| `engine.ts` | The turn move, the Ultimate, Follow-Up ATKs, Counters, entering-combat moves, the opening shield and the turn-end support effects are played by `playAbility` when the dispatcher finds them due. `fua`, `fuLeft`, `countered` and `afterAllyAttack` are gone. `strikeHits` and `attack` take the main target and the effect from the ability; hits with `from` ride on the entry before them. Elation is told through the dispatcher's hooks. `Profile` gains `counter.rule`, `moves.counterRule` and `abilities`. |
+| `moves.ts` | `others` target; `CounterRule` and `counterRuleOf` (threshold, victim, fallback); "N-hit attack" and "(Starting) from the Nth hit" as a hit sequence (`Hit.total`, `Hit.from`, `settleRiders`); `hitsTotal` through `reach`; `describeHits` and `describeCounter` for the card; `MOVES_ASSUMED.hitSequence`. A row that only reaches other targets rides on a move, like an adjacent-only row. |
+| `kits.ts` | The typical Counter carries the rule of its sentence. A sentence that excepts the primary target is no longer "hits all enemies". |
+| `profiles.ts` | The Counter rule is carried into the profile and said on the card. |
+| `timeline.ts`, `savedRun.ts`, `BattleView.tsx` | New persisted event kind `counter` with `answers` (see below): typed, validated on load, shown in the feed. |
+| `coverage.ts` | The Counter's reason says what is played and what is still ASSUMED. Sentence ids and claim ids are unchanged. |
+
+### The ability system
+
+A kit's `Profile` stays the serialisable description and the kit-size cache key. `compileAbilities` reads it into definitions, always in this order: `turn`, `ultimate`, `follow-up`, `counter`, `entry`, any abilities written out in full (`Profile.abilities`), `shield:start`, `energy`, `heal`, `shield`, `advance`. A damaging ability deals through the effect `<actor>:<id>`. For the five stage 1 parts that is the id they always had (`a0:turn`, `a0:counter`…), so stage 1 damage identity is unchanged; a further ability has an id of its own (`a0:counter:second` in the test), and the registry refuses an id used twice. The effects of a fight are registered in the order stage 1 registered them (tested).
+
+The dispatcher draws no random number and writes no event. The engine tells it what happened and it plays what is due in board order, each owner's list in order:
+
+| Trigger | Emitted by the engine | Abilities |
+| --- | --- | --- |
+| `fight-start` | once per fighter, in board order, where stage 1 gave the opening shields | opening shield (`once`) |
+| `entry` | once per character after Elation's start and Warp | "When entering combat…" moves (`once`) |
+| `ultimate` | the turn starts with the Energy the Ultimate costs | the Ultimate's hits |
+| `own-turn` | the turn move, when the wave has a living enemy | the turn move: its HP cost and its hits are one attack |
+| `own-move` | right after it | a Follow-Up ATK tied to the own Skill or Basic ATK (each use, or every Nth) |
+| `ally-attack` | after a turn move or a damaging Ultimate | squadmates' reactive Follow-Up ATKs (count, uses between own turns) |
+| `attacked` | an enemy attack reached an ally (attacker, victim, attack id) | Counters |
+| `turn-end` | the turn ends and the fight goes on | Energy for allies, heal, the shield of every third action, advance, in that order |
+
+Hooks. `on(event, …)` listeners are told after the abilities of an event were played; `signal` tells them of things that are not triggers. Elation listens on `own-move`, `ally-attack`, `ultimate-cast` and `enemy-attack`, in the order stage 1 called it. The engine also signals `heal` (who, whom, how much), `resource` (every Energy gain), `summon` (each helper, once, as the fight opens) and `modifier`. Nothing listens to those four yet; they are for the later character tasks. Timed modifiers (`dmg-dealt`, `dmg-taken`) are a working effect: `strike` multiplies by them only when one is present, so a fight without one computes exactly what it did. ASSUMED (`ABILITY_ASSUMED.modifier`): "lasting N turns" counts the holder's own turns as each starts, and the same ability on the same holder again starts the time over without adding up. No roster kit uses a modifier yet.
+
+Stopping rules, random order and the cache. The engine still checks `stop()` between the phases of a turn at the same places. The only new draw is a Counter's random fallback, made only when a page asks for it and the attacker is gone (tested: exactly one draw more). The kit cache key is the profile as before; the Counter rule is in it (tested: same sizes cold, warm, in reverse order and after other kits).
+
+Proof that the routing itself changed nothing: `golden-fights.json` (48 scenarios, 10 engine cases, 2 whole runs) and `clear-rates-stage1.json` replay byte for byte without `CW_GOLDEN_UPDATE`, and six of the thirteen stage 2 fights, recorded before the engine was touched, replay unchanged: Jade (adjacent), Topaz, Castorice (random hits), Ashveil (Follow-Up ATK), the three Follow-Up rules side by side, and the opening and support kit (entry, shield, heal, Energy, advance, HP cost, DoT, stacks, Ultimate). The stage 1 packs contain no Counter and no "other targets" wording, which is why nothing of stage 1 moved. `SMART_CLEARS` and the oracle's `RUN_WITNESSES` are unchanged.
+
+### Existing character paths, and why some stay typed handlers
+
+Routed through the dispatcher: turn move with its HP cost, Ultimate, Follow-Up ATK (reactive, own-turn, typical), Counter (listed, typical), entering-combat move, opening shield, Energy for allies, heal, periodic shield, advance.
+
+Kept as typed handlers in the engine, each for a stated reason:
+
+| Path | Where | Why it is not an ability |
+| --- | --- | --- |
+| DoT ticks | `enemyTurn` | The DoT is state on the enemy. A tick is played at that enemy's turn and must carry the id of the attack that applied it, which Get Out of Jail Free Card reads. No owner event triggers it. |
+| Weakness Break, Break DMG, Break DMG on a broken target | `touch`, `strikeHits` | Consequences of an attack, resolved per enemy reached after its hits, inside the same attack id. |
+| Overkill carried on | `attack` | The rest of a hit that has already landed: same attack id, dealt raw, never more than the leftover. |
+| Execute, Get Out of Jail Free Card | `strike` | They change the result of one damage instance and have to be decided inside it. |
+| Stacks (ramp), own Energy per action and per hit taken, SPD multiple, taunt, no-penalty falls, Toughness multiplier | where each number is read | Stat and resource upkeep, not actions. Energy gains are told through the `resource` hook. |
+| The Ultimate's cast (Energy spent, the "ultimate" event, Trailblaze's Whistle) | `allyTurn` | A cast exists without a damaging Ultimate (the Elation stand-in), and the Whistle's place in the order is fixed. The damaging part is the `ultimate` ability. |
+| Bond helpers, the Astral Express, the Belobog Robot, Quintet | `areaAction`, the helper branch | They act on clocks of their own and grant stacks; a later task of this stage (defect 2) owns them. Their arrival is signalled (`summon`). |
+| Elation | `elation.ts` | Its own state (Punchline, Certified Banger, Aha). It hears the fight through the hooks and opens its own attacks. |
+| Enemy attacks, Self-Defense, burns, Assassins, affixes | `enemyTurn`, `hurt`, `strike` | Not part of a character's kit. |
+
+### Counter rules
+
+Read from the page (`counterRuleOf`, VERIFIED wording where the sentence has it):
+
+- **Threshold**: "attacked (for) (a total of) N times" gives N; no number gives 1.
+- **Qualifying victim**: "After X is attacked", "After being attacked", "when attacked" count attacks on the character; "an ally / allies / teammates … attacked" count attacks on any ally. A sentence that names no victim keeps the stage 1 convention, any ally, marked `victimFrom: "ASSUMED"`.
+- **Target**: the attacker, for listed and typical Counters alike. A listed Counter's "adjacent" hits are the attacker's neighbours and its "others" hits everyone else in the wave.
+- **Fallback**: "If there is no target to Counter, Counters a random enemy target" (Yunli, Off-Field, quoted in the research notes) gives a random enemy of the wave when the attacker no longer stands. Only that one sentence is in hand, not Yunli's whole row, so the reading "the attacker is gone" is ASSUMED.
+
+Dan Heng • Imbibitor Lunae therefore answers the fifth qualifying attack on him, at once, at its attacker; attacks on other allies are not counted (tested in the fight and again in the oracle, which counts the attacks from the hit events alone).
+
+The hit sequence is **ASSUMED** (`MOVES_ASSUMED.hitSequence = "total"`): the listed 640% is shared evenly over the seven hits at the attacker (640/7 each) and the listed 240% over hits four to seven on every other target (60 each), each of those landing right after the main hit of the same number ("simultaneously"). **Whether the page's amounts are totals or per hit is unknown.** The simulator keeps the aggregate it always used: against three enemies the move is worth 640% + 2 × 240%, as before. Reading the amounts per hit would multiply the move by its number of hits; nothing in hand supports that.
+
+Policies the pages do not settle, all ASSUMED and all in `ABILITY_ASSUMED.counter`:
+
+| Policy | Rule | Reason |
+| --- | --- | --- |
+| Reset | The count starts from zero when the Counter is used. It is kept through a wave change and the owner's own fall and revive. | "A total of 5 times" names no reset. |
+| Area attacks | One attack is one count for an owner, however many allies it reaches and however many hits it has. | "Attacked 5 times" counts attacks. Stage 1 let the typical Counter answer once per ally reached. |
+| Defeated attacker | If the attacker no longer stands when the Counter comes due (another Counter to the same attack defeated it), the Counter is not used and the count is spent. A page's own fallback is followed instead. | There is nobody to Counter; Yunli's sentence is written as an exception to that. Stage 1 skipped it too. |
+| No enemy left in the wave | Not used. | As for a Follow-Up ATK with no target. |
+| Off-Field owner, page counts attacks on the character | Attacks on any ally count. | Enemies only attack On-Field allies in this engine, so the Counter could never trigger; this keeps the stage 1 behaviour for that case. |
+| Strike backs | A Self-Defense strike back and a Squad Life Assassin's hit on Squad HP are not counted. | They reach no ally as an attack; stage 1 did not count them either. |
+| Countdown used up | A Counter does not answer a killing blow whose penalty ended the fight. | Stage 1 rule, unchanged. |
+
+A `counter` event opens every Counter: `from` the character, `to` the enemy it aims at, `effect` and `attack` its own, `answers` the id of the enemy attack that completed the count, `stacks` the attacks counted. The event is new in saved fights: `timeline.ts` types it, `savedRun.ts` accepts it and rejects a damaged one, `BattleView.tsx` shows its text in the feed. A fight saved before this task has none and loads as before.
+
+### All-other targets
+
+`others` is every living enemy of the wave except the move's main target, chosen at each hit. Wording read as `others`, tested one by one: "all other targets", "other enemy targets", "all enemy targets except the primary target", "all other enemies", "other enemies", "enemies other than the main target", "all enemies except for the designated target". `adjacent` and `all` keep their wording. Totals: `reach("others", n) = n − 1`, where adjacent is at most two; `hitsTotal`, the card ("to all other enemies") and the kit's size follow. ASSUMED: an `others` hit takes Toughness like an adjacent hit (a full hit per enemy reached), not at the reduced rate of an "all" hit.
+
+A row that only reaches other targets cannot stand alone, like an adjacent-only row: it rides on the turn move, and in an Ultimate's row it belongs to hits the page does not list, so it is NOT PLAYED and is listed with that reason.
+
+Audit of the available occurrences. The wiki snapshot `.cw-data/2026-12-18T15-11-38-790Z.json` is not in this worktree, so only the fixture pages and the sentences quoted in the research notes could be read:
+
+| Occurrence | Source read | Before | Now |
+| --- | --- | --- | --- |
+| Dan Heng • Imbibitor Lunae, Counter, "to all other targets" | fixture, VERIFIED wording | adjacent, one hit | others, hits 4 to 7 |
+| Dan Heng • Imbibitor Lunae, "From the 4th hit onward … to all other targets" (another row) | sentence only | not joined to its move | read as a rider on `others`; the row it belongs to was not in hand, so how it joins was NOT VERIFIED on the page |
+| Evernight, Dew, "to other enemy targets" | fixture | adjacent | others |
+| Feixiao, "to all enemy targets except the primary target" | fixture | all enemies, played as the whole Ultimate | others; a rider on an unlisted Ultimate, NOT PLAYED |
+| Hanya, "to other enemy targets" | sentence only | adjacent | others (reader tested on the sentence) |
+| The Herta (two rows), Hyacine (On- and Off-Field) | research notes | buff and healing sentences with no damage amount | no hit is read from them, before or now; NOT VERIFIED on the pages |
+
+The coverage inventory (`coverageOf().inventory.others`) still lists the fixture's three owners. The three generated documents were not regenerated: that needs the snapshot and belongs to the final task.
+
+### Tests
+
+New file `cw-fight-abilities.test.ts` (25 tests). Three mutations were run to confirm the tests fail on the old behaviour (threshold ignored: 10 tests fail; aiming at the weakest enemy: 6; "others" read as adjacent: 7), and the files were restored.
+
+| Required | Test |
+| --- | --- |
+| Four versus five attacks | "four attacks do nothing; the fifth is answered, at once, at its attacker" |
+| Reset | "starts the count again after the Counter: the tenth attack is the next one answered" |
+| Unrelated allies | "keeps attacks on other allies out of the count…", and the oracle's own count |
+| Repeated hits | "counts an attack once however many allies it reaches" |
+| Dead attackers | "with the attacker already defeated a Counter is not used, unless the page gives a fallback" (Yunli's wording, one extra draw) |
+| Exact amounts and hit order | "deals the listed amounts over seven hits at the attacker, and from the fourth also to every other enemy, in order" |
+| End of row and wide waves | "in a fight: the end of a row, the middle of a wide wave and a wave of three" |
+| Follow-up caps and timing | the two tests under "Follow-Up ATKs through the dispatcher" |
+| Distinct effect ownership | "two abilities of one character deal through two effects, and two characters never share one" |
+| Saved reports | `cw-saved-run.test.tsx`: "keeps a saved report whose fight has Counters, rejects a damaged Counter event and plays it back" |
+| Cache independence | "measures a Counter kit the same cold, warm, in either order and after other kits, and keys on its rule"; `cw-golden-stage2.test.ts` replays in reverse from an empty cache |
+
+Existing tests corrected because they encoded a defect, each with a comment saying so:
+
+- `currencywars-run.test.ts`, the Counter assertion the task names (at line 2900 before this change): `[[6.4, "one", 1], [2.4, "adjacent", 1]]` is now `[[6.4, "one", 7], [2.4, "others", 4]]`, with the rule, the shares and the unchanged three-enemy total asserted beside it.
+- `currencywars-run.test.ts`, Evey's Dew: `[0.06, "adjacent", 8]` is now `[0.06, "others", 8]`.
+- `currencywars-run.test.ts`, Clara's typical Counter: it now also carries the rule read from "After being attacked".
+- `cw-fight-timeline.test.ts`, two event sequences now include the `counter` event. Nothing was loosened.
+
+The oracle (`cw-report-oracle.test.ts`) is extended, not weakened: for every fight it now checks from the events alone that each Counter opens a new attack of an ally through that ally's Counter effect, answers an attack an enemy made, answers it once, aims at that attacker, and that every Counter hit belongs to an opened Counter whose first hit lands on the enemy named. Five altered records are refused. It also plays the thirteen stage 2 fights.
+
+### Working records
+
+`golden-stage2.json` is new (`cw-golden-stage2.test.ts`, written only with `CW_GOLDEN_UPDATE=1`). It was recorded first on the untouched stage 1 engine and re-recorded once after the change. Seven fights moved, all on purpose:
+
+| Fight | Before | After | Why |
+| --- | --- | --- | --- |
+| `s2-dan-counter-wave` | cleared 84.8%, 12 Counters, 34,673 | cleared 43.1%, 3 Counters, 15,249 | The Counter needs five attacks on Dan himself and hits the attacker and, from hit four, everyone else. |
+| `s2-dan-counter-alone-boss` | cleared 48.1%, 11 Counters | cleared 25.0%, 3 Counters | Same; the boss's area attack is one attack on him. |
+| `s2-dan-counter-flat` | 28 Counters, 25,848 | 5 Counters, 8,000 (5 × 1,600) | Same; five enemies, so 640 + 4 × 240 per Counter. |
+| `s2-evernight-other-targets` | Dew's second amount on two neighbours; cleared 32.0% | on all four other enemies; cleared 52.6% | Defect 9. |
+| `s2-feixiao-except-primary` | Ultimate "66% to all enemies", typical turn move | typical kit; the rider is not played | Defect 9: the row is a rider on an Ultimate the page does not list. With no played number left on the page the kit is the typical one, as for Topaz & Numby. |
+| `s2-typical-counter-kit` | 17 Counters at the weakest enemy | 17 Counters at the attacker | Typical Counters hit the attacker. The input is unchanged. |
+| `s2-two-counters-area` | 17 and 15 Counters | 14 and 14 | The attacker is the target, and an area attack counts once. The input is unchanged. |
+
+`golden-fights.json`, `clear-rates-stage1.json`, `baseline-2.0.1.json`, `saved-runs-2.0.1/`, `clear-rates-stage2-countdown.json` and `coverage-before.json` were not written.
+
+### Verification
+
+Run on 2026-12-18 with the coordinator's command (`tsc --noEmit`, `eslint src`, vitest): exit code 0, 45 test files, 637 tests passed, 1 skipped (604 and 1 before this task). Both golden files replay without the update flag.
+
+One of three full runs failed on time alone, on a busy machine: `warp-simulator.test.ts` (not touched by this task) and the many-seeds test of `cw-fight-timeline.test.ts` each passed the default 5 s limit. Both took 2.9 to 4.9 s in full runs logged before this task and about 2 s alone now. The timeline test was given an explicit 30 s limit; its assertions are unchanged. `warp-simulator.test.ts` was left as it is and can still time out under load.
+
+### Not checked, and open points
+
+- The real roster. Without the snapshot, how the 4.7 pages word their Counters and other-target sentences was checked only on the fixture and the quoted sentences. A real page with another wording for the count, the victim or the fallback falls back to the ASSUMED defaults; it is not flagged.
+- Kit sizes of real characters with a Counter will move (a Counter after five attacks on one character is rare in the reference fight). No fixture pack of stage 1 has one, so no recorded rate moved and the size of that movement was not measured.
+- The Yunli fallback is implemented from one quoted sentence.
+- `BattleView.tsx` was exercised through its test only, not in a browser.
+- The generated coverage documents were not regenerated (no snapshot).
+- Only the first Counter and the strongest Follow-Up ATK of a page are played, as in stage 1. The dispatcher can hold several; reading them from a page is left to the character tasks.

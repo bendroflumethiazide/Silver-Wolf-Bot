@@ -93,6 +93,17 @@ describe("position and component coverage (defect 6)", () => {
     expect(record.inventory.others.map(id => decodeURIComponent(id.split("/")[0]))).toEqual(["Evernight", "Feixiao", "Dan Heng • Imbibitor Lunae"]);
   });
 
+  it("records the Counter as partial for what is still ASSUMED, not for a count or a target it no longer loses", () => {
+    const dan = record.sentences.filter(s => s.owner === "Dan Heng • Imbibitor Lunae" && s.ability === "Chorus");
+    expect(dan.map(s => s.status)).toEqual(["partial", "partial"]);
+    for (const s of dan) {
+      expect(s.effects.every(e => e.claimId === "counter")).toBe(true);
+      expect(s.effects[0].reason).toMatch(/^The Counter answers attack 5 on its owner at the attacker, hit by hit\. ASSUMED: the listed amount is the total over the hits/);
+      expect(s.effects[0].reason).not.toMatch(/loses the attack count/);
+    }
+    expect(dan[1].effects[0].target).toBe("all other targets");
+  });
+
   it("does not treat Elation wording or participation as a played effect", () => {
     for (const owner of ["Trailblazer (Elation)", "Evanescia"]) {
       const lines = record.sentences.filter(s => s.owner === owner && /Elation DMG/.test(s.text));

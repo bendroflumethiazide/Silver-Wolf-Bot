@@ -29,6 +29,12 @@
  * - Ultimate Instant starts the moment the countdown shows less than 100, penalties included, so a Counter to the
  *   blow whose penalty crossed the line already deals 200% (2.0.1 looked only before each scheduled action).
  * Damage (fight/effects.ts): every instance names the effect that dealt it and the attack it belongs to.
+ * Abilities (fight/abilities.ts): a kit's turn move, Ultimate, Follow-Up ATK, Counter, entering-combat move, opening
+ * shield and turn-end support are plain ability definitions, found due by one dispatcher per fight and played here
+ * (`playAbility`). A Counter counts the attacks its page says count (VERIFIED for Dan Heng • Imbibitor Lunae: five on
+ * himself), answers the one that completes the count and aims at that attacker; what the pages leave open is ASSUMED
+ * in ABILITY_ASSUMED. Why DoT ticks, Weakness Break, overkill, Execute, helpers and Elation stay typed handlers is in
+ * docs/CURRENCY_WARS_STAGE2.md, "Task 3".
  *
  * Targets, Lucky Strike, protection and overkill (ASSUMED where the pages don't settle it; all listed in
  * docs/CURRENCY_WARS_MISSING_AND_ASSUMED.txt, "Stage 1, task 7"):
@@ -60,8 +66,11 @@ import { LIGHT_RAIL, type Express } from "./fight/express";
 import { createElation, elationActors, elationUltCost, type ElationAlly, type ElationIn } from "./elation";
 import { createClock, type Penalty } from "./fight/clock";
 import { createKitSizeCache } from "./fight/kitSize";
+import { abilityEffectId, compileAbilities, createAbilities, type Abilities } from "./fight/abilities";
+import type { AbilityCause, AbilityCondition, AbilityDef } from "./fight/abilityTypes";
 import { allyId, createEffects, enemyId, type DamagePath, type DamageTag, type Effect } from "./fight/effects";
-import type { Hit } from "./moves";
+import { neighbours, reached, weakest } from "./fight/targets";
+import type { CounterRule, Hit } from "./moves";
 import type { Timeline, TlEvent, TlUnit } from "./timeline";
 
 export const ENGINE_ASSUMED = {
@@ -105,8 +114,11 @@ export interface Profile {
   dot?: { share: number; turns: number };
   /** A follow-up hit after every `every` attacks by the squad. */
   followUp?: { every: number; mult: number };
-  /** Hits back when an on-field ally is attacked. */
-  counter?: { mult: number };
+  /**
+   * The typical Counter (a page that words one without numbers): `mult` ordinary hits' worth at the attacker.
+   * `rule`: when it answers, as the page words it; without one, every attack on any ally (ASSUMED, fight/abilities.ts).
+   */
+  counter?: { mult: number; rule?: CounterRule };
   /** Damage grows by `per` each own action, up to `max` (stacks). */
   ramp?: { per: number; max: number };
   /** Toughness damage multiplier (Break kits). */
@@ -131,7 +143,10 @@ export interface Profile {
    * Moves with the wiki's own numbers (moves.ts): each hit is a multiple of `hit`, which is then the DMG of one
    * 100%-of-ATK instance. A part the wiki doesn't list falls back to the plain attack / Ultimate above.
    */
-  moves?: { turn?: Hit[]; ult?: Hit[]; followUp?: { hits: Hit[]; every: number; ownTurn: boolean; cap?: number; ownEvery?: number }; counter?: Hit[]; dot?: { mult: number; turns: number }; entry?: Hit[];
+  moves?: { turn?: Hit[]; ult?: Hit[]; followUp?: { hits: Hit[]; every: number; ownTurn: boolean; cap?: number; ownEvery?: number }; counter?: Hit[];
+    /** When `counter` answers and what it does with no attacker left (moves.ts reads it from the page). */
+    counterRule?: CounterRule;
+    dot?: { mult: number; turns: number }; entry?: Hit[];
     /** Extra Break DMG when the turn move reaches an enemy that is already Weakness Broken, as a multiple of a normal Break. */
     brokenHit?: number;
     /** Parts filled with the typical move because the wiki page doesn't list them. */
@@ -144,6 +159,11 @@ export interface Profile {
   energyPerAction?: number;
   /** A listed zero has no known casting rule. Do not supply a stand-in Ultimate. */
   zeroEnergyCost?: true;
+  /**
+   * Abilities written out in full (fight/abilityTypes.ts), on top of the parts above: plain data, played by the same
+   * dispatcher, each through an effect of its own (`<actor>:<id>`). An id may not repeat one of the parts above.
+   */
+  abilities?: AbilityDef[];
 }
 
 export type CombatStar = 1 | 2 | 3 | 4;
@@ -228,7 +248,7 @@ const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 
 interface A { i: number; f: FighterIn; id: string; hp: number; shield: number; energy: number;
   /** Energy an Ultimate costs (0 = none), and a DMG multiplier gained during the fight (Hidden MMR). */
-  ultCost: number; amp: number; next: number; acts: number; ramp: number; fua: number; fuLeft: number; countered: number; frozen: number; shut: boolean; stalled: boolean; burn: { dmg: number; turns: number; from: E; attack: number }[]; gap: number }
+  ultCost: number; amp: number; next: number; acts: number; ramp: number; frozen: number; shut: boolean; stalled: boolean; burn: { dmg: number; turns: number; from: E; attack: number }[]; gap: number }
 interface E { i: number; f: EnemyIn; id: string; hp: number; max: number; tough: number; maxTough: number; broken: boolean; next: number; acts: number; dots: { from: A; dmg: number; turns: number; attack: number }[]; fury: number; up: number; hemo: number;
   /** Get Out of Jail Free Card: still unused, and the id of the attack it is holding its floor against (0 = none). */
   jail: boolean; guard: number; phase: number; gap: number }
@@ -325,7 +345,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     };
     units.push({ id: allyId(i), name: f.name, side: "ally", maxHp: Math.round(f.maxHp), cost: f.cost, stars: f.stars, place: f.place, idle: !!f.idle, summon: f.summon && isAha ? { ...f.summon, spd: Math.round(elation!.ahaSpd) } : f.summon });
     // ASSUMED starting share (fight/energy.ts) plus any initial Energy from equipment and rules.
-    return { i, f, id: allyId(i), hp: f.maxHp, shield: 0, energy: (ultCost ? ultCost * X.energy.start : 0) + (f.energy ?? 0), ultCost, amp: 1, next: first(), acts: 0, ramp: 0, fua: 0, fuLeft: f.profile?.moves?.followUp?.cap ?? Infinity, countered: -1, frozen: 0,
+    return { i, f, id: allyId(i), hp: f.maxHp, shield: 0, energy: (ultCost ? ultCost * X.energy.start : 0) + (f.energy ?? 0), ultCost, amp: 1, next: first(), acts: 0, ramp: 0, frozen: 0,
       shut: (affix.has("Frontend Shutdown") && f.place === "on") || (affix.has("Backend Shutdown") && f.place === "off"), stalled: false, burn: [], gap };
   });
   const enemies: E[] = input.enemies.map((f, i) => {
@@ -343,17 +363,16 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
   // Every way this fight can deal damage, registered once: an actor owns one effect per part of its kit.
   /** Register an actor's effect; a helper that names its contribution (`once`) is registered under that id. */
   const own = (a: A, path: DamagePath, source: string) => { const e = fx.register(a.id, path, source, a.f.summon?.once); if (e.id !== `${a.id}:${path}`) named.set(`${a.id}:${path}`, e.id); };
+  // A character's kit as abilities (fight/abilities.ts). A damaging ability deals through an effect of its own:
+  // `<actor>:<ability id>`, which for the stage 1 parts is the id they always had (`<actor>:<path>`).
+  const kits = new Map<string, AbilityDef[]>(fighters.map((a) => [a.id, compileAbilities(a.f.profile, { ultMult: X.ultMult, helper: !!a.f.summon })]));
   for (const a of allies) {
     const p = a.f.profile ?? {};
     // The Aha actor deals Elation DMG only: registered with the squad's Elation effects below.
     if (a.f.idle || a.i === el?.aha) continue;
     if (a.f.summon) own(a, a.f.express ? "express" : "helper", a.f.summon.bond);
     else {
-      fx.register(a.id, "turn", "turn move");
-      if (p.ult) fx.register(a.id, "ultimate", "Ultimate");
-      if (p.followUp || p.moves?.followUp) fx.register(a.id, "follow-up", "Follow-Up ATK");
-      if (p.counter || p.moves?.counter) fx.register(a.id, "counter", "Counter");
-      if (p.moves?.entry) fx.register(a.id, "entry", "entering combat");
+      for (const def of kits.get(a.id) ?? []) if (def.path) fx.register(a.id, def.path, def.source, abilityEffectId(a.id, def));
       if (p.hpCost) fx.register(a.id, "self-cost", "HP cost of the turn move");
     }
     if (p.dot || p.moves?.dot) fx.register(a.id, "dot", "DoT");
@@ -405,8 +424,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
   startWave();
   checkInstant();
   if (affix.has("It's A Trap")) for (const a of targets()) if (rng() < 0.4) { a.next += 0.2 * a.gap; if (!over()) log({ kind: "boon", to: a.id, text: `It's A Trap: ${a.f.name} is delayed` }); }
-  const shieldAll = (a: A) => { const p = a.f.profile?.shield; if (!p || over()) return; for (const x of targets()) x.shield = Math.max(x.shield, x.f.maxHp * p * (1 + (a.f.support ?? 0))); log({ kind: "shield", from: a.id, text: `${a.f.name} shields the squad` }); };
-  for (const a of fighters) shieldAll(a);
+  const shieldAll = (a: A, p: number) => { if (!p || over()) return; for (const x of targets()) x.shield = Math.max(x.shield, x.f.maxHp * p * (1 + (a.f.support ?? 0))); log({ kind: "shield", from: a.id, text: `${a.f.name} shields the squad` }); };
 
   /**
    * Repellency (Pearl, while she holds Certified Banger): the share left of any DMG that reaches her. Every way an
@@ -450,6 +468,8 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       }
     }
     if (!o.raw) amount *= takenMult * (e.broken ? 1 + X.breakVuln : 1);
+    // Timed modifiers from abilities (fight/abilities.ts). With none, nothing is multiplied.
+    if (!o.raw) { const up = ab.modifiers.factor(a.id, "dmg-dealt") * ab.modifiers.factor(e.id, "dmg-taken"); if (up !== 1) amount *= up; }
     amount = Math.max(0, amount);
     const before = e.hp;
     let hpAfter = before - amount;
@@ -511,21 +531,25 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       if (back > 0) {
         a.hp -= back; const effect = `${e.id}:self-defense`; log({ kind: "hit", from: e.id, to: a.id, amount: back, effect, attack: fx.open(effect) });
         // The strike back is an attack by that enemy: Malevolent Smirk follows it like any other.
-        elation?.enemyAttacked();
+        ab.signal({ event: "enemy-attack", actor: e.id });
       }
     }
     return hit;
   };
-  /** An ally's attack: one enemy (the weakest) or all of them; Toughness, DoT and the kit's extras. `at` is its attack id when the caller opened it. */
-  const attack = (a: A, mult: number, aoe: boolean, path: DamagePath, at?: number) => {
+  /**
+   * An ally's attack: one enemy or all of them; Toughness, DoT and the kit's extras. `at` is its attack id when the
+   * caller opened it, `main` its target when the ability names one (a Counter's attacker; otherwise the weakest
+   * enemy), `effect` the effect it deals through when that is not the actor's one for the path.
+   */
+  const attack = (a: A, mult: number, aoe: boolean, path: DamagePath, by: { at?: number; main?: E; effect?: string } = {}) => {
     const pool = alive();
     if (over() || !pool.length) return;
     const p = a.f.profile ?? {};
-    const effect = effectOf(a, path);
-    const tag: DamageTag = { effect, attack: at ?? fx.open(effect) };
+    const effect = by.effect ?? effectOf(a, path);
+    const tag: DamageTag = { effect, attack: by.at ?? fx.open(effect) };
     const label = LABEL[path];
     const power = a.f.hit * mult * (1 + a.ramp);
-    const list = aoe ? pool : [pool.reduce((lo, e) => (e.hp < lo.hp ? e : lo), pool[0])];
+    const list = aoe ? pool : [by.main && by.main.hp > 0 && pool.includes(by.main) ? by.main : weakest(pool)];
     for (const e of list) {
       const want = aoe ? power * X.aoeShare : power;
       strike(a, e, want, tag, { direct: true, text: label && e === list[0] ? `${a.f.name}: ${label}` : undefined });
@@ -569,42 +593,57 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     if (affix.has("Break and Rebuild")) { e.next -= e.gap * 0.2; e.up += 0.4; }
   };
   /**
-   * A move with the wiki's numbers: each hit is `mult` × the attacker's 100%-of-ATK DMG, to one enemy (the weakest),
-   * its neighbours in the wave, every enemy, a random enemy, or shared evenly among all of them.
+   * A move with the wiki's numbers: each hit is `mult` × the attacker's 100%-of-ATK DMG, to one enemy (the main
+   * target), its neighbours in the wave, every other enemy, every enemy, a random enemy, or shared evenly among all of
+   * them (fight/targets.ts). `by`: as for `attack`.
    */
-  const strikeHits = (a: A, hits: Hit[], path: DamagePath, at?: number) => {
+  const strikeHits = (a: A, hits: Hit[], path: DamagePath, by: { at?: number; main?: E; effect?: string } = {}) => {
     const first = alive();
     if (over() || !first.length) return;
     const p = a.f.profile ?? {};
-    const effect = effectOf(a, path);
-    const tag: DamageTag = { effect, attack: at ?? fx.open(effect) };
+    const effect = by.effect ?? effectOf(a, path);
+    const tag: DamageTag = { effect, attack: by.at ?? fx.open(effect) };
     const label = LABEL[path];
     const power = a.f.hit * (1 + a.ramp);
-    // Defect 6: the move's targets are fixed before any of its damage is dealt. The main target is the weakest enemy,
-    // and its linked neighbours are the enemies beside it in the wave's line-up at that moment. A neighbour that is
-    // down when an "adjacent" hit comes is skipped, never replaced (2.0.1 picked a new main target and new
-    // neighbours from the living once the main hit had defeated its target, so a wave of two lost the hit altogether).
-    let main = first.reduce((lo, e) => (e.hp < lo.hp ? e : lo), first[0]);
-    const at0 = first.indexOf(main);
-    const linked = [first[at0 - 1], first[at0 + 1]].filter((e): e is E => !!e);
-    const reached = new Set<E>();
+    // Defect 6: the move's targets are fixed before any of its damage is dealt. The main target is the weakest enemy
+    // (a Counter's: the attacker it answers), and its linked neighbours are the enemies beside it in the wave's
+    // line-up at that moment. A neighbour that is down when an "adjacent" hit comes is skipped, never replaced (2.0.1
+    // picked a new main target and new neighbours from the living once the main hit had defeated its target, so a wave
+    // of two lost the hit altogether).
+    let main = by.main && first.includes(by.main) ? by.main : weakest(first);
+    const linked = neighbours(first, main);
+    const touched = new Set<E>();
     let said = false, wide = false;
-    for (const h of hits) for (let k = 0; k < h.count; k++) {
+    /** One hit of the list. False when nobody is left in the wave. */
+    const land = (h: Hit) => {
       const now = alive();
-      if (!now.length) break;
+      if (!now.length) return false;
       // ASSUMED (as in 2.0.1): a single-target hit whose target is down goes on to the weakest enemy left, on purpose.
       // The linked neighbours stay those of the first main target.
-      if (h.target === "one" && main.hp <= 0) main = now.reduce((lo, e) => (e.hp < lo.hp ? e : lo), now[0]);
-      // "all", "split" and "random" choose among the living at each hit, on purpose.
-      const list = h.target === "all" || h.target === "split" ? now : h.target === "random" ? [now[Math.floor(rng() * now.length) % now.length]] : h.target === "adjacent" ? linked.filter((e) => e.hp > 0) : [main];
+      if (h.target === "one" && main.hp <= 0) main = weakest(now);
+      // "all", "split", "others" and "random" choose among the living at each hit, on purpose.
+      const list = reached(h.target, { living: now, main, linked, draw: rng });
       if (h.target === "all" || h.target === "split") wide = true;
       for (const e of list) {
         // "ATK × (0.3 × Break Effect + 300%)": the Break Effect part grows with the attacker's own.
         strike(a, e, (power * (h.mult + (h.brk ?? 0) * (a.f.brk ?? 0))) / (h.target === "split" ? now.length : 1), tag, { direct: true, text: label && !said ? `${a.f.name}: ${label}` : undefined });
-        said = true; reached.add(e);
+        said = true; touched.add(e);
+      }
+      return true;
+    };
+    // A hit with `from` rides on the entry before it ("Starting from the 4th hit, simultaneously deals…"): it lands
+    // right after that entry's hit number `from`, and after each later one. Everything else lands in the list's order.
+    play: for (let i = 0; i < hits.length; i++) {
+      const h = hits[i];
+      if (h.from !== undefined && i > 0) continue;
+      const riders: Hit[] = [];
+      for (let j = i + 1; j < hits.length && hits[j].from !== undefined; j++) riders.push(hits[j]);
+      for (let k = 0; k < h.count; k++) {
+        if (!land(h)) break play;
+        for (const r of riders) if (k + 1 >= r.from! && k + 1 - r.from! < r.count && !land(r)) break play;
       }
     }
-    for (const e of reached) {
+    for (const e of touched) {
       if (e.hp <= 0) continue;
       const d = p.moves?.dot;
       if (d && !a.shut && !a.stalled && e === main) e.dots.push({ from: a, dmg: a.f.hit * d.mult, turns: d.turns, attack: tag.attack });
@@ -653,23 +692,12 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     }
   };
 
-  const energize = (a: A, n: number) => { if (a.ultCost) a.energy = Math.min(X.energy.max, a.energy + n); };
-  const afterAllyAttack = (by: A) => {
-    for (const o of fighters) {
-      if (o === by || o.f.summon) continue;
-      const real = o.f.profile?.moves?.followUp;
-      if (real) { if (!real.ownTurn && ++o.fua >= real.every && o.fuLeft > 0) { o.fua = 0; o.fuLeft--; strikeHits(o, real.hits, "follow-up"); } continue; }
-      const fu = o.f.profile?.followUp;
-      if (!fu) continue;
-      if (++o.fua >= fu.every) { o.fua = 0; attack(o, fu.mult, false, "follow-up"); }
-    }
-    // Elation: Punchline, Certified Banger and extra hits that follow an ally's attack.
-    elation?.attacked(by.i);
-  };
+  const energize = (a: A, n: number) => { if (a.ultCost) { a.energy = Math.min(X.energy.max, a.energy + n); ab.signal({ event: "resource", to: a.id, amount: n, what: "Energy" }); } };
 
   const allyTurn = (a: A) => {
     const t = clock.now;
     turns.push({ t, id: a.id });
+    for (const m of ab.modifiers.tick(a.id)) log({ kind: "boon", to: a.id, text: `${a.f.name}: ${m.id} ends` });
     // A burn keeps the id of the enemy attack that set it.
     // It cannot defeat: the event records what was really taken once 1 HP is left.
     for (const b of a.burn) { const d = Math.max(0, Math.min(b.dmg * repel(a), a.hp - 1)); a.hp -= d; if (d > 0) log({ kind: "hit", from: b.from.id, to: a.id, amount: d, effect: effectOf(b.from, "burn"), attack: b.attack }); b.turns--; }
@@ -702,46 +730,36 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       a.energy -= a.ultCost; ultimates++;
       log({ kind: "ultimate", from: a.id, text: `${a.f.name}: Ultimate` });
       // Without `p.ult` this is the Elation stand-in: the Ultimate is cast for what the Elation kit does on it, and deals nothing itself.
-      if (p.ult) {
-        if (p.moves?.ult) strikeHits(a, p.moves.ult, "ultimate"); else attack(a, p.ult.mult ?? X.ultMult, p.ult.aoe, "ultimate");
-      }
+      if (p.ult) ab.emit({ on: "ultimate", actor: a.id });
       // A Whistle follows even a non-damaging cast and leaves the train's clock alone.
       // ASSUMED tie order: resolve it first so a Follow-Up ATK cannot take its target away.
       if (train?.f.express?.whistles.includes(a.i)) areaAction(train, a);
       if (stop()) return;
-      if (p.ult) afterAllyAttack(a);
-      elation?.ultimate(a.i);
+      // Squadmates' reactive Follow-Up ATKs count the Ultimate as an attack; then what Elation gives for it.
+      if (p.ult) ab.emit({ on: "ally-attack", actor: a.id });
+      ab.signal({ event: "ultimate-cast", actor: a.id });
       // The Ultimate, or a Follow-Up ATK to it, won the fight: the turn move is never used.
       if (stop()) return;
     }
     // The turn move is one attack: the HP it costs and the hits it deals share its id. With no enemy left in the
     // wave (the Ultimate cleared it and the next has not arrived) there is nothing to attack: the move is not used,
     // so nothing is paid and nothing that counts uses of a move counts this one.
-    const fu = p.moves?.followUp;
     if (alive().length) {
-      const turn = fx.open(effectOf(a, "turn"));
-      if (p.hpCost && a.hp > a.f.maxHp * 0.1) { const c = a.hp * p.hpCost; a.hp -= c; log({ kind: "hit", from: a.id, to: a.id, amount: c, effect: effectOf(a, "self-cost"), attack: turn }); }
-      if (p.moves?.turn) strikeHits(a, p.moves.turn, "turn", turn); else attack(a, 1 + (p.hpCost ?? 0) * 2, !!p.aoe, "turn", turn);
-      // A Follow-Up ATK the wiki ties to the character's own Skill or Basic ATK (each one, or a point per use).
-      if (fu?.ownTurn && (!fu.ownEvery || ++a.fua >= fu.ownEvery)) { a.fua = 0; strikeHits(a, fu.hits, "follow-up"); }
-      // Elation: what the character's own Basic ATK gives (Punchline, a Certified Banger hit).
-      elation?.acted(a.i);
-      // Squadmates' reactive Follow-Up ATKs count the attack that was made.
-      afterAllyAttack(a);
+      // The turn move (its HP cost and its hits are one attack), then a Follow-Up ATK the wiki ties to the
+      // character's own Skill or Basic ATK and what Elation gives for the move, then squadmates' reactive Follow-Up
+      // ATKs, which count the attack that was made, and Elation's share of that.
+      ab.emit({ on: "own-turn", actor: a.id });
+      ab.emit({ on: "own-move", actor: a.id });
+      ab.emit({ on: "ally-attack", actor: a.id });
     }
     // A reactive Follow-Up ATK's uses "between own turns" recharge with the turn itself.
-    if (fu) a.fuLeft = fu.cap ?? Infinity;
+    ab.recharge(a.id);
     // Won: no heal, shield or anything else follows the last kill.
     if (stop()) return;
     if (p.ramp) a.ramp = Math.min(p.ramp.max, a.ramp + p.ramp.per);
     energize(a, p.energyPerAction ?? X.energy.perAction);
-    if (p.energyGive) for (const o of fighters) if (o !== a) energize(o, p.energyGive);
-    if (p.heal) {
-      const hurt = targets().filter((x) => x.hp < x.f.maxHp).sort((x, y) => x.hp / x.f.maxHp - y.hp / y.f.maxHp)[0];
-      if (hurt) { const amt = Math.min(hurt.f.maxHp - hurt.hp, hurt.f.maxHp * p.heal * (1 + (a.f.support ?? 0))); hurt.hp += amt; log({ kind: "heal", from: a.id, to: hurt.id, amount: amt, text: `${a.f.name} heals ${hurt.f.name}` }); }
-    }
-    if (p.shield && a.acts % 3 === 2) shieldAll(a);
-    if (p.advance) { const ally = fighters.filter((o) => o !== a && !o.f.summon).sort((x, y) => y.f.hit - x.f.hit)[0]; if (ally) ally.next = Math.max(t + 0.01, ally.next - ally.gap * p.advance); }
+    // Energy for allies, a heal, the shield of every third action, an advance: in that order (as in stage 1).
+    ab.emit({ on: "turn-end", actor: a.id });
     a.acts++;
     a.next = t + a.gap;
   };
@@ -773,19 +791,13 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       // The penalty may have brought the countdown under 100: the Counter below already deals 200%.
       checkInstant();
     }
-    // Counters: whoever has one answers an attack on an on-field ally.
-    for (const c of fighters) {
-      if (c.f.summon || e.hp <= 0) continue;
-      const real = c.f.profile?.moves?.counter;
-      // A Counter with wiki numbers answers once per enemy action.
-      if (real) { if (c.countered !== enemyActs) { c.countered = enemyActs; strikeHits(c, real, "counter"); } continue; }
-      const k = c.f.profile?.counter;
-      if (k) attack(c, k.mult, false, "counter");
-    }
+    // Counters: the attack is counted by every Counter it qualifies for; one that is due answers this attacker.
+    ab.emit({ on: "attacked", actor: e.id, victim: a.id, attack: at });
   };
   const enemyTurn = (e: E) => {
     const t = clock.now;
     turns.push({ t, id: e.id });
+    for (const m of ab.modifiers.tick(e.id)) log({ kind: "boon", to: e.id, text: `${e.f.name}: ${m.id} ends` });
     enemyActs++;
     if (affix.has("Enemy Incoming")) incoming = Math.min(10, incoming + 1);
     // A DoT tick keeps the id of the attack that applied it (and Get Out of Jail Free Card reads it like any hit of that attack).
@@ -825,7 +837,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     if (stop()) return;
     // Malevolent Smirk: "After an enemy target attacks, reduces Punchline by 10." Once per attack: here for the enemy's
     // own action, and in strike() for a Self-Defense strike back.
-    if (pool.length) elation?.enemyAttacked();
+    if (pool.length) ab.signal({ event: "enemy-attack", actor: e.id });
     if (affix.has("Emergency Hemostasis") && e.hemo > 0 && e.hp > 0) { e.hemo--; const h = Math.min(e.max - e.hp, e.max * 0.15); e.hp += h; removed -= h; log({ kind: "heal", to: e.id, amount: h }); }
     // Stalled on Repeat: after every 7 enemy actions the squad's next attacks deal 1.
     if (affix.has("Stalled on Repeat") && enemyActs % 7 === 0) { for (const a of fighters) a.stalled = true; log({ kind: "boon", text: "Stalled on Repeat: the squad's next attacks deal 1 DMG" }); }
@@ -834,6 +846,68 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     e.next = affix.has("Carried by Inertia") && e.acts === 1 ? t + 0.5 : t + e.gap;
   };
 
+  /** Carries out an ability the dispatcher found due. The order of its effects is the order they are listed in. */
+  const playAbility = (owner: string, def: AbilityDef, cause: AbilityCause, counted: number) => {
+    const a = allies.find((x) => x.id === owner)!;
+    const effect = def.path ? (def.id === def.path ? effectOf(a, def.path) : abilityEffectId(a.id, def)) : undefined;
+    let main: E | undefined, at: number | undefined;
+    if (def.target?.main === "attacker") {
+      const pool = alive();
+      if (over() || !pool.length) return;
+      // The attacker, while it stands. Without it: nothing (ASSUMED, ABILITY_ASSUMED.counter.defeatedAttacker), or
+      // what the page says instead (a random enemy of the wave: the only draw a Counter can make).
+      const foe = enemies.find((e) => e.id === cause.actor);
+      const lost = !foe || foe.hp <= 0 || !pool.includes(foe);
+      main = !lost ? foe : def.target.fallback === "random" ? pool[Math.floor(rng() * pool.length) % pool.length] : def.target.fallback === "weakest" ? weakest(pool) : undefined;
+      if (!main) return;
+      if (effect && def.path === "counter") {
+        at = fx.open(effect);
+        const n = def.trigger.count;
+        log({ kind: "counter", from: a.id, to: main.id, effect, attack: at, answers: cause.attack, stacks: counted,
+          text: `${a.f.name} answers ${lost ? `with no attacker left: ${main.f.name}` : main.f.name}${n > 1 ? ` after ${n} attacks` : ""}` });
+      }
+    } else if (def.path === "turn" && effect) at = fx.open(effect);
+    for (const x of def.effects) {
+      if (x.kind === "hits") { if (def.path) strikeHits(a, x.hits, def.path, { at, main, effect }); }
+      else if (x.kind === "attack") { if (def.path) attack(a, x.mult, x.aoe, def.path, { at, main, effect }); }
+      else if (x.kind === "hp-cost") { if (at !== undefined && a.hp > a.f.maxHp * 0.1) { const c = a.hp * x.share; a.hp -= c; log({ kind: "hit", from: a.id, to: a.id, amount: c, effect: effectOf(a, "self-cost"), attack: at }); } }
+      else if (x.kind === "shield") shieldAll(a, x.share);
+      else if (x.kind === "energy") { for (const o of fighters) if (o !== a) energize(o, x.amount); }
+      else if (x.kind === "heal") {
+        const hurt = targets().filter((y) => y.hp < y.f.maxHp).sort((y, z) => y.hp / y.f.maxHp - z.hp / z.f.maxHp)[0];
+        if (hurt) {
+          const amt = Math.min(hurt.f.maxHp - hurt.hp, hurt.f.maxHp * x.share * (1 + (a.f.support ?? 0))); hurt.hp += amt;
+          log({ kind: "heal", from: a.id, to: hurt.id, amount: amt, text: `${a.f.name} heals ${hurt.f.name}` });
+          ab.signal({ event: "heal", actor: a.id, to: hurt.id, amount: amt });
+        }
+      }
+      else if (x.kind === "advance") { const ally = fighters.filter((o) => o !== a && !o.f.summon).sort((y, z) => z.f.hit - y.f.hit)[0]; if (ally) ally.next = Math.max(clock.now + 0.01, ally.next - ally.gap * x.share); }
+      else if (x.kind === "modifier") {
+        if (over()) continue;
+        const holders = x.to === "self" ? [a.id] : x.to === "squad" ? fighters.filter((o) => !o.f.summon).map((o) => o.id) : alive().map((e) => e.id);
+        for (const holder of holders) ab.modifiers.add({ id: abilityEffectId(a.id, def), holder, stat: x.stat, value: x.value, turns: def.duration ?? 1 });
+        if (holders.length) log({ kind: "boon", from: a.id, text: `${a.f.name}: ${def.source}` });
+      }
+    }
+  };
+  const holds = (owner: string, c: AbilityCondition) => {
+    const a = allies.find((x) => x.id === owner)!;
+    return c.kind === "own-action" ? a.acts % c.every === c.at : a.hp > a.f.maxHp * c.share;
+  };
+  // The fight's one dispatcher (fight/abilities.ts): owners in board order, each with their kit's abilities.
+  const ab: Abilities = createAbilities(fighters.map((a) => ({ id: a.id, place: a.f.place, abilities: kits.get(a.id) ?? [] })), { play: playAbility, holds });
+  // Elation listens to the fight through the dispatcher's hooks, in the order stage 1 called it.
+  if (elation) {
+    const at = (id?: string) => allies.find((x) => x.id === id)!.i;
+    ab.on("own-move", (n) => elation.acted(at(n.actor)));
+    ab.on("ally-attack", (n) => elation.attacked(at(n.actor)));
+    ab.on("ultimate-cast", (n) => elation.ultimate(at(n.actor)));
+    ab.on("enemy-attack", () => elation.enemyAttacked());
+  }
+  // Helpers are on the field from the start: their arrival is told once, before anything is played.
+  for (const a of fighters) if (a.f.summon) ab.signal({ event: "summon", actor: a.id, what: a.f.summon.bond });
+  // The opening shields (stage 1 gave them here: after the first wave is set up, before Elation's start).
+  for (const a of fighters) ab.emit({ on: "fight-start", actor: a.id });
   // Elation's start of battle: Punchline and Certified Banger. An opening penalty that already used up the countdown
   // (Caught in Recollection) ended the fight before it: nothing is granted or written.
   if (!over()) elation?.start();
@@ -843,7 +917,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     areaAction(train);
   }
   // "When entering combat…" moves happen once, before anyone acts.
-  for (const a of fighters) { const en = a.f.profile?.moves?.entry; if (en && !a.f.summon) strikeHits(a, en, "entry"); }
+  for (const a of fighters) if (!a.f.summon) ab.emit({ on: "entry", actor: a.id });
   let won = false;
   for (let guard = 0; guard < 20000; guard++) {
     if (!alive().length) {

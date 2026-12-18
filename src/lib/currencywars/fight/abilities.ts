@@ -1,0 +1,209 @@
+/**
+ * The one place a fight decides that an ability of a kit is due.
+ *
+ * - `compileAbilities` turns a kit's Profile into ability definitions (fight/abilityTypes.ts): plain data, in a fixed
+ *   order, each with an id that is stable for its owner. The effect a damaging ability deals through is
+ *   `<owner>:<id>`, so two abilities of one character never share an effect, and the five stage 1 parts keep the ids
+ *   they had ("a0:turn", "a0:ultimate", "a0:follow-up", "a0:counter", "a0:entry").
+ * - `createAbilities` is the dispatcher of one fight. The engine tells it what happened (`emit`): whose turn, whose
+ *   attack, which enemy attack reached whom. It keeps one state per owner and ability (count, uses left, used once,
+ *   last attack counted), finds the abilities that are due in board order, and has the engine play them. It draws no
+ *   random number and writes no event: the order of everything it starts is the order of its owners and their lists.
+ * - Hooks: `on(event, …)` is told after the abilities of an event were played, and `signal` tells listeners of things
+ *   that are not triggers of this file (a heal, a resource gain, a helper's arrival, an Ultimate cast, an enemy's
+ *   attack ending). Elation listens through them; later kits can.
+ * - Timed modifiers: a small store with one rule for how long they last (see ABILITY_ASSUMED.modifier).
+ *
+ * Counters (defect 1). VERIFIED wording (Dan Heng • Imbibitor Lunae, On-Field): 'After "Dan Heng • Imbibitor Lunae"
+ * is attacked for a total of 5 times, uses a 7-hit attack … to the attacker.' So a Counter counts the attacks that
+ * qualify, answers the one that completes the count and aims at the enemy that made it. Stage 1 answered every attack
+ * on any ally, with every Counter in the squad, at the weakest enemy. What the pages do not settle is ASSUMED and kept
+ * in ABILITY_ASSUMED.counter.
+ */
+import type { Profile } from "../engine";
+import type { CounterRule } from "../moves";
+import type { AbilityCause, AbilityCondition, AbilityDef, AbilityState, AbilityTrigger, ModifierStat } from "./abilityTypes";
+
+export const ABILITY_ASSUMED = {
+  counter: {
+    /** A page that names no victim ("launches a Counter"): an attack on any ally counts, as in stage 1. */
+    unnamedVictim: "ally" as CounterRule["victim"],
+    /** A page with no number of attacks: every qualifying attack is answered. */
+    every: 1,
+    /**
+     * One attack is one count, however many allies it reaches and however many hits it has: a boss's area attack is
+     * one attack on the character it reaches (stage 1 let the typical Counter answer once per ally reached).
+     */
+    perAttack: 1,
+    /**
+     * The count starts again from zero when the Counter is used. It is kept through a wave change and through the
+     * owner's own fall and revive ("a total of 5 times" names no reset).
+     */
+    reset: "when used",
+    /**
+     * The attacker is no longer standing when the Counter comes due (another Counter to the same attack defeated it):
+     * there is nobody to Counter, so it is not used and the count is spent. Stage 1 skipped it too. A page that says
+     * otherwise is followed (Yunli: "If there is no target to Counter, Counters a random enemy target").
+     */
+    defeatedAttacker: "none" as CounterRule["fallback"],
+    /**
+     * An Off-Field character whose page counts attacks on the character: enemies only attack On-Field allies in this
+     * engine, so an Off-Field owner could never be attacked. Attacks on any ally count for them, as in stage 1.
+     */
+    offFieldSelf: "squad" as "squad" | "never",
+    /** A Self-Defense strike back and a Squad Life Assassin's hit on Squad HP reach no ally as an attack: not counted (as in stage 1). */
+    strikeBackCounts: false,
+  },
+  modifier: {
+    /** "Lasting for N turn(s)": N of the holder's own turns, counted down as each of them starts. */
+    countsAt: "the holder's turn start",
+    /** The same ability on the same holder again: the time starts over; the amounts do not add up. */
+    again: "refresh",
+  },
+} as const;
+
+/** The Counter rule of a kit that states none. */
+export const DEFAULT_COUNTER: CounterRule = { every: ABILITY_ASSUMED.counter.every, victim: ABILITY_ASSUMED.counter.unnamedVictim, victimFrom: "ASSUMED", fallback: ABILITY_ASSUMED.counter.defeatedAttacker };
+
+/**
+ * A kit's abilities, in the order they are registered and looked at. `ultMult` is the engine's size of an Ultimate
+ * whose page lists no hits. A helper (a Bond summon) plays its own turn in the engine (see the stage document) and
+ * only keeps the opening shield of a Profile.
+ */
+export function compileAbilities(p: Profile | undefined, o: { ultMult: number; helper?: boolean }): AbilityDef[] {
+  const out: AbilityDef[] = [];
+  if (!p) p = {};
+  const mv = p.moves;
+  if (!o.helper) {
+    // The turn move: the HP it costs and the hits it deals are one attack.
+    out.push({
+      id: "turn", source: "turn move", path: "turn", trigger: { on: "own-turn", scope: "self", count: 1 }, target: { main: "weakest", fallback: "weakest" },
+      effects: [...(p.hpCost ? [{ kind: "hp-cost" as const, share: p.hpCost }] : []), mv?.turn ? { kind: "hits", hits: mv.turn } : { kind: "attack", mult: 1 + (p.hpCost ?? 0) * 2, aoe: !!p.aoe }],
+    });
+    if (p.ult) out.push({
+      id: "ultimate", source: "Ultimate", path: "ultimate", trigger: { on: "ultimate", scope: "self", count: 1 }, target: { main: "weakest", fallback: "weakest" },
+      effects: [mv?.ult ? { kind: "hits", hits: mv.ult } : { kind: "attack", mult: p.ult.mult ?? o.ultMult, aoe: p.ult.aoe }],
+    });
+    // A Follow-Up ATK with the page's numbers replaces the typical one.
+    const fu = mv?.followUp;
+    if (fu) out.push({
+      id: "follow-up", source: "Follow-Up ATK", path: "follow-up", target: { main: "weakest", fallback: "weakest" },
+      trigger: fu.ownTurn ? { on: "own-move", scope: "self", count: fu.ownEvery || 1 } : { on: "ally-attack", scope: "others", count: fu.every },
+      ...(!fu.ownTurn && fu.cap !== undefined && { caps: { betweenOwnTurns: fu.cap } }),
+      effects: [{ kind: "hits", hits: fu.hits }],
+    });
+    else if (p.followUp) out.push({
+      id: "follow-up", source: "Follow-Up ATK", path: "follow-up", trigger: { on: "ally-attack", scope: "others", count: p.followUp.every }, target: { main: "weakest", fallback: "weakest" },
+      effects: [{ kind: "attack", mult: p.followUp.mult, aoe: false }],
+    });
+    // A Counter with the page's numbers replaces the typical one. Both answer by the same rule.
+    const rule = mv?.counter ? mv.counterRule ?? DEFAULT_COUNTER : p.counter ? p.counter.rule ?? DEFAULT_COUNTER : null;
+    if (rule) out.push({
+      id: "counter", source: "Counter", path: "counter", counter: rule,
+      trigger: { on: "attacked", scope: rule.victim === "self" ? "self" : "squad", count: rule.every }, target: { main: "attacker", fallback: rule.fallback },
+      effects: [mv?.counter ? { kind: "hits", hits: mv.counter } : { kind: "attack", mult: p.counter!.mult, aoe: false }],
+    });
+    if (mv?.entry) out.push({ id: "entry", source: "entering combat", path: "entry", trigger: { on: "entry", scope: "self", count: 1 }, once: true, target: { main: "weakest", fallback: "weakest" }, effects: [{ kind: "hits", hits: mv.entry }] });
+    // Further abilities written out in full (a kit with more than the stage 1 parts): each keeps its own id.
+    for (const extra of p.abilities ?? []) out.push(extra);
+  }
+  // Not attacks. In the order stage 1 played them at the end of a turn.
+  if (p.shield) out.push({ id: "shield:start", source: "opening shield", trigger: { on: "fight-start", scope: "self", count: 1 }, once: true, effects: [{ kind: "shield", share: p.shield }] });
+  if (o.helper) return out;
+  if (p.energyGive) out.push({ id: "energy", source: "Energy for allies", trigger: { on: "turn-end", scope: "self", count: 1 }, effects: [{ kind: "energy", amount: p.energyGive }] });
+  if (p.heal) out.push({ id: "heal", source: "heal", trigger: { on: "turn-end", scope: "self", count: 1 }, effects: [{ kind: "heal", share: p.heal }] });
+  if (p.shield) out.push({ id: "shield", source: "shield", trigger: { on: "turn-end", scope: "self", count: 1 }, conditions: [{ kind: "own-action", every: 3, at: 2 }], effects: [{ kind: "shield", share: p.shield }] });
+  if (p.advance) out.push({ id: "advance", source: "advance", trigger: { on: "turn-end", scope: "self", count: 1 }, effects: [{ kind: "advance", share: p.advance }] });
+  return out;
+}
+
+export interface AbilityOwner { id: string; place: "on" | "off"; abilities: readonly AbilityDef[] }
+export interface AbilityHost {
+  /** Carry out a due ability. `state` is its state after the use was counted; `counted` the events it took. */
+  play(owner: string, def: AbilityDef, cause: AbilityCause, counted: number): void;
+  /** Whether a condition holds for the owner now. */
+  holds(owner: string, condition: AbilityCondition): boolean;
+}
+/** Something that happened which is not a trigger of this file. */
+export type AbilitySignal = "heal" | "resource" | "summon" | "modifier" | "ultimate-cast" | "enemy-attack";
+export interface AbilityNote { event: AbilityTrigger | AbilitySignal; actor?: string; victim?: string; attack?: number; to?: string; amount?: number; what?: string }
+export interface TimedModifier { id: string; holder: string; stat: ModifierStat; value: number; turns: number }
+
+export const abilityEffectId = (owner: string, def: Pick<AbilityDef, "id">) => `${owner}:${def.id}`;
+
+export function createAbilities(owners: readonly AbilityOwner[], host: AbilityHost) {
+  const states = new Map<string, AbilityState>();
+  const fresh = (def: AbilityDef): AbilityState => ({ count: 0, left: def.caps?.betweenOwnTurns ?? Infinity, uses: 0, done: false, lastAttack: 0 });
+  const place = new Map<string, "on" | "off">();
+  for (const o of owners) {
+    if (place.has(o.id)) throw new Error(`fight abilities: owner "${o.id}" is listed twice`);
+    place.set(o.id, o.place);
+    for (const def of o.abilities) {
+      const key = abilityEffectId(o.id, def);
+      if (states.has(key)) throw new Error(`fight abilities: ability "${key}" is defined twice`);
+      if (!Number.isInteger(def.trigger.count) || def.trigger.count < 1) throw new Error(`fight abilities: ability "${key}" needs a whole number of events, at least 1 (${def.trigger.count})`);
+      states.set(key, fresh(def));
+    }
+  }
+  const listeners = new Map<string, ((n: AbilityNote) => void)[]>();
+  const tell = (n: AbilityNote) => { for (const fn of listeners.get(n.event) ?? []) fn(n); };
+  /** Whether the event is one this ability of this owner counts. */
+  const counts = (o: AbilityOwner, def: AbilityDef, c: AbilityCause) => {
+    const scope = def.trigger.scope;
+    if (c.on === "attacked") {
+      if (scope === "squad") return true;
+      if (scope === "others") return c.victim !== o.id;
+      return c.victim === o.id || (o.place === "off" && ABILITY_ASSUMED.counter.offFieldSelf === "squad");
+    }
+    return scope === "squad" || (scope === "self") === (c.actor === o.id);
+  };
+  let modifiers: TimedModifier[] = [];
+  return {
+    /** Tell the fight's abilities what happened. Due ones are played in board order, then the listeners are told. */
+    emit(c: AbilityCause) {
+      for (const o of owners) for (const def of o.abilities) {
+        if (def.trigger.on !== c.on || !counts(o, def, c)) continue;
+        const st = states.get(abilityEffectId(o.id, def))!;
+        if (st.done) continue;
+        // One attack is one count for an owner, however many allies it reached (ABILITY_ASSUMED.counter.perAttack).
+        if (c.on === "attacked" && c.attack !== undefined) { if (st.lastAttack === c.attack) continue; st.lastAttack = c.attack; }
+        if (def.conditions?.some((x) => !host.holds(o.id, x))) continue;
+        st.count++;
+        // A use the cap holds back keeps its count: it is due again at the next event once a use is free.
+        if (st.count < def.trigger.count || st.left <= 0) continue;
+        const counted = st.count;
+        st.count = 0; st.left--; st.uses++;
+        if (def.once) st.done = true;
+        host.play(o.id, def, c, counted);
+      }
+      tell({ event: c.on, actor: c.actor, victim: c.victim, attack: c.attack });
+    },
+    /** The owner's own turn recharges the uses "between own turns". */
+    recharge(owner: string) {
+      for (const o of owners) if (o.id === owner) for (const def of o.abilities) if (def.caps?.betweenOwnTurns !== undefined) states.get(abilityEffectId(owner, def))!.left = def.caps.betweenOwnTurns;
+    },
+    on(event: AbilityTrigger | AbilitySignal, fn: (n: AbilityNote) => void) { listeners.set(event, [...(listeners.get(event) ?? []), fn]); },
+    signal(n: AbilityNote & { event: AbilitySignal }) { if (listeners.has(n.event)) tell(n); },
+    /** A copy of one ability's state (for tests and the record). */
+    state: (owner: string, id: string): AbilityState | undefined => { const s = states.get(`${owner}:${id}`); return s && { ...s }; },
+    modifiers: {
+      /** Put a timed modifier on a holder; the same one again starts its time over (ABILITY_ASSUMED.modifier.again). */
+      add(m: TimedModifier) {
+        if (!(m.turns >= 1)) return;
+        modifiers = [...modifiers.filter((x) => !(x.id === m.id && x.holder === m.holder && x.stat === m.stat)), { ...m }];
+        tell({ event: "modifier", actor: m.id, to: m.holder, amount: m.value, what: m.stat });
+      },
+      /** 1 + everything the holder carries for the stat (exactly 1 with nothing). */
+      factor(holder: string, stat: ModifierStat) { let n = 0; for (const m of modifiers) if (m.holder === holder && m.stat === stat) n += m.value; return n === 0 ? 1 : 1 + n; },
+      /** The holder's turn starts: their modifiers count down; the ones that ran out are returned. */
+      tick(holder: string): TimedModifier[] {
+        if (!modifiers.length) return [];
+        const gone: TimedModifier[] = [];
+        modifiers = modifiers.filter((m) => { if (m.holder !== holder) return true; m.turns--; if (m.turns > 0) return true; gone.push(m); return false; });
+        return gone;
+      },
+      list: (): TimedModifier[] => modifiers.map((m) => ({ ...m })),
+    },
+  };
+}
+export type Abilities = ReturnType<typeof createAbilities>;

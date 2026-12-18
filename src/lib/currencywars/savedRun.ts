@@ -57,9 +57,9 @@ const timeline = z.object({
     summon: z.object({ emoji: str, bond: str, spd: n, note: text, once: text, scripted: flag }).optional(),
   })).min(1),
   events: z.array(z.object({
-    t: n.nonnegative(), kind: z.enum(["squadDamage", "collision", "rail", "quintet", "hit", "fall", "revive", "kill", "phase", "wave", "ultimate", "end", "aha", "elation", "punchline", "banger", "dispel", "laughter", "ore", "boon", "mmr", "heal", "shield", "break"]),
+    t: n.nonnegative(), kind: z.enum(["squadDamage", "collision", "rail", "quintet", "hit", "fall", "revive", "kill", "phase", "wave", "ultimate", "end", "aha", "elation", "punchline", "banger", "dispel", "laughter", "ore", "boon", "mmr", "heal", "shield", "break", "counter"]),
     from: text, to: text, amount: opt, text, lucky: flag, punchline: opt, mmr: opt, av: opt, seq: opt,
-    effect: text, attack: opt, cause: cause.optional(), waived: opt, fuel: opt, wearer: text, stacks: opt,
+    effect: text, attack: opt, cause: cause.optional(), waived: opt, fuel: opt, wearer: text, stacks: opt, answers: opt,
   })).min(1),
   end: n.nonnegative(), limit: n.nullable(), won: bool, kills: count, turns: z.array(z.object({ t: n, id: str })).optional(),
   effects: z.array(z.object({ id: str, path: str, owner: str, source: str })).optional(),

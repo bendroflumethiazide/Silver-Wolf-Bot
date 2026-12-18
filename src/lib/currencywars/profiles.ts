@@ -11,7 +11,7 @@ import { abilityCard } from "./abilities";
 import { ENERGY_ASSUMED } from "./fight/energy";
 import { profileFactor, type Profile } from "./engine";
 import { kitEffect } from "./kits";
-import { describeHits, hasNumbers, hitsTotal, moveSet, MOVES_ASSUMED, type Hit } from "./moves";
+import { describeCounter, describeHits, hasNumbers, hitsTotal, moveSet, MOVES_ASSUMED, type Hit } from "./moves";
 import { fieldOf, type CwCharInfo } from "./parse";
 
 /** The typical turn move and Ultimate (ATK multiples by star): what a kit uses for a part its page doesn't list. */
@@ -60,7 +60,7 @@ export function profileOf(info: CwCharInfo | null | undefined, name: string, sta
   if (mv.spdMult && mv.spdMult > 0) p.spdMult = mv.spdMult;
   if (mv.energy !== undefined) p.energyPerAction = mv.energy;
   if (hasNumbers(mv)) {
-    p.moves = { turn: mv.turn, ult: p.ult ? mv.ult : undefined, followUp: mv.followUp, counter: mv.counter, dot: mv.dot, entry: mv.entry, brokenHit: mv.brokenHit };
+    p.moves = { turn: mv.turn, ult: p.ult ? mv.ult : undefined, followUp: mv.followUp, counter: mv.counter, ...(mv.counter && mv.counterRule && { counterRule: mv.counterRule }), dot: mv.dot, entry: mv.entry, brokenHit: mv.brokenHit };
     if (mv.turn) delete p.aoe;
     if (mv.followUp) delete p.followUp;
     if (mv.counter) delete p.counter;
@@ -165,12 +165,12 @@ export function profileSummary(p: Profile): string[] {
   if (p.ult) out.push(mv?.ult ? `Ultimate at ${p.ult.cost} Energy: ${describeHits(mv.ult)}` : `ability at ${p.ult.cost} Energy${p.ult.aoe ? " (all enemies)" : ""}${mv?.assumed?.includes("ult") ? ` (typical ${Math.round((p.ult.mult ?? 3) * 100)}%)` : ""}`);
   if (p.aoe) out.push("attacks hit all enemies");
   if (mv?.followUp) out.push(`Follow-Up ATK (${mv.followUp.ownEvery ? `every ${mv.followUp.ownEvery} turns of their own` : mv.followUp.ownTurn ? "with each action" : mv.followUp.cap ? `up to ${mv.followUp.cap} between own turns` : `every ${mv.followUp.every} ally attacks`}): ${describeHits(mv.followUp.hits)}`);
-  if (mv?.counter) out.push(`Counter: ${describeHits(mv.counter)}`);
+  if (mv?.counter) out.push(`Counter (${describeCounter(mv.counterRule)}): ${describeHits(mv.counter)}`);
   if (mv?.dot) out.push(`DoT ${Math.round(mv.dot.mult * 100)}% for ${mv.dot.turns} turns`);
   if (mv?.entry) out.push(`entering combat: ${describeHits(mv.entry)}`);
   if (p.dot) out.push("DoT");
   if (p.followUp) out.push("Follow-Up ATK");
-  if (p.counter) out.push("Counter");
+  if (p.counter) out.push(`Counter (${describeCounter(p.counter.rule)})`);
   if (p.ramp) out.push("stacks build up");
   if (p.breaker) out.push("breaks Toughness faster");
   if (p.heal) out.push("heals");

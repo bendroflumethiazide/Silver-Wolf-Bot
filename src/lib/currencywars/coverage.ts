@@ -112,8 +112,14 @@ function assess(c: Context): Assessment {
       && moves.moves.filter(m => m.kind === "basic" || m.kind === "skill").length === 1) {
     return { status: "played", reason: "One turn hit at the listed ATK multiplier per selected target.", claimId: adjacent ? "turn-adjacent-atk" : "turn-one-atk" };
   }
-  if (moves.counter && (/\bCounter\b/.test(text) || (/^Starting from the .* hit/i.test(text) && hits.length)))
-    return partial("The Counter uses listed damage but loses the attack count, attacker and hit sequence.", "counter");
+  if (moves.counter && (/\bCounter\b/.test(text) || (/^(?:Starting )?from the .* hit/i.test(text) && hits.length))) {
+    const rule = moves.counterRule;
+    // The count, the victim, the attacker as the target and the hit order are played and tested (cw-fight-abilities).
+    // It stays partial: the listed amount is used as the total of the hits (ASSUMED, total versus per hit is unknown),
+    // and the reset of the count, an area attack's count and a defeated attacker follow ASSUMED policies.
+    return partial("The Counter answers attack " + (rule?.every ?? 1) + " on " + (rule?.victim === "self" ? "its owner" : "an ally" + (rule?.victimFrom === "ASSUMED" ? " (ASSUMED victim)" : ""))
+      + " at the attacker, hit by hit. ASSUMED: the listed amount is the total over the hits; the count's reset, area attacks and a defeated attacker.", "counter");
+  }
   if (moves.memo && /Memosprite Skill/i.test(types) && hits.length)
     return partial("The owner carries memosprite damage. Timing, resources and a separate helper can distort the total.", "memo");
   if (hits.length && moves.moves.some(m => m.name === row.name && m.hits.some(h => hits.some(r => r.raw === h.raw)))) {

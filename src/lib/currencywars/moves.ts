@@ -18,6 +18,7 @@
  * Break, the enemy's HP, an Ultimate's own state), so the Data check and the audit can list it.
  */
 import { groupFor } from "./abilities";
+import { reach, TARGET_WORDS, targetOf, type Target } from "./fight/targets";
 import type { CwCharInfo } from "./parse";
 
 export const MOVES_ASSUMED = {
@@ -52,10 +53,18 @@ export const MOVES_ASSUMED = {
   memospriteShare: 0.5,
   /** Share of a fight a Zone or mark that adds "True DMG equal to X% of the original DMG" is up. */
   shareUptime: 0.75,
+  /**
+   * "Uses a 7-hit attack that deals 640% … Starting from the 4th hit, simultaneously deals 240% to all other targets":
+   * the page does not say whether an amount is the whole sequence's or each hit's. UNKNOWN. The simulator keeps the
+   * amount it has always used for the move, as the total: it is shared evenly over the hits ("total"), the main
+   * amount over all of them and the second over the hits from the stated one on. Reading it per hit instead would
+   * multiply the move by its number of hits; nothing in hand supports that, so it is not done.
+   */
+  hitSequence: "total" as "total" | "each",
 } as const;
 
 export type Stat = "ATK" | "HP" | "DEF";
-export type Target = "one" | "adjacent" | "all" | "random" | "split";
+export type { Target };
 /** One instance of DMG: `mult` × ATK (already converted from Max HP / DEF) to a target pattern, `count` times. */
 export interface Hit {
   mult: number; target: Target; count: number; stat: Stat; raw: number;
@@ -63,10 +72,46 @@ export interface Hit {
   brk?: number;
   /** Only fourth-star readings need to distinguish a listed value from an inherited one. */
   fourthSource?: "page" | "ASSUMED third star";
+  /**
+   * `raw` is the amount the page lists for the whole sequence ("a 7-hit attack that deals 640%"), and `mult` is one
+   * hit's share of it. ASSUMED (MOVES_ASSUMED.hitSequence): the page does not say whether its amount is the total or
+   * each hit's; the simulator keeps the amount it always used, as the total.
+   */
+  total?: true;
+  /**
+   * "Starting from the 4th hit, simultaneously deals…": this hit rides on the hit list's entry before it, once with
+   * each of that entry's hits from number `from` on (1 = the first).
+   */
+  from?: number;
+}
+
+/** When a Counter answers, as the page words it. A part the page leaves out is the stage 1 convention (ASSUMED). */
+export interface CounterRule {
+  /** Qualifying attacks it takes ("is attacked for a total of 5 times"); 1 when the page gives no number. */
+  every: number;
+  /** Whose being attacked counts: the character's own ("After X is attacked"), or any ally's. */
+  victim: "self" | "ally";
+  /** "ASSUMED" when the sentence names no victim: any attacked ally counts, as in stage 1. */
+  victimFrom: "page" | "ASSUMED";
+  /** With no attacker left standing: nothing, or a random enemy when the page says so ("If there is no target to Counter…"). */
+  fallback: "none" | "random";
+}
+/** The Counter rule of one sentence; `row` is the whole ability text it stands in (a fallback may be a sentence of its own). */
+export function counterRuleOf(sentence: string, row = sentence): CounterRule {
+  const n = /attacked (?:for )?(?:a total of )?(\d+) time/i.exec(sentence);
+  const ally = /\b(?:ally|allies|allied|teammates?|squad(?: members?)?|characters?)\b[^.;]{0,40}?\b(?:is|are|being|gets?) attacked|\bwhen (?:an? |any )?(?:on-field )?(?:ally|allies|teammates?)\b/i.test(sentence);
+  const self = !ally && /\b(?:is|being|gets?) attacked|\bwhen attacked/i.test(sentence);
+  return {
+    every: n ? Math.max(1, Number(n[1])) : 1,
+    victim: self ? "self" : "ally", victimFrom: ally || self ? "page" : "ASSUMED",
+    fallback: /no target to Counter[^.]*random|Counters? (?:against )?(?:a|one) random/i.test(row) ? "random" : "none",
+  };
 }
 export type MoveKind = "basic" | "skill" | "ultimate" | "followUp" | "counter" | "dot" | "extra" | "summon" | "memo" | "entry";
 export interface Move {
   kind: MoveKind; name: string; hits: Hit[]; text: string; turns?: number; every?: number; cap?: number; ownTurn?: boolean; ownEvery?: number;
+  /** A Counter's own rule: how many attacks it takes, on whom, and what it does with no attacker left. */
+  counter?: CounterRule;
   /** A move spread over the turns that build it up ("for each point consumed"): added to the turn move, not an alternative to it. */
   averaged?: boolean;
   /** An extra that belongs to the Ultimate's hits or state, so it doesn't ride on the turn move. */
@@ -81,6 +126,8 @@ export interface MoveSet {
   /** After `every` ally attacks (or on the character's own turn, each one or every `ownEvery`th); at most `cap` times between their own turns. */
   followUp?: { hits: Hit[]; every: number; ownTurn: boolean; cap?: number; ownEvery?: number };
   counter?: Hit[];
+  /** When that Counter answers and whom (fight/abilities.ts plays it). Absent with no Counter. */
+  counterRule?: CounterRule;
   /** Once, when the fight starts ("When entering combat…"). */
   entry?: Hit[];
   dot?: { mult: number; turns: number };
@@ -115,17 +162,6 @@ const starPct = (text: string, stars: number) => {
   return (parts[Math.min(stars - 1, parts.length - 1)] ?? 0) / 100;
 };
 
-function targetOf(after: string, before: string): Target {
-  const t = (s: string): Target | null =>
-    /evenly distributed|distributed (?:evenly )?(?:across|among)/i.test(s) ? "split"
-      : /(?:one|single|designated|chosen|primary)[^,.;]{0,30}\band (?:its |their |the )?adjacent/i.test(s) ? "one"
-      : /random/i.test(s) ? "random"
-        : /all (?:\w+ )?enem|each enemy|all targets|the all enemies|all enemy targets/i.test(s) ? "all"
-          : /adjacent|other enem|other targets/i.test(s) ? "adjacent"
-            : /one (?:designated |single )?enem|single enemy|the (?:chosen |primary |attacked )?target|this target|to them|the attacker|the enemy target/i.test(s) ? "one" : null;
-  return t(after) ?? t(before) ?? "one";
-}
-
 /** Sentences of an ability text (the wiki's line breaks count too; a full stop inside closing quotes ends one as well). */
 const sentences = (text: string) => text.split(/(?<=[.!])\s+|(?<=[.!]["”])\s+(?=[A-Z"“])|\n/).map((x) => x.trim()).filter(Boolean);
 
@@ -134,7 +170,7 @@ export type Resources = Record<string, { gain?: number; need?: number }>;
 const FORMULA = /(?:DMG|damage) equal to [^.;(]*?ATK \((\d[\d.]*) × Break Effect \+ (\d[\d.,]*)%\)/i;
 
 /** Every damage instance in one ability row, for a star rating. */
-export function readHits(text: string, stars: number, res: Resources = {}): { hits: Hit[]; sentence: string; kindHint: MoveKind | null; every?: number; cap?: number; ownTurn?: boolean; ownEvery?: number; turns?: number; averaged?: boolean }[] {
+export function readHits(text: string, stars: number, res: Resources = {}): { hits: Hit[]; sentence: string; kindHint: MoveKind | null; every?: number; cap?: number; ownTurn?: boolean; ownEvery?: number; turns?: number; averaged?: boolean; counter?: CounterRule }[] {
   const out: ReturnType<typeof readHits> = [];
   // "This attack deals DMG 3 time(s) initially. Each hit deals…": the count is in the sentence before.
   let times = 0, prev = "";
@@ -184,6 +220,13 @@ export function readHits(text: string, stars: number, res: Resources = {}): { hi
       const ch = /(\d+)% (?:fixed )?chance to (?:directly )?(?:trigger|launch|deal)/i.exec(before);
       if (ch) cond *= /For every|per /i.test(before) ? MOVES_ASSUMED.chanceShare : Number(ch[1]) / 100;
       const hit: Hit = { mult: raw * MOVES_ASSUMED.statRatio[stat] * cond, target, count: Math.max(1, count), stat, raw };
+      // "uses a 7-hit attack that deals … 640%": seven hits sharing the listed amount (MOVES_ASSUMED.hitSequence).
+      const seq = c ? null : /(\d+)-hit (?:attack|Counter|strike|combo)/i.exec(before);
+      if (seq && Number(seq[1]) > 1) { hit.count = Number(seq[1]); hit.mult /= hit.count; hit.total = true; }
+      // "Starting from the 4th hit, simultaneously deals…" / "From the 4th hit onward…": rides on the hits before it.
+      // How many hits that is depends on the move it continues: settled where the two are joined (settleRiders).
+      const rider = i === 0 ? /^(?:Starting )?from the (\d+)(?:st|nd|rd|th) hit\b/i.exec(sen) : null;
+      if (rider) { hit.from = Math.max(1, Number(rider[1])); hit.total = true; }
       if (stars === 4) hit.fourthSource = m[1].split(/\/+/).length === 3 ? "ASSUMED third star" : "page";
       hits.push(hit);
       // "to one enemy and their adjacent targets": the same DMG to both.
@@ -206,7 +249,7 @@ export function readHits(text: string, stars: number, res: Resources = {}): { hi
     const every = !reactive ? undefined : partner ? MOVES_ASSUMED.partnerEvery : pts ? Number(pts[1]) : /Charge|stack reaches|reaches (?:its )?max/i.test(sen) ? MOVES_ASSUMED.chargeDefault : lim ? 1 : MOVES_ASSUMED.followUpEvery;
     const cap = reactive && lim && !pts ? Number(lim[1]) : undefined;
     const turns = Number(/(?:lasting|for) (\d+) turn/i.exec(sen)?.[1] ?? 0) || undefined;
-    out.push({ hits, sentence: sen, kindHint, every, cap, ownTurn, ownEvery, turns, averaged: !!spent });
+    out.push({ hits, sentence: sen, kindHint, every, cap, ownTurn, ownEvery, turns, averaged: !!spent, ...(kindHint === "counter" && { counter: counterRuleOf(sen, text) }) });
   }
   return out;
 }
@@ -214,8 +257,25 @@ export function readHits(text: string, stars: number, res: Resources = {}): { hi
 /** Total DMG of a hit list against `enemies` targets standing together, in ATK multiples. */
 export function hitsTotal(hits: Hit[] | undefined, enemies = 1): number {
   let n = 0;
-  for (const h of hits ?? []) n += h.mult * h.count * (h.target === "all" ? enemies : h.target === "adjacent" ? Math.min(2, Math.max(0, enemies - 1)) : 1);
+  for (const h of hits ?? []) n += h.mult * h.count * (h.target === "random" || h.target === "split" ? 1 : reach(h.target, enemies));
   return n;
+}
+
+/**
+ * Joins a "from the Nth hit" rider to the hits it rides on: it lands once with each hit of the entry before it from
+ * number N on, sharing its listed amount over those hits (MOVES_ASSUMED.hitSequence). With nothing to ride on (no
+ * entry before it, or one with fewer than N hits) it is one plain hit after the others, as stage 1 played it.
+ */
+export function settleRiders(hits: Hit[]): Hit[] {
+  let carrier: Hit | undefined;
+  return hits.map((h) => {
+    if (h.from === undefined) { carrier = h; return h; }
+    // Settled already (the list was joined before).
+    if (h.count > 1) return h;
+    const n = carrier ? carrier.count - h.from + 1 : 0;
+    if (n < 1) { const { from: _from, total: _total, ...plain } = h; void _from; void _total; return plain; }
+    return { ...h, count: n, mult: h.mult / n };
+  });
 }
 
 const CACHE = new WeakMap<object, Map<string, MoveSet>>();
@@ -302,9 +362,9 @@ function compile(info: CwCharInfo, stars: number, place: "on" | "off", cost?: nu
       const perHit = /^When dealing 1 hit of (?:Enhanced )?Basic ATK DMG, deals/i.test(r.sentence);
       if (perHit) { out.moves.push({ kind: "extra", name: a.name, hits: r.hits, text: r.sentence, perHit: true }); continue; }
       const kind: MoveKind = rowKind === "memo" ? "memo" : r.kindHint && r.kindHint !== "extra" ? r.kindHint : rowKind === "extra" ? (r.kindHint ?? "extra") : rowKind;
-      if (kind === "dot") { const h = r.hits[0]; const cur = out.dot; const mult = hitsTotal(r.hits.filter((x) => x.target !== "adjacent")) || h.mult; if (!cur || mult > cur.mult) out.dot = { mult, turns: r.turns ?? MOVES_ASSUMED.dotTurns }; out.moves.push({ kind, name: a.name, hits: r.hits, text: r.sentence, turns: r.turns }); continue; }
-      if (kind === "followUp" || kind === "counter" || kind === "summon") { const mv: Move = { kind, name: a.name, hits: r.hits, text: r.sentence, every: r.every, cap: r.cap, ownTurn: r.ownTurn, ownEvery: r.ownEvery }; out.moves.push(mv); if (kind !== "summon") last = mv; continue; }
-      if (last && /^(?:Finally|Then|Afterwards?|Starting from the \d+\w* hit)\b/i.test(r.sentence)) { last.hits = [...last.hits, ...r.hits]; used.add(r.sentence); continue; }
+      if (kind === "dot") { const h = r.hits[0]; const cur = out.dot; const mult = hitsTotal(r.hits.filter((x) => x.target !== "adjacent" && x.target !== "others")) || h.mult; if (!cur || mult > cur.mult) out.dot = { mult, turns: r.turns ?? MOVES_ASSUMED.dotTurns }; out.moves.push({ kind, name: a.name, hits: r.hits, text: r.sentence, turns: r.turns }); continue; }
+      if (kind === "followUp" || kind === "counter" || kind === "summon") { const mv: Move = { kind, name: a.name, hits: settleRiders(r.hits), text: r.sentence, every: r.every, cap: r.cap, ownTurn: r.ownTurn, ownEvery: r.ownEvery, ...(kind === "counter" && { counter: r.counter ?? counterRuleOf(r.sentence, a.effect) }) }; out.moves.push(mv); if (kind !== "summon") last = mv; continue; }
+      if (last && /^(?:Finally|Then|Afterwards?|(?:Starting )?[Ff]rom the \d+\w* hit)\b/i.test(r.sentence)) { last.hits = settleRiders([...last.hits, ...r.hits]); used.add(r.sentence); continue; }
       // Alternatives of one move ("Intuit: Slash" / "Intuit: Cull" with the same numbers) count once.
       const label = JSON.stringify(r.hits.map((h) => [h.raw, h.target, h.count]));
       if (/^[“"][^"”]+[”"]:/.test(r.sentence) && seenLabels.has(label)) { used.add(r.sentence); continue; }
@@ -316,9 +376,12 @@ function compile(info: CwCharInfo, stars: number, place: "on" | "off", cost?: nu
       rowSentences.push(r.sentence);
       averaged ||= !!r.averaged;
     }
+    rowHits = settleRiders(rowHits);
     // "Its attacks also deal X% to adjacent targets" can't stand alone: it rides on the turn move (in an Ultimate's
-    // row it belongs to the state that Ultimate starts).
-    if (rowHits.length && rowHits.every((h) => h.target === "adjacent")) out.moves.push({ kind: "extra", name: a.name, hits: rowHits, text: rowSentences[0], ultOnly: rowKind === "ultimate" });
+    // row it belongs to the state that Ultimate starts). The same holds for a row that only reaches the targets
+    // other than the main one ("each hit of the Ultimate … to all enemy targets except the primary target"): stage 1
+    // read that wording as "all enemies" and played it as the whole Ultimate, main target included.
+    if (rowHits.length && rowHits.every((h) => h.target === "adjacent" || h.target === "others")) out.moves.push({ kind: "extra", name: a.name, hits: rowHits, text: rowSentences[0], ultOnly: rowKind === "ultimate" });
     else if (rowHits.length) { out.moves.push({ kind: rowKind, name: a.name, hits: rowHits, text: a.name, averaged }); for (const x of rowSentences) used.add(x); }
     const spd = new RegExp(`acts at ${NUM} SPD`, "i").exec(a.effect);
     if (spd) out.spdMult = Math.max(out.spdMult ?? 0, starPct(spd[1], stars));
@@ -387,7 +450,7 @@ function compile(info: CwCharInfo, stars: number, place: "on" | "off", cost?: nu
   const entries = out.moves.filter((x) => x.kind === "entry").flatMap((x) => x.hits);
   if (entries.length) out.entry = entries;
   const counter = out.moves.filter((x) => x.kind === "counter");
-  if (counter.length) out.counter = counter[0].hits;
+  if (counter.length) { out.counter = counter[0].hits; out.counterRule = counter[0].counter ?? counterRuleOf(counter[0].text); }
   // Damage sentences nothing above plays, with the reason.
   for (const m of out.moves) {
     const played = m.kind === "skill" || m.kind === "basic" || m.kind === "ultimate" || m.kind === "memo" || (m.kind === "extra" && !m.ultOnly) || m.kind === "entry" || m.kind === "dot" || m === bestFu || m === counter[0];
@@ -404,7 +467,19 @@ export const hasNumbers = (m: MoveSet) => m.from.turn || m.from.ult || m.from.fo
 /** True when anything on the page changes damage in a fight (a squad-wide share counts too). */
 export const usesNumbers = (m: MoveSet) => hasNumbers(m) || !!m.share?.squad;
 
-/** Hits in words ("240% to one · 120% to adjacent"). */
+/** Hits in words ("240% to one enemy · 120% to adjacent enemies · 640% over 7 hits to one enemy"). */
 export function describeHits(hits: Hit[] | undefined): string {
-  return (hits ?? []).map((h) => `${h.count > 1 ? `${h.count} × ` : ""}${Math.round(h.raw * 100)}%${h.brk ? ` + ${h.brk} × Break Effect` : ""}${h.stat !== "ATK" ? ` ${h.stat === "HP" ? "Max HP" : "DEF"}` : ""} to ${h.target === "one" ? "one enemy" : h.target === "all" ? "all enemies" : h.target === "adjacent" ? "adjacent enemies" : h.target === "random" ? "a random enemy" : "all enemies (shared)"}`).join(" · ");
+  return (hits ?? []).map((h) => {
+    const amount = `${Math.round(h.raw * 100)}%${h.brk ? ` + ${h.brk} × Break Effect` : ""}${h.stat !== "ATK" ? ` ${h.stat === "HP" ? "Max HP" : "DEF"}` : ""}`;
+    // A listed total shared over the hits is said as such; a per-hit amount keeps "N × amount".
+    const lead = h.total && h.count > 1 ? `${amount} over ${h.count} hits${h.from ? ` (from hit ${h.from})` : ""}` : `${h.count > 1 ? `${h.count} × ` : ""}${amount}`;
+    return `${lead} to ${TARGET_WORDS[h.target]}`;
+  }).join(" · ");
+}
+
+/** A Counter's rule in words ("after 5 attacks on this character, at the attacker"). */
+export function describeCounter(rule: CounterRule | undefined): string {
+  const r = rule ?? { every: 1, victim: "ally", victimFrom: "ASSUMED", fallback: "none" };
+  const who = r.victim === "self" ? "this character" : "an ally";
+  return `${r.every > 1 ? `after ${r.every} attacks on ${who}` : `after each attack on ${who}`}, at the attacker${r.fallback === "random" ? " (a random enemy when there is none)" : ""}`;
 }

@@ -22,7 +22,7 @@ export interface TlUnit {
   /** A Bond summon or helper (Crimson Thorns, Astral Express, Aha…): acts on its own SPD, isn't targeted. (2.0.1 also wrote `scripted` on Aha; nothing reads it.) */
   summon?: { emoji: string; bond: string; spd: number; note?: string; once?: string };
 }
-export type TlKind = "squadDamage" | "collision" | "rail" | "quintet" | "hit" | "fall" | "revive" | "kill" | "phase" | "wave" | "ultimate" | "end" | "aha" | "elation" | "punchline" | "banger" | "dispel" | "laughter" | "ore" | "boon" | "mmr" | "heal" | "shield" | "break";
+export type TlKind = "squadDamage" | "collision" | "rail" | "quintet" | "hit" | "fall" | "revive" | "kill" | "phase" | "wave" | "ultimate" | "end" | "aha" | "elation" | "punchline" | "banger" | "dispel" | "laughter" | "ore" | "boon" | "mmr" | "heal" | "shield" | "break" | "counter";
 /**
  * `av`: Action Value this event takes off the countdown (a killing blow's penalty, a Time Assassin's hit).
  *
@@ -35,10 +35,17 @@ export type TlKind = "squadDamage" | "collision" | "rail" | "quintet" | "hit" | 
  * - Elation events are written by the fight as they happen (2.0.1 copied them in from a forecast). `punchline` is the
  *   squad's Punchline after the event (the Punchline counted, on an "aha" or "banger" event); `mmr` is Silver Wolf
  *   LV.999's Hidden MMR after it; `from` names who gained, used an Elation Skill or acted.
+ *
+ * Since 3.0 stage 2: a "counter" event opens every Counter. `from` is the character, `to` the enemy it aims at (the
+ * attacker; another enemy only when the page gives a fallback), `effect` and `attack` are the Counter's own, `answers`
+ * is the id of the enemy attack that completed the count and `stacks` the attacks counted. A fight saved earlier has
+ * none; its Counters are only their hits.
  */
 export interface TlEvent {
   /** A collision records Fuel earned and the Whistle wearer, if any. Stack grants follow the attack. */
   fuel?: number; wearer?: string; stacks?: number;
+  /** A "counter" event: the id of the enemy attack it answers. */
+  answers?: number;
   t: number; kind: TlKind; from?: string; to?: string; amount?: number; text?: string; lucky?: boolean; punchline?: number; mmr?: number; av?: number; seq?: number; effect?: string; attack?: number; cause?: PenaltyCause; waived?: number }
 export interface Timeline {
   effects?: readonly { id: string; path: string }[];

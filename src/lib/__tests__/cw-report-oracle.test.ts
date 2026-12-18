@@ -24,6 +24,7 @@ import type { CwPack } from "../currencywars/sim";
 import type { Timeline } from "../currencywars/timeline";
 import { autoplay, P47, PACK, play47 } from "./fixtures/cw/packs";
 import { SCENARIOS, SP, WHOLE_RUNS } from "./fixtures/cw/scenarios";
+import { buildStage2 } from "./fixtures/cw/scenarios-stage2";
 
 // The rules, restated. These are the 2.0.1 numbers; the oracle must not read them from the code it checks.
 const BASE_INCOME = 6, GOLD_PER_INTEREST = 10, BATTLE_XP = 2, MAX_LEVEL = 10, START_HP = 100;
@@ -69,12 +70,36 @@ function checkRecord(label: string, tl: Timeline) {
   expect(tl.events.at(-1)!.kind, `${label}: nothing follows the end event`).toBe("end");
   expect(tl.end, `${label}: the fight ends at its end event`).toBe(tl.events.at(-1)!.t);
   const attacks = new Map<number, string>();
+  // Counters (stage 2, defect 1), read from the events alone: a "counter" event opens each one. It is a new attack of
+  // an ally through that ally's own Counter effect, it answers an attack an enemy has already made on the squad, no
+  // attack is answered twice by the same Counter, and it aims at the enemy that made that attack (a record may name
+  // another enemy only where it says the attacker was gone). Every hit of a Counter effect belongs to an attack opened
+  // this way, and the first of them lands on the enemy the event names.
+  const enemyAttacks = new Map<number, string>();
+  const counters = new Map<number, { from: string; to: string; hits: number }>();
+  const answered = new Set<string>();
   let t = 0, seq = -Infinity;
   for (const e of tl.events) {
     expect(e.t, `${label}: time went back at seq ${e.seq}`).toBeGreaterThanOrEqual(t);
     expect(Number.isInteger(e.seq), `${label}: an event has no sequence number`).toBe(true);
     expect(e.seq!, `${label}: sequence went back at ${e.seq}`).toBeGreaterThan(seq);
     t = e.t; seq = e.seq!;
+    if (e.kind === "counter") {
+      const where = `${label}: Counter at seq ${e.seq}`;
+      const effect = effects.get(e.effect ?? "");
+      expect(units.get(e.from ?? "")?.side, `${where} is not an ally's`).toBe("ally");
+      expect(units.get(e.to ?? "")?.side, `${where} aims at no enemy`).toBe("enemy");
+      expect(effect?.path, `${where} names no Counter effect`).toBe("counter");
+      expect(effect!.owner, `${where}: the Counter effect belongs to someone else`).toBe(e.from);
+      expect(Number.isInteger(e.attack) && e.attack! > 0 && !attacks.has(e.attack!) && !counters.has(e.attack!), `${where} does not open a new attack`).toBe(true);
+      expect(enemyAttacks.has(e.answers ?? -1), `${where} answers no attack an enemy made on the squad`).toBe(true);
+      expect(answered.has(`${e.effect}|${e.answers}`), `${where}: attack ${e.answers} is answered twice`).toBe(false);
+      answered.add(`${e.effect}|${e.answers}`);
+      if (!/no attacker left/.test(e.text ?? "")) expect(e.to, `${where} aims at someone other than its attacker`).toBe(enemyAttacks.get(e.answers!));
+      expect(Number.isInteger(e.stacks) && e.stacks! >= 1, `${where} counted no attack`).toBe(true);
+      counters.set(e.attack!, { from: e.from!, to: e.to!, hits: 0 });
+      continue;
+    }
     if (e.kind !== "hit" && e.kind !== "squadDamage") continue;
     const where = `${label}: ${e.kind} at seq ${e.seq}`;
     expect(units.has(e.from ?? ""), `${where} names no actor of this fight`).toBe(true);
@@ -87,6 +112,12 @@ function checkRecord(label: string, tl: Timeline) {
     expect(attacks.get(e.attack!) ?? e.from, `${where}: attack ${e.attack} is shared by two actors`).toBe(e.from);
     attacks.set(e.attack!, e.from!);
     expect(e.amount! >= 0 && Number.isFinite(e.amount), `${where} has no amount`).toBe(true);
+    if (e.kind === "hit" && units.get(e.from!)?.side === "enemy" && units.get(e.to!)?.side === "ally" && effect!.path === "enemy") enemyAttacks.set(e.attack!, e.from!);
+    if (e.kind === "hit" && effect!.path === "counter") {
+      const opened = counters.get(e.attack!);
+      expect(opened?.from, `${where}: a Counter hit with no Counter opened for it`).toBe(e.from);
+      if (opened!.hits++ === 0) expect(e.to, `${where}: the Counter's first hit misses the enemy it answers`).toBe(opened!.to);
+    }
   }
 }
 
@@ -465,6 +496,48 @@ const trotters = (): RunState => {
   throw new Error("no tick with Trotters");
 };
 const sources = (report: BattleReport, key: "gold" | "hp") => report.payments!.filter((p) => p[key] !== undefined).map((p) => p.source);
+
+describe("Counters against an independent reading of the events (stage 2)", () => {
+  const fights = buildStage2();
+  const copy = (name: string) => structuredClone(fights.find((r) => r.name === name)!.fight) as Timeline;
+
+  it("every stage 2 character fight keeps the record's rules, and Counters were seen", () => {
+    let seen = 0;
+    for (const r of fights) { checkRecord(r.name, r.fight); seen += r.fight.events.filter((e) => e.kind === "counter").length; }
+    expect(seen).toBeGreaterThan(20);
+  });
+
+  it("Dan Heng • Imbibitor Lunae answers every fifth attack on him, and no attack on anyone else counts", () => {
+    // Counted here from the hits alone: the distinct enemy attacks that reached a0. Guard (a1) stands beside him.
+    for (const name of ["s2-dan-counter-wave", "s2-dan-counter-alone-boss", "s2-dan-counter-flat"]) {
+      const tl = copy(name);
+      const mine = (e: Timeline["events"][number]) => e.kind === "hit" && e.from!.startsWith("e") && e.to === "a0" && tl.effects!.find((x) => x.id === e.effect)!.path === "enemy";
+      const onDan: number[] = [];
+      const answers: number[] = [];
+      for (const e of tl.events) {
+        if (mine(e) && !onDan.includes(e.attack!)) onDan.push(e.attack!);
+        if (e.kind === "counter" && e.from === "a0") { answers.push(e.answers!); expect(e.stacks, name).toBe(5); expect(e.answers, `${name}: answered at once`).toBe(onDan.at(-1)); }
+      }
+      expect(onDan.length, name).toBeGreaterThanOrEqual(5);
+      expect(answers, name).toEqual(onDan.filter((_, i) => i % 5 === 4));
+      if (name === "s2-dan-counter-wave") expect(tl.events.some((e) => e.kind === "hit" && e.from!.startsWith("e") && e.to === "a1"), "an unrelated ally is attacked too").toBe(true);
+    }
+  });
+
+  it("refuses a Counter that aims elsewhere, answers nothing, answers twice or was never opened", () => {
+    const first = (tl: Timeline) => tl.events.find((e) => e.kind === "counter")!;
+    const aimed = copy("s2-dan-counter-flat"); first(aimed).to = first(aimed).to === "e0" ? "e1" : "e0";
+    expect(() => checkRecord("aimed elsewhere", aimed)).toThrow(/someone other than its attacker|first hit misses/);
+    const nothing = copy("s2-dan-counter-flat"); first(nothing).answers = first(nothing).attack;
+    expect(() => checkRecord("answers nothing", nothing)).toThrow(/answers no attack an enemy made/);
+    const twice = copy("s2-typical-counter-kit"); const cs = twice.events.filter((e) => e.kind === "counter"); cs[1].answers = cs[0].answers; cs[1].to = cs[0].to;
+    expect(() => checkRecord("answered twice", twice)).toThrow(/answered twice|first hit misses/);
+    const unopened = copy("s2-dan-counter-flat"); unopened.events = unopened.events.filter((e) => e.kind !== "counter");
+    expect(() => checkRecord("never opened", unopened)).toThrow(/no Counter opened/);
+    const ally = copy("s2-two-counters-area"); first(ally).effect = first(ally).from === "a0" ? "a1:counter" : "a0:counter";
+    expect(() => checkRecord("someone else's effect", ally)).toThrow(/belongs to someone else/);
+  });
+});
 
 describe("the report against an independent reading of the events", () => {
   it("imports neither the settlement nor the Elation and Express summaries", () => {
