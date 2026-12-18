@@ -385,6 +385,10 @@ One registry per fight. It names things and checks them; it decides nothing abou
   `effects.damage()`, which throws for an unregistered effect, an attack id that was never opened or belongs to
   another actor, an unknown target or an amount that is not a number ≥ 0.
 - `FightOut.effects` lists what was registered, so a reader can go from an event to its owner and source.
+- Every `hit` event also names its actor in `from`, and `effects.damage()` throws unless that actor is the
+  effect's owner. A burn names the enemy whose attack set it; an HP cost names the character who paid it, as
+  actor and as target (the viewer says "spends" for that one). Events saved by 2.0.1 have no actor on those
+  two and are read as before.
 
 The High-Cloud Quintet, Belobog Robot and other Bond helpers are tagged `helper`, the Express `express`, and the
 Elation Skills and Aha's hits `elation`. Their sizes and times are still decided before the fight; the Elation
@@ -420,6 +424,32 @@ ASSUMED, because the wiki only says the countdown loses Action Value (also in th
   (the other targets of an area attack) and any Counter to it are not played. 2.0.1 played them, then moved the
   clock back.
 - A fight with no countdown has nothing to take a penalty from.
+
+### After review: nothing after the win, and Ultimate Instant on the clock
+
+The review of the first version reproduced four faults, all confirmed in the code and fixed with a regression
+each in `cw-fight-timeline.test.ts`:
+
+- **An area attack went on after a Counter defeated the last enemy** (the boss died at 75, then hit and knocked
+  down the second ally: 35 charged after the win, 190 left instead of 225). The loop over targets now stops
+  before the next damage roll when the fight is over or the attacker is down. The second half of that rule
+  (a defeated enemy stops even when other enemies are alive) is ASSUMED and has its own test.
+- **A lethal Ultimate or Follow-Up ATK was followed by the rest of the turn** (turn move, HP cost, heal,
+  shield). One function, `stop()`, says whether the fight is over (last enemy of the last wave down, or the
+  countdown used up); the turn returns on it after the Ultimate and after the turn move. A wave cleared
+  mid-turn with another to come is not a win, and that turn goes on, which the test also shows.
+- **Ultimate Instant was read only before each scheduled action**, so a Counter to the blow whose penalty
+  crossed 100 dealt ordinary damage. `checkInstant()` is now called after every change of the clock: at the
+  start, after each move forward, after a fall's penalty (before the Counters) and after a Time Assassin's cut.
+- **Burn and HP-cost events had no actor.** See Identities above.
+
+Also fixed: a burn recorded its full 12% when only part could be taken at 1 HP, so `hpAt()` showed 0 for a
+character the engine kept alive. The event now holds the HP really taken, and a tick that takes nothing writes
+no event. And a turn move with no enemy left in the wave is not used, so its HP cost is not paid for nothing.
+
+`expectWellFormed()` in that test file, which runs on all 1,392 swept fights, now also requires that every hit
+names the owner of its effect, that a won fight's last event before the end is the kill of a last-wave enemy,
+and that no burn is recorded as taking a character below 1 HP.
 
 ### Defect 14
 
@@ -475,7 +505,8 @@ Typecheck and lint pass, and so does the whole Vitest suite, the golden comparis
 could not run (no build, no desktop server, no Playwright browser), as before.
 
 Clear rates, A0-1, baseline order: smart 37/40 (92.5%; losses on `s4`, `s19`, `s34`), passive 0/40. Both are
-what 2.0.1 and task 3 gave, on the same seeds. Nothing was retuned.
+what 2.0.1 and task 3 gave, on the same seeds. Nothing was retuned. The review fixes did not move them: the
+clear-rate assertion passes unchanged and both recorded run digests are identical.
 
 ## Golden records moved on purpose
 
@@ -487,4 +518,4 @@ Later tasks: one line per rewrite of `golden-fights.json`: the task, which recor
 | 3 | 48 boards and `run-s3-smart` | Resolved inputs, temporary stars, eligibility, offensive Strength and Store stats. See the comparisons above. |
 | 3 review | 48 boards | Recorded permanent and combat stars, eligibility, Strength and sources, offence, defence and reference SPD directly, including the copy. Removing the added fields reproduced the previous golden records exactly. |
 | 4 | all (new fields); results of `engine-penalty-past-limit`, `main-revive35-falls` and the four `main-affix-showdown-*` / `main-affix-brawl-*` | Events carry `seq`, `effect` and `attack`; fights carry `penalties`, `avLeft` and `effects`. The two fights ended by a penalty now end at that blow instead of at `limit − penalty` (defect 4). Countdown affixes no longer change enemy HP or kit size (defect 14). Ten more records have the same events reordered or retimed by the removed offsets. See the comparisons above. |
-| 4 | all (new fields); results of `engine-penalty-past-limit`, `main-revive35-falls` and the four `main-affix-showdown-*` / `main-affix-brawl-*` | Events carry `seq`, `effect` and `attack`; fights carry `penalties`, `avLeft` and `effects`. The two fights ended by a penalty now end at that blow instead of at `limit − penalty` (defect 4). Countdown affixes no longer change enemy HP or kit size (defect 14). Ten more records have the same events reordered or retimed by the removed offsets. See the comparisons above. |
+| 4 review | `main-lucky-items`, `main-natural-3star` | Nothing is played after the last kill: `main-lucky-items` loses the heal that followed its win (26 → 25 events). A turn move with no enemy left in the wave is not used, so it opens no attack id: `main-natural-3star` has the same events with attack ids one lower from event 19. Results, reports and both run digests are unchanged. |

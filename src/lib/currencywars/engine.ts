@@ -21,7 +21,13 @@
  * - an action due at the very moment the countdown reaches zero still happens (as in 2.0.1);
  * - a penalty that uses up the countdown ends the fight at once, at the current time: the rest of that enemy action
  *   and any Counter to it are not played (2.0.1 played them, then moved the clock back to "limit − penalty");
- * - a fight with no countdown (Reward nodes) has nothing to take a penalty from: it is recorded as waived.
+ * - a fight with no countdown (Reward nodes) has nothing to take a penalty from: it is recorded as waived;
+ * - the fight is over the moment the last enemy of the last wave is defeated: the rest of the turn in progress (the
+ *   turn move after a lethal Ultimate, its HP cost, a heal, a shield) is not played (2.0.1 played it);
+ * - a defeated enemy stops attacking: the allies its area attack had not reached yet are not hit (2.0.1 hit them, and
+ *   could charge a killing blow after the fight was won);
+ * - Ultimate Instant starts the moment the countdown shows less than 100, penalties included, so a Counter to the
+ *   blow whose penalty crossed the line already deals 200% (2.0.1 looked only before each scheduled action).
  * Damage (fight/effects.ts): every instance names the effect that dealt it and the attack it belongs to.
  *
  * A character's damage stays anchored to their wiki On/Off-Field Strength: their kit (Profile) decides HOW it is
@@ -282,8 +288,18 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     log({ kind: "boon", av: pen.amount, cause: pen.cause, waived: pen.waived, text: pen.amount ? `Caught in Recollection: −${pen.amount} Action Value` : "Caught in Recollection: no countdown to cut" });
   }
   const alive = () => enemies.filter((e) => e.f.wave === wave && e.hp > 0);
+  const lastWave = Math.max(1, ...enemies.map((e) => e.f.wave));
+  /** The fight is over: the last enemy of the last wave is down, or a penalty has used up the countdown. Nothing else is played. */
+  const stop = () => over() || (wave >= lastWave && !alive().length);
+  /** Ultimate Instant (VERIFIED: a boss fight with less than 100 Action Value left). Read after every change of the clock. */
+  const checkInstant = () => {
+    if (instant || !input.boss || over() || (clock.remaining() ?? Infinity) >= 100) return;
+    instant = true;
+    log({ kind: "ultimate", text: "Ultimate Instant: the squad deals 200% DMG" });
+  };
   const startWave = () => { for (const e of alive()) e.next = clock.now + e.gap * (input.flat ? 1 : 0.9 + rng() * 0.2); };
   startWave();
+  checkInstant();
   if (affix.has("It's A Trap")) for (const a of targets()) if (rng() < 0.4) { a.next += 0.2 * a.gap; if (!over()) log({ kind: "boon", to: a.id, text: `It's A Trap: ${a.f.name} is delayed` }); }
   const shieldAll = (a: A) => { const p = a.f.profile?.shield; if (!p || over()) return; for (const x of targets()) x.shield = Math.max(x.shield, x.f.maxHp * p * (1 + (a.f.support ?? 0))); log({ kind: "shield", from: a.id, text: `${a.f.name} shields the squad` }); };
   for (const a of fighters) shieldAll(a);
@@ -429,7 +445,8 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     const t = clock.now;
     turns.push({ t, id: a.id });
     // A burn keeps the id of the enemy attack that set it.
-    for (const b of a.burn) { a.hp = Math.max(1, a.hp - b.dmg); log({ kind: "hit", to: a.id, amount: b.dmg, effect: effectOf(b.from, "burn"), attack: b.attack }); b.turns--; }
+    // It cannot defeat: the event records what was really taken once 1 HP is left.
+    for (const b of a.burn) { const d = Math.max(0, Math.min(b.dmg, a.hp - 1)); a.hp -= d; if (d > 0) log({ kind: "hit", from: b.from.id, to: a.id, amount: d, effect: effectOf(b.from, "burn"), attack: b.attack }); b.turns--; }
     a.burn = a.burn.filter((b) => b.turns > 0);
     if (a.frozen > 0) { a.frozen--; log({ kind: "boon", to: a.id, text: `${a.f.name} is Frozen` }); a.next = t + a.gap; return; }
     // Overheat Protection: an on-field character acting twice in a row may freeze.
@@ -449,16 +466,23 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       log({ kind: "ultimate", from: a.id, text: `${a.f.name}: Ultimate` });
       if (p.moves?.ult) strikeHits(a, p.moves.ult, "ultimate"); else attack(a, p.ult.mult ?? X.ultMult, p.ult.aoe, "ultimate");
       afterAllyAttack(a);
+      // The Ultimate, or a Follow-Up ATK to it, won the fight: the turn move is never used.
+      if (stop()) return;
     }
-    // The turn move is one attack: the HP it costs and the hits it deals share its id.
-    const turn = fx.open(effectOf(a, "turn"));
-    if (p.hpCost && a.hp > a.f.maxHp * 0.1) { const c = a.hp * p.hpCost; a.hp -= c; log({ kind: "hit", to: a.id, amount: c, effect: effectOf(a, "self-cost"), attack: turn }); }
-    if (p.moves?.turn) strikeHits(a, p.moves.turn, "turn", turn); else attack(a, 1 + (p.hpCost ?? 0) * 2, !!p.aoe, "turn", turn);
+    // The turn move is one attack: the HP it costs and the hits it deals share its id. With no enemy left in the
+    // wave there is nothing to attack, so nothing is paid either.
+    if (alive().length) {
+      const turn = fx.open(effectOf(a, "turn"));
+      if (p.hpCost && a.hp > a.f.maxHp * 0.1) { const c = a.hp * p.hpCost; a.hp -= c; log({ kind: "hit", from: a.id, to: a.id, amount: c, effect: effectOf(a, "self-cost"), attack: turn }); }
+      if (p.moves?.turn) strikeHits(a, p.moves.turn, "turn", turn); else attack(a, 1 + (p.hpCost ?? 0) * 2, !!p.aoe, "turn", turn);
+    }
     // A Follow-Up ATK the wiki ties to the character's own action; reactive ones recharge now.
     const fu = p.moves?.followUp;
     if (fu?.ownTurn && (!fu.ownEvery || ++a.fua >= fu.ownEvery)) { a.fua = 0; strikeHits(a, fu.hits, "follow-up"); }
     if (fu) a.fuLeft = fu.cap ?? Infinity;
     afterAllyAttack(a);
+    // Won: no heal, shield or anything else follows the last kill.
+    if (stop()) return;
     if (p.ramp) a.ramp = Math.min(p.ramp.max, a.ramp + p.ramp.per);
     energize(a, p.energyPerAction ?? X.energy.perAction);
     if (p.energyGive) for (const o of fighters) if (o !== a) energize(o, p.energyGive);
@@ -495,6 +519,8 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       if (affix.has("Cryogenic Hibernation")) a.frozen = 2;
       // ASSUMED: when that penalty uses up the countdown the fight is over at once; no Counter answers.
       if (over()) return;
+      // The penalty may have brought the countdown under 100: the Counter below already deals 200%.
+      checkInstant();
     }
     // Counters: whoever has one answers an attack on an on-field ally.
     for (const c of fighters) {
@@ -523,13 +549,16 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       if (e.f.assassin === "time") {
         const pen = clock.penalize("Time Assassin", 7, e.id);
         log({ kind: "boon", from: e.id, av: pen.amount, cause: pen.cause, waived: pen.waived, text: pen.amount ? `Time Assassin: −${pen.amount} Action Value` : "Time Assassin: no countdown to cut" });
+        checkInstant();
       }
       else if (e.f.assassin === "squad") { squadHpHits += 2; log({ kind: "boon", from: e.id, text: "Squad Life Assassin: −2 Squad HP" }); }
       else {
         const at = fx.open(effectOf(e, "enemy"));
         const every = e.f.boss ? X.bossAoeEvery : e.f.elite ? X.eliteAoeEvery : 0;
-        if (every && e.acts % every === every - 1) for (const a of pool) hurt(e, a, e.f.atk * X.bossAoeShare * mult * spread(), at);
-        else {
+        if (every && e.acts % every === every - 1) {
+          // A Counter may defeat the attacker, or a penalty use up the countdown, part-way: the rest is not played (and draws no roll).
+          for (const a of pool) { if (stop() || e.hp <= 0) break; hurt(e, a, e.f.atk * X.bossAoeShare * mult * spread(), at); }
+        } else {
           const taunt = pool.filter((a) => a.f.profile?.taunt);
           const first = pool[0];
           const a = affix.has("Magma Bombardment") && rng() < 0.6 ? first : taunt.length && rng() < 0.7 ? taunt[Math.floor(rng() * taunt.length)] : pool[Math.floor(rng() * pool.length)];
@@ -537,8 +566,8 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
         }
       }
     }
-    // The countdown is used up: nothing of this action is still to come.
-    if (over()) return;
+    // The countdown is used up, or a Counter won the fight: nothing of this action is still to come.
+    if (stop()) return;
     if (affix.has("Emergency Hemostasis") && e.hemo > 0 && e.hp > 0) { e.hemo--; const h = Math.min(e.max - e.hp, e.max * 0.15); e.hp += h; removed -= h; log({ kind: "heal", to: e.id, amount: h }); }
     // Stalled on Repeat: after every 7 enemy actions the squad's next attacks deal 1.
     if (affix.has("Stalled on Repeat") && enemyActs % 7 === 0) { for (const a of fighters) a.stalled = true; log({ kind: "boon", text: "Stalled on Repeat: the squad's next attacks deal 1 DMG" }); }
@@ -551,7 +580,6 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
   let si = 0;
   const notes = [...(input.notes ?? [])].sort((x, y) => x.t - y.t);
   let ni = 0;
-  const lastWave = Math.max(1, ...enemies.map((e) => e.f.wave));
   // "When entering combat…" moves happen once, before anyone acts.
   for (const a of fighters) { const en = a.f.profile?.moves?.entry; if (en && !a.f.summon) strikeHits(a, en, "entry"); }
   let won = false;
@@ -572,7 +600,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     const until = Math.max(clock.now, due);
     while (ni < notes.length && notes[ni].t <= until) { const n = notes[ni++]; clock.reach(n.t); log({ kind: n.kind, text: n.text, punchline: n.punchline }); if (n.turn !== undefined && allies[n.turn]) turns.push({ t: clock.now, id: allies[n.turn].id }); }
     clock.reach(due);
-    if (!instant && input.boss && (clock.remaining() ?? Infinity) < 100) { instant = true; log({ kind: "ultimate", text: "Ultimate Instant: the squad deals 200% DMG" }); }
+    checkInstant();
     if (scripted[si] && scripted[si].t <= who.next) {
       const x = scripted[si++]; const a = allies[x.ally];
       const pool = alive();

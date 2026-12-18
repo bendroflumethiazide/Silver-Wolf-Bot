@@ -6,6 +6,8 @@
  * - An attack is one use of a move. Every hit of that use shares its id, and so do the Break DMG and the overkill it
  *   causes. Damage that lands later (a DoT, a burn) keeps the id of the attack that applied it.
  * - An effect id can be registered once. Damage from an effect that was never registered is rejected.
+ * - Every instance of damage names its actor, and that actor must be the owner of the effect. That holds for damage
+ *   with no attacker on screen too: a burn names the enemy that set it, an HP cost the character who paid it.
  */
 
 export type ActorId = string;
@@ -35,8 +37,8 @@ export interface Effects {
   get(id: string): Effect;
   /** One use of a move by a registered effect: a new attack id. */
   open(effect: string): number;
-  /** Check one instance of damage and return its tag. Throws when the effect, the attack or the target is unknown. */
-  damage(d: { effect?: string; attack?: number; to?: ActorId; amount?: number }): DamageTag;
+  /** Check one instance of damage and return its tag. Throws when the effect, the attack or the target is unknown, or the actor is not the effect's owner. */
+  damage(d: { effect?: string; attack?: number; from?: ActorId; to?: ActorId; amount?: number }): DamageTag;
   list(): Effect[];
 }
 
@@ -69,6 +71,7 @@ export function createEffects(actors: readonly ActorId[]): Effects {
     damage(d) {
       if (d.effect === undefined) throw new Error("fight effects: damage with no effect");
       const e = get(d.effect);
+      if (d.from !== e.owner) throw new Error(`fight effects: damage from "${d.effect}" names "${d.from}" as its actor, but the effect belongs to "${e.owner}"`);
       if (d.attack === undefined || !attacks.has(d.attack)) throw new Error(`fight effects: damage from "${d.effect}" has no known attack (${d.attack})`);
       if (attacks.get(d.attack) !== e.owner) throw new Error(`fight effects: attack ${d.attack} was not made by "${e.owner}"`);
       if (d.to === undefined || !known.has(d.to)) throw new Error(`fight effects: damage from "${d.effect}" has an unknown target "${d.to}"`);

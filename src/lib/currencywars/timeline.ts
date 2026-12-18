@@ -27,6 +27,8 @@ export type TlKind = "hit" | "fall" | "revive" | "kill" | "phase" | "wave" | "ul
  * Since 3.0 the engine also writes (a fight saved by 2.0.1 has none of these, and every helper here reads both):
  * - `seq`: the event's place in the fight, strictly increasing. Events are stored in this order; `t` never decreases.
  * - `effect`, `attack`: on damage, the effect that dealt it and the use of a move it belongs to (fight/effects.ts).
+ *   Every damage event then names its actor in `from`, the owner of that effect: a burn names the enemy that set it,
+ *   and an HP cost names the character who paid it (`from` and `to` are the same). 2.0.1 left both without one.
  * - `cause`, `waived`: on a penalty, what it was for and the Action Value that was not charged (fight/clock.ts).
  */
 export interface TlEvent { t: number; kind: TlKind; from?: string; to?: string; amount?: number; text?: string; lucky?: boolean; punchline?: number; av?: number; seq?: number; effect?: string; attack?: number; cause?: PenaltyCause; waived?: number }

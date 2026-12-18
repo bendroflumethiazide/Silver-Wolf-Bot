@@ -53,7 +53,7 @@ function expectWellFormed(out: FightOut, input: FightIn, label: string): void {
     if (!Number.isInteger(e.attack) || e.attack! < 1) throw new Error(`${label}: damage from ${e.effect} has no attack id`);
     if (!e.to || !ids.has(e.to)) throw new Error(`${label}: damage from ${e.effect} has an unknown target ${e.to}`);
     if (typeof e.amount !== "number" || !Number.isFinite(e.amount) || e.amount < 0) throw new Error(`${label}: damage from ${e.effect} is ${e.amount}`);
-    if (e.from !== undefined && e.from !== effect.owner) throw new Error(`${label}: ${e.from} dealt damage with ${effect.owner}'s effect`);
+    if (e.from !== effect.owner) throw new Error(`${label}: damage from ${effect.id} names ${e.from} as its actor, not its owner ${effect.owner}`);
     if (owners.has(e.attack!) && owners.get(e.attack!) !== effect.owner) throw new Error(`${label}: attack ${e.attack} is shared by two actors`);
     owners.set(e.attack!, effect.owner);
     // One use of a move happens at one moment; only what it leaves behind lands later.
@@ -61,6 +61,21 @@ function expectWellFormed(out: FightOut, input: FightIn, label: string): void {
       if (moment.has(e.attack!) && moment.get(e.attack!) !== e.t) throw new Error(`${label}: attack ${e.attack} is spread over two moments`);
       moment.set(e.attack!, e.t);
     }
+  }
+  // The viewer's HP is the damage that was really taken: nobody is shown at 0 HP without a fall or a kill.
+  const shown = new Map(out.units.map((u) => [u.id, u.maxHp]));
+  for (const e of out.events) {
+    if (!e.to) continue;
+    if (e.kind === "hit") { const left = (shown.get(e.to) ?? 0) - e.amount!; if (out.units.find((u) => u.id === e.to)!.side === "ally" && e.effect!.endsWith(":burn") && left < 0.5) throw new Error(`${label}: a burn is recorded as taking ${e.to} to ${left} HP`); shown.set(e.to, left); }
+    else if (e.kind === "revive") shown.set(e.to, e.amount ?? 0);
+    else if (e.kind === "heal") shown.set(e.to, (shown.get(e.to) ?? 0) + (e.amount ?? 0));
+  }
+  // A win is the last kill: nothing is played between it and the end (no hit, HP cost, heal, shield, fall or penalty).
+  if (out.won) {
+    expect(out.events.at(-2)!.kind, `${label}: a win ends on its last kill`).toBe("kill");
+    const lastKill = out.events.at(-2)!;
+    const wave = Math.max(...out.units.filter((u) => u.side === "enemy").map((u) => u.wave ?? 1));
+    expect(out.units.find((u) => u.id === lastKill.to)!.wave ?? 1, label).toBe(wave);
   }
   // The clock: the record, the engine's own sums and the reader agree.
   const charged = out.penalties.reduce((n, p) => n + p.amount, 0);
@@ -174,15 +189,19 @@ describe("effect ownership (fight/effects.ts)", () => {
     expect(() => fx.register("a9", "turn", "turn move")).toThrow(/unknown owner/);
     expect(() => createEffects(["a0", "a0"])).toThrow(/used twice/);
     const attack = fx.open("a0:turn");
-    expect(fx.damage({ effect: "a0:turn", attack, to: "e0", amount: 10 })).toEqual({ effect: "a0:turn", attack });
-    expect(() => fx.damage({ effect: "a0:ultimate", attack, to: "e0", amount: 10 })).toThrow(/not registered/);
-    expect(() => fx.damage({ attack, to: "e0", amount: 10 })).toThrow(/no effect/);
+    expect(fx.damage({ effect: "a0:turn", attack, from: "a0", to: "e0", amount: 10 })).toEqual({ effect: "a0:turn", attack });
+    expect(() => fx.damage({ effect: "a0:ultimate", attack, from: "a0", to: "e0", amount: 10 })).toThrow(/not registered/);
+    expect(() => fx.damage({ attack, from: "a0", to: "e0", amount: 10 })).toThrow(/no effect/);
     expect(() => fx.open("a1:turn")).toThrow(/not registered/);
-    expect(() => fx.damage({ effect: "a0:turn", attack: 99, to: "e0", amount: 10 })).toThrow(/no known attack/);
-    expect(() => fx.damage({ effect: "a0:turn", to: "e0", amount: 10 })).toThrow(/no known attack/);
-    expect(() => fx.damage({ effect: "a0:turn", attack, to: "e7", amount: 10 })).toThrow(/unknown target/);
+    expect(() => fx.damage({ effect: "a0:turn", attack: 99, from: "a0", to: "e0", amount: 10 })).toThrow(/no known attack/);
+    expect(() => fx.damage({ effect: "a0:turn", from: "a0", to: "e0", amount: 10 })).toThrow(/no known attack/);
+    expect(() => fx.damage({ effect: "a0:turn", attack, from: "a0", to: "e7", amount: 10 })).toThrow(/unknown target/);
     fx.register("a1", "turn", "turn move");
-    expect(() => fx.damage({ effect: "a1:turn", attack, to: "e0", amount: 10 }), "another actor's attack id").toThrow(/was not made by/);
+    expect(() => fx.damage({ effect: "a1:turn", attack, from: "a1", to: "e0", amount: 10 }), "another actor's attack id").toThrow(/was not made by/);
+    // Every instance names its actor, and the actor is the effect's owner.
+    expect(() => fx.damage({ effect: "a0:turn", attack, to: "e0", amount: 10 }), "no actor").toThrow(/as its actor/);
+    expect(() => fx.damage({ effect: "a0:turn", attack, from: "a1", to: "e0", amount: 10 }), "another actor's effect").toThrow(/as its actor/);
+    expect(() => fx.damage({ effect: "a0:turn", attack, from: "e0", to: "e0", amount: 10 }), "the target named as the actor").toThrow(/as its actor/);
   });
 
   it("lets one actor own several effects, and one attack carry several hits, its Break DMG and its overkill", () => {
@@ -197,8 +216,11 @@ describe("effect ownership (fight/effects.ts)", () => {
     expect(fx.list().filter((e) => e.owner === "e0").map((e) => e.id)).toEqual(["e0:enemy", "e0:self-defense"]);
     const first = fx.open("a0:turn"), second = fx.open("a0:ultimate");
     expect(second).not.toBe(first);
-    for (const effect of ["a0:turn", "a0:turn", "a0:break", "a0:overkill"]) expect(fx.damage({ effect, attack: first, to: "e1", amount: 5 }).attack).toBe(first);
-    expect(() => fx.damage({ effect: "e0:enemy", attack: first, to: "a0", amount: 5 })).toThrow(/was not made by/);
+    for (const effect of ["a0:turn", "a0:turn", "a0:break", "a0:overkill"]) expect(fx.damage({ effect, attack: first, from: "a0", to: "e1", amount: 5 }).attack).toBe(first);
+    expect(() => fx.damage({ effect: "e0:enemy", attack: first, from: "e0", to: "a0", amount: 5 })).toThrow(/was not made by/);
+    // An HP cost is damage its owner deals to itself.
+    fx.register("a0", "self-cost", "HP cost of the turn move");
+    expect(fx.damage({ effect: "a0:self-cost", attack: first, from: "a0", to: "a0", amount: 5 })).toEqual({ effect: "a0:self-cost", attack: first });
   });
 
   it("gives every use of a move its own attack id, shared by its hits, its Break DMG and its overkill", () => {
@@ -245,12 +267,18 @@ describe("effect ownership (fight/effects.ts)", () => {
     expect(effects.get("a4:express")).toMatchObject({ owner: "a4", source: "Trailblaze Silver Rail" });
     expect(out.effects.filter((e) => e.owner === "a5").map((e) => e.path)).toEqual(["elation"]);
     expect(effects.get("e0:burn")).toMatchObject({ owner: "e0", source: "Magma Bombardment" });
-    // Damage with no attacker shown (a burn, an HP cost) still has an owner.
-    const burn = out.events.find((e) => e.kind === "hit" && effects.get(e.effect!)!.path === "burn")!;
-    const cause = out.events.find((e) => e.kind === "hit" && e.attack === burn.attack && effects.get(e.effect!)!.path === "enemy")!;
-    expect([burn.from, cause.from, cause.to]).toEqual([undefined, effects.get(burn.effect!)!.owner, burn.to]);
+    // Every damage event names its actor, the owner of its effect; 2.0.1 left burns and HP costs without one.
+    const hits = out.events.filter((e) => e.kind === "hit");
+    expect(hits.every((e) => e.from === effects.get(e.effect!)!.owner)).toBe(true);
+    // A burn names the enemy whose attack set it, and lands on that attack's target.
+    const burn = hits.find((e) => effects.get(e.effect!)!.path === "burn")!;
+    const cause = hits.find((e) => e.attack === burn.attack && effects.get(e.effect!)!.path === "enemy")!;
+    expect(burn.from).toMatch(/^e\d$/);
+    expect([burn.from, cause.to]).toEqual([cause.from, burn.to]);
     expect(cause.t, "a burn lands after the enemy attack that set it").toBeLessThan(burn.t);
-    const cost = out.events.find((e) => e.kind === "hit" && e.effect === "a0:self-cost")!;
+    // An HP cost names the character who paid it, as actor and as target.
+    const cost = hits.find((e) => e.effect === "a0:self-cost")!;
+    expect([cost.from, cost.to]).toEqual(["a0", "a0"]);
     expect(out.events.some((e) => e.kind === "hit" && e.effect === "a0:turn" && e.attack === cost.attack), "the HP cost belongs to that turn's attack").toBe(true);
     const tick = out.events.find((e) => e.kind === "hit" && e.effect === "a0:dot")!;
     expect(out.events.find((e) => e.kind === "hit" && e.attack === tick.attack && e.effect !== "a0:dot")!.t, "a DoT tick keeps the id of the attack that applied it").toBeLessThan(tick.t);
@@ -258,6 +286,21 @@ describe("effect ownership (fight/effects.ts)", () => {
     const wide = out.events.filter((e) => e.kind === "hit" && e.effect === "a0:elation");
     expect(wide.length).toBeGreaterThan(1);
     expect(new Set(wide.map((e) => e.attack)).size).toBe(1);
+  });
+
+  it("records the damage a burn really dealt once 1 HP is left, so the viewer's HP is the fight's", () => {
+    // A 100 HP ally takes 95 at 250 (the enemy was Weakness Broken once, so it is late), then burns for 12 (12% of Max HP) on its next turns: only 4 can be taken, then nothing.
+    const input: FightIn = { allies: [fa("Ember", 1, 1, { maxHp: 100 })], enemies: [fe("Torch", 1e6, { atk: 95, spd: 50 })], limit: 390, reviveCost: 15, boss: false, flat: true, affixes: ["Magma Bombardment"] };
+    const out = play(input, "burn floor");
+    expectWellFormed(out, input, "burn floor");
+    const burns = out.events.filter((e) => e.kind === "hit" && e.effect === "e0:burn");
+    // 2.0.1 and the first version of this task recorded 12 each time, and hpAt() then showed 0 HP for a character the engine kept at 1.
+    expect(burns.map((e) => [e.from, e.to, e.amount])).toEqual([["e0", "a0", 4]]);
+    expect(out.falls).toBe(0);
+    expect(burns[0].t).toBe(300);
+    expect(out.turns!.filter((x) => x.id === "a0" && x.t > 300).length, "one more burning turn takes nothing").toBe(1);
+    expect(hpAt(out, burns[0].t).get("a0")).toBe(1);
+    expect(hpAt(out, out.end).get("a0")).toBe(1);
   });
 });
 
@@ -442,6 +485,137 @@ describe("one forward-only clock in the fight (defect 4)", () => {
       const a = play(shape.input(["Heavy Footfall", "Magma Bombardment"]), "same"), b = play(shape.input(["Heavy Footfall", "Magma Bombardment"]), "same");
       expect(JSON.stringify(a)).toBe(JSON.stringify(b));
     }
+  });
+});
+
+describe("nothing is played after the fight is won", () => {
+  const kinds = (out: FightOut) => out.events.map((e) => e.kind);
+
+  it("an area attack stops when a Counter defeats the last enemy: the allies not reached yet are not hit", () => {
+    // The boss acts every 25 Action Value; its third action (75) is an area attack. Each Counter deals 100 of its 250 HP.
+    const input: FightIn = { allies: [fa("Guard", 100, -0.9, { maxHp: 1e6, profile: { counter: { mult: 1 }, taunt: true } }), fa("Glass", 1, -0.9, { maxHp: 50 })], enemies: [fe("Boss", 250, { boss: true, phases: 1, atk: 100, spd: 400 })], limit: 300, reviveCost: 35, boss: false, flat: true };
+    let checked = 0;
+    for (let seed = 0; seed < 40 && checked < 5; seed++) {
+      const out = play(input, `aoe counter:${seed}`);
+      expectWellFormed(out, input, `lethal Counter ${seed}`);
+      // Seeds where the first two (single-target) attacks both went to Guard: Glass is untouched when the area attack starts.
+      if (out.falls > 0 && out.events.find((e) => e.kind === "fall")!.t < 75) continue;
+      checked++;
+      // 2.0.1 and the first version of this task went on to hit Glass after the win: a fall, and 35 off a clock that had stopped.
+      expect(out.events.slice(-4).map((e) => [e.kind, e.from, e.to])).toEqual([["hit", "e0", "a0"], ["hit", "a0", "e0"], ["kill", undefined, "e0"], ["end", undefined, undefined]]);
+      expect(out.events.some((e) => e.to === "a1" && e.t === 75), "Glass is never reached").toBe(false);
+      expect([out.won, out.end, out.falls, out.penalty, out.avLeft]).toEqual([true, 75, 0, 0, 225]);
+    }
+    expect(checked).toBe(5);
+  });
+
+  it("a defeated enemy's area attack stops even when the fight goes on", () => {
+    // The same area attack with a second enemy alive: the dead boss does not go on to hit Glass.
+    const input: FightIn = { allies: [fa("Guard", 100, -0.9, { maxHp: 1e6, profile: { counter: { mult: 1 }, taunt: true } }), fa("Glass", 1, -0.9, { maxHp: 1e6 })], enemies: [fe("Boss", 250, { boss: true, phases: 1, atk: 100, spd: 400 }), fe("Wall", 1e6, { atk: 0, spd: 20 })], limit: 300, reviveCost: 35, boss: false, flat: true };
+    let checked = 0;
+    for (let seed = 0; seed < 60 && checked < 5; seed++) {
+      const out = play(input, `aoe dead:${seed}`);
+      expectWellFormed(out, input, `dead attacker ${seed}`);
+      const kill = out.events.find((e) => e.kind === "kill")!;
+      // Seeds where the boss dies during its area attack at 75, to the Counter that answers the hit on Guard.
+      if (kill.t !== 75 || out.events.filter((e) => e.kind === "hit" && e.from === "e0" && e.to === "a0").length !== 3) continue;
+      checked++;
+      expect(out.events.some((e) => e.kind === "hit" && e.from === "e0" && (e.seq ?? 0) > kill.seq!), "no hit from the boss after its defeat").toBe(false);
+      expect(out.events.some((e) => e.kind === "hit" && e.from === "e0" && e.to === "a1" && e.t === 75)).toBe(false);
+      expect(out.won).toBe(false);
+    }
+    expect(checked).toBe(5);
+  });
+
+  it("a lethal Ultimate ends the turn: no turn move, no HP cost, no heal", () => {
+    // Blood starts with a full Ultimate; every turn also costs 10% HP and heals. Scratch has taken damage to heal.
+    const squad = (ultMult: number): FighterIn[] => [fa("Blood", 1000, 0, { maxHp: 2500, energy: 60, profile: { ult: { cost: 120, aoe: false, mult: ultMult }, hpCost: 0.1, heal: 0.1, shield: 0.1 } }), fa("Scratch", 1, -0.9, { maxHp: 1000 })];
+    const input = (ultMult: number): FightIn => ({ allies: squad(ultMult), enemies: [fe("Last", 2000, { atk: 300, spd: 200 })], limit: 300, reviveCost: 15, boss: false, flat: true });
+    const out = play(input(3), "lethal ultimate");
+    expectWellFormed(out, input(3), "lethal Ultimate");
+    // The enemy acts at 50 (a hit), Blood at 100: the Ultimate (3000) defeats it.
+    // 2.0.1 and the first version of this task then paid the turn move's HP cost and healed: "… kill, hit, heal, end".
+    expect(kinds(out).slice(-4)).toEqual(["ultimate", "hit", "kill", "end"]);
+    expect(out.events.some((e) => e.effect === "a0:self-cost" || e.effect === "a0:turn" || e.kind === "heal")).toBe(false);
+    expect([out.won, out.end, out.ultimates]).toEqual([true, 100, 1]);
+    // The same turn when the Ultimate does not defeat it: the turn move follows, with its cost and the heal.
+    const on = play(input(1), "lethal ultimate");
+    expectWellFormed(on, input(1), "Ultimate, then the turn");
+    const turn = on.events.filter((e) => e.t === 100).map((e) => e.effect ?? e.kind);
+    expect(turn.slice(0, 5)).toEqual(["ultimate", "a0:ultimate", "a0:self-cost", "a0:turn", "kill"]);
+    expect(on.won).toBe(true);
+    expect(kinds(on).slice(-2)).toEqual(["kill", "end"]);
+  });
+
+  it("a lethal Follow-Up ATK ends the turn of the ally it answered: no heal follows", () => {
+    // Lead's turn move leaves the enemy alive; Echo's Follow-Up ATK defeats it. Lead's heal and shield never come.
+    const input: FightIn = { allies: [fa("Lead", 1000, 0, { profile: { heal: 0.2, shield: 0.2, energyGive: 10 } }), fa("Echo", 1000, -0.9, { place: "off", profile: { followUp: { every: 1, mult: 1 } } }), fa("Scratch", 1, -0.9, { maxHp: 1000 })], enemies: [fe("Last", 1800, { atk: 300, spd: 200 })], limit: 300, reviveCost: 15, boss: false, flat: true };
+    const out = play(input, "lethal follow-up");
+    expectWellFormed(out, input, "lethal Follow-Up");
+    expect(out.events.slice(-4).map((e) => e.effect ?? e.kind)).toEqual(["a0:turn", "a1:follow-up", "kill", "end"]);
+    expect(out.events.filter((e) => e.kind === "heal")).toEqual([]);
+    expect(out.events.filter((e) => e.kind === "shield").every((e) => e.t === 0), "only the opening shield").toBe(true);
+    expect([out.won, out.end]).toEqual([true, 100]);
+    // A wave that is cleared mid-turn, with another to come, is not a win: the turn goes on and the heal is played.
+    const waves: FightIn = { ...input, enemies: [fe("First", 1800, { atk: 300, spd: 200 }), fe("Second", 1e6, { wave: 2, atk: 0 })] };
+    const more = play(waves, "lethal follow-up");
+    expectWellFormed(more, waves, "wave cleared mid-turn");
+    expect(more.events.filter((e) => e.t === 100).map((e) => e.effect ?? e.kind)).toEqual(["a0:turn", "a1:follow-up", "kill", "heal", "wave"]);
+  });
+
+  it("no HP cost is paid for a turn move that has nobody left to hit", () => {
+    // The Ultimate clears wave 1; the turn move has no target until wave 2 arrives, so its cost is not paid.
+    const input: FightIn = { allies: [fa("Blood", 1000, 0, { maxHp: 2500, energy: 60, profile: { ult: { cost: 120, aoe: false }, hpCost: 0.1 } })], enemies: [fe("First", 2500, { atk: 0 }), fe("Second", 1e6, { wave: 2, atk: 0 })], limit: 300, reviveCost: 15, boss: false, flat: true };
+    const out = play(input, "no target");
+    expectWellFormed(out, input, "no target");
+    expect(out.events.filter((e) => e.t === 100).map((e) => e.effect ?? e.kind)).toEqual(["ultimate", "a0:ultimate", "kill", "wave"]);
+    const costs = out.events.filter((e) => e.effect === "a0:self-cost");
+    expect(costs.length).toBeGreaterThan(0);
+    // Every HP cost that is paid belongs to an attack that hit.
+    expect(costs.every((c) => out.events.some((e) => e.effect === "a0:turn" && e.attack === c.attack))).toBe(true);
+  });
+});
+
+describe("Ultimate Instant follows the clock, not the turn order", () => {
+  it("a fall that brings the countdown under 100 doubles the Counter that answers it", () => {
+    // 160 on the clock; the boss hits at 50 and the fall costs 35: 75 left. The Counter (100) must deal 200 to the 150 HP boss.
+    const input: FightIn = { allies: [fa("Riposte", 100, -0.9, { maxHp: 50, profile: { counter: { mult: 1 } } })], enemies: [fe("Boss", 150, { boss: true, phases: 1, atk: 500, spd: 200 })], limit: 160, reviveCost: 35, boss: true, flat: true };
+    const out = play(input, "instant counter");
+    expectWellFormed(out, input, "Ultimate Instant before a Counter");
+    // The first version of this task looked only before each scheduled action: the Counter dealt 100 and the fight was lost.
+    expect(out.events.map((e) => e.kind)).toEqual(["hit", "fall", "revive", "ultimate", "hit", "kill", "end"]);
+    expect(out.events[3]).toMatchObject({ t: 50, text: expect.stringMatching(/Ultimate Instant/) });
+    expect(out.events[4]).toMatchObject({ t: 50, effect: "a0:counter", from: "a0", to: "e0", amount: 150 });
+    expect(avLeftAt(out, 50)).toBe(75);
+    expect([out.won, out.end, out.avLeft]).toEqual([true, 50, 75]);
+    // With 15 for the fall, 95 is left: also under 100. With 5, 105 is left: the Counter deals 100 and the boss survives it.
+    expect(play({ ...input, reviveCost: 15 }, "instant counter").won).toBe(true);
+    const plain = play({ ...input, reviveCost: 5 }, "instant counter");
+    expect(plain.events.find((e) => e.effect === "a0:counter")).toMatchObject({ t: 50, amount: 100 });
+    expect(plain.events.filter((e) => /Ultimate Instant/.test(e.text ?? "")).every((e) => e.t > 50)).toBe(true);
+    // A penalty that uses up the countdown ends the fight instead: no Ultimate Instant, no Counter.
+    const gone = play({ ...input, reviveCost: 110 }, "instant counter");
+    expect(gone.events.map((e) => e.kind)).toEqual(["hit", "fall", "revive", "end"]);
+  });
+
+  it("starts at the moment of the penalty that crossed the line, and from the start when the countdown is that short", () => {
+    // A Time Assassin's cut is the moment the clock goes under 100.
+    const input: FightIn = { allies: [fa("A", 1, 0, { maxHp: 1e9 })], enemies: [fe("Boss", 1e9, { boss: true, phases: 1, atk: 1, spd: 20 }), fe("Time Assassin", 1e9, { assassin: "time", atk: 0, spd: 200 })], limit: 160, reviveCost: 15, boss: true, flat: true };
+    const out = play(input, "instant assassin");
+    expectWellFormed(out, input, "Ultimate Instant on a Time Assassin's cut");
+    // At 50: 160 − 50 = 110, then −7 = 103. At 100 the clock itself is under 100 before anyone acts.
+    const cut = play({ ...input, limit: 156 }, "instant assassin");
+    const at = (o: FightOut) => o.events.findIndex((e) => /Ultimate Instant/.test(e.text ?? ""));
+    expect(out.events[at(out)].t).toBe(100);
+    // 156 − 50 = 106, then −7 = 99: Ultimate Instant follows the cut at once, at 50.
+    expect(cut.events[at(cut)].t).toBe(50);
+    expect(cut.events[at(cut) - 1]).toMatchObject({ t: 50, av: 7, cause: "Time Assassin" });
+    // A boss fight that starts with less than 100: on from the first event, so an entry move is doubled too.
+    const short: FightIn = { allies: [fa("Opener", 100, 0, { profile: { moves: { entry: [hit(1, "one")] } } })], enemies: [fe("Boss", 1e9, { boss: true, phases: 1, atk: 1 })], limit: 90, reviveCost: 15, boss: true, flat: true };
+    const early = play(short, "instant start");
+    expectWellFormed(early, short, "Ultimate Instant from the start");
+    expect(early.events[0]).toMatchObject({ t: 0, kind: "ultimate" });
+    expect(early.events[1]).toMatchObject({ t: 0, effect: "a0:entry", amount: 200 });
   });
 });
 

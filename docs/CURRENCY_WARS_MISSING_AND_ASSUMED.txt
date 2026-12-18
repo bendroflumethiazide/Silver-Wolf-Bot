@@ -104,6 +104,19 @@ are beside the code in engine.ts (header) and fight/clock.ts.
   PLAYED. 2.0.1 played them and then moved the clock back to limit − penalty.
 - A fight with no countdown (Reward nodes) has nothing to take a penalty from. The
   penalty is recorded as waived, as Blade's is.
+- The fight is over the moment the last enemy of the last wave is defeated. The rest of
+  the turn in progress is NOT PLAYED: the turn move after a lethal Ultimate or Follow-Up
+  ATK, its HP cost, a heal, a shield. 2.0.1 played them after the win.
+- A defeated enemy stops attacking. When a Counter defeats it part-way through an area
+  attack, the allies it had not reached are not hit. 2.0.1 hit them, and could charge a
+  killing blow's penalty after the fight was won.
+- Ultimate Instant starts at the moment the clock shows less than 100, penalties
+  included: at the fall or Time Assassin cut that crossed the line, so a Counter to that
+  blow already deals 200%, and from the first event when the countdown starts under 100.
+  The threshold and the 200% are VERIFIED; the wiki does not say when within an action
+  the check is made. 2.0.1 looked only before each scheduled action.
+- A turn move with no enemy left in the wave (the Ultimate just cleared it) is not used,
+  so its HP cost is not paid either. 2.0.1 took the HP for an attack that hit nothing.
 - A won fight is shown as at least 1 Action Value long (as in 2.0.1).
 - The countdown is never shorter than 50 after affixes (as in 2.0.1; no countdown on the
   wiki comes near it).
@@ -122,7 +135,11 @@ one-strike helper's size.
 Identities carry no numbers. Every instance of damage names the effect that dealt it
 (owner, path, source) and the attack it belongs to. One attack is one use of a move:
 its hits, its Break DMG and its overkill share an id, and a DoT tick or a Magma
-Bombardment burn keeps the id of the attack that applied it. That grouping is the
+Bombardment burn keeps the id of the attack that applied it. Every instance also names
+its actor, the owner of the effect: a burn names the enemy that set it, an HP cost the
+character who paid it. A burn cannot defeat (as in 2.0.1), and its event records the HP
+really taken once 1 HP is left; 2.0.1 recorded the full 12% and the viewer then showed
+0 HP for a character the fight kept alive. That grouping is the
 simulator's bookkeeping, not wiki data. Elation and Express hits are tagged but their
 size and timing are still decided before the fight.
 

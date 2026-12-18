@@ -185,7 +185,7 @@ export function BattleView({ timeline, title, onDone }: { timeline: Timeline; ti
         </div>
       </div>
       <div className="mt-3 min-h-[5.5rem] rounded-lg border border-line bg-black/20 p-2 text-[11px]" aria-live="polite">
-        {lastHit && !done && <p className="text-muted">{name(lastHit.from)} hits {name(lastHit.to)} for <b className="text-text">{Math.round(lastHit.amount ?? 0).toLocaleString()}</b></p>}
+        {lastHit && !done && <p className="text-muted">{lastHit.from && lastHit.from === lastHit.to ? <>{name(lastHit.to)} spends</> : <>{name(lastHit.from)} hits {name(lastHit.to)} for</>} <b className="text-text">{Math.round(lastHit.amount ?? 0).toLocaleString()}</b>{lastHit.from && lastHit.from === lastHit.to ? " HP" : ""}</p>}
         {feed.map((e, i) => <p key={`${e.t}-${i}`} className={cx(e.kind === "end" ? (timeline.won ? "font-semibold text-ok" : "font-semibold text-bad") : e.kind === "fall" ? "text-rose-300" : e.kind === "phase" || e.kind === "ultimate" ? "text-fuchsia-300" : e.lucky ? "font-semibold text-yellow-300" : e.kind === "aha" || e.kind === "elation" ? "font-semibold text-[#ffb3a5]" : e.kind === "punchline" || e.kind === "banger" ? "text-[#f0a597]" : "text-faint")}>{e.text}</p>)}
       </div>
       <Verbose><p className="mt-2 text-[10px] text-faint">This is the simulator&apos;s own turn-by-turn fight (not the game&apos;s engine): everyone acts every 10000 / SPD Action Value, Energy fills toward each character&apos;s ability, a knock-down revives the character and takes Action Value off the countdown. Enemy base stats and hit sizes are assumptions; see the guide.</p></Verbose>
