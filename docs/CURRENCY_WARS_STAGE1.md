@@ -251,6 +251,27 @@ can move on, and that the damaged copy is still JSON.
   7,281 on the same board). I did not trace why; it comes out of the Strength conversion at run.ts:2471-2477 that
   stage 1 keeps and labels ASSUMED. Worth a look when task 3 builds fighter inputs.
 
+## Task 2 — Extract fight assembly
+
+`run.ts` still reads the run, resolves investment and companion choices, and handles settlement. Its existing
+exports call three modules under `src/lib/currencywars/fight/`.
+
+- `squad.ts` calculates equipment, Bond, kit and squad contributions. Plot Armor receives the calculated Bond
+  shares. The rule callback then receives unit power including Plot Armor. Both callbacks are optional for a
+  standalone fight. Elation still uses the original separate seed.
+- `opposition.ts` computes the countdown and builds the waves or boss. It draws enemy names before the Time
+  Assassin roll from the same random stream that the caller passes on to the battle engine.
+- `assemble.ts` builds the engine input from the placed units, calculated squad and opposition parameters.
+  The existing forecasts and damage calculations stay in place for parity.
+
+`cw-fight-assembly.test.ts` has five tests using hand-built combat inputs. They cover hit size, SPD, HP, the
+order of Plot Armor and rules, countdowns, enemy selection, and a weakened third-plane boss. A search of all
+three modules found no references to `RunState` or imports from `run`, `trailblazeStore`, `plotArmor` or `escapade`.
+
+Typecheck and lint passed, and Vitest passed 344 tests in 27 files. All 48 scenarios, 10 engine cases and
+two whole runs matched. The SHA-256 of `golden-fights.json` in this checkout was unchanged at
+`e785150056ad0d8f8dfb0a7f5b574c8f4f800084bedcd468bb6315adffa5f0ac`. No records were rewritten.
+
 ## Golden records moved on purpose
 
 Later tasks: one line per rewrite of `golden-fights.json`: the task, which records moved (family or names), and why.

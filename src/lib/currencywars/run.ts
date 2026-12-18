@@ -4,25 +4,26 @@
  *
  * RULES holds numbers checked against the Honkai: Star Rail Wiki (Currency Wars pages and tutorial
  * texts, Version 4.7) or the game's own screens. ASSUMED holds numbers the game doesn't publish;
- * the UI lists them. Combat is a strength comparison built from each character's wiki stats, not a
- * turn-by-turn battle.
+ * the UI lists them. The fight modules assemble a node for the seeded battle engine.
  */
 import { createRng } from "../warp/simulator";
 import { fieldOf, type CwAdvancedItem, type CwCharInfo, type CwNamed, type CwStrategy, type StrategyRarity } from "./parse";
 import { combatRules, RULE_ASSUMED, RULE_INFO, ruleHandled, type CombatUnit } from "./rules";
-import { ENGINE_ASSUMED, profileFactor, simulateFight, type EnemyIn, type FighterIn, type FightIn } from "./engine";
+import { simulateFight } from "./engine";
 import { ENEMY_ASSUMED, enemyBoost } from "./enemies";
-import { activeAffixes, AFFIX_ASSUMED, affixStats, rollAffixes } from "./affixes";
-import { kitScale, profileFor, profileOf, typicalMoves } from "./profiles";
+import { activeAffixes, AFFIX_ASSUMED, rollAffixes } from "./affixes";
+import { assembleFight } from "./fight/assemble";
+import { countdown, type NodeKind } from "./fight/opposition";
+import * as squad from "./fight/squad";
+import { kitScale } from "./profiles";
 import { baseItem, combineResult, emblemBond, goldOreName, isOre, isPrivileged, itemKind, privileged, WISHPOWER_REWARDS, wishOreLevel, wishOreName, ORE_DROP_ODDS, ORE_REWARDS, ORE_TIERS, oreGold, oreName, oreTier, type OreTier } from "./items";
 import { membersOf } from "./bonds";
 import { boardBonds, bondVariants, copiesFor, rollShop, withVariants, type CwPack } from "./sim";
-import type { Timeline, TlKind } from "./timeline";
+import type { Timeline } from "./timeline";
 import { GRADES, offerGrades, shiftGrade, startingRefreshes, type Grade, type GradeRules, type OfferMeta, type PendingSelection } from "./strategyGrades";
-import { kitEffect } from "./kits";
 import { advantageStats } from "./advantage";
-import { AHA, simulateElation, type AhaState, type ElationResult } from "./elation";
-import { addStats, bondEffect, elationCartridge, itemEffect, offenseMult, powerMult, statLine, zeroStats, type BondCtx, type Stats, type Summon } from "./combat";
+import { AHA, type AhaState, type ElationResult } from "./elation";
+import { addStats, itemEffect, zeroStats, type Stats } from "./combat";
 import { COMPONENT_BOND, MEAL_NAMES, specialItem } from "./specialItems";
 import { afterCombat, expressPower, nodeTp, storeStats, syncTsrLevel, TSR_BOND, tsrOf, type TsrState } from "./trailblazeStore";
 import {
@@ -32,10 +33,11 @@ import {
 } from "./escapade";
 import {
   beginSelection, choosePlot, frenzyContract, PLOT_ARMOR_RULES, plotInvestment, plotOf, plotUnitBonus, remapHolders, rollCallGrant,
-  selectionDue, type PlotArmorState, type UnitCtx,
+  selectionDue, type PlotArmorState,
 } from "./plotArmor";
 
-export type NodeKind = "Reward" | "Strategy" | "Combat" | "Supply" | "Encounter" | "Boss";
+export type { NodeKind } from "./fight/opposition";
+export type { SummonPower } from "./fight/squad";
 
 export const RULES = {
   /** Tutorial "Squad HP". */
@@ -113,11 +115,7 @@ export const ASSUMED = {
 
 /** Combat model weights (a simplification). */
 export const MODEL = {
-  // Equipment and Bonds now use their own wiki stats and effects (combat.ts).
-  /** Extra for an advanced item the wiki lists as good on that character. */
-  recommended: 0.1,
-  /** How much the HP bonus counts toward strength. */
-  hpWeight: 0.5,
+  ...squad.SQUAD_WEIGHTS,
   /** Win chance = 1 / (1 + e^(-steepness × (ratio − 1))). */
   steepness: 6,
   enemyScale: 1.0,
@@ -127,12 +125,7 @@ export const MODEL = {
   levelCurve: [3, 6, 8, 9],
 } as const;
 
-export interface Unit {
-  uid: number; name: string; cost: number; stars: 1 | 2 | 3; items: string[];
-  /** A non-character squad member (Peppy): no strength of its own, never merges, its Emblems count for Bonds. */
-  npc?: boolean;
-  /** Whatever Dice: basic equipment it put on this unit for the current node. */
-  dice?: string[];
+export interface Unit extends squad.SquadUnit {
   /** "Lifetime Employment": fought once, so it can't return to the bench or be sold. */
   bound?: boolean;
 }
@@ -2125,70 +2118,28 @@ export function openOre(s0: RunState, pack: CwPack, bagIndex: number): RunState 
 
 // --------------------------------------------------------------------------------------------- combat
 
-const STRENGTH_FALLBACK: Record<number, number[]> = { 1: [100, 160, 220], 2: [125, 190, 260], 3: [140, 220, 300], 4: [175, 270, 450], 5: [200, 320, 2000] };
-
-/** A unit's strength from its wiki page alone: On-/Off-Field Strength at its star and HP bonus. */
-const PERMANSOR = "Dan Heng • Permansor Terrae";
-/**
- * A character's wiki info. Dan Heng • Permansor Terrae has no page of his own: Dan Heng • Imbibitor Lunae's page gives him
- * the same HP and SPD, On-Field Strength 100/160/200 and Off-Field Strength equal to Imbibitor Lunae's On-Field (200/320/2000).
- */
 export function infoOf(pack: CwPack, name: string): CwCharInfo | undefined {
-  const own = pack.info?.[name];
-  if (own || name !== PERMANSOR) return own;
-  const il = pack.info?.["Dan Heng • Imbibitor Lunae"];
-  return il ? { ...il, field: "off", onField: [100, 160, 200], offField: il.onField } : undefined;
+  return squad.infoOf(pack, name);
 }
 
 export function unitBase(u: Unit, place: "on" | "off", pack: CwPack): number {
-  if (u.npc) return 0;
-  const info: CwCharInfo | undefined = infoOf(pack, u.name);
-  const i = u.stars - 1;
-  const aeon = u.name === "Aeon ★ Aha" ? (u.cost >= 7 ? 2 : u.cost >= 5 ? 1.25 : 1) : 1;
-  return aeon * (info ? ((place === "on" ? info.onField : info.offField)[i] ?? 0) * (1 + ((info.hp[i] ?? 0) / 100) * MODEL.hpWeight) : costMedian(pack, u.cost)[i]);
+  return squad.unitBase(u, place, pack);
 }
 
-const medians = new WeakMap<CwPack, Map<number, number[]>>();
-/**
- * Strength by star for a character whose wiki page is missing from the data (none in 4.7 today; a new character can lack one):
- * the median of the same cost's characters (both positions), else the old fallback.
- */
 export function costMedian(pack: CwPack, cost: number): number[] {
-  let m = medians.get(pack);
-  if (!m) { m = new Map(); medians.set(pack, m); }
-  const hit = m.get(cost);
-  if (hit) return hit;
-  const infos = Object.values(pack.info ?? {}).filter((x) => x.cost === cost);
-  const med = (xs: number[]) => { const a = [...xs].sort((p, q) => p - q); return a.length ? a[Math.floor(a.length / 2)] : 0; };
-  const out = infos.length ? [0, 1, 2].map((k) => med(infos.map((x) => Math.max(x.onField[k] ?? 0, x.offField[k] ?? 0) * (1 + ((x.hp[k] ?? 0) / 100) * MODEL.hpWeight)))) : (STRENGTH_FALLBACK[cost] ?? STRENGTH_FALLBACK[1]);
-  m.set(cost, out);
-  return out;
+  return squad.costMedian(pack, cost);
 }
 
-/** What a unit's own equipment does: stats on itself, and passives for the whole squad. */
+function singularityStats(charge?: number) {
+  return { stats: SINGULARITY.stats, scale: (charge ?? SINGULARITY.base) / SINGULARITY.base };
+}
+
 export function unitItems(u: Unit, place: "on" | "off", pack: CwPack, ctx: { singularity?: number; boss?: boolean; rating?: number; meal4?: boolean; scripts?: number; bigBond?: boolean } = {}): { self: Stats; squad: Partial<Stats>[]; notes: string[] } {
-  let self = zeroStats();
-  const squad: Partial<Stats>[] = [];
-  const notes: string[] = [];
-  // Evolution Modification Module: the first advanced item counts as privileged.
-  const evo = u.items.includes("Evolution Modification Module");
-  const firstAdv = u.items.find((it) => itemKind(pack, it) === "advanced" && !isPrivileged(it));
-  for (const it of [...u.items, ...(u.dice ?? [])]) {
-    if (it === "Imploding Singularity") { for (const line of SINGULARITY.stats) self = addStats(self, statLine(line), (ctx.singularity ?? SINGULARITY.base) / SINGULARITY.base); continue; }
-    const fx = itemEffect(pack, it, { place, stars: u.stars, boss: !!ctx.boss, privileged: (evo && it === firstAdv) || isPrivileged(it), cost: u.cost, rating: ctx.rating, meal4: ctx.meal4, scripts: ctx.scripts, bigBond: ctx.bigBond });
-    self = addStats(self, fx.self);
-    if (Object.keys(fx.squad).length) squad.push(fx.squad);
-    if (fx.notes.length) notes.push(`${it}: ${fx.notes.join(", ")}`);
-    if (pack.equipment?.advanced.find((a) => a.name === baseItem(it))?.users.includes(u.name)) self = addStats(self, { str: MODEL.recommended });
-  }
-  return { self, squad, notes };
+  return squad.unitItems(u, place, pack, { ...ctx, singularity: singularityStats(ctx.singularity) });
 }
 
-/** One unit's strength in a position on its own: wiki strength, HP bonus and its equipment's stats. */
 export function unitPower(u: Unit, place: "on" | "off", pack: CwPack, ctx: { singularity?: number; boss?: boolean } = {}): number {
-  const base = unitBase(u, place, pack);
-  if (!base) return 0;
-  return base * powerMult(unitItems(u, place, pack, ctx).self, place);
+  return squad.unitPower(u, place, pack, { ...ctx, singularity: singularityStats(ctx.singularity) });
 }
 
 /** The season's bonds with this run's variant rules. */
@@ -2216,8 +2167,6 @@ export function placedBondStates(s: RunState, pack: CwPack) {
   const board = [...placed.map((x) => ({ name: x.u.name, stars: x.u.stars })), ...plotOf(s).holders.filter((h) => !h.disabled && placed.some((x) => x.u.uid === h.uid) && h.option.startsWith("bond:")).map((h) => ({ name: `${h.name}#${h.uid}`, stars: 1 as const }))];
   return boardBonds(board, bondList);
 }
-
-export interface SummonPower extends Summon { power: number }
 
 /** Aha's star from the Elation Bond level (Bond levels 3/5/6/8 → 1★–4★; 0 = no Aha). */
 export function ahaStar(s: RunState, pack: CwPack): number {
@@ -2271,123 +2220,37 @@ export function teamPower(s: RunState, pack: CwPack) {
   const boss = kind === "Boss" || kind === "Encounter";
   const av = countdownOf(s, kind);
   const touched = placedBondStates(s, pack);
-  const fighters = placed.filter((x) => !x.u.npc);
-  // Meal Components scale with the "Restaurant Star Rating" (total stars of deployed The Grand Restaurant characters);
-  // Stellaron Hunter Cartridges with the squad's Script Equipment (1/2/3 pieces at Bond 2/3/5).
-  const restaurant = touched.find((b) => b.bond.name === "The Grand Restaurant");
-  const hunters = touched.find((b) => b.bond.name === "Stellaron Hunters")?.count ?? 0;
-  const ctx = { singularity: s.escapade?.singularity, boss, rating: restaurant ? fighters.filter((x) => restaurant.bond.members.includes(x.u.name)).reduce((n, x) => n + x.u.stars, 0) : 0, meal4: (restaurant?.count ?? 0) >= 4,
-    scripts: hunters >= 5 ? 3 : hunters >= 3 ? 2 : hunters >= 2 ? 1 : 0, bigBond: touched.some((b) => b.tier && b.count >= 4) };
-  const items = new Map(placed.map((x) => [x.u.uid, unitItems(x.u, x.place, pack, ctx)]));
-  const bases = new Map(fighters.map((x) => [x.u.uid, unitBase(x.u, x.place, pack)]));
-  const raw = fighters.reduce((n, x) => n + (bases.get(x.u.uid) ?? 0) * powerMult(items.get(x.u.uid)!.self, x.place), 0);
-  // Equipment passives that help the whole squad (Weapon Master, Meteor Wings, Sturdy Plate…).
   const aStar = ahaStar(s, pack);
-  // Aha's Survival/Support equipment works for the squad all the time (Aha User Manual ⑥).
-  const ahaSquad = aStar ? (s.aha?.items ?? []).map((it) => itemEffect(pack, it, { place: "on", stars: aStar, boss }).squad) : [];
-  const squadItems = [...[...items.values()].flatMap((x) => x.squad), ...ahaSquad].reduce<Stats>((a, b) => addStats(a, b), zeroStats());
-  const bonds = touched.filter((b) => b.tier);
-  const teamBonds = bonds.filter((b) => b.bond.category !== PLOT_ARMOR_RULES.bondCategory);
-  const idle = placed.filter((x) => !x.u.npc && !bases.get(x.u.uid)).map((x) => x.u.name);
-  const bctx: BondCtx = {
-    placed: fighters.map((x) => ({ uid: x.u.uid, name: x.u.name, cost: x.u.cost, stars: x.u.stars, items: x.u.items, place: x.place, base: (bases.get(x.u.uid) ?? 0) * powerMult(items.get(x.u.uid)!.self, x.place) })),
-    nodes: globalIndex(s.plane, s.node) + 1, chimeraEnergy: s.chimeraEnergy, chimeraExtra: ruleN(s, "chimeraExtra"), chimeraStar: ruleN(s, "chimeraStar"), av: av ?? 150, boss, storeLevel: s.level, isBasic: (i) => isBasic(pack, i),
-  };
-  const effects = teamBonds.map((b) => bondEffect(pack, b, bctx));
-  // Every character's kit for where they stand: team buffs, enemy debuffs, ally actions, shields, healing, named summons (kits.ts).
-  const kits = fighters.map((x) => ({ x, k: kitEffect(pack.info?.[x.u.name], x.u.name, x.u.stars, x.place, x.u.cost) }));
-  const kitSquad = kits.reduce<Stats>((a, { k }) => addStats(a, k.squad), zeroStats());
-  const memberOf = (e: (typeof effects)[number], name: string) => teamBonds.find((b) => b.bond.name === e.bond)?.bond.members.includes(name) ?? false;
-  // 4.7 extras: Trailblaze Store stats, Plot Armor (options, Plot Armor Bonds, Roll-Call 7).
-  const store = storeStats(s);
   const rule = s.variants?.["Phantasmoon Games"];
   const phantasmoon = touched.find((b) => b.bond.name.startsWith("Phantasmoon Games"))?.count ?? 0;
   const rollCall7 = !!rule && /Roll-Call/.test(rule) && phantasmoon >= PLOT_ARMOR_RULES.rollCall.boostAt;
-  const ctxs: UnitCtx[] = fighters.map((x) => ({ uid: x.u.uid, name: x.u.name, cost: x.u.cost, stars: x.u.stars, place: x.place, bonds: touched.filter((b) => b.bond.members.includes(x.u.name)).map((b) => b.bond.name.replace(/: .*$/, "")) }));
-  const share = (c: UnitCtx) => effects.filter((e) => memberOf(e, c.name)).reduce((n, e) => n + (e.members.str ?? 0) + (e.members.dmg ?? 0), 0);
-  const per = fighters.map((x) => {
-    const c = ctxs.find((y) => y.uid === x.u.uid)!;
-    const plot = plotUnitBonus(s, pack, c, ctxs, rollCall7, share);
-    let st = addStats(items.get(x.u.uid)!.self, squadItems);
-    const noBonds = st;
-    for (const e of effects) {
-      if (memberOf(e, x.u.name)) st = addStats(st, e.members);
-      st = addStats(st, e.squad);
-      const own = e.perUnit.get(x.u.uid);
-      if (own) st = addStats(st, own);
-    }
-    st = addStats(st, kitSquad);
-    // Cipher's fixed "Coin of Whimsy": Lucky Strike Rate 5%, and her record multiplier grows with Charge (0.5%/0.6%/0.8% per 10).
-    if (x.u.name === "Cipher") st = addStats(st, { lucky: 0.05, dmg: Math.floor(ruleN(s, "whimsy") / 10) * [0.005, 0.006, 0.008][Math.min(2, x.u.stars - 1)] });
-    st = addStats(st, advantageStats(s.advantage ?? []));
-    if (s.advantage?.includes("battle-prep")) st = addStats(st, { dmg: 0.05 });
-    st = addStats(st, { on: store.on, off: store.off, dmg: store.team, str: plot.strength, spd: plot.spd });
-    const base = bases.get(x.u.uid) ?? 0;
-    return { uid: x.u.uid, name: x.u.name, place: x.place, power: base * powerMult(st, x.place), noBonds: base * powerMult(noBonds, x.place), spd: st.spd, plot: plot.strength, stats: st };
-  });
-  // Named Environment/Strategy combat rules (rules.ts): squad and per-character stats, star-ups, enemy changes.
   const ruleNames = [s.environment?.name, ...s.strategies.map((x) => x.name)].filter((n): n is string => !!n && !!RULE_INFO[n]);
-  const shared = (name: string) => teamBonds.filter((b) => (b.bond.category === "Faction" || b.bond.category === "School") && b.bond.members.includes(name)).length;
-  const rules = ruleNames.length ? combatRules(ruleNames, ruleCtx(s, pack, per.map((p) => { const f = fighters.find((x) => x.u.uid === p.uid)!; return { uid: p.uid, name: p.name, cost: f.u.cost, stars: f.u.stars, items: f.u.items, place: p.place, power: p.power, lucky: p.stats.lucky, sharedBonds: shared(p.name) }; }),
-    av ?? 150, boss, teamBonds, kits.reduce((n, { k }) => n + k.summons.length, 0) + effects.reduce((n, e) => n + e.summons.length, 0))) : null;
-  if (rules) for (const p of per) {
-    const f = fighters.find((x) => x.u.uid === p.uid)!;
-    const up = rules.starUp.get(p.uid);
-    const base = up ? unitBase({ ...f.u, stars: up.stars as 1 | 2 | 3 }, p.place, pack) * up.mult : bases.get(p.uid) ?? 0;
-    p.stats = addStats(addStats(p.stats, rules.squad), rules.per.get(p.uid) ?? {});
-    p.spd = p.stats.spd;
-    p.power = base * powerMult(p.stats, p.place);
-  }
-  // Elation: Aha Instants, Punchline, Certified Banger, Lucky Strike (elation.ts).
-  const elation = simulateElation(
-    per.map((x) => ({ uid: x.uid, name: x.name, cost: fighters.find((f) => f.u.uid === x.uid)!.u.cost, stars: fighters.find((f) => f.u.uid === x.uid)!.u.stars, place: x.place, power: x.power, spdAmp: x.spd + (pack.info?.[x.name]?.spd?.[fighters.find((f) => f.u.uid === x.uid)!.u.stars - 1] ?? 0) / 100, lucky: x.stats.lucky, luckyDmg: x.stats.luckyDmg, elation: 0 })),
-    ahaStats(s, pack, aStar), av ?? 150, `${s.seed}:${s.tick}:${s.plane}-${s.node}`,
-  );
-  // Silver Wolf LV.999: Hidden MMR at 180+ adds DMG Amplification.
-  if (elation.hiddenMmr !== undefined && elation.hiddenMmr >= 180) {
-    const sw = per.find((x) => x.name === "Silver Wolf LV.999");
-    if (sw) {
-      const f = fighters.find((x) => x.u.uid === sw.uid)!;
-      // Awesome Shades: more DMG Amplification as Hidden MMR passes 180 / 240 / 300.
-      const shades = itemEffect(pack, f.u.items.find((i) => i.startsWith("Awesome Shades")) ?? "", { place: sw.place, stars: f.u.stars, boss, mmr: elation.hiddenMmr }).self.dmg ?? 0;
-      const up = [15, 20, 25][Math.min(2, f.u.stars - 1)] / 100 + shades;
-      const before = powerMult(sw.stats, sw.place);
-      sw.stats = addStats(sw.stats, { dmg: up });
-      sw.power *= before > 0 ? powerMult(sw.stats, sw.place) / before : 1;
-    }
-  }
-  const elationPower = elation.damage / Math.max(1, (av ?? 150) / 100);
-  const units = per.reduce((n, x) => n + x.power, 0);
-  const bonus = units / Math.max(1, per.reduce((n, x) => n + x.noBonds, 0)) - 1;
-  // Bond summons fight too (Crimson Thorns, Starskiff, Quintet Joint, Soul, Aha, chimeras, Svarog, Dan Heng • Permansor Terrae…).
-  // Named summons from kits (Numby, Lightning-Lord, Little Ica…) replace the Summon Bond's generic ones and get its Summon Power.
-  const summonBond = effects.find((e) => e.bond === "Summon");
-  const summonPowerLevel = summonBond ? Number(/Summon Power (\d)/.exec(summonBond.summons[0]?.note ?? "")?.[1] ?? 0) : 0;
-  const kitOwners = new Set(kits.filter(({ k }) => k.summons.length).map(({ x }) => x.u.name));
-  const kitSummons: Summon[] = kits.flatMap(({ x, k }) => k.summons.map((sm) => ({ name: sm.name, bond: `${x.u.name}'s kit`, emoji: "✨", spd: 110, share: 0,
-    power: (per.find((p) => p.uid === x.u.uid)?.power ?? 0) * sm.share * (summonBond && summonBond.summons.some((g) => g.name === `${x.u.name}'s summon`) ? 1 + 0.25 * summonPowerLevel : 1), note: sm.note })));
-  const bondSummons = effects.flatMap((e) => e.summons).filter((m) => !(m.bond === "Summon" && kitOwners.has(m.name.replace(/'s summon$/, ""))));
-  const summons: SummonPower[] = [...bondSummons, ...kitSummons].map((m) => {
-    if (m.character) {
-      const src = fighters.find((x) => x.u.name === "Dan Heng • Imbibitor Lunae");
-      const copy: Unit = { uid: -1, name: m.character.name, cost: m.character.cost, stars: m.character.stars, items: (src?.u.items ?? []).slice(0, m.character.stars) };
-      return { ...m, power: unitPower(copy, m.character.place, pack, ctx) * powerMult(squadItems, m.character.place) };
-    }
-    return { ...m, power: m.power ?? m.share * units };
-  });
-  const summonPower = summons.reduce((n, m) => n + m.power, 0);
   const whistles = placed.filter((x) => x.u.items.includes("Trailblaze's Whistle")).length;
-  const express = expressPower(s, av, whistles);
-  const robot = robotFor(s, kind);
-  const robotBonus = robot ? (robot.mult / 100) * Math.max(1, Math.floor(((av ?? 150) * robot.spd) / 10000)) * 0.01 : 0;
-  const power = (units + summonPower + elationPower) * (1 + express.bonus + robotBonus + elation.repellency * 0.5);
-  return { raw, bonus, power, bonds, idle, per, summons, effects, rules, kits: kits.map(({ x, k }) => ({ uid: x.u.uid, name: x.u.name, kit: k })), express, robot: robot ? { ...robot, bonus: robotBonus } : null, store, rollCall7, squadItems, elation, elationPower, ahaStar: aStar };
+  return squad.resolveSquad(pack, {
+    placed, touched, boss, av,
+    bondContext: {
+      nodes: globalIndex(s.plane, s.node) + 1, chimeraEnergy: s.chimeraEnergy,
+      chimeraExtra: ruleN(s, "chimeraExtra"), chimeraStar: ruleN(s, "chimeraStar"),
+      storeLevel: s.level, isBasic: (i) => isBasic(pack, i),
+    },
+    singularity: singularityStats(s.escapade?.singularity),
+    aha: ahaStats(s, pack, aStar), ahaItems: s.aha?.items ?? [],
+    elationSeed: `${s.seed}:${s.tick}:${s.plane}-${s.node}`,
+    store: storeStats(s), express: expressPower(s, av, whistles), robot: robotFor(s, kind),
+    whimsy: ruleN(s, "whimsy"), advantage: advantageStats(s.advantage ?? []),
+    battlePrep: !!s.advantage?.includes("battle-prep"),
+    plotBondCategory: PLOT_ARMOR_RULES.bondCategory, rollCall7,
+    plotBonus: (member, all, share) => plotUnitBonus(s, pack, member, all, rollCall7, share),
+    resolveRules: ruleNames.length
+      ? (units, bonds, summons) => combatRules(ruleNames, ruleCtx(s, pack, units, av ?? 150, boss, bonds, summons))
+      : undefined,
+  });
 }
 
 /** Average strength of a cost at a (fractional) star level, from the pack's character pages. */
 function avgStrength(pack: CwPack, cost: number, star: number): number {
   const infos = Object.values(pack.info ?? {}).filter((i) => i.cost === cost);
-  const at = (k: number) => (infos.length ? infos.reduce((n, i) => n + Math.max(i.onField[k] ?? 0, i.offField[k] ?? 0) * (1 + ((i.hp[k] ?? 0) / 100) * MODEL.hpWeight), 0) / infos.length : (STRENGTH_FALLBACK[cost] ?? STRENGTH_FALLBACK[1])[k]);
+  const at = (k: number) => (infos.length ? infos.reduce((n, i) => n + Math.max(i.onField[k] ?? 0, i.offField[k] ?? 0) * (1 + ((i.hp[k] ?? 0) / 100) * MODEL.hpWeight), 0) / infos.length : (squad.STRENGTH_FALLBACK[cost] ?? squad.STRENGTH_FALLBACK[1])[k]);
   const lo = Math.min(2, Math.floor(star - 1)), hi = Math.min(2, lo + 1), f = star - 1 - lo;
   return at(lo) * (1 - f) + at(hi) * f;
 }
@@ -2433,11 +2296,7 @@ export function enemyLevel(s: RunState, pack: CwPack, kind: NodeKind = nodeKind(
 
 /** Countdown (Action Value) of a node, or null for Reward nodes. */
 export function countdownOf(s: RunState, kind: NodeKind = nodeKind(s)): number | null {
-  if (kind === "Reward") return null;
-  const base = (RULES.actionValue[s.plane]?.[kind === "Boss" ? 1 : 0] ?? 150) * RULES.cycles;
-  // Showdown Impending: Boss −30, Encounter +20. Satisfying Brawl: Combat −30, Boss +20.
-  const d = (hasAffix(s, "Showdown Impending") ? (kind === "Boss" ? -30 : kind === "Encounter" ? 20 : 0) : 0) + (hasAffix(s, "Satisfying Brawl") ? (kind === "Boss" ? 20 : kind === "Combat" || kind === "Strategy" ? -30 : 0) : 0);
-  return Math.max(50, base + d);
+  return countdown(kind, RULES.actionValue[s.plane], RULES.cycles, affixesOf(s).active);
 }
 
 /**
@@ -2445,100 +2304,26 @@ export function countdownOf(s: RunState, kind: NodeKind = nodeKind(s)): number |
  * kit profile from their stats), summons and helpers, Elation hits, and the enemies with their HP, ATK and SPD.
  */
 export function buildFight(s: RunState, pack: CwPack, tp: ReturnType<typeof teamPower>, kind: NodeKind, rng: () => number, trotter = false) {
-  const boss = kind === "Boss";
   const limit = countdownOf(s, kind);
   const level = enemyLevel(s, pack, kind);
   const boost = enemyBoost(pack.difficulty, level, s.plane);
   const { active, siphoned } = affixesOf(s);
   const frenzied = isFrenzied(s);
-  const mods = (type: "normal" | "elite" | "boss") => affixStats(active, siphoned, { type, plane: s.plane, bossNode: boss, frenzied });
-  const companion = s.escapade ? (s.escapade.variant === "bw-weaken" && kind === "Combat" && nodeKinds(s.plane, s).lastIndexOf("Combat") === s.node ? ESCAPADE_ASSUMED.weakenedMult : 1) : 1;
-  // Cracking Chip: a Weakened node's enemies have less Max HP, DMG and SPD.
-  const weak = 1 - weakened(s);
-  const enemySpd = (t: "normal" | "elite" | "boss") => ENEMY_ASSUMED.spd[t] * (1 + boost.spd / 100) * (companion < 1 ? companion : 1) * mods(t).spd * weak;
-  const placed = [...s.on.map((u) => ({ u, place: "on" as const })), ...s.off.map((u) => ({ u, place: "off" as const }))].filter((x): x is { u: Unit; place: "on" | "off" } => !!x.u && !x.u.npc);
-  const holders = new Set(plotOf(s).holders.filter((h) => !h.disabled).map((h) => h.uid));
-  // DMG_SCALE only makes the numbers read like the game's (a 1-cost hits for about a thousand); it scales DMG and enemy HP alike.
-  const squadMult = (1 + tp.elation.repellency * 0.5) * ENGINE_ASSUMED.dmgScale;
-  const allies: FighterIn[] = placed.map((x) => {
-    const per = tp.per.find((p) => p.uid === x.u.uid);
-    const info = pack.info?.[x.u.name];
-    const st = per?.stats ?? zeroStats();
-    const hpAmp = (info?.hp[x.u.stars - 1] ?? 0) / 100;
-    const spd = (info?.spd?.[x.u.stars - 1] ?? 0) / 100 + st.spd;
-    const profile = profileFor(pack, x.u.name, x.u.stars, x.place, x.u.cost);
-    // The kit's size against the typical one, and its growth with the star rating (profiles.kitScale).
-    const ks = kitScale(pack, x.u.name, x.u.stars, x.place, x.u.cost);
-    const pm = powerMult(st, x.place);
-    const raw = per && pm > 0 ? (per.power * offenseMult(st, x.place)) / pm / (info ? 1 + hpAmp * MODEL.hpWeight : 1) : 0;
-    // With wiki numbers, `hit` is one 100%-of-ATK instance, sized so the kit deals Strength × scale in the reference
-    // fight (area attacks then pay off against waves as written). Without, the kit keeps its shape and deals Strength × scale.
-    const factor = ks.wiki ? ks.power / ks.scale : profileFactor(profile, { limit, spd, boss, enemySpd: enemySpd(boss ? "boss" : "normal"), energy: st.energy }) / ks.scale;
-    return { name: x.u.name, cost: x.u.cost, stars: x.u.stars, place: x.place, hit: (raw * squadMult) / factor, spd, maxHp: (ENGINE_ASSUMED.allyHp.base + ENGINE_ASSUMED.allyHp.perCost * x.u.cost) * Math.max(0.3, 1 + hpAmp + st.hp),
-      mit: st.mit, lucky: st.lucky, luckyDmg: st.luckyDmg, energy: st.energy, brk: st.brk, support: st.support, items: x.u.items.length, plotArmor: holders.has(x.u.uid), profile, idle: !per || per.power <= 0 };
-  });
-  const squadHit = allies.reduce((n, a) => n + a.hit, 0);
-  // Bond summons, the Astral Express and Mr. Yang's Belobog Robot fight alongside the squad: a helper's strength is per 100 Action Value, so a faster one hits lighter and more often.
-  const helper = (name: string, powerPer100: number, summon: NonNullable<FighterIn["summon"]>, cost = 3): FighterIn => ({ name, cost, stars: 1, place: "on", hit: summon.spd ? (powerPer100 * 100) / summon.spd : powerPer100, spd: 0, maxHp: 1, mit: 0, lucky: 0, luckyDmg: 0, summon });
-  for (const m of tp.summons) {
-    if (m.character) { const info = infoOf(pack, m.character.name); const c = m.character; allies.push({ name: c.name, cost: c.cost, stars: c.stars, place: c.place, hit: m.power * squadMult, spd: (info?.spd?.[c.stars - 1] ?? 0) / 100, maxHp: (ENGINE_ASSUMED.allyHp.base + ENGINE_ASSUMED.allyHp.perCost * c.cost) * (1 + (info?.hp[c.stars - 1] ?? 0) / 100), mit: 0, lucky: 0, luckyDmg: 0, profile: profileOf(info, c.name, c.stars, c.place, c.cost, typicalMoves(pack)) }); }
-    else allies.push(helper(m.name, m.power * squadMult, { emoji: m.emoji, bond: m.bond, spd: m.spd, note: m.note }));
-  }
-  if (tp.express.bonus > 0) allies.push(helper("Astral Express", squadHit * tp.express.bonus, { emoji: "🚂", bond: "Trailblaze Silver Rail", spd: tp.express.spd, note: tp.express.spd ? `${tp.express.spd} SPD` : "crashes in at the start" }, 5));
-  if (tp.robot) allies.push(helper("Belobog Robot", squadHit * tp.robot.bonus, { emoji: "🤖", bond: "Mr. Yang", spd: tp.robot.spd, note: `${tp.robot.mult}% base DMG` }, 4));
-  // Elation: Aha takes part as an attacker; Elation Skills, Punchline and Certified Banger happen at their own times.
-  const el: ElationResult = tp.elation;
-  let scripted: NonNullable<FightIn["scripted"]> = [];
-  let notes: NonNullable<FightIn["notes"]> = [];
-  if (el.active && kind !== "Reward") {
-    const ahaIndex = allies.length;
-    allies.push({ name: "Aha", cost: 5, stars: 1, place: "on", hit: 0, spd: 0, maxHp: 1, mit: 0, lucky: 0, luckyDmg: 0, summon: { emoji: "🎭", bond: "Elation", spd: Math.round(el.ahaSpd), note: `${el.instants} Aha Instant${el.instants === 1 ? "" : "s"}`, scripted: true } });
-    const idx = (uid?: number) => (uid === undefined ? ahaIndex : placed.findIndex((x) => x.u.uid === uid));
-    // Elation Cartridge: more Elation and Elation DMG Amplification for the whole squad's Elation DMG.
-    const cartridge = elationCartridge(placed.flatMap((x) => x.u.items));
-    scripted = el.events.filter((e) => (e.kind === "hit" || e.kind === "lucky") && (e.amount ?? 0) > 0).map((e) => ({ t: e.t, ally: idx(e.uid), amount: e.amount! * ENGINE_ASSUMED.dmgScale * cartridge, lucky: e.lucky, text: e.text.replace(/: [\d.]+(?=$| \()/, ""), all: /all enemies/i.test(e.text) })).filter((x) => x.ally >= 0);
-    notes = el.events.filter((e) => e.kind !== "hit" && e.kind !== "lucky").map((e) => ({ t: e.t, kind: e.kind as TlKind, text: e.text, punchline: e.punchline, turn: e.kind === "aha" ? ahaIndex : e.kind === "elation" ? idx(e.uid) : undefined }));
-  }
-  // Enemies: the node's strength becomes HP over the countdown; ATK and SPD rise with the difficulty level (enemies.ts).
-  const oppData = pack.opponents?.find((o) => o.name === s.nodeOpponent);
-  const strength = enemyPower(s, pack, kind) * (trotter ? ESCAPADE_ASSUMED.trotterMult : 1) * (tp.rules?.enemyMult ?? 1);
-  const totalHp = strength * ((limit ?? ENEMY_ASSUMED.openCountdown) / 100) * ENEMY_ASSUMED.hpScale * ENGINE_ASSUMED.dmgScale * weak * ((gmConsole(s)?.hp ?? 100) / 100);
-  const atk = (t: "normal" | "elite" | "boss") => ENEMY_ASSUMED.refHp * ENEMY_ASSUMED.atkShare[t] * ENEMY_ASSUMED.atkByPlane[s.plane] * (1 + boost.atk / 100) * (kind === "Reward" ? 0.3 : 1) * (kind === "Encounter" && s.encounter === "hard" ? 1.2 : 1) * (companion < 1 ? companion : 1) * mods(t).dmg * weak;
   const lastCombat = kind === "Combat" && nodeKinds(s.plane, s).lastIndexOf("Combat") === s.node;
-  let enemies: EnemyIn[];
-  let enemyNames: string[];
-  if (boss) {
-    const name = oppData?.bosses.join(" + ") ?? "Boss";
-    enemyNames = oppData ? [name] : [];
-    enemies = [{ name, boss: true, hp: totalHp * mods("boss").hp, atk: atk("boss"), spd: enemySpd("boss"), wave: 1, phases: s.plane === 2 ? 3 : 2 }];
-  } else {
-    const count = kind === "Reward" ? 4 : 5 + (lastCombat ? 1 : 0);
-    const list = Array.from({ length: count }, (_, k) => {
-      const elite = lastCombat && k >= 4;
-      const names = elite ? oppData?.elites : oppData?.normals;
-      return { name: names?.length ? names[Math.floor(rng() * names.length)] : kind === "Reward" ? "Independent Venture" : "Enemy", elite };
-    });
-    const waves = 2, perWave = Math.ceil(list.filter((e) => !e.elite).length / waves);
-    const weights = list.map((e) => (e.elite ? ENEMY_ASSUMED.weight.elite : ENEMY_ASSUMED.weight.normal));
-    const sum = weights.reduce((a, b) => a + b, 0);
-    let normals = 0;
-    enemies = list.map((e, k) => ({ name: e.name, elite: e.elite || undefined, hp: ((totalHp * weights[k]) / sum) * mods(e.elite ? "elite" : "normal").hp, atk: atk(e.elite ? "elite" : "normal"), spd: enemySpd(e.elite ? "elite" : "normal"), wave: e.elite ? waves : Math.min(waves, Math.floor(normals++ / perWave) + 1) }));
-    // Affix enemies in Combat nodes: a Time Assassin (its attacks take 7 off the countdown) and a Squad Life Assassin (2 Squad HP per attack).
-    if (kind === "Combat" || kind === "Strategy") {
-      const one = totalHp / sum;
-      if (active.includes("Time Assassin") && rng() < AFFIX_ASSUMED.timeAssassinChance) enemies.push({ name: "Time Assassin", hp: one, atk: 0, spd: enemySpd("normal"), wave: 1, assassin: "time" });
-      if (active.includes("Squad Life Assassin")) enemies.push({ name: "Squad Life Assassin", hp: one, atk: 0, spd: enemySpd("normal"), wave: 1, assassin: "squad" });
-    }
-    enemyNames = !oppData ? [] : kind === "Reward" ? ["Independent Venture"] : [...new Set(list.map((e) => e.name))];
-  }
-  const input: FightIn = {
-    allies, enemies, limit, boss,
-    reviveCost: Math.max(0, (rankNumber(s.rank) >= 3 ? 35 : 15) - (s.advantage?.includes("action-recovery") ? 10 : 0) - (tp.rules?.reviveCut ?? 0)),
-    affixes: active,
-    // Malevolent Smirk drains Punchline after enemy attacks: Elation DMG −20% (Punchline is simulated before the fight).
-    scripted: active.includes("Malevolent Smirk") ? scripted.map((x) => ({ ...x, amount: x.amount * 0.8 })) : scripted, notes, idleItems: s.bag.filter((i) => !specialItem(i) && !isOre(i)).length, summoned: tp.kits.reduce((n, k) => n + k.kit.summons.length, 0),
-  };
-  return { input, placed, enemyNames, level, boost, frenzied, weak: 1 - weak };
+  const companion = s.escapade?.variant === "bw-weaken" && lastCombat ? ESCAPADE_ASSUMED.weakenedMult : 1;
+  const holders = new Set(plotOf(s).holders.filter((h) => !h.disabled).map((h) => h.uid));
+  const oppData = pack.opponents?.find((o) => o.name === s.nodeOpponent);
+  const { input, placed, enemyNames, weak } = assembleFight(pack, {
+    placed: placedOf(s), squad: tp, holders,
+    rank: rankNumber(s.rank), actionRecovery: !!s.advantage?.includes("action-recovery"),
+    idleItems: s.bag.filter((i) => !specialItem(i) && !isOre(i)).length,
+    opposition: {
+      kind, plane: s.plane, limit, boost, active, siphoned, frenzied, companion, lastCombat,
+      strength: enemyPower(s, pack, kind), trotterMult: trotter ? ESCAPADE_ASSUMED.trotterMult : 1,
+      weakened: weakened(s), gmHp: gmConsole(s)?.hp, opponent: oppData, hardEncounter: s.encounter === "hard",
+    },
+  }, rng);
+  return { input, placed, enemyNames, level, boost, frenzied, weak };
 }
 
 /** How this fight goes when replayed `n` times with different luck: the share won, and averages. */

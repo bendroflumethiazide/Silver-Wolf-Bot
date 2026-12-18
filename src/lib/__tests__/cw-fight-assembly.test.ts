@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest";
+import { assembleFight } from "../currencywars/fight/assemble";
+import { buildOpposition, countdown, type OppositionContext } from "../currencywars/fight/opposition";
+import { resolveSquad, type SquadContext } from "../currencywars/fight/squad";
+import type { CwPack } from "../currencywars/sim";
+
+const pack: CwPack = {
+  season: "test", version: "test", fetchedAt: "", source: "", license: "",
+  characters: [{ name: "Pilot", cost: 2 }], bonds: [], odds: [], oddsFrom: "",
+  info: {
+    Pilot: { cost: 2, field: "both", roles: [], bonds: [], onField: [100], offField: [80], hp: [50], spd: [25] },
+  },
+  equipment: { basic: [{ name: "Gloves", tags: [], stats: "On-Field Strength 25%" }], advanced: [] },
+};
+
+function squadContext(): SquadContext {
+  return {
+    placed: [{ u: { uid: 7, name: "Pilot", cost: 2, stars: 1, items: ["Gloves"] }, place: "on" }],
+    touched: [], bondContext: { nodes: 1, storeLevel: 3, isBasic: (item) => item === "Gloves" },
+    boss: false, av: 300, aha: null, ahaItems: [], elationSeed: "assembly",
+    store: { on: 0, off: 0, team: 0, spd: 0 },
+    express: { bonus: 0, collisions: 0, spd: 0, mult: 0, rail: 0 }, robot: null,
+    whimsy: 0, advantage: {}, battlePrep: false, plotBondCategory: "Plot Armor", rollCall7: false,
+  };
+}
+
+function opposition(): OppositionContext {
+  return {
+    kind: "Combat", plane: 0, limit: 300, boost: { atk: 0, hp: 0, spd: 0 },
+    active: [], siphoned: 0, frenzied: false, companion: 1, weakened: 0, strength: 100, trotterMult: 1,
+    opponent: { name: "Test", normals: ["A", "B"], elites: ["C"], bosses: ["D", "E"] },
+    hardEncounter: false, lastCombat: false,
+  };
+}
+
+describe("fight assembly from plain combat inputs", () => {
+  it("uses the equipment and page stats for a fighter with no kit moves", () => {
+    const ctx = squadContext();
+    const squad = resolveSquad(pack, ctx);
+    // 100 Strength, 25% from equipment, 50% HP weighted at half for display.
+    expect(squad.raw).toBe(156.25);
+    expect(squad.per[0].stats.on).toBe(0.25);
+    const { input } = assembleFight(pack, {
+      placed: ctx.placed, squad, opposition: opposition(), holders: new Set([7]),
+      rank: 3, actionRecovery: false, idleItems: 2,
+    }, () => 0);
+    expect(input.allies).toHaveLength(1);
+    expect(input.allies[0]).toMatchObject({
+      name: "Pilot", place: "on", hit: 1250, spd: 0.25, maxHp: 1800, plotArmor: true, items: 1,
+    });
+    expect(input).toMatchObject({ limit: 300, boss: false, reviveCost: 35, idleItems: 2 });
+    expect(input.enemies).toHaveLength(5);
+  });
+
+  it("applies Plot Armor before evaluating rules for allies and enemies", () => {
+    const ctx = squadContext();
+    const squad = resolveSquad(pack, {
+      ...ctx,
+      plotBonus: () => ({ strength: 0.25, spd: 0 }),
+      resolveRules: (units) => {
+        expect(units[0]).toMatchObject({ uid: 7, power: 187.5 });
+        return { squad: { spd: 0.25 }, per: new Map(), starUp: new Map(), enemyMult: 0.5, reviveCut: 5, notes: [] };
+      },
+    });
+    const { input } = assembleFight(pack, {
+      placed: ctx.placed, squad, holders: new Set([7]), opposition: { ...opposition(), trotterMult: 0.5 },
+      rank: 1, actionRecovery: false, idleItems: 0,
+    }, () => 0);
+    expect(input.allies[0].hit).toBeCloseTo(1500);
+    expect(input.allies[0].spd).toBe(0.5);
+    expect(input.reviveCost).toBe(10);
+    expect(input.enemies[0].hp).toBeCloseTo(162);
+  });
+
+  it("keeps the two countdown columns, affix deltas and open Reward nodes", () => {
+    const av = [150, 180];
+    expect(countdown("Combat", av, 2, [])).toBe(300);
+    expect(countdown("Boss", av, 2, [])).toBe(360);
+    expect(countdown("Boss", av, 2, ["Showdown Impending"])).toBe(330);
+    expect(countdown("Encounter", av, 2, ["Showdown Impending"])).toBe(320);
+    expect(countdown("Strategy", av, 2, ["Satisfying Brawl"])).toBe(270);
+    expect(countdown("Reward", av, 2, [])).toBeNull();
+  });
+
+  it("draws the five wave members before rolling for Time Assassin on the same stream", () => {
+    const rolls = [0.9, 0.1, 0.8, 0.2, 0.7, 0.4, 0.6];
+    const { enemies, enemyNames } = buildOpposition({ ...opposition(), active: ["Time Assassin"] }, () => rolls.shift()!);
+    expect(rolls).toEqual([0.6]);
+    expect(enemyNames).toEqual(["B", "A"]);
+    expect(enemies.map((e) => [e.name, e.wave])).toEqual([
+      ["B", 1], ["A", 1], ["B", 1], ["A", 2], ["B", 2], ["Time Assassin", 1],
+    ]);
+    expect(enemies[0].hp).toBeCloseTo(648);
+    expect(enemies[0].atk).toBeCloseTo(196);
+    expect(enemies[0].spd).toBe(95);
+    expect(enemies[5]).toMatchObject({ atk: 0, assassin: "time" });
+  });
+
+  it("builds a weakened third-plane boss with no random draws", () => {
+    const ctx: OppositionContext = { ...opposition(), plane: 2, kind: "Boss", weakened: 0.25, gmHp: 200 };
+    const result = buildOpposition(ctx, () => { throw new Error("unexpected boss RNG draw"); });
+    expect(result.weak).toBe(0.25);
+    expect(result.enemyNames).toEqual(["D + E"]);
+    expect(result.enemies).toEqual([
+      { name: "D + E", boss: true, hp: 4860, atk: 504, spd: 86.25, wave: 1, phases: 3 },
+    ]);
+  });
+});
