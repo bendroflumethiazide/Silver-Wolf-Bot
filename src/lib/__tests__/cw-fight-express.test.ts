@@ -285,3 +285,69 @@ describe("combat rule windows use elapsed AV", () => {
     expect(h.map((e) => Math.round(e.amount!))).toEqual([148, 128, 108, 100, 100]);
   });
 });
+
+// Task 7 began with a review of the Express, Robot and Quintet damage code against the four damage rules it corrects
+// (targets, Lucky Strike, Get Out of Jail Free Card, overkill). The review confirmed no defect there; these fights are
+// its evidence, and pin how a helper's hit behaves under each rule.
+describe("task 7 review: helper hits under the targeting, Lucky Strike, protection and overkill rules", () => {
+  const quiet = { atk: 0, spd: 20 } as const;
+  const helpers = (): FighterIn[] => [
+    train(setup(2), 100),
+    assembled(board("main-belobog-robot")).input.allies.find((a) => a.robot)!,
+    assembled(board("main-quintet-level2")).input.allies.find((a) => a.quintet)!,
+  ];
+
+  it("a collision reaches the enemies alive when it starts, once each, and carries no overkill", () => {
+    const o = play([train(setup(2), 1000)], { enemies: [fe("A", 100, quiet), fe("B", 5000, quiet), fe("C", 300, quiet)] });
+    const own = hits(o, "store:express");
+    expect(crashes(o).map((c) => own.filter((h) => h.attack === c.attack).map((h) => [h.to, h.amount])))
+      .toEqual([[["e0", 100], ["e1", 1000], ["e2", 300]], [["e1", 1000]], [["e1", 1000]]]);
+    // The 900 left over from A and the 700 from C go nowhere: a collision is one hit per enemy, not a single-target hit.
+    expect(o.events.some((e) => e.effect?.endsWith(":overkill"))).toBe(false);
+    expect(o.dealt[0]).toBe(3400);
+  });
+
+  it("no helper has a Lucky Strike Rate (ASSUMED): no strike on any roll, and no roll for one", () => {
+    for (const helper of helpers()) {
+      expect(helper.lucky, helper.name).toBe(0);
+      let rolls = 0;
+      // Every roll is 0: a fighter with any rate at all would strike on every hit.
+      const o = simulateFight({ allies: [helper], enemies: [fe("Left", 1e8, { ...quiet, boss: true }), fe("Right", 1e8, { ...quiet, boss: true })], limit: 100, boss: false, flat: false, reviveCost: 15 }, () => { rolls++; return 0; });
+      const own = o.events.filter((e) => e.kind === "hit" && e.from === "a0");
+      expect(own.length, helper.name).toBeGreaterThan(1);
+      expect(own.some((e) => e.lucky), helper.name).toBe(false);
+      for (const e of own) expect(e.amount, helper.name).toBeCloseTo(helper.hit * (1 - ENGINE_ASSUMED.variance), 9);
+      // Two rolls place the wave's two enemies on the clock (startWave); after them, one per hit: its spread.
+      expect(rolls, helper.name).toBe(2 + own.length);
+    }
+  });
+
+  it("Get Out of Jail Free Card holds against the collision that triggers it; the next collision is another attack", () => {
+    const o = play([train(setup(2), 2000)], { enemies: [fe("Guard", 1000, quiet)], affixes: ["Get Out of Jail Free Card"] });
+    const own = hits(o, "store:express");
+    expect(own.map((e) => [e.t, e.amount])).toEqual([[10000 / 300, 900], [20000 / 300, 100]]);
+    expect(own[0].attack).not.toBe(own[1].attack);
+    // Anything else the first collision did to the Guard (Break DMG) took nothing.
+    expect(o.events.filter((e) => e.kind === "hit" && e.attack === own[0].attack && e !== own[0]).every((e) => e.amount === 0)).toBe(true);
+    expect(o).toMatchObject({ won: true, end: 20000 / 300 });
+  });
+
+  it("a Whistle collision is a separate attack from the Ultimate it follows: at the same moment, it can defeat the held enemy", () => {
+    const wearer = fa("Pilot", 2000, 1, { profile: { ult: { cost: 40, aoe: false, mult: 1 }, energyPerAction: 40 }, energy: 20 });
+    const o = play([wearer, train(setup(0, 0, [0], 0), 150)], { enemies: [fe("Guard", 1000, quiet)], affixes: ["Get Out of Jail Free Card"] });
+    const ult = hits(o, "a0:ultimate"), crash = hits(o, "store:express");
+    expect(ult.map((e) => [e.t, e.amount])).toEqual([[50, 900]]);
+    expect(crash.map((e) => [e.t, e.amount])).toEqual([[50, 100]]);
+    expect(crash[0].attack).not.toBe(ult[0].attack);
+    expect(o.events.filter((e) => e.kind === "boon" && /Get Out of Jail Free Card/.test(e.text ?? ""))).toHaveLength(1);
+    expect(o).toMatchObject({ won: true, end: 50 });
+  });
+
+  it("Lead by Example (ASSUMED as in 2.0.1): a helper is not ranked and its hits are neither cut nor raised", () => {
+    // The Express out-damages the Pilot a hundred times over, and the Pilot is still "the ally ranked first": 75%.
+    const o = play([fa("Pilot", 10), train(setup(2, 0, [], 0), 1000)], { affixes: ["Lead by Example"] });
+    expect(hits(o, "store:express")).toHaveLength(6);
+    expect(hits(o, "store:express").every((e) => e.amount === 1000)).toBe(true);
+    expect(hits(o, "a0:turn").map((e) => e.amount)).toEqual([7.5]);
+  });
+});

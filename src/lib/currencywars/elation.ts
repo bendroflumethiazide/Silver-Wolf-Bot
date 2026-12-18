@@ -73,8 +73,6 @@ export const PUNCHLINE = {
   afterPerElation: 1,
   startBanger: 20,
   bangerTurns: 2,
-  /** Lucky Strike Rate every Elation hit rolls before bonuses. */
-  baseLucky: 0.05,
 } as const;
 
 type Star4 = readonly [number, number, number, number?];
@@ -230,7 +228,7 @@ export interface ElationIn {
   mmr?: Record<number, MmrTier[]>;
 }
 
-/** What the engine tells the Elation state about one ally. */
+/** What the engine tells the Elation state about one ally. `lucky` is the resolved Lucky Strike Rate, the base 5% included. */
 export interface ElationAlly { name: string; cost: number; stars: number; place: "on" | "off"; lucky: number; luckyDmg: number; idle?: boolean; helper?: boolean; hasUltimate?: boolean }
 
 /** One use of an Elation move, opened by the engine: its hits share an attack id. */
@@ -356,7 +354,9 @@ export function createElation(setup: ElationIn, allies: readonly ElationAlly[], 
     const f = allies[who];
     let lucky = false, l = 1;
     if (o.canLucky !== false && !host.flat) {
-      const rate = PUNCHLINE.baseLucky + f.lucky + boost.lucky - host.luckyCut;
+      // The attacker's resolved rate already holds the sheet's base 5% (fight/squad.ts; Aha's is set in
+      // fight/assemble.ts): nothing is added for it here. Aha's own rate joins during Elation Skills, Lost Luck comes off.
+      const rate = Math.min(1, Math.max(0, f.lucky + boost.lucky - host.luckyCut));
       if (host.rng() < rate && !at.suppressed) { lucky = true; l = 2 + f.luckyDmg + boost.luckyDmg; }
     }
     const base = who === aha ? setup.ahaBase : setup.base[who] ?? 0;

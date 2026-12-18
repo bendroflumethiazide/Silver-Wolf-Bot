@@ -33,7 +33,8 @@ const BOND = (star: 1 | 2 | 3 | 4, more: Partial<AhaState> = {}): AhaState => {
 interface Dealt { ally: number; amount: number; all: boolean; lucky: boolean; raw: boolean; text: string; attack: number }
 interface Note { kind: string; ally?: number; text: string; punchline?: number; mmr?: number }
 const member = (name: string, stars = 2, place: "on" | "off" = "off", more: Partial<ElationAlly> = {}): ElationAlly => ({ name, cost: 3, stars, place, lucky: 0, luckyDmg: 0, ...more });
-const AHA_ALLY: ElationAlly = { name: "Aha", cost: 5, stars: 1, place: "on", lucky: 0, luckyDmg: 0, helper: true };
+/** Aha as the fight is assembled: the base 5% Lucky Strike Rate (ASSUMED, fight/assemble.ts). */
+const AHA_ALLY: ElationAlly = { name: "Aha", cost: 5, stars: 1, place: "on", lucky: 0.05, luckyDmg: 0, helper: true };
 
 /** The Elation state of a fight with a host that records what it is asked to do and decides nothing. */
 function bench(members: ElationAlly[], o: { bond?: AhaState | null; base?: number[]; ahaBase?: number; cartridge?: number; mmr?: Record<number, MmrTier[]>; roll?: () => number; flat?: boolean; luckyCut?: number; smirk?: number; frozen?: number[]; stopAfterHits?: number; clearAfterHits?: number } = {}) {
@@ -221,15 +222,19 @@ describe("Elation state on its own (elation.ts)", () => {
     expect(c.hits[1].amount).toBeCloseTo(0.56 * 3000 * SCALE * pm(20 + 1 + 15), 9);
   });
 
-  it("Lucky Strike: one roll per hit against 5% + the attacker's rate (+ Aha's during Elation Skills) − Lost Luck; flat fights roll nothing", () => {
-    const run = (roll: number, o: { lucky?: number; luckyDmg?: number; bond?: AhaState; luckyCut?: number; flat?: boolean } = {}) => {
-      const b = bench([member("Sparxie", 2, "off", { lucky: o.lucky ?? 0, luckyDmg: o.luckyDmg ?? 0 })], { roll: () => roll, bond: o.bond, luckyCut: o.luckyCut, flat: o.flat });
+  it("Lucky Strike: one roll per hit against the attacker's resolved rate (+ Aha's during Elation Skills) − Lost Luck; flat fights roll nothing", () => {
+    // Task 7 (defect 8): the base 5% is part of the fighter's resolved rate and Elation adds none of its own. `lucky`
+    // here is what equipment adds; `sheet: false` is a fighter with no rate at all.
+    const run = (roll: number, o: { lucky?: number; luckyDmg?: number; bond?: AhaState; luckyCut?: number; flat?: boolean; sheet?: boolean } = {}) => {
+      const b = bench([member("Sparxie", 2, "off", { lucky: o.sheet === false ? 0 : 0.05 + (o.lucky ?? 0), luckyDmg: o.luckyDmg ?? 0 })], { roll: () => roll, bond: o.bond, luckyCut: o.luckyCut, flat: o.flat });
       b.el.start(); b.el.instant();
       return b;
     };
-    // Both sides of the 5% every Elation hit has.
+    // Both sides of the base 5%.
     expect(run(0.0499).hits.every((h) => h.lucky)).toBe(true);
     expect(run(0.0501).hits.some((h) => h.lucky)).toBe(false);
+    // Elation has no 5% of its own: a resolved rate of 0% never strikes.
+    expect(run(0.0001, { sheet: false }).hits.some((h) => h.lucky)).toBe(false);
     // A Lucky Strike deals 2 + Lucky Strike DMG times the hit.
     const plain = run(0.0501, { luckyDmg: 0.5 }), struck = run(0.0499, { luckyDmg: 0.5 });
     expect(struck.hits[0].amount).toBeCloseTo(plain.hits[0].amount * 2.5, 9);

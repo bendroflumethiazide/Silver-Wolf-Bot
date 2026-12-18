@@ -30,6 +30,19 @@
  *   blow whose penalty crossed the line already deals 200% (2.0.1 looked only before each scheduled action).
  * Damage (fight/effects.ts): every instance names the effect that dealt it and the attack it belongs to.
  *
+ * Targets, Lucky Strike, protection and overkill (ASSUMED where the pages don't settle it; all listed in
+ * docs/CURRENCY_WARS_MISSING_AND_ASSUMED.txt, "Stage 1, task 7"):
+ * - A move with the wiki's numbers fixes its targets before it deals any damage: the main target (the weakest enemy)
+ *   and that enemy's neighbours in the wave's line-up at that moment. A neighbour that is down is skipped, never
+ *   replaced. Hits that choose on purpose still choose per hit: "random", "all" and "split" among the living, and a
+ *   single-target hit whose target is down goes on to the weakest enemy left (as in 2.0.1).
+ * - Lucky Strike: the rate is the fighter's resolved rate (the sheet's base 5% is in it once, fight/squad.ts) minus
+ *   Lost Luck, clamped to 0–100%. A flat fight rolls nothing. A helper without a character sheet has rate 0.
+ * - Get Out of Jail Free Card holds its 10% floor for every hit of the attack that triggered it (same attack id):
+ *   later hits, Execute, Break DMG and carried overkill. Another attack, even at the same moment, can defeat.
+ * - Overkill: what a single-target hit had left after the defeat, modifiers included, goes on to the next enemy as it
+ *   is. Nothing is applied to it a second time, so a carry is never more than the leftover before it.
+ *
  * A character's damage stays anchored to their wiki On/Off-Field Strength: their kit (Profile) decides HOW it is
  * delivered (Ultimates, AoE, DoT, follow-ups, counters, ramping), and `profileFactor` normalises each profile
  * against a plain attacker in two reference fights (a wave fight and a boss fight). So an AoE kit is better against
@@ -52,7 +65,10 @@ export const ENGINE_ASSUMED = {
   ultMult: 3,
   /** Each target of an AoE action takes this share of a single-target hit. */
   aoeShare: 0.45,
-  /** Share of a single-target hit's overkill that carries on to the next enemy (most kits hit adjacent targets too). */
+  /**
+   * Share of a single-target hit's overkill that carries on to the next enemy (most kits hit adjacent targets too).
+   * The overkill is what the hit really had left after the defeat, every modifier included; the carry takes none again.
+   */
   overkillCarry: 1,
   /** ± spread of each hit. */
   variance: 0.1,
@@ -128,6 +144,10 @@ export interface FighterIn {
   hit: number;
   /** SPD Amplification (0.44 = +44%). */
   spd: number;
+  /**
+   * `lucky` is the resolved Lucky Strike Rate: for a character the sheet's rate, base 5% included (fight/squad.ts);
+   * 0 for a helper without a character sheet (ASSUMED, fight/assemble.ts). The engine adds nothing to it.
+   */
   maxHp: number; mit: number; lucky: number; luckyDmg: number;
   /** Starting Energy; Break Effect; healing/shield strength. */
   energy?: number; brk?: number; support?: number;
@@ -199,7 +219,9 @@ const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 interface A { i: number; f: FighterIn; id: string; hp: number; shield: number; energy: number;
   /** Energy an Ultimate costs (0 = none), and a DMG multiplier gained during the fight (Hidden MMR). */
   ultCost: number; amp: number; next: number; acts: number; ramp: number; fua: number; fuLeft: number; countered: number; frozen: number; shut: boolean; stalled: boolean; burn: { dmg: number; turns: number; from: E; attack: number }[]; gap: number }
-interface E { i: number; f: EnemyIn; id: string; hp: number; max: number; tough: number; maxTough: number; broken: boolean; next: number; acts: number; dots: { from: A; dmg: number; turns: number; attack: number }[]; fury: number; up: number; hemo: number; jail: boolean; phase: number; gap: number }
+interface E { i: number; f: EnemyIn; id: string; hp: number; max: number; tough: number; maxTough: number; broken: boolean; next: number; acts: number; dots: { from: A; dmg: number; turns: number; attack: number }[]; fury: number; up: number; hemo: number;
+  /** Get Out of Jail Free Card: still unused, and the id of the attack it is holding its floor against (0 = none). */
+  jail: boolean; guard: number; phase: number; gap: number }
 
 /** What the fight feed calls a move that isn't a plain turn. */
 const LABEL: Partial<Record<DamagePath, string>> = { "follow-up": "Follow-Up ATK", counter: "Counter", entry: "enters combat" };
@@ -235,13 +257,16 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     for (const x of order.slice(0, 2)) spdOf[x.i] -= 0.4;
     for (const x of order.slice(-2)) if (!order.slice(0, 2).includes(x)) spdOf[x.i] += 0.25;
   }
+  // Lost Luck (VERIFIED): the squad's Lucky Strike Rate is 25% lower. The rate rolled is never outside 0–100%.
+  const luckyCut = affix.has("Lost Luck") ? 0.25 : 0;
+  const luckOf = (f: FighterIn) => clamp((f.lucky ?? 0) - luckyCut, 0, 1);
   const gapOf = (i: number, f: FighterIn) => 10000 / (f.summon ? Math.max(1, f.summon.spd) : X.baseSpd * Math.max(0.2, 1 + spdOf[i]) * (f.profile?.spdMult ?? 1));
   // Elation (elation.ts): its state is advanced by this fight's own events. Aha is an actor like any helper; THEIR SPD
   // comes from the SPD the Elation characters really act at.
   const el = input.elation;
   const elAllies: ElationAlly[] = input.allies.map((f) => ({ name: f.name, cost: f.cost, stars: f.stars, place: f.place, lucky: f.lucky, luckyDmg: f.luckyDmg, idle: f.idle, helper: !!f.summon, hasUltimate: !!f.profile?.ult }));
   const elation = el ? createElation(el, elAllies, (i) => 10000 / gapOf(i, input.allies[i]), {
-    rng, flat: !!input.flat, luckyCut: affix.has("Lost Luck") ? 0.25 : 0, smirk: affix.has("Malevolent Smirk") ? 10 : 0,
+    rng, flat: !!input.flat, luckyCut, smirk: affix.has("Malevolent Smirk") ? 10 : 0,
     live: () => !stop(),
     targets: () => alive().length > 0,
     // One use of an Elation move: its hits share an attack id, and like any attack it ends "next attack" debuffs.
@@ -297,7 +322,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     const maxTough = f.boss ? X.toughness.boss : f.elite ? X.toughness.elite : X.toughness.normal;
     const gap = 10000 / Math.max(20, f.spd);
     units.push({ id: enemyId(i), name: f.name, side: "enemy", maxHp: Math.round(f.hp), boss: f.boss, elite: f.elite, phases: f.boss ? f.phases : undefined, wave: f.wave });
-    return { i, f, id: enemyId(i), hp: f.hp * (affix.has("Emergency Hemostasis") ? 0.8 : 1), max: f.hp, tough: maxTough, maxTough, broken: false, next: 0, acts: 0, dots: [], fury: 0, up: 0, hemo: 3, jail: affix.has("Get Out of Jail Free Card"), phase: 0, gap };
+    return { i, f, id: enemyId(i), hp: f.hp * (affix.has("Emergency Hemostasis") ? 0.8 : 1), max: f.hp, tough: maxTough, maxTough, broken: false, next: 0, acts: 0, dots: [], fury: 0, up: 0, hemo: 3, jail: affix.has("Get Out of Jail Free Card"), guard: 0, phase: 0, gap };
   });
   const totalHp = enemies.reduce((n, e) => n + e.max, 0) || 1;
   let removed = enemies.reduce((n, e) => n + (e.max - e.hp), 0);
@@ -378,6 +403,8 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
    */
   const repel = (a: A) => (elation ? 1 - elation.offset(a.i) : 1);
   const train = fighters.find((a) => a.f.express);
+  /** Set by every `strike`: what that hit had left over after defeating its target (0 when it did not). */
+  let spare = 0;
   let rail = 0, quintetStacks = 0, quintetDmg = 0;
   // Only character damage reads the earned stats. ASSUMED: apply each change
   // through the existing offensive conversion at hit time, including DoT ticks.
@@ -396,6 +423,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
    * (Weakness Break) are all left out, or they would count twice.
    */
   const strike = (a: A, e: E, base: number, tag: DamageTag, o: { lucky?: boolean; text?: string | ((lucky: boolean) => string); direct?: boolean; dot?: boolean; raw?: boolean } = {}) => {
+    spare = 0;
     if (over() || e.hp <= 0) return 0;
     let amount = o.raw ? base : base * earned(a);
     let lucky = false;
@@ -403,24 +431,45 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       if (a.shut || a.stalled) amount = Math.min(amount, 1);
       else {
         amount *= spread() * outMult(a) * a.amp * (instant ? 2 : 1);
-        const rate = (a.f.lucky ?? 0) - (affix.has("Lost Luck") ? 0.25 : 0);
+        // The resolved rate, base 5% included (fight/squad.ts). A forced result is not rolled; a flat fight rolls nothing.
+        const rate = luckOf(a.f);
         lucky = o.lucky ?? (!input.flat && rate > 0 && rng() < rate);
         if (lucky && o.lucky === undefined) amount *= X.luckyBase + (a.f.luckyDmg ?? 0);
       }
     }
     if (!o.raw) amount *= takenMult * (e.broken ? 1 + X.breakVuln : 1);
     amount = Math.max(0, amount);
-    let hpAfter = e.hp - amount;
-    // Get Out of Jail Free Card: once per enemy, a lethal attack leaves it at 10% of Max HP.
-    if (e.jail && hpAfter < e.max * 0.01) { e.jail = false; hpAfter = Math.max(hpAfter, e.max * 0.1); amount = Math.max(0, e.hp - hpAfter); log({ kind: "boon", to: e.id, text: `${e.f.name}: Get Out of Jail Free Card` }); }
+    const before = e.hp;
+    let hpAfter = before - amount;
+    // Get Out of Jail Free Card (VERIFIED text): "if their HP percentage falls below 1%, their current HP will be set
+    // to 10% of their Max HP and won't drop below this value during the current attack", once per enemy. The current
+    // attack is every hit that carries the id of the attack that triggered it: its later hits, its Break DMG and the
+    // overkill it carries. ASSUMED: a DoT tick is not part of it. It lands on a later turn and only keeps that id to
+    // say where it came from, so a tick is not held by the floor, and a tick that triggers the card is held alone.
+    let held = !o.dot && e.guard === tag.attack;
+    // Execute finishes a non-boss enemy the hit leaves under the kit's share of HP. It takes the enemy's HP under 1%
+    // like any defeat, so it triggers the card too, and it cannot finish an enemy the card is holding.
     const ex = a.f.profile?.execute;
-    if (ex && !e.f.boss && hpAfter > 0 && hpAfter < e.max * ex) { amount += hpAfter; hpAfter = 0; }
-    const hit = Math.min(e.hp, amount);
+    const executes = !held && !!ex && !e.f.boss && hpAfter > 0 && hpAfter < e.max * ex;
+    if (e.jail && (executes || hpAfter < e.max * 0.01)) {
+      e.jail = false; held = true;
+      if (!o.dot) e.guard = tag.attack;
+      log({ kind: "boon", to: e.id, text: `${e.f.name}: Get Out of Jail Free Card` });
+    }
+    if (held) { hpAfter = Math.max(hpAfter, e.max * 0.1); amount = Math.max(0, before - hpAfter); }
+    else if (executes) { amount += hpAfter; hpAfter = 0; }
+    // What this hit had left after the defeat, with every modifier in it (read by the overkill carry in `attack`).
+    else if (hpAfter < 0) spare = amount - before;
+    // The DMG really applied. "Set to 10%" can also raise an enemy that was under it: that is recorded as healing,
+    // so the viewer's HP and the share cleared are the fight's own.
+    const hit = Math.min(before, amount);
+    const rise = Math.max(0, hpAfter - before);
     e.hp = Math.max(0, hpAfter);
-    removed += hit; dealt[a.i] += hit;
+    removed += hit - rise; dealt[a.i] += hit;
     // The text says what was resolved here: a Lucky Strike a Shutdown or Stalled on Repeat took away is not announced.
     const text = typeof o.text === "function" ? o.text(lucky) : o.text;
     log({ kind: "hit", from: a.id, to: e.id, amount: hit, lucky, text: text ?? (lucky ? `${a.f.name}: Lucky Strike! ${Math.round(hit).toLocaleString()}` : undefined), ...tag });
+    if (rise > 0) log({ kind: "heal", to: e.id, amount: rise });
     if (e.f.boss && e.f.phases && e.f.phases > 1) {
       // Phases follow the hit that crossed them, at the same moment and in order.
       const crossed = Math.min(e.f.phases - 1, Math.floor(((e.max - e.hp) / e.max) * e.f.phases + 1e-9));
@@ -455,18 +504,19 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     const list = aoe ? pool : [pool.reduce((lo, e) => (e.hp < lo.hp ? e : lo), pool[0])];
     for (const e of list) {
       const want = aoe ? power * X.aoeShare : power;
-      const before = e.hp;
       strike(a, e, want, tag, { direct: true, text: label && e === list[0] ? `${a.f.name}: ${label}` : undefined });
-      // Overkill from a single-target hit carries on to the next weakest enemy.
+      // Overkill from a single-target hit carries on to the next weakest enemy (ASSUMED: overkillCarry). Defect 10:
+      // the carry is what the hit really had left, after spread, the attacker's bonuses, a Lucky Strike and Ultimate
+      // Instant, and it is dealt as it is (`raw`): 2.0.1 took the leftover of the unmodified hit and then applied
+      // every one of those to it again. Each further carry is what the one before it had left, never more.
       if (!aoe && e.hp <= 0 && !a.shut && !a.stalled) {
-        let spare = (want - before) * X.overkillCarry;
-        for (let guard = 0; guard < 8 && spare > 1; guard++) {
+        let carry = spare * X.overkillCarry;
+        for (let guard = 0; guard < 8 && carry > 1; guard++) {
           const rest = alive();
           if (!rest.length) break;
           const next = rest.reduce((lo, x) => (x.hp < lo.hp ? x : lo), rest[0]);
-          const hpNow = next.hp;
-          strike(a, next, spare, { effect: effectOf(a, "overkill"), attack: tag.attack }, { lucky: false });
-          spare = next.hp <= 0 ? spare - hpNow : 0;
+          strike(a, next, carry, { effect: effectOf(a, "overkill"), attack: tag.attack }, { raw: true });
+          carry = next.hp <= 0 ? spare * X.overkillCarry : 0;
         }
       }
       if (e.hp <= 0) continue;
@@ -499,15 +549,23 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     const tag: DamageTag = { effect, attack: at ?? fx.open(effect) };
     const label = LABEL[path];
     const power = a.f.hit * (1 + a.ramp);
+    // Defect 6: the move's targets are fixed before any of its damage is dealt. The main target is the weakest enemy,
+    // and its linked neighbours are the enemies beside it in the wave's line-up at that moment. A neighbour that is
+    // down when an "adjacent" hit comes is skipped, never replaced (2.0.1 picked a new main target and new
+    // neighbours from the living once the main hit had defeated its target, so a wave of two lost the hit altogether).
     let main = first.reduce((lo, e) => (e.hp < lo.hp ? e : lo), first[0]);
+    const at0 = first.indexOf(main);
+    const linked = [first[at0 - 1], first[at0 + 1]].filter((e): e is E => !!e);
     const reached = new Set<E>();
     let said = false, wide = false;
     for (const h of hits) for (let k = 0; k < h.count; k++) {
       const now = alive();
       if (!now.length) break;
-      if (main.hp <= 0) main = now.reduce((lo, e) => (e.hp < lo.hp ? e : lo), now[0]);
-      const idx = now.indexOf(main);
-      const list = h.target === "all" || h.target === "split" ? now : h.target === "random" ? [now[Math.floor(rng() * now.length) % now.length]] : h.target === "adjacent" ? [now[idx - 1], now[idx + 1]].filter((e): e is E => !!e) : [main];
+      // ASSUMED (as in 2.0.1): a single-target hit whose target is down goes on to the weakest enemy left, on purpose.
+      // The linked neighbours stay those of the first main target.
+      if (h.target === "one" && main.hp <= 0) main = now.reduce((lo, e) => (e.hp < lo.hp ? e : lo), now[0]);
+      // "all", "split" and "random" choose among the living at each hit, on purpose.
+      const list = h.target === "all" || h.target === "split" ? now : h.target === "random" ? [now[Math.floor(rng() * now.length) % now.length]] : h.target === "adjacent" ? linked.filter((e) => e.hp > 0) : [main];
       if (h.target === "all" || h.target === "split") wide = true;
       for (const e of list) {
         // "ATK × (0.3 × Break Effect + 300%)": the Break Effect part grows with the attacker's own.
