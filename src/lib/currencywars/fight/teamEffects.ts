@@ -16,6 +16,8 @@
  * assumed share of the fight (kits.ts, KIT_ASSUMED.uptime). A sentence that is played here gives no such stat.
  */
 
+import { sentencesOf } from "../abilities";
+
 /**
  * ASSUMED: what the pages leave open. Each entry is a rule of the simulator's, kept here and named by the effects that
  * lean on it (`TeamEffectDef.assumed`), so the coverage record can say which effect stands on which reading.
@@ -128,8 +130,6 @@ export function teamAmount(text: string, stars: number): number {
   const parts = text.replace(/,/g, "").split("/").map((x) => parseFloat(x));
   return (parts[Math.min(Math.max(1, stars), parts.length) - 1] ?? 0) / 100;
 }
-/** The sentences of a row, split as kits.ts splits them. */
-export const teamSentences = (effect: string) => effect.split(/(?<=[.!])\s+|\n/).map((x) => x.trim()).filter(Boolean);
 const re = (source: string) => new RegExp(`^${source}$`);
 const quote = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
@@ -166,6 +166,8 @@ const SHAPES = {
   afterHits: re(String.raw`Deals .+, and increasing DMG received by all enemies by ${NUMS}, lasting for (\d+) turn\(s\)\.`),
 } as const;
 
+/** A row that states a stack's amounts and not what puts a stack on an enemy. */
+const NO_STACK_TRIGGER = "No sentence of the page says how an enemy gets a stack, so the fight never puts one on.";
 const said = (list: TeamAssumption[]) => (list.length ? ` ASSUMED: ${list.map((k) => TEAM_ASSUMED[k]).join("; ")}.` : "");
 
 /**
@@ -176,7 +178,7 @@ const said = (list: TeamAssumption[]) => (list.length ? ` ASSUMED: ${list.map((k
 export function readTeamEffects(rows: readonly Row[], stars: number, owner: string, plays: (row: string) => boolean = () => false): TeamReading {
   const effects: TeamEffectDef[] = [];
   const unplayed = new Map<string, string>();
-  const all = rows.flatMap((r) => teamSentences(r.effect));
+  const all = rows.flatMap((r) => sentencesOf(r.effect));
   const push = (d: Omit<TeamEffectDef, "id" | "reason"> & { says: string }) => {
     const { says, ...def } = d;
     let id = `${def.source}:${def.name}`;
@@ -187,7 +189,7 @@ export function readTeamEffects(rows: readonly Row[], stars: number, owner: stri
     const types = row.types.join(" ");
     // A row of the "Summon" Bond is NOT PLAYED, with the Bond or without it (kits.ts).
     if (/^Summon\b/i.test(types) || /^Takes effect only when the "Summon" Bond is active/i.test(row.effect.trim())) continue;
-    const list = teamSentences(row.effect);
+    const list = sentencesOf(row.effect);
     const memo = /Memosprite/i.test(types);
     const talent = /Talent/i.test(types) && !memo;
     const skill = /Skill/i.test(types) && !memo && !/Elation/i.test(types);
@@ -237,7 +239,8 @@ export function readTeamEffects(rows: readonly Row[], stars: number, owner: stri
         if (bond) unplayed.set(instead, `While the "${bond}" Bond is active the squad leaves the Slot 1 increase out, as this sentence says. NOT PLAYED: the increase it names instead, which no rule of the fight applies.`);
       } else if (talent && (m = SHAPES.stackOne.exec(sen))) {
         const hit = list.map((s) => SHAPES.stackHit.exec(s)).find(Boolean);
-        if (!hit) { unplayed.set(sen, "No sentence of the page says how an enemy gets a stack, so the fight never puts one on."); continue; }
+        // No sentence says how an enemy gets a stack: no effect. The row's other stack sentences are named below.
+        if (!hit) { unplayed.set(sen, NO_STACK_TRIGGER); continue; }
         const state = hit[3];
         const more = list.map((s) => SHAPES.stackMore.exec(s)).find(Boolean);
         const cap = list.map((s) => SHAPES.stackCap.exec(s)).find((c) => c?.[1] === state);
@@ -294,15 +297,24 @@ export function readTeamEffects(rows: readonly Row[], stars: number, owner: stri
           says: `After each use of "${row.name}", every enemy standing takes ${pct(amount)} more DMG for ${turns} of its own turns. The hits of the sentence are the memosprite's own and are claimed apart.` });
       }
     }
-    // The other sentences of a stack the row states no amount for at one stack: how it is inflicted, what further
-    // stacks add, its cap. Known, and NOT PLAYED: without the amount no effect was made, and none of them is a shape
-    // of its owner's own damage ("1 stack of …" beside "Basic ATK" read as a ramp by the generic kit reader).
-    if (talent && !list.some((s) => SHAPES.stackOne.test(s))) {
-      const state = list.map((s) => SHAPES.stackHit.exec(s)).find(Boolean)?.[3];
-      for (const sen of list) {
-        const cap = SHAPES.stackCap.exec(sen);
-        if (SHAPES.stackHit.test(sen) || SHAPES.stackMore.test(sen) || (cap && cap[1] === state))
-          unplayed.set(sen, `NOT PLAYED: the page gives no amount for one stack${state ? ` of "${state}"` : ""} (no "At 1 stack, …" sentence), so a stack would change nothing and none is put on.`);
+    // A stack the row does not complete: no amount at one stack, or no sentence that says how an enemy gets one. No
+    // effect was made, so every sentence of the row about the stack is known and NOT PLAYED: how it is inflicted, what
+    // further stacks add, its cap and duration. None of them is left to the generic kit reader, which takes "each
+    // subsequent stack increases DMG" for a ramp of its owner's own damage (kits.ts reads nothing from an `unplayed`
+    // sentence). Until stage 2's second review only the "At 1 stack" sentence was named when the trigger was missing,
+    // and a page with the growth sentence and no trigger gave its owner +12% a turn (100, 112, 124 for a hit of 100).
+    if (talent) {
+      const hit = list.map((s) => SHAPES.stackHit.exec(s)).find(Boolean);
+      const one = list.some((s) => SHAPES.stackOne.test(s));
+      if (!hit || !one) {
+        const state = hit?.[3];
+        const why = `NOT PLAYED: the page gives no amount for one stack${state ? ` of "${state}"` : ""} (no "At 1 stack, …" sentence), so a stack would change nothing and none is put on.`;
+        // The cap sentence names its state. Without the sentence that inflicts the stack the row does not name the
+        // state its amounts belong to, so a cap in the same row is taken to be this stack's.
+        const about = (sen: string) => { const cap = SHAPES.stackCap.exec(sen); return SHAPES.stackHit.test(sen) || SHAPES.stackMore.test(sen) || (!!cap && (!state || cap[1] === state)); };
+        if (one || list.some((s) => SHAPES.stackHit.test(s) || SHAPES.stackMore.test(s)))
+          for (const sen of list) if (about(sen) && !unplayed.has(sen))
+            unplayed.set(sen, one ? "NOT PLAYED: no sentence of the page says how an enemy gets a stack, so the fight never puts one on, and nothing stands in for what this sentence states about the stack." : why);
       }
     }
   }

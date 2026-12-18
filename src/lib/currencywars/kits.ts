@@ -15,7 +15,7 @@
  * Enemy DEF reduction is NOT PLAYED: until stage 2 it was turned into DMG for the squad (half its amount at the
  * assumed uptime), a number no page gives. Fights have no DEF, so nothing stands in for it.
  */
-import { groupFor } from "./abilities";
+import { groupFor, sentencesOf } from "./abilities";
 import type { Stats } from "./combat";
 import type { Profile } from "./engine";
 import type { CwCharInfo } from "./parse";
@@ -155,7 +155,7 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
     // nothing. (Until stage 2 the generic patterns below read them like any row: Evernight healed from a row that
     // needs the Bond, and Cyrene's added squad DMG, whatever the Bonds were.)
     if (summonBondRow(a)) {
-      for (const sen of a.effect.split(/(?<=[.!])\s+|\n/).map((x) => x.trim()).filter(Boolean)) out.lines.push({ ability: a.name, types: a.types, text: sen, status: "other" });
+      for (const sen of sentencesOf(a.effect)) out.lines.push({ ability: a.name, types: a.types, text: sen, status: "other" });
       continue;
     }
     // What a fielded summon does is the summon's (fight/summons.ts): its sentences do not also shape how its owner
@@ -163,7 +163,7 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
     // Little Ica's skill "to all enemies" made Hyacine's own attacks hit everyone, and both stood beside the helper.
     const theirs = [...summonRows(a.effect, a.name, fielded).keys()];
     const memoRow = /Memosprite/i.test(a.types.join(" ")) && fielded.some((s) => s.kind === "memosprite");
-    for (const sen of a.effect.split(/(?<=[.!])\s+|\n/).map((x) => x.trim()).filter(Boolean)) {
+    for (const sen of sentencesOf(a.effect)) {
       const summonOwn = memoRow || theirs.some((k) => k.includes(sen) || sen.includes(k));
       const line: KitLine = { ability: a.name, types: a.types, text: sen, status: "other" };
       const done = (effect: string, reach: KitReach = effect.startsWith("fights as:") ? "profile" : effect.startsWith("summons ") ? "summon" : "squad") => {

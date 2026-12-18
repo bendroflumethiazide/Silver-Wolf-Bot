@@ -1243,7 +1243,9 @@ describe("the squad: Summon Bond, Strength in Numbers and the assembled fight", 
     const full = page("Night Warden");
     const kit = kitEffect(full, "Night Warden", 1, "on", 3);
     expect([kit.self, kit.squad, kit.profile, kit.summons]).toEqual([{}, {}, {}, []]);
-    expect(kit.lines.map((l) => [l.ability, l.status])).toEqual([["Glaive", "strength"], ["Woven", "other"], ["Ablaze", "other"], ["Ablaze", "other"]]);
+    // "Woven" is two sentences (a full stop inside closing quotes ends the first), listed as the record lists them:
+    // since the kit reader and the record share their sentence boundaries (abilities.ts sentencesOf) it is two lines.
+    expect(kit.lines.map((l) => [l.ability, l.status])).toEqual([["Glaive", "strength"], ["Woven", "other"], ["Woven", "other"], ["Ablaze", "other"], ["Ablaze", "other"]]);
     expect(prof("Night Warden", 1, "on").heal).toBeUndefined();
     // The same page without those rows gives the same fight, sentence for sentence, with the Bond and without.
     const bare: CwCharInfo = { ...full, abilities: full.abilities!.map((g) => ({ ...g, list: g.list.filter((r) => !/^Summon\b/.test(r.types.join(" "))) })) };

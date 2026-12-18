@@ -1,7 +1,7 @@
 /** One audit per star. Position, cost group and sentence occurrence belong to the
  * identity. Changing a multiplier or a translation does not rename its slot.
  * Parser recognition alone never licenses a "played" claim. */
-import { groupFor } from "./abilities";
+import { groupFor, sentencesOf } from "./abilities";
 import { TWIN_CALL, twinDragon } from "./combat";
 import { ELATION_KITS } from "./elation";
 import { heightOnly, KIT_ASSUMED, kitEffect, teamReading, type KitLine } from "./kits";
@@ -88,8 +88,6 @@ function clausesOf(text: string): string[] {
 
 type Context = Pick<View, "owner" | "place" | "cost" | "stars"> & {
   row: CwAbility; line?: KitLine; moves: MoveSet; text: string; clause: string;
-  /** The kit reader's line this sentence is only a part of, when the two readers split the row differently (viewOf). */
-  within?: KitLine;
   /** The kit's team buffs and enemy debuffs as the fight plays them, and the ones it knows and does not play (fight/teamEffects.ts). */
   team: TeamReading;
   /**
@@ -109,11 +107,9 @@ const claimsKit = (clause: string, text: string, effect: string) => /DMG|ATK|SPD
   /Shield/.test(clause) && /shields/.test(effect) && BONDMATE.test(text));
 /**
  * The effects the kit reader made of the sentence that reach the fight (kits.ts KitReach): what shapes the profile, and
- * a squad stat for one of the squad's own fighters. For a sentence that is only a part of the kit reader's line, only
- * the effects whose name the sentence itself holds ("squad RES PEN" in a sentence about RES PEN).
+ * a squad stat for one of the squad's own fighters.
  */
-const reaching = ({ line, within, inSquad, text }: Context) => (line ?? within)?.parts?.filter(p => p.reach === "profile" || p.reach === "squad" && inSquad)
-  .map(p => p.effect).filter(e => !!line || text.toLowerCase().includes(e.replace(/^(?:squad|fights as:) /, "").toLowerCase())) ?? [];
+const reaching = ({ line, inSquad }: Context) => line?.parts?.filter(p => p.reach === "profile" || p.reach === "squad" && inSquad).map(p => p.effect) ?? [];
 const absent = (reason: string): Assessment => ({ status: "not-played", reason });
 const partial = (reason: string, claimId?: string): Assessment => ({ status: "partial", reason, claimId });
 
@@ -398,18 +394,13 @@ function viewOf(pack: CwPack, owner: string, place: Position, cost: number, star
     const fixture = "fixtureSource" in row ? String(row.fixtureSource) : undefined;
     const source: Source = { source: fixture ?? pack.source, provenance: !fixture && pack.source === WIKI.name ? "VERIFIED" : "ASSUMED" };
     // Keep quoted full stops and decimals intact. Split distinct component
-    // effects only at action boundaries, never at a list of recipients.
-    const parts = row.effect.split(/(?<=[.!])\s+|(?<=[.!]["”])\s+(?=[A-Z"“])|\n/).map(s => s.trim()).filter(Boolean);
-    parts.forEach((text, i) => {
+    // effects only at action boundaries, never at a list of recipients. The kit reader splits at the same places
+    // (abilities.ts sentencesOf), so each sentence here has the kit line that was made of it and of nothing else.
+    sentencesOf(row.effect).forEach((text, i) => {
       const sid = id + "/" + key(row.name, occurrence, i + 1);
       const line = kit.lines.find(l => l.ability === row.name && l.text === text);
-      // The kit reader does not split at a full stop inside closing quotes ('Gains "X." While …' is one line
-      // of its and two sentences here). `within`: the one kit line this sentence is a part of. Only the Height rule
-      // reads it, for the effects the sentence itself names.
-      const parts = line ? [] : kit.lines.filter(l => l.ability === row.name && l.text.includes(text));
-      const within = parts.length === 1 ? parts[0] : undefined;
       const clauses = clausesOf(text);
-      const effects = clauses.map((clause, j) => component({ owner, place, cost, stars, row, text, clause, moves, line, within, inSquad, team }, sid + "/" + (j + 1), source));
+      const effects = clauses.map((clause, j) => component({ owner, place, cost, stars, row, text, clause, moves, line, inSquad, team }, sid + "/" + (j + 1), source));
       sentences.push({ id: sid, owner, place, cost, stars, ability: row.name, text, effects, status: sentenceStatus(effects) });
     });
   }
