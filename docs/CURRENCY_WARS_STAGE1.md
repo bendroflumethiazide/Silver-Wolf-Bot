@@ -1125,6 +1125,81 @@ overlap. Every call returned win and cleared 1, falls 0 and end 47.7164213193520
 changes were made for speed. The coordinator passed typecheck, lint and all 508 tests in 33 files, including
 the golden comparison. Desktop end-to-end tests were outside that command and were not run.
 
+## Task 9. Settle played battles and restore saved runs
+
+### What settles the fight
+
+`fight/settlement.ts` reads the units, effects, limit and events through the first end event.
+It ignores stored outcome and aggregate fields. Defeats determine the outcome. Progress uses
+starting enemy HP, damage and healing across all waves. The same pass counts falls, charged
+penalties, damage by ally, direct Squad HP damage, Ultimate casts and Weakness Breaks.
+`fight/clock.ts` supplies the remaining AV. Elation and Express summaries use the same events.
+
+Two facts needed to be recorded to make that possible. The viewer used rounded enemy Max HP
+and assumed enemies started at full HP even with Emergency Hemostasis. The engine now records
+exact Max HP and any different starting HP. Squad Life Assassin previously wrote the amount
+only in prose. Its squadDamage event now names the actor, attack, effect and HP reduction.
+
+`battle()` combines the played result with the run at the start of settlement and the seeded
+reward draws. The report keeps the raw fight alongside any Reward or Woof Woof Dan override.
+It labels chance and Strength as estimates. The 5% to 95% loss band still sizes the HP charge.
+The report shows the actual progress and the amount of HP available to lose.
+
+Payments record each source's change in gold, applied XP, HP, Trailblaze Power, inventory,
+equipment and character copies. XP includes progress spent crossing levels. A level-up grant
+has its own source. Inventory reflects conversions, boxes consumed and gear returned on merges.
+The four ordinary income fields remain available to old readers. The new breakdown includes
+the other awards and post-fight triggers. Aha ore, kill ore and Fuel name their event sequence
+numbers. One collision earns Fuel once regardless of its target count. Light Rail reports
+the stacks granted. Hidden MMR, Aha Instants and Elation damage share come from playback.
+
+Surplus Value, Cost Control and Victory Commendation use the final AV after penalties.
+Cleared With No DMG Taken still checks for zero falls. Victory Commendation lists 40% Squad
+HP in `advantage.ts`. A test with 150 Max HP reproduced the flat 40 HP award. It now grants
+60 when enough HP is missing, and logs only what fit. Using current Max HP as the basis and
+100 AV for the remaining cycle are ASSUMED. The latter is unchanged.
+
+### Save compatibility and tests
+
+`savedRun.ts` checks unknown IndexedDB data with Zod before RunSim mounts a run or pays
+completion orbs. It checks the phase, node, required offers, board, nested feature state
+and any report and timeline. A restored result advances directly. A damaged save is
+cleared and explained in setup without creating an end-of-run state. A storage read
+failure is reported separately. Old Elation and Express estimates still render.
+
+- `cw-settlement.test.ts` uses hand-built lists with stale totals, waived penalties, a
+  penalty larger than the time remaining, entries after the end and a multi-target
+  collision. Independent checks across 48 boards compare played events with reports and
+  reconstruct economy changes. Further cases cover all three AV awards, knockdowns, kill
+  ore, triggers, level-up grants, a capped XP award, Reward, Encounter and Woof Woof Dan.
+- `cw-saved-run.test.tsx` uses jsdom, fake IndexedDB and the actual components. It plays
+  from the frozen preparation save, advances the frozen result, opens the legacy viewer
+  and starts fresh after the unusable save. It also checks malformed nested records,
+  a current run before and after every battle and completion orbs across reloads.
+- Separately, I decoded each of the 48 baseline reports with its timeline in the frozen
+  result save and all 48 current post-battle states. All passed. No frozen input changed.
+
+### Golden comparisons with task 8
+
+Re-recorded with `CW_GOLDEN_UPDATE=1` and compared to `1319ef8`. All 48 scenario
+outcomes and economy balances stayed the same. All 48 fights now retain exact enemy Max HP.
+All reports gained combat facts, the estimates flag and payments. Every board was at
+level 10, so applied XP is 0 where the old report said 2.
+
+| Record | Reason for the other changes |
+| --- | --- |
+| `main-affix-time-assassin`, `engine-assassins-no-penalty` | Squad Life Assassin gained a typed event and attack identity, shifting later attack IDs. No other engine case moved. |
+| `main-revive35-falls`, `elation-bond3-aha1` | Reported progress went from 5% to about 1.39% and from 95% to about 95.19% respectively. The HP calculation kept its bands. |
+| `main-boss-p3-rewards` | Cost Control took HP from 55 to 63. Victory Commendation's log now says +37 to reach 100. This was the only change in a scenario's post-battle state outside the report. |
+| `run-s3-smart`, `run-full47` | All 15 and 11 fight hashes changed with enemy precision, and both final state hashes include the new reports. Smart battle 13 (zero-based) shows about 98% cleared instead of 95%. The terminal losses report 12 and 2 HP lost respectively, previously 19 and 18. Both runs ended as before. |
+
+The in-memory golden rebuild matched. With the golden build first and the same A0-1 seeds,
+smart cleared 34/40 (85%), unchanged from tasks 7 and 8 and down from 37/40 (92.5%) in
+2.0.1. Losses were `s3`, `s14`, `s17`, `s19`, `s34` and `s39`. Passive stayed at
+0/40. No retuning or changes to existing assertions. The coordinator check passed
+typecheck, lint and 524 tests in 35 files. Desktop end-to-end tests were outside that
+command and were not run.
+
 ## Golden records moved on purpose
 
 Later tasks: one line per rewrite of `golden-fights.json`: the task, which records moved (family or names), and why.
@@ -1142,3 +1217,4 @@ Later tasks: one line per rewrite of `golden-fights.json`: the task, which recor
 | 7 | all 48 scenario inputs; 43 scenario fights, 6 engine fights, both runs | The base 5% Lucky Strike Rate is in every character's resolved rate, so each ordinary hit draws one more random number (defect 8). Linked targets are fixed before a move's damage (defect 6), Get Out of Jail Free Card lasts the whole attack and its rise to 10% is recorded (defect 9), and overkill carries the real leftover once, without a roll (defect 10). See "Golden comparisons with task 6" under Task 7. |
 | 7 review | the 8 `elation-*` boards | The Bond's Aha is a helper without a character sheet: resolved Lucky Strike Rate 0 instead of 0.05 in all eight inputs, and in four fights Aha strikes less often (THEIR hits roll the Bond's rate alone). No result moved. See "Review of task 7" under Task 7. |
 | 8 | Nine main boards listed under task 8 | Feixiao and Luocha now use enemy SPD 100.7 for their reference instead of reusing 95.95. Only Feixiao changed on Time Assassin. All outcomes stayed the same. |
+| 9 | All 48 scenarios, `engine-assassins-no-penalty`, both whole runs | Exact enemy HP, Squad Life Assassin amounts, event-derived combat facts, actual payments, capped losses and corrected progress. The Victory Commendation log shows the healing received. Outcomes stayed the same. |

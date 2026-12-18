@@ -19,7 +19,8 @@ import { kitScale } from "./profiles";
 import { baseItem, combineResult, emblemBond, goldOreName, isOre, isPrivileged, itemKind, privileged, WISHPOWER_REWARDS, wishOreLevel, wishOreName, ORE_DROP_ODDS, ORE_REWARDS, ORE_TIERS, oreGold, oreName, oreTier, type OreTier } from "./items";
 import { membersOf } from "./bonds";
 import { boardBonds, bondVariants, copiesFor, rollShop, withVariants, type CwPack } from "./sim";
-import { avLeftAt, elationSummary, expressSummary, type Timeline } from "./timeline";
+import type { Timeline } from "./timeline";
+import { settleFight, type FightFacts, type Payment } from "./fight/settlement";
 import { GRADES, offerGrades, shiftGrade, startingRefreshes, type Grade, type GradeRules, type OfferMeta, type PendingSelection } from "./strategyGrades";
 import { advantageStats } from "./advantage";
 import { AHA, type AhaState } from "./elation";
@@ -150,6 +151,11 @@ export interface SupplyOffer { name: string; cost: number; item: string; stars?:
 export interface Interlude { queue: ("plotArmor" | "bonusStrategy" | "imagenae" | "swap")[]; active?: "plotArmor" | "bonusStrategy" | "imagenae" | "swap"; uid?: number; resume: { phase: Phase; offers: RunState["offers"] } }
 
 export interface BattleReport {
+  /** Absent in 2.0.1. Combat describes the raw fight, before Reward and Woof Woof Dan overrides. */
+  combat?: Omit<FightFacts, "elation" | "express">;
+  payments?: Payment[];
+  /** Display estimates only. Settlement never uses chance, power or enemy. */
+  estimates?: true;
   kind: NodeKind;
   won: boolean;
   chance: number;
@@ -159,6 +165,7 @@ export interface BattleReport {
   cleared: number;
   hpLost: number;
   gold: { base: number; streak: number; interest: number; drops: number };
+  /** Applied XP from all sources after the level cap. Legacy reports give nominal base XP. */
   xp: number;
   opponent: string;
   enemies: string[];
@@ -397,22 +404,27 @@ export function merge(s: RunState, trimBench = false): RunState {
   return state;
 }
 
-export function levelUp(s: RunState, xp: number): RunState {
+export function levelUp(s: RunState, xp: number, record?: RecordPayment, source = "Battle XP"): RunState {
   let { level, xp: cur } = s;
   cur += xp;
   while (level < ASSUMED.maxLevel && cur >= xpToNext(level)) { cur -= xpToNext(level); level++; }
   if (level >= ASSUMED.maxLevel) cur = 0;
   let out = { ...s, level, xp: cur };
+  record?.(source, out);
   if (level > s.level) {
     out = log(out, `Level ${level}: you can deploy ${ASSUMED.teamSize(level)}.`);
     if (owns(out, "Diamond Dealer") && level >= 9 && !ruleN(out, "dealer")) out = log(setRule({ ...out, bag: [...out.bag, "Wealth Gem"] }, "dealer", 1), "Diamond Dealer: Wealth Gem.");
+    record?.("Diamond Dealer", out);
     if (owns(out, "Growth Fund") && level >= 9 && s.level < 9) out = log({ ...out, gold: out.gold + 36 }, "Growth Fund: +36 gold.");
+    record?.("Growth Fund", out);
     if (owns(out, "The Joy of Growth") && level >= 8 && !ruleN(out, "joy")) out = log(setRule({ ...out, xpCost: Math.max(1, out.xpCost - 1) }, "joy", 1), `The Joy of Growth: Experience costs ${Math.max(1, out.xpCost - 1)}.`);
     if (owns(out, "Chimera Growth Log")) { const n = level - s.level; out = log({ ...out, gold: out.gold + 6 * n, chimeraEnergy: (out.chimeraEnergy ?? 0) + 2 * n }, `Chimera Growth Log: +${2 * n} Chimera Energy, +${6 * n} gold.`); }
+    record?.("Chimera Growth Log", out);
     for (const t of out.triggers ?? []) {
       const m = /^__climb:(\d+)$/.exec(t.text);
       if (t.on !== "levelup" || !m) continue;
       for (let lv = s.level + 1; lv <= level; lv++) out = climbGrant(out, lv, Number(m[1]), t.source);
+      record?.(t.source, out);
     }
   }
   return out;
@@ -506,7 +518,7 @@ const UNMODELLED = /Owlbert|massive reward/i;
  */
 /** Short names the wiki uses in some plan texts for a character ("SAM" is Firefly's armour). */
 export const NAME_ALIAS: Record<string, string> = { SAM: "Firefly" };
-export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => number, source = ""): [RunState, string[]] {
+export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => number, source = "", record?: RecordPayment): [RunState, string[]] {
   // The wiki puts the full stop inside the quotes ('Obtains 1 "Lucky Star." The ally squad…'): move it out, so every
   // parser below sees two sentences (a named rule for the second one used to swallow the first one's item).
   const text0 = raw.replace(/"([^"]*?)([,.])"/g, '"$1"$2');
@@ -557,7 +569,7 @@ export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => n
     // "15 squad HP and 15 Max HP", "10 Squad HP and Max HP", "30 squad Max HP".
     if ((g = /^squad HP(?: and (?:squad )?Max HP)?$/i.exec(desc))) { const both = /Max HP/i.test(desc); state = { ...state, maxHp: maxHpOf(state) + (both ? n : 0) }; state = heal(state, n); applied.push(both ? `+${n} squad HP and Max HP` : `+${n} squad HP`); return; }
     if (/^(?:squad )?Max HP$/i.test(desc)) { state = { ...state, maxHp: maxHpOf(state) + n }; applied.push(`+${n} squad Max HP`); return; }
-    if (/^(Experience|EXP)$/i.test(desc)) { state = levelUp(state, n); applied.push(`+${n} XP`); return; }
+    if (/^(Experience|EXP)$/i.test(desc)) { state = levelUp(state, n, record, source); applied.push(`+${n} XP`); return; }
     if (/^free (?:Store )?(?:refresh|reset)/i.test(desc)) { state = { ...state, freeRefreshes: state.freeRefreshes + n }; applied.push(`${n} free refreshes`); return; }
     if ((g = /^"([^"]+)"(.*)$/.exec(desc))) {
       const name = g[1];
@@ -628,7 +640,7 @@ export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => n
       const mine = [...state.bag, ...units(state).flatMap((u) => u.items)].filter((x) => emblemBond(pack, x));
       if (mine.length) { const e = pickOne(rng, mine); addItem(e); applied.push(`a copy of ${e}`); } else skipped.push("an Emblem copy (you own none)");
       const xp = /receive (\d+) EXP/i.exec(text);
-      if (xp) { state = levelUp(state, Number(xp[1])); applied.push(`+${xp[1]} XP`); }
+      if (xp) { state = levelUp(state, Number(xp[1]), record, source); applied.push(`+${xp[1]} XP`); }
       return;
     }
     if (/^"?Emblem Codex"?/i.test(desc)) { for (const e of emblems(n)) { addItem(e); applied.push(`${e} (Emblem Codex: you'd pick one; random here)`); } return; }
@@ -782,7 +794,9 @@ export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => n
 }
 
 /** Run the triggers of one kind. One-shot countdowns tick first; repeating ones stay. */
-export function fireTriggers(s0: RunState, pack: CwPack, on: Trigger["on"], rng: () => number): RunState {
+type RecordPayment = (source: string, next: RunState, collisions?: Timeline["events"]) => void;
+
+export function fireTriggers(s0: RunState, pack: CwPack, on: Trigger["on"], rng: () => number, record?: RecordPayment): RunState {
   const keep: Trigger[] = [];
   const fire: Trigger[] = [];
   for (const t of s0.triggers ?? []) {
@@ -795,18 +809,21 @@ export function fireTriggers(s0: RunState, pack: CwPack, on: Trigger["on"], rng:
     fire.push(t);
   }
   let s: RunState = { ...s0, triggers: keep };
-  for (const t of fire) s = runTriggerText(s, pack, t, rng);
+  for (const t of fire) {
+    s = runTriggerText(s, pack, t, rng, record);
+    record?.(t.source, s);
+  }
   return s;
 }
 
-function runTriggerText(s: RunState, pack: CwPack, t: Trigger, rng: () => number): RunState {
+function runTriggerText(s: RunState, pack: CwPack, t: Trigger, rng: () => number, record?: RecordPayment): RunState {
   if (t.text === "__lineupGold") { const g = lineupValue(s); return log({ ...s, gold: s.gold + g }, `${t.source}: +${g} gold (lineup value).`); }
   if (t.text === "__passiveIncome") {
     const left = s.bench.find((u) => u && !u.npc);
-    return left ? log(levelUp(s, left.cost), `${t.source}: +${left.cost} XP.`) : s;
+    return left ? log(levelUp(s, left.cost, record, t.source), `${t.source}: +${left.cost} XP.`) : s;
   }
   if (t.text === "__scout") return s; // handled in pickSupply
-  const [s2, applied] = applyEffect(s, pack, /^(gain|obtain|get|receive)/i.test(t.text) ? t.text : `Obtains ${t.text}`, rng, t.source);
+  const [s2, applied] = applyEffect(s, pack, /^(gain|obtain|get|receive)/i.test(t.text) ? t.text : `Obtains ${t.text}`, rng, t.source, record);
   return applied.length ? log(s2, `${t.source}: ${applied.join(", ")}.`) : s2;
 }
 
@@ -1068,10 +1085,10 @@ function tickSurprise(s0: RunState, by: number): RunState {
   return log({ ...s, gold: s.gold + r.gold, bag: [...s.bag.filter((_, k) => k !== i), ...r.items] }, `Gift of Destiny: the Surprise Box opens: +${r.gold} gold, ${r.items.join(", ")}.`);
 }
 
-function ruleAfterFight(s0: RunState, pack: CwPack, ctx: { kind: NodeKind; won: boolean; avLeft: number; idle: number; bonds: number; groupBonds: number; last: boolean; falls: number; maxPower: number }): RunState {
+function ruleAfterFight(s0: RunState, pack: CwPack, ctx: { kind: NodeKind; won: boolean; avLeft: number; idle: number; bonds: number; groupBonds: number; last: boolean; falls: number; maxPower: number }, record: RecordPayment): RunState {
   let s = s0;
-  const say = (line: string) => { s = log(s, line); };
-  if (ctx.kind !== "Reward" && ctx.won) s = tickSurprise(s, 1);
+  const say = (source: string, line: string) => { record(source, s); s = log(s, line); };
+  if (ctx.kind !== "Reward" && ctx.won) { s = tickSurprise(s, 1); record("Gift of Destiny", s); }
   // Network Ascension: enough Faction/School ("non-independent") Bonds active in one battle pays a reward; the target then rises.
   if (ctx.kind !== "Reward" && owns(s, "Network Ascension")) {
     const na = RULE_ASSUMED.networkAscension;
@@ -1080,32 +1097,32 @@ function ruleAfterFight(s0: RunState, pack: CwPack, ctx: { kind: NodeKind; won: 
       const r = na.rewards[Math.min(done, na.rewards.length - 1)];
       const items = r.items.map((x) => (x === "basic" ? randomBasicName(pack, createRng(`${s.seed}:netAsc:${done}`)) : x)).filter((x): x is string => !!x);
       s = setRule(addToBag({ ...s, gold: s.gold + r.gold }, items), "netAsc", done + 1);
-      say(`Network Ascension: ${ctx.groupBonds} Bonds active (needed ${na.start + na.step * done}) → +${r.gold} gold, ${items.join(", ")}. Next reward at ${na.start + na.step * (done + 1)} Bonds.`);
+      say("Network Ascension", `Network Ascension: ${ctx.groupBonds} Bonds active (needed ${na.start + na.step * done}) → +${r.gold} gold, ${items.join(", ")}. Next reward at ${na.start + na.step * (done + 1)} Bonds.`);
     }
   }
-  if (s.hp <= 0 && owns(s, "Ace in the Hole") && !ruleN(s, "ace")) { s = setRule(levelUp({ ...s, hp: 40, gold: s.gold + 80 }, 30), "ace", 1); say("Ace in the Hole: immune to the final blow, HP 40, +30 XP, +80 gold."); }
+  if (s.hp <= 0 && owns(s, "Ace in the Hole") && !ruleN(s, "ace")) { s = setRule(levelUp({ ...s, hp: 40, gold: s.gold + 80 }, 30, record, "Ace in the Hole"), "ace", 1); say("Ace in the Hole", "Ace in the Hole: immune to the final blow, HP 40, +30 XP, +80 gold."); }
   if (s.hp <= 0) return s;
   if (ctx.kind !== "Reward") {
-    if (owns(s, "Interastral Peace Insurance")) s = heal(s, 10);
-    if (owns(s, "Surplus Value") && ctx.won && ctx.avLeft > 0) { const g = Math.min(4, Math.floor(ctx.avLeft / 30)); if (g) { s = { ...s, gold: s.gold + g }; say(`Surplus Value: +${g} gold.`); } }
-    if (owns(s, "Cost Control") && ctx.won && ctx.avLeft > 0) { const h = Math.min(8, Math.floor(ctx.avLeft / 10)); if (h) s = heal(s, h); }
-    if (owns(s, "Hype Squad") && ctx.idle >= 2) { s = levelUp(s, Math.floor(ctx.idle / 2)); say(`Hype Squad: +${Math.floor(ctx.idle / 2)} XP.`); }
+    if (owns(s, "Interastral Peace Insurance")) { s = heal(s, 10); record("Interastral Peace Insurance", s); }
+    if (owns(s, "Surplus Value") && ctx.won && ctx.avLeft > 0) { const g = Math.min(4, Math.floor(ctx.avLeft / 30)); if (g) { s = { ...s, gold: s.gold + g }; say("Surplus Value", `Surplus Value: +${g} gold.`); } }
+    if (owns(s, "Cost Control") && ctx.won && ctx.avLeft > 0) { const h = Math.min(8, Math.floor(ctx.avLeft / 10)); if (h) { s = heal(s, h); record("Cost Control", s); } }
+    if (owns(s, "Hype Squad") && ctx.idle >= 2) { s = levelUp(s, Math.floor(ctx.idle / 2), record, "Hype Squad"); say("Hype Squad", `Hype Squad: +${Math.floor(ctx.idle / 2)} XP.`); }
     if (owns(s, "Don't Underestimate Our Bond") && ctx.bonds >= 8 && !ruleN(s, "dub")) s = setRule(s, "dub", 1);
     if (owns(s, "Lifetime Employment")) { const bind = (u: Unit | null) => (u && !u.npc ? { ...u, bound: true } : u); s = { ...s, on: s.on.map(bind), off: s.off.map(bind) }; }
   }
-  if (ctx.kind === "Boss" && owns(s, "Struggle Protocol")) { s = heal(s, 50); say("Struggle Protocol: +50 squad HP."); }
-  if (owns(s, "The Sunken Arena") && s.streak >= 5 && !ruleN(s, "sunken")) { s = setRule({ ...s, bag: [...s.bag, "Wealth Gem"] }, "sunken", 1); say("The Sunken Arena: Wealth Gem for a 5-win streak."); }
+  if (ctx.kind === "Boss" && owns(s, "Struggle Protocol")) { s = heal(s, 50); say("Struggle Protocol", "Struggle Protocol: +50 squad HP."); }
+  if (owns(s, "The Sunken Arena") && s.streak >= 5 && !ruleN(s, "sunken")) { s = setRule({ ...s, bag: [...s.bag, "Wealth Gem"] }, "sunken", 1); say("The Sunken Arena", "The Sunken Arena: Wealth Gem for a 5-win streak."); }
   if (owns(s, "Heroic Entrance") && ctx.won && ctx.kind !== "Reward") s = { ...s, triggers: (s.triggers ?? []).map((t) => (t.source === "Heroic Entrance" && (t.after ?? 0) > 1 ? { ...t, after: t.after! - 1 } : t)) };
-  if (ctx.kind === "Boss") for (const n of ["Guns Ready", "Guns Ready+"]) if (owns(s, n)) { const b = randomBasicName(pack, createRng(`${s.seed}:guns:${s.tick}`)); if (b) { s = addBasics(s, [b]); say(`${n}: ${b}.`); } }
-  if (ctx.kind !== "Reward" && owns(s, "Cleared With No DMG Taken") && !ctx.falls) { s = { ...s, gold: s.gold + 1 }; say("Cleared With No DMG Taken: +1 gold."); }
-  if (ctx.kind !== "Reward" && ctx.won && owns(s, "Fortune Puppy")) { const k = units(s).filter((u) => u.npc && /^Pepp/.test(u.name)).length; if (k) { s = { ...s, gold: s.gold + k }; say(`Fortune Puppy: +${k} gold.`); } }
+  if (ctx.kind === "Boss") for (const n of ["Guns Ready", "Guns Ready+"]) if (owns(s, n)) { const b = randomBasicName(pack, createRng(`${s.seed}:guns:${s.tick}`)); if (b) { s = addBasics(s, [b]); say(n, `${n}: ${b}.`); } }
+  if (ctx.kind !== "Reward" && owns(s, "Cleared With No DMG Taken") && !ctx.falls) { s = { ...s, gold: s.gold + 1 }; say("Cleared With No DMG Taken", "Cleared With No DMG Taken: +1 gold."); }
+  if (ctx.kind !== "Reward" && ctx.won && owns(s, "Fortune Puppy")) { const k = units(s).filter((u) => u.npc && /^Pepp/.test(u.name)).length; if (k) { s = { ...s, gold: s.gold + k }; say("Fortune Puppy", `Fortune Puppy: +${k} gold.`); } }
   if (ctx.kind === "Combat" && ctx.won && ruleN(s, "cameo") > 0) {
     const uid = ruleN(s, "cameoUid"); const spot = findUnit(s, uid); const p = spot && at(s, spot);
     const a = randomAdvancedName(pack, createRng(`${s.seed}:cameo:${s.tick}`));
-    if (spot && p && a && p.items.length < RULES.itemsPerUnit) { const zone = [...s[spot.zone]]; zone[spot.index] = { ...p, items: [...p.items, a] }; s = log({ ...s, [spot.zone]: zone }, `Peppy's Cameo: Peppy equips ${a}.`); }
+    if (spot && p && a && p.items.length < RULES.itemsPerUnit) { const zone = [...s[spot.zone]]; zone[spot.index] = { ...p, items: [...p.items, a] }; s = log({ ...s, [spot.zone]: zone }, `Peppy's Cameo: Peppy equips ${a}.`); record("Peppy’s Cameo", s); }
   }
-  if (owns(s, "Top 500") && ctx.maxPower >= 500 && !ruleN(s, "top500")) { s = setRule({ ...s, gold: s.gold + 30 }, "top500", 1); say("Top 500: a character reached 500 strength, +30 gold."); }
-  if (ctx.last && owns(s, "Restore Vitality")) { s = heal(s, 40); say("Restore Vitality: +40 squad HP."); }
+  if (owns(s, "Top 500") && ctx.maxPower >= 500 && !ruleN(s, "top500")) { s = setRule({ ...s, gold: s.gold + 30 }, "top500", 1); say("Top 500", "Top 500: a character reached 500 strength, +30 gold."); }
+  if (ctx.last && owns(s, "Restore Vitality")) { s = heal(s, 40); say("Restore Vitality", "Restore Vitality: +40 squad HP."); }
   return s;
 }
 
@@ -1518,16 +1535,20 @@ export function promoteAeonAha(s: RunState, states: ReturnType<typeof placedBond
  * Bond level 10 grant, Roll-Call's Imagenae: Plot Armor, finished Ashwolf assignments. Returns the
  * same object when nothing changes.
  */
-export function settle(s0: RunState, pack: CwPack): RunState {
+export function settle(s0: RunState, pack: CwPack, record?: RecordPayment): RunState {
   if (s0.phase === "over") return s0;
   const s = flushWaiting(s0);
+  record?.("Waiting characters", s);
   const states = placedBondStates(s, pack);
   const count = (name: string) => states.find((b) => b.bond.name === name || b.bond.name.startsWith(`${name}: `))?.count ?? 0;
   let out = syncTsrLevel(s, pack, count(TSR_BOND));
+  record?.(TSR_BOND, out);
   const rule = s.variants?.["Phantasmoon Games"];
   out = rollCallGrant(out, count("Phantasmoon Games"), !!rule && /Roll-Call/.test(rule));
+  record?.("Roll-Call", out);
   out = checkAssignments(out);
-  out = itemGrants(out, count);
+  record?.("Ashwolf assignments", out);
+  out = itemGrants(out, count, record);
   // Aeon ★ Aha becomes 5-cost, then 7-cost (Master of Phantasia's unlock criteria).
   out = promoteAeonAha(out, states);
   // Aeon ★ Aha at 3-star 7-cost (Master of Phantasia): 3-star Phantasmoon Games and Elation characters, 10 Blue Gems,
@@ -1539,8 +1560,10 @@ export function settle(s0: RunState, pack: CwPack): RunState {
     for (const n of names) out = receive(out, n, costOf(pack, n), 3);
     out = log(addToBag(out, [...Array(10).fill("Blue Gem"), ...Array(30).fill("Smelting Furnace"), ...Array(30).fill("Disassembly Wrench")]), `Aeon ★ Aha reached 3-star 7-cost: ${names.length} 3-star characters, 10 Blue Gems, 30 Smelting Furnaces, 30 Disassembly Wrenches.`);
   }
+  record?.("Aeon ★ Aha", out);
   // Rookie Veterans: a Perfect Projector the first time you have two 3-star 1-cost characters.
   if (owns(out, "Rookie Veterans") && !ruleN(out, "rookie") && units(out).filter((u) => !u.npc && u.cost === 1 && u.stars === 3).length >= 2) out = log(setRule({ ...out, bag: [...out.bag, "Perfect Projector"] }, "rookie", 1), "Rookie Veterans: Perfect Projector.");
+  record?.("Rookie Veterans", out);
   // Economies of Scale: a Perfect Projector the first time you own 8 copies of one character.
   if (owns(out, "Economies of Scale") && !ruleN(out, "scale")) {
     const copies = new Map<string, number>();
@@ -1548,6 +1571,7 @@ export function settle(s0: RunState, pack: CwPack): RunState {
     const hit = [...copies].find(([, n]) => n >= 8);
     if (hit) out = log(setRule({ ...out, bag: [...out.bag, "Perfect Projector"] }, "scale", 1), `Economies of Scale: 8 copies of ${hit[0]} → Perfect Projector.`);
   }
+  record?.("Economies of Scale", out);
   // Aha descends into the preparation area once the Elation Bond is active, with 3 random basic pieces.
   if (!out.aha && count("Elation") && ahaStar(out, pack)) {
     const rng = createRng(`${out.seed}:aha`);
@@ -1556,6 +1580,7 @@ export function settle(s0: RunState, pack: CwPack): RunState {
     if (owns(out, "Aha is Amused")) out = ask(log({ ...out, aha: { items: [] } }, "Aha descends into the preparation area."), { kind: "aha", title: "Aha's equipment template", options: ahaTemplates(out, pack, 3) });
     else out = note(log({ ...out, aha: { items } }, `Aha descends into the preparation area with ${items.join(", ")}.`), "Aha joined: drag equipment onto Aha to synthesize THEIR gear.");
   }
+  record?.("Aha equipment", out);
   return out;
 }
 
@@ -1884,7 +1909,7 @@ function itemsOnNode(s0: RunState, pack: CwPack, kind: NodeKind, rng: () => numb
 }
 
 /** After a fight: Data Copier, Cracking Chip and Phantasmoon Game Cartridge count the wearer's battles; Coin of Whimsy counts kills. */
-function itemsAfterFight(s0: RunState, pack: CwPack, tp: squad.SquadPower, kills: number, rng: () => number): RunState {
+function itemsAfterFight(s0: RunState, pack: CwPack, tp: squad.SquadPower, kills: number, rng: () => number, record: RecordPayment): RunState {
   let s = s0;
   if (tp.per.some((p) => p.eligible && p.name === "Cipher") && kills > 0) s = setRule(s, "whimsy", ruleN(s, "whimsy") + kills);
   const every = (key: string, n: number) => { s = setRule(s, key, ruleN(s, key) + 1); return ruleN(s, key) % n === 0; };
@@ -1896,6 +1921,7 @@ function itemsAfterFight(s0: RunState, pack: CwPack, tp: squad.SquadPower, kills
       if (mates.length) { const m = pickOne(rng, mates); s = log(receive(s, m.name, m.cost), `Data Copier Lv. 3: a 1-star duplicate of ${m.name}.`); }
     } else if (every("copier", 3)) s = log(receive(s, w.name, w.cost), `${copier}: a 1-star copy of ${w.name}.`);
   }
+  if (copy) record(copy.name, s);
   const chip = combatItem(tp, "Cracking Chip")?.name;
   if (chip && chip !== "Cracking Chip Lv. 3" && every("chip", 2) && (chip !== "Cracking Chip Lv. 1" || ruleN(s, "chipUsed") < 2)) {
     const pct = chip === "Cracking Chip Lv. 1" ? 8 : 12;
@@ -1909,11 +1935,12 @@ function itemsAfterFight(s0: RunState, pack: CwPack, tp: squad.SquadPower, kills
     const pool = shopRoster(pack).filter((c) => members.includes(c.name) && (cart.endsWith("+") || c.cost <= 3));
     if (pool.length) { const c = pickOne(rng, pool); s = log(receive(s, c.name, c.cost), `${cart}: ${c.name} joins.`); }
   }
+  if (cart) record(cart, s);
   return s;
 }
 
 /** Once-only grants of the new items: today's menu (The Grand Restaurant 2 and 3), Silver Wolf LV.999's console, the Astropolis card. */
-function itemGrants(s0: RunState, count: (bond: string) => number): RunState {
+function itemGrants(s0: RunState, count: (bond: string) => number, record?: RecordPayment): RunState {
   let s = s0;
   const meals = Math.min(2, count("The Grand Restaurant") >= 3 ? 2 : count("The Grand Restaurant") >= 2 ? 1 : 0);
   if (meals > ruleN(s, "meals")) {
@@ -1924,9 +1951,12 @@ function itemGrants(s0: RunState, count: (bond: string) => number): RunState {
     const got = today.slice(ruleN(s, "meals"), meals);
     s = log(setRule({ ...s, bag: [...s.bag, ...got] }, "meals", meals), `The Grand Restaurant: today's menu serves ${got.join(" and ")}.`);
   }
+  record?.("The Grand Restaurant", s);
   const sw = deployed(s).filter((u) => u.name === "Silver Wolf LV.999").reduce((n, u) => Math.max(n, u.stars), 0);
   for (let lv = ruleN(s, "console") + 1; lv <= sw; lv++) s = note(log(setRule({ ...s, bag: [...s.bag, `Hacking Console Lv. ${lv}`] }, "console", lv), `Silver Wolf LV.999 opens the console (?): Hacking Console Lv. ${lv}.`), "Silver Wolf LV.999's console is in Items: tap it to choose a Hacking Component.");
+  record?.("Silver Wolf LV.999", s);
   if (count("Astropolis Merchant Guild") >= 5 && !ruleN(s, "apc")) s = log(setRule(setRule({ ...s, bag: [...s.bag, "Astropolis Privilege Card"] }, "apc", 1), "apcAt", s.stats.refreshes), "Astropolis Merchant Guild (5): Astropolis Privilege Card.");
+  record?.("Astropolis Merchant Guild", s);
   return s;
 }
 
@@ -2367,6 +2397,55 @@ export function fightOdds(s: RunState, pack: CwPack, n = 30, tp: ReturnType<type
   return { win: win / n, cleared: cleared / n, falls: falls / n, end: end / n };
 }
 
+/** Attribute actual changes at each grant, including item conversions, consumed boxes,
+ * HP caps and XP spent crossing levels. A state snapshot never goes in the report. */
+function paymentRecorder(start: RunState, payments: Payment[]): RecordPayment {
+  let before = start;
+  return (source, next, collisions) => {
+    const p: Payment = { source };
+    if (next.gold !== before.gold) p.gold = next.gold - before.gold;
+    if (next.hp !== before.hp) p.hp = next.hp - before.hp;
+    let tp = (next.tsr?.tp ?? 0) - (before.tsr?.tp ?? 0);
+    for (const e of collisions ?? []) {
+      if (e.kind !== "collision" || !e.fuel) continue;
+      payments.push({ source: "Express Fuel", tp: e.fuel, event: e.seq });
+      tp -= e.fuel;
+    }
+    if (tp) p.tp = tp;
+    let xp = next.xp - before.xp;
+    for (let level = before.level; level < next.level; level++) xp += xpToNext(level);
+    if (xp) p.xp = xp;
+    if (next.aha !== before.aha || next.on !== before.on || next.off !== before.off || next.bench !== before.bench || next.waiting !== before.waiting) {
+      // Merges preserve copy count. Items moving from a merged character to the bag are recorded separately.
+      const roster = (s: RunState) => [...units(s), ...(s.waiting ?? [])];
+      const copies = new Map<string, number>();
+      const held = new Map<string, number>();
+      for (const [s, sign] of [[before, -1], [next, 1]] as const) {
+        const gear = (item: string) => held.set(item, (held.get(item) ?? 0) + sign);
+        for (const u of roster(s)) {
+          copies.set(u.name, (copies.get(u.name) ?? 0) + sign * copiesFor(u.stars));
+          u.items.forEach(gear);
+        }
+        s.aha?.items.forEach(gear);
+      }
+      for (const [name, count] of copies) if (count) (p.characters ??= []).push({ name, count });
+      for (const [name, count] of held) if (count) (p.equipped ??= []).push({ name, count });
+    }
+    if (next.bag !== before.bag) {
+      const counts = new Map<string, number>();
+      for (const item of before.bag) counts.set(item, (counts.get(item) ?? 0) + 1);
+      for (const item of next.bag) {
+        const n = counts.get(item) ?? 0;
+        if (n) counts.set(item, n - 1);
+        else (p.items ??= []).push(item);
+      }
+      for (const [item, n] of counts) for (let i = 0; i < n; i++) (p.consumed ??= []).push(item);
+    }
+    if (Object.keys(p).length > 1) payments.push(p);
+    before = next;
+  };
+}
+
 /** Fight the current node, then pay out gold and XP. */
 export function battle(s0: RunState, pack: CwPack): RunState {
   if (s0.phase !== "prep") return s0;
@@ -2392,15 +2471,23 @@ export function battle(s0: RunState, pack: CwPack): RunState {
   const chance = kind === "Reward" ? 1 : fightOdds(s, pack, 24, tp).win;
   const setup = buildFight(s, pack, tp, kind, rng, trotter);
   const timeline = simulateFight(setup.input, rng);
-  let won = kind === "Reward" || timeline.won;
+  const { elation: el, express, ...combat } = settleFight(timeline);
+  const payments: Payment[] = [];
+  let won = kind === "Reward" || combat.won;
   // Woof Woof Dan: the first failed fight (per plane, or from a plane on) becomes a Perfect Clear.
   const saved = !won && woofSave(s);
   if (saved) { won = true; s = spendWoofSave(s); }
   const base = RULES.hpLoss[s.plane][boss ? 1 : 0];
-  const cleared = won ? 1 : Math.max(0.05, Math.min(0.95, timeline.cleared));
+  const cleared = won ? 1 : combat.cleared;
+  // ASSUMED existing loss bands apply only to the HP charge. Report actual progress.
+  const band = Math.max(0.05, Math.min(0.95, cleared));
   // Minimum progress (Boss nodes from A3, Encounter nodes from A4): falling short costs more Squad HP.
-  const short = !won && cleared < AFFIX_ASSUMED.minProgress && ((boss && rankNumber(s.rank) >= 3) || (kind === "Encounter" && rankNumber(s.rank) >= 4)) ? AFFIX_ASSUMED.minProgressPenalty : 1;
-  const hpLost = (won ? 0 : Math.round(short * (base + Math.round((1 - cleared) * base)) * (s.advantage?.includes("safety") ? 0.9 : 1) * (owns(s, "Cost of Expansion") ? 2 : 1) * (owns(s, "Resolution: Planet of Entertainment") ? 2 : 1)) + (owns(s, "Obstinate") ? 5 : 0)) + timeline.squadHpHits;
+  const short = !won && band < AFFIX_ASSUMED.minProgress && ((boss && rankNumber(s.rank) >= 3) || (kind === "Encounter" && rankNumber(s.rank) >= 4)) ? AFFIX_ASSUMED.minProgressPenalty : 1;
+  const loss = (won ? 0 : Math.round(short * (base + Math.round((1 - band) * base)) * (s.advantage?.includes("safety") ? 0.9 : 1) * (owns(s, "Cost of Expansion") ? 2 : 1) * (owns(s, "Resolution: Planet of Entertainment") ? 2 : 1)) + (owns(s, "Obstinate") ? 5 : 0));
+  const direct = Math.min(s.hp, combat.squadHpHits);
+  const hpLost = Math.min(s.hp, direct + loss);
+  if (direct) payments.push({ source: "Squad Life Assassin", hp: -direct });
+  if (hpLost > direct) payments.push({ source: "Uncleared node", hp: direct - hpLost });
   // Obstinate: a lost fight keeps the win streak.
   const streak = kind === "Reward" ? s.streak : won ? s.streak + 1 : owns(s, "Obstinate") ? s.streak : 0;
   const interest = Math.min(s.interestCap, Math.floor(s.gold / RULES.interestPer));
@@ -2410,12 +2497,16 @@ export function battle(s0: RunState, pack: CwPack): RunState {
   if (adv.includes("claims") && kind !== "Reward" && streak === 0) streakGold = Math.max(streakGold, 1);
   let drops = 0, item: string | undefined;
   const ores: string[] = [];
+  const drop = (source: string, ore: string, event?: number) => {
+    ores.push(ore);
+    payments.push({ source, items: [ore], event });
+  };
   if (kind === "Reward") {
     // Economic Hyperheat: Super Warp Trotters drop more (amount assumed).
     const loot = owns(s, "Economic Hyperheat") ? RULE_ASSUMED.hyperheatLoot : owns(s, "Economic Overheat") ? RULE_ASSUMED.overheatLoot : 1;
     drops = (ASSUMED.rewardGold[0] + Math.floor(rng() * (ASSUMED.rewardGold[1] - ASSUMED.rewardGold[0] + 1))) * loot;
-    for (let k = 0; k < ASSUMED.rewardOres * loot; k++) ores.push(randomOre(s.plane, rng));
-    ores.push(...(s.pendingOres ?? []));
+    for (let k = 0; k < ASSUMED.rewardOres * loot; k++) drop("Reward", randomOre(s.plane, rng));
+    for (const ore of s.pendingOres ?? []) drop("Pending ore", ore);
   }
   if (kind === "Encounter" && won && s.encounter) {
     // Complimentary Upgrade: rewards one level higher (the hard fight's rewards for the easy one; a bonus item on the hard one).
@@ -2423,19 +2514,29 @@ export function battle(s0: RunState, pack: CwPack): RunState {
     const e = ASSUMED.encounter[up ? "hard" : s.encounter];
     drops = e.gold;
     if (e.item) item = randomBasic(pack, rng) ?? undefined;
-    if (up && s.encounter === "hard") { const extra = randomBasic(pack, rng); if (extra) s = log(addBasics(s, [extra]), `Complimentary Upgrade: bonus ${extra}.`); }
+    if (up && s.encounter === "hard") {
+      const extra = randomBasic(pack, rng);
+      if (extra) {
+        const next = addBasics(s, [extra]);
+        payments.push({ source: "Complimentary Upgrade", items: next.bag.slice(s.bag.length) });
+        s = log(next, `Complimentary Upgrade: bonus ${next.bag[s.bag.length]}.`);
+      }
+    }
   }
   const gold = { base: ASSUMED.baseIncome, streak: streakGold, interest, drops };
   const earned = gold.base + gold.streak + gold.interest + gold.drops;
+  payments.push({ source: "Base income", gold: gold.base });
+  if (interest) payments.push({ source: "Interest", gold: interest });
+  if (streakGold) payments.push({ source: "Streak", gold: streakGold });
+  if (drops) payments.push({ source: kind, gold: drops });
   const enemies = setup.enemyNames;
-  // Elation is settled from what the fight played: the summary is read back from its events, never from a forecast.
-  const el = elationSummary(timeline);
-  const express = expressSummary(timeline);
-  // Aha's crystal ore: only when the fight really played the drop (at most one per fight).
-  if (el?.ore) ores.push(randomOre(s.plane, rng));
-  if (s.oreOnKill) for (let k = 0; k < timeline.kills; k++) if (rng() < s.oreOnKill) ores.push(randomOre(s.plane, rng));
-  if (trotter && won) ores.push(oreName("Blue"));
-  const report: BattleReport = { kind, won, chance, power, enemy, cleared, hpLost, gold, xp: ASSUMED.xpPerBattle, opponent: s.nodeOpponent, enemies, item, ores, timeline, saved, trotter, express: tp.express ? express : undefined,
+  if (el?.ore) drop("Aha", randomOre(s.plane, rng), timeline.events.find((e) => e.kind === "ore")?.seq);
+  if (s.oreOnKill) for (const e of timeline.events) {
+    if (e.kind === "kill" && rng() < s.oreOnKill) drop("Kill", randomOre(s.plane, rng), e.seq);
+  }
+  if (trotter && won) drop("Trotter", oreName("Blue"));
+  const report: BattleReport = { kind, won, chance, power, enemy, estimates: true, combat, payments,
+    cleared, hpLost, gold, xp: 0, opponent: s.nodeOpponent, enemies, ores, timeline, saved, trotter, express: tp.express ? express : undefined,
     elation: el ? { instants: el.instants, ahaSpd: el.ahaSpd, punchlineStart: el.punchlineStart, punchlinePeak: el.punchlinePeak, luckyStrikes: el.luckyStrikes, participants: el.participants, share: el.share, hiddenMmr: el.hiddenMmr, damage: Math.round(el.damage), ore: el.ore } : undefined };
   s = {
     ...s, gold: s.gold + earned, hp: Math.max(0, s.hp - hpLost), streak, last: report, phase: "result",
@@ -2443,35 +2544,54 @@ export function battle(s0: RunState, pack: CwPack): RunState {
     pendingOres: kind === "Reward" ? [] : s.pendingOres,
     stats: { ...s.stats, goldEarned: s.stats.goldEarned + earned, interest: s.stats.interest + interest, wins: s.stats.wins + (won && kind !== "Reward" ? 1 : 0), losses: s.stats.losses + (won ? 0 : 1), bestStreak: Math.max(s.stats.bestStreak, streak) },
   };
-  if (item) s = addBasics(s, [item]);
-  s = levelUp(s, ASSUMED.xpPerBattle);
+  const record = paymentRecorder(s, payments);
+  if (item) {
+    const index = s.bag.length;
+    s = addBasics(s, [item]);
+    report.item = s.bag[index];
+    record("Encounter", s);
+  }
+  s = levelUp(s, ASSUMED.xpPerBattle, record);
   if (kind !== "Reward") {
     // Trailblaze Power after each combat phase (and Fuel from Express crashes).
     const tsrLevel = tp.bonds.find((b) => b.bond.name === TSR_BOND)?.count ?? placedBondStates(s, pack).find((b) => b.bond.name === TSR_BOND)?.count ?? 0;
     s = afterCombat(s, pack, tsrLevel, express.fuel);
+    record("Trailblaze Power", s, timeline.events);
     s = wishpower(s, pack, won);
+    record("Wishpower", s);
     s = afterFight(s, won);
-    s = itemsAfterFight(s, pack, tp, timeline.kills, rng);
+    s = itemsAfterFight(s, pack, tp, combat.kills, rng, record);
   }
   const finalNode = s.plane === RULES.planes.length - 1 && s.node === nodeKinds(s.plane, s).length - 1;
   // What is left on the countdown at the end, penalties included: the battle clock's own sum (0 when the fight had no countdown or ran out).
-  const avLeft = avLeftAt(timeline, timeline.end) ?? 0;
-  s = ruleAfterFight(s, pack, { kind, won, avLeft: won ? avLeft : 0, idle: tp.idle.length + deployed(s).filter((u) => u.npc).length, bonds: tp.bonds.length, groupBonds: tp.bonds.filter((b) => b.bond.category === "Faction" || b.bond.category === "School").length, last: finalNode, falls: timeline.events.filter((e) => e.kind === "fall").length, maxPower: Math.max(0, ...tp.per.map((p) => p.offense)) });
+  const avLeft = combat.avLeft ?? 0;
+  s = ruleAfterFight(s, pack, { kind, won, avLeft: won ? avLeft : 0, idle: tp.idle.length + deployed(s).filter((u) => u.npc).length, bonds: tp.bonds.length, groupBonds: tp.bonds.filter((b) => b.bond.category === "Faction" || b.bond.category === "School").length, last: finalNode, falls: combat.falls, maxPower: Math.max(0, ...tp.per.map((p) => p.offense)) }, record);
   // Advantage Layout after-fight effects.
   // Safety first: at 0 HP the run is over unless the Safety Mechanism catches it; healing never revives.
   if (adv.includes("safety") && s.hp <= 0 && !(s.advantageUsed ?? []).includes("safety")) s = log({ ...s, hp: 1, advantageUsed: [...(s.advantageUsed ?? []), "safety"] }, "Safety Mechanism: squad HP stays at 1.");
+  record("Safety Mechanism", s);
   if (adv.includes("claims") && s.hp > 0 && s.hp < 50 && !(s.advantageUsed ?? []).includes("claims")) s = log({ ...s, gold: s.gold + 5, advantageUsed: [...(s.advantageUsed ?? []), "claims"] }, "Claims Settlement: +5 gold.");
+  record("Claims Settlement", s);
   if (adv.includes("sustained-combat") && kind !== "Reward" && s.hp > 0) s = heal(s, 2);
+  record("Sustained Combat", s);
   if (adv.includes("basic-armament") && kind === "Boss" && won && s.plane < 2) { const b = randomBasic(pack, rng); if (b) s = log({ ...s, bag: [...s.bag, b] }, `Basic Armament: ${b}.`); }
-  if (adv.includes("victory") && kind === "Boss" && won && s.plane === RULES.planes.length - 1 && avLeft >= 100) s = log(heal(s, 40), "Victory Commendation: +40 squad HP.");
-  if (kind !== "Reward") s = fireTriggers(s, pack, "combat", rng);
-  if (kind === "Encounter") s = fireTriggers(s, pack, "encounter", rng);
-  if (kind === "Boss") s = fireTriggers(s, pack, "boss", rng);
+  record("Basic Armament", s);
+  // ASSUMED: a remaining cycle is 100 AV (as for Ultimate Instant) and the listed 40% uses
+  // squad Max HP, including increases from Strategies. Log only the HP that fit.
+  if (adv.includes("victory") && kind === "Boss" && won && s.plane === RULES.planes.length - 1 && avLeft >= 100) {
+    const healed = heal(s, maxHpOf(s) * 0.4);
+    s = log(healed, `Victory Commendation: +${healed.hp - s.hp} squad HP.`);
+  }
+  record("Victory Commendation", s);
+  if (kind !== "Reward") s = fireTriggers(s, pack, "combat", rng, record);
+  if (kind === "Encounter") s = fireTriggers(s, pack, "encounter", rng, record);
+  if (kind === "Boss") s = fireTriggers(s, pack, "boss", rng, record);
+  report.xp = payments.reduce((n, p) => n + (p.xp ?? 0), 0);
   s = log(s, `P${s.plane + 1}-${s.node + 1} ${kind}${s.nodeOpponent ? ` vs ${s.nodeOpponent}` : ""}${trotter ? " (Trotters!)" : ""}: ${won ? "cleared" : `not cleared (−${hpLost} HP)`} · +${earned} gold.`);
   const last = s.plane === RULES.planes.length - 1 && s.node === nodeKinds(s.plane, s).length - 1;
   if (s.hp <= 0) return log({ ...s, phase: "over", result: "defeated" }, "Squad HP hit 0. Run over.");
   if (last) return log({ ...s, phase: "over", result: "cleared" }, `Run cleared with ${s.hp} squad HP.`);
-  return settle(s, pack);
+  return settle(s, pack, record);
 }
 
 /** Go to the next node (or plane). */

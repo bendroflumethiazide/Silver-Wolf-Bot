@@ -160,7 +160,7 @@ export function BattleView({ timeline, title, onDone }: { timeline: Timeline; ti
     }>
       <div className="mb-3 grid gap-2 text-xs sm:grid-cols-3">
         <span className="flex items-center gap-1.5"><FastForward size={13} className="text-cyan" /> Elapsed <b className="font-mono text-text">{fmt(t / AV_PER_SECOND)}</b></span>
-        <span>{avLeft === null ? <>No time limit (Reward node)</> : <>Action Value left <b className="font-mono text-text">{Math.ceil(avLeft)}</b> / {timeline.limit}{lostAv > 0 && <span className="text-rose-300"> (−{lostAv} from penalties)</span>}</>}</span>
+        <span>{avLeft === null ? <>No time limit (Reward node)</> : <>Action Value left <b className="font-mono text-text">{Math.floor(avLeft)}</b> / {timeline.limit}{lostAv > 0 && <span className="text-rose-300"> (−{lostAv} from penalties)</span>}</>}</span>
         <span>{waves > 1 ? `Wave ${Math.min(wave, waves)} of ${waves}` : enemies.some((e) => e.boss) ? "Boss fight" : " "}</span>
       </div>
       {hasElation && (
@@ -170,7 +170,7 @@ export function BattleView({ timeline, title, onDone }: { timeline: Timeline; ti
           {skill && <span className="text-text">{skill.text}</span>}
         </div>
       )}
-      {timeline.limit !== null && <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-white/5"><div className="h-full bg-gradient-to-r from-cyan to-violet-400" style={{ width: `${(Math.min(t, timeline.limit) / timeline.limit) * 100}%` }} /></div>}
+      {timeline.limit !== null && <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-white/5"><div className="h-full bg-gradient-to-r from-cyan to-violet-400" style={{ width: `${timeline.limit ? (1 - (avLeft ?? 0) / timeline.limit) * 100 : 100}%` }} /></div>}
       <div className="grid gap-3 md:grid-cols-[9.5rem_minmax(0,1fr)_minmax(0,1fr)]">
         <TurnOrder tl={timeline} t={t} showAv={showAv} />
         <div className="min-w-0">

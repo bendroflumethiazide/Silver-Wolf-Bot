@@ -328,8 +328,9 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
   const enemies: E[] = input.enemies.map((f, i) => {
     const maxTough = f.boss ? X.toughness.boss : f.elite ? X.toughness.elite : X.toughness.normal;
     const gap = 10000 / Math.max(20, f.spd);
-    units.push({ id: enemyId(i), name: f.name, side: "enemy", maxHp: Math.round(f.hp), boss: f.boss, elite: f.elite, phases: f.boss ? f.phases : undefined, wave: f.wave });
-    return { i, f, id: enemyId(i), hp: f.hp * (affix.has("Emergency Hemostasis") ? 0.8 : 1), max: f.hp, tough: maxTough, maxTough, broken: false, next: 0, acts: 0, dots: [], fury: 0, up: 0, hemo: 3, jail: affix.has("Get Out of Jail Free Card"), guard: 0, phase: 0, gap };
+    const hp = f.hp * (affix.has("Emergency Hemostasis") ? 0.8 : 1);
+    units.push({ id: enemyId(i), name: f.name, side: "enemy", maxHp: f.hp, ...(hp !== f.hp && { initialHp: hp }), boss: f.boss, elite: f.elite, phases: f.boss ? f.phases : undefined, wave: f.wave });
+    return { i, f, id: enemyId(i), hp, max: f.hp, tough: maxTough, maxTough, broken: false, next: 0, acts: 0, dots: [], fury: 0, up: 0, hemo: 3, jail: affix.has("Get Out of Jail Free Card"), guard: 0, phase: 0, gap };
   });
   const totalHp = enemies.reduce((n, e) => n + e.max, 0) || 1;
   let removed = enemies.reduce((n, e) => n + (e.max - e.hp), 0);
@@ -798,7 +799,11 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
         log({ kind: "boon", from: e.id, av: pen.amount, cause: pen.cause, waived: pen.waived, text: pen.amount ? `Time Assassin: −${pen.amount} Action Value` : "Time Assassin: no countdown to cut" });
         checkInstant();
       }
-      else if (e.f.assassin === "squad") { squadHpHits += 2; log({ kind: "boon", from: e.id, text: "Squad Life Assassin: −2 Squad HP" }); }
+      else if (e.f.assassin === "squad") {
+        const amount = 2, effect = effectOf(e, "enemy");
+        squadHpHits += amount;
+        log({ kind: "squadDamage", from: e.id, effect, attack: fx.open(effect), amount, text: `Squad Life Assassin: −${amount} Squad HP` });
+      }
       else {
         const at = fx.open(effectOf(e, "enemy"));
         const every = e.f.boss ? X.bossAoeEvery : e.f.elite ? X.eliteAoeEvery : 0;
