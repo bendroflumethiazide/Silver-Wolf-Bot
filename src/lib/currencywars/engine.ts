@@ -41,7 +41,8 @@
  * - Get Out of Jail Free Card holds its 10% floor for every hit of the attack that triggered it (same attack id):
  *   later hits, Execute, Break DMG and carried overkill. Another attack, even at the same moment, can defeat.
  * - Overkill: what a single-target hit had left after the defeat, modifiers included, goes on to the next enemy as it
- *   is. Nothing is applied to it a second time, so a carry is never more than the leftover before it.
+ *   is. Nothing is applied to it a second time and a carry does not Execute, so a carry is never more than the
+ *   leftover before it.
  *
  * A character's damage stays anchored to their wiki On/Off-Field Strength: their kit (Profile) decides HOW it is
  * delivered (Ultimates, AoE, DoT, follow-ups, counters, ramping), and `profileFactor` normalises each profile
@@ -422,7 +423,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
    * (True DMG), so every modifier is in it already: the attacker's, the fight's (Rusting Treasury) and the target's
    * (Weakness Break) are all left out, or they would count twice.
    */
-  const strike = (a: A, e: E, base: number, tag: DamageTag, o: { lucky?: boolean; text?: string | ((lucky: boolean) => string); direct?: boolean; dot?: boolean; raw?: boolean } = {}) => {
+  const strike = (a: A, e: E, base: number, tag: DamageTag, o: { lucky?: boolean; text?: string | ((lucky: boolean) => string); direct?: boolean; dot?: boolean; raw?: boolean; carry?: boolean } = {}) => {
     spare = 0;
     if (over() || e.hp <= 0) return 0;
     let amount = o.raw ? base : base * earned(a);
@@ -449,8 +450,10 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     let held = !o.dot && e.guard === tag.attack;
     // Execute finishes a non-boss enemy the hit leaves under the kit's share of HP. It takes the enemy's HP under 1%
     // like any defeat, so it triggers the card too, and it cannot finish an enemy the card is holding.
+    // ASSUMED: carried overkill (`carry`) does not Execute. It is the rest of a hit that has landed already, and an
+    // Execute would deal more than that hit had left (2.0.1 let the carry Execute).
     const ex = a.f.profile?.execute;
-    const executes = !held && !!ex && !e.f.boss && hpAfter > 0 && hpAfter < e.max * ex;
+    const executes = !held && !o.carry && !!ex && !e.f.boss && hpAfter > 0 && hpAfter < e.max * ex;
     if (e.jail && (executes || hpAfter < e.max * 0.01)) {
       e.jail = false; held = true;
       if (!o.dot) e.guard = tag.attack;
@@ -509,13 +512,15 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       // the carry is what the hit really had left, after spread, the attacker's bonuses, a Lucky Strike and Ultimate
       // Instant, and it is dealt as it is (`raw`): 2.0.1 took the leftover of the unmodified hit and then applied
       // every one of those to it again. Each further carry is what the one before it had left, never more.
+      // `raw` also leaves out what the next enemy would add (Weakness Break vulnerability) and what the squad has earned
+      // since (Light Rail, Quintet): the leftover is DMG already worked out, and it only shrinks (ASSUMED).
       if (!aoe && e.hp <= 0 && !a.shut && !a.stalled) {
         let carry = spare * X.overkillCarry;
         for (let guard = 0; guard < 8 && carry > 1; guard++) {
           const rest = alive();
           if (!rest.length) break;
           const next = rest.reduce((lo, x) => (x.hp < lo.hp ? x : lo), rest[0]);
-          strike(a, next, carry, { effect: effectOf(a, "overkill"), attack: tag.attack }, { raw: true });
+          strike(a, next, carry, { effect: effectOf(a, "overkill"), attack: tag.attack }, { raw: true, carry: true });
           carry = next.hp <= 0 ? spare * X.overkillCarry : 0;
         }
       }

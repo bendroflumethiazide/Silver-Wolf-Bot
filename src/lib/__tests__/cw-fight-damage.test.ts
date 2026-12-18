@@ -11,6 +11,7 @@ import type { Hit } from "../currencywars/moves";
 import { buildFight, nodeKind, step, teamPower, type RunState } from "../currencywars/run";
 import { BASE_LUCKY, BASE_LUCKY_RATE, characterStats } from "../currencywars/stats";
 import { hpAt, type TlEvent } from "../currencywars/timeline";
+import { emptyTsr } from "../currencywars/trailblazeStore";
 import { createRng } from "../warp/simulator";
 import { fa, fe } from "./fixtures/cw/packs";
 import { SCENARIOS, SP } from "./fixtures/cw/scenarios";
@@ -152,6 +153,26 @@ describe("defect 8: the base 5% Lucky Strike Rate is in the resolved rate, once"
     expect(three.allies[0].lucky).toBeCloseTo(0.35, 12);
     expect(struck(three, 0, 0.0999).every(Boolean)).toBe(true);
     expect(struck(three, 0, 0.1001).some(Boolean)).toBe(false);
+    // Guaranteed: 75% bought in the Trailblaze Store makes Kafka's sheet rate 5% + 20% + 75% = 100%, and the highest
+    // roll there is still strikes (2.0.1: 95%, so this roll missed). Welt is at 80%.
+    const sure = assembled({ ...scenario("main-lucky-items"), tsr: { ...emptyTsr(), stats: { lucky: 75 } } }).input;
+    expect(sure.allies[0].lucky).toBeCloseTo(1, 12);
+    expect(struck(sure, 0, 0.9999).length).toBeGreaterThan(1);
+    expect(struck(sure, 0, 0.9999).every(Boolean)).toBe(true);
+    expect([struck(sure, 2, 0.7999).every(Boolean), struck(sure, 2, 0.8001).some(Boolean)]).toEqual([true, false]);
+  });
+
+  it("a rule that reads a character's Lucky Strike Rate reads the sheet's rate, base 5% included", () => {
+    // Overflowing Luck: +12% Lucky Strike Rate, and every 1% over 100% becomes 3% Lucky Strike DMG. Kafka's sheet
+    // says 5% + 20% + 75% (Store) = 100%, so the rule's whole 12% overflows: +36% Lucky Strike DMG. 2.0.1 read the
+    // bonuses alone (95%): 7% over, +21%. Welt (5% + 75% + 12% = 92%) overflows nothing.
+    const s = { ...scenario("main-lucky-items"), tsr: { ...emptyTsr(), stats: { lucky: 75 } } };
+    const plain = assembled(s).input.allies;
+    const ruled = assembled({ ...s, environment: { name: "Overflowing Luck", effect: "" } }).input.allies;
+    expect(ruled[0].lucky - plain[0].lucky).toBeCloseTo(0.12, 12);
+    expect(ruled[0].luckyDmg - plain[0].luckyDmg).toBeCloseTo(0.36, 12);
+    expect(ruled[2].lucky).toBeCloseTo(0.92, 12);
+    expect(ruled[2].luckyDmg).toBe(plain[2].luckyDmg);
   });
 
   it("the engine rolls exactly the rate it is given: Lucky Strike DMG, Lost Luck, the 0–100% clamp, and no roll at 0%", () => {
@@ -336,6 +357,22 @@ describe("defect 10: overkill carries what the hit really had left, once", () =>
     // A carry that defeats nobody ends the chain, and a hit that defeats nobody carries nothing.
     const none = simulateFight(fight([fa("Hero", 400)], line()), never);
     expect(attackOf(none, hits(none, "a0:turn")[0])).toEqual([["turn", "e0", 400]]);
+  });
+
+  it("ASSUMED: a carry does not Execute, so it never deals more than the hit had left", () => {
+    // Reaper executes under 12%. Her 1000 defeats A (500 HP) with 500 left over. B has 550: the 500 leaves it 50,
+    // which is 9% of its HP. 2.0.1 executed B with the carry: an overkill hit of 550 out of a leftover of 500.
+    const reaper = () => fa("Reaper", 1000, 0, { profile: { execute: 0.12 } });
+    const out = simulateFight(fight([reaper()], [fe("A", 500, QUIET), fe("B", 550, QUIET), fe("C", 5000, QUIET)], { limit: 250 }), never);
+    expect(attackOf(out, hits(out, "a0:turn")[0])).toEqual([["turn", "e0", 500], ["overkill", "e1", 500]]);
+    expectBounded(out, 1000);
+    expect(hpAt(out, 150).get("e1")).toBe(50);
+    // Her next turn is a hit of her own: B falls to it and the 950 left goes on to C.
+    expect(kinds(out, 200)).toEqual(["a0:turn e1 50", "kill e1", "a0:overkill e2 950"]);
+    // A hit of her own still executes: 1000 leaves 100 of 1100 (9%), and the enemy is finished.
+    const own = simulateFight(fight([reaper()], [fe("B", 1100, QUIET)]), never);
+    expect(landed(own, "a0:turn")).toEqual([["e0", 1100]]);
+    expect(own).toMatchObject({ won: true, kills: 1 });
   });
 });
 

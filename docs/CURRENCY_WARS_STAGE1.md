@@ -802,6 +802,149 @@ After the golden build, smart clears were 33/40 (82.5%, same seven losses as tas
 
 The coordinator ran typecheck, lint and Vitest. All 472 tests in 31 files passed, including 23 in `cw-fight-express.test.ts`. Rebuilding the golden file in memory matched the checked-in text with the intended updates. I did not run desktop end-to-end tests.
 
+## Task 7. Targets, Lucky Strike, protection and overkill (defects 6, 8, 9, 10)
+
+### Review of the Express, Robot and Quintet damage code (task 6)
+
+Read at `31532bb`, the task 6 merge; line numbers in this section are that revision's. Each point was then played
+as a fight, and those fights are kept in `cw-fight-express.test.ts` ("task 7 review: …", five tests). They pass on
+the task 6 code as well: they record what was checked, not a correction. No defect was confirmed.
+
+| Code | What was checked | Result |
+| --- | --- | --- |
+| `engine.ts:532-543` `areaAction` | Targets are the wave's living enemies when the action starts, one hit each, one attack id; nothing is retargeted or carried. | Holds. A 1000 collision on 100 / 5000 / 300 HP deals 100, 1000 and 300 and no overkill event. |
+| `engine.ts:542` → `strike` (`:406`) | A helper's hit takes the hit spread and no Lucky Strike. | Holds: every helper is assembled with rate 0 (`fight/assemble.ts:54`), and at 0 no roll is made. With every roll 0, the Express, the Robot and the Joint never strike, and the number of rolls is two for the wave's opening plus one per hit. |
+| `engine.ts:337-339` `outMult`, `:384-385` `earned` | Lead by Example, Hog the Stage, Enervation and Differential Treatment skip helpers; Light Rail and Quintet stacks are not applied to the helpers that grant them. | Holds. Lead by Example ranks characters only (ASSUMED, as in 2.0.1): a train that out-damages the squad is not "first" and is neither cut nor raised. |
+| `engine.ts:414-415` Get Out of Jail Free Card | A collision is one attack; the next collision, and a Whistle collision that follows an Ultimate at the same moment, are others. | Holds, and it is what defect 9 needs from this code: each `areaAction` opens its own attack id (`:537`). |
+| `fight/assemble.ts:52,66,68`, `fight/express.ts:17-35`, `fight/squad.ts` (summon `power`) | Sizes come from eligible characters' ordinary hits (Express, Robot) or offensive Strength (Quintet, Bond summons), never display Strength, and no helper feeds another. | Holds. The Quintet and Bond summons skip the kit divisor the Express and Robot go through; that difference is the one already listed as ASSUMED under task 6, and it is left as it is. |
+| `engine.ts:599-606` helper turns | A helper's next turn is a multiple of its gap. Checked whether a Frozen helper could act twice at one moment. | No defect: nothing freezes or delays a helper (Cryogenic Hibernation, Overheat Protection, Heavy Footfall and It's A Trap all pick characters). |
+
+### The four defects, confirmed first
+
+All four were present at `31532bb`.
+
+| Defect | Where | What it did |
+| --- | --- | --- |
+| 6 | `engine.ts:508-509` | Each hit of a move looked for the main target and its neighbours among the living. Once the main hit had defeated its target, the next enemy became the main target and the "adjacent" hit went to *its* neighbours: lost altogether in a wave of two, and given to an enemy that had never stood beside the target in a longer wave. |
+| 8 | `engine.ts:406`, `fight/squad.ts:207`, `elation.ts:77,359` | The fighter's rate was the bonuses alone, so an ordinary hit rolled 0% + equipment and a character without Lucky Strike equipment never struck. Elation added its own 5% (`PUNCHLINE.baseLucky`). The sheet (`stats.ts`, `BASE_LUCKY_RATE`) showed 5% throughout. |
+| 9 | `engine.ts:414-417` | The card was spent on the hit that triggered it and held for that hit only: the next hit of the same move, its Break DMG or an Execute defeated the enemy at once. Execute (`:417`) ran after the card and ignored it, and an Execute that finished an enemy from over 1% never used the card at all. |
+| 10 | `engine.ts:462-468` | The leftover was `want − HP`, the hit *before* spread, the attacker's modifiers, a Lucky Strike, Ultimate Instant and Rusting Treasury, and the carry was then put through `strike`, which applied every one of them again. A hit that defeated its target only thanks to those modifiers carried nothing. |
+
+### What changed
+
+- **Targets (defect 6, `engine.ts` `strikeHits`).** The main target and its linked neighbours are captured, by position
+  in the wave, before the move deals any damage. An "adjacent" hit reaches the linked enemies still standing; a
+  defeated one is skipped and never replaced. Hits that choose on purpose still choose per hit: "random", "all" and
+  "split" among the living, and a single-target hit whose target is down goes on to the weakest enemy left (ASSUMED,
+  as in 2.0.1), while the linked neighbours stay those of the first main target.
+- **Lucky Strike (defect 8).** `stats.ts` exports `BASE_LUCKY` (`BASE_LUCKY_RATE / 100`). It is used in one place for
+  characters, the resolved fighter's rate in `fight/squad.ts`, and once for Aha in `fight/assemble.ts` (ASSUMED, as in
+  2.0.1: THEIR hits roll the base rate). `PUNCHLINE.baseLucky` is gone: Elation rolls the resolved rate plus the Bond's
+  own, minus Lost Luck, clamped. The engine has one `luckOf()`: rate − Lost Luck, clamped to 0–1, no roll at 0, no roll
+  in a flat fight, and a result handed in (Elation, Break DMG) is not rolled again. Helpers are assembled with rate 0
+  (ASSUMED: no character sheet), and a unit that does not fight has none. Rules that read a character's rate
+  (Lucky One, Hit Where It Hurts: Gold, Lucky Dodge EX, Overflowing Luck) now read the sheet's rate too.
+- **Protection (defect 9, `engine.ts` `strike`).** An enemy remembers the id of the attack its card is holding against
+  (`guard`). Every hit with that id is held at 10% of Max HP: later hits, Break DMG, carried overkill, Elation's True
+  DMG. Execute triggers the card like any defeat and cannot finish a held enemy. A different attack id is not held,
+  even at the same time. ASSUMED: a DoT tick is not part of the attack that applied it (it lands on a later turn), so
+  it is not held, and a tick that triggers the card is held alone. "Set to 10%" can raise an enemy that was under
+  10%; that HP is now recorded as a `heal` event after the hit and taken off the share cleared (2.0.1 raised it
+  silently, so the viewer and `cleared` disagreed with the fight).
+- **Overkill (defect 10, `engine.ts` `strike` and `attack`).** `strike` reports what a hit had left after a defeat,
+  with every modifier in it. `attack` carries that (× `ENGINE_ASSUMED.overkillCarry`, still 1, still ASSUMED) as a
+  `raw` hit: no spread, no attacker modifier, no Lucky Strike, no Ultimate Instant, no Rusting Treasury, no earned
+  Light Rail or Quintet bonus a second time, and no roll. Each further carry is what the one before it had left.
+  ASSUMED: a carry does not Execute (it would deal more than the leftover) and does not gain the next enemy's
+  Weakness Break vulnerability; an enemy's card stops the chain. Events record the DMG really applied, and `dealt`
+  and `cleared` are sums of those events.
+
+### Tests
+
+`cw-fight-damage.test.ts` (19 tests, all on `simulateFight` or the assembled input, with a random source the test
+writes: `never` fails a flat fight that asks for a number, `rolls(…)` is a written list, `fixed(r)` answers every
+roll with `r`). Expected amounts are worked out by hand in the comments.
+
+- Defect 6: a killing main hit in waves of two and three, at the end of the line, and with a surviving main target;
+  a defeated neighbour skipped and not replaced by a fourth enemy; single-target hits that go on, "random" with
+  written picks, "all" and "split" reading the living.
+- Defect 8: the assembled rates of a board with Lucky Clovers (25%, 25%, 5%, 5%, 5%) against the character sheet;
+  rate 0 for the Express, Robot, Joint and idle units, 5% for Aha; rolls of 0.0499 / 0.0501 for the base, 0.2499 /
+  0.2501 with equipment, Lost Luck (25% → 0%, 35% → 10%), a guaranteed 100% from the Store; the engine's own
+  contract (Lucky Strike DMG, clamp at both ends, one roll fewer per hit at 0%); a flat fight with rate 100% that
+  asks for no number; Elation at 5% not 10%; Overflowing Luck reading the sheet's rate.
+- Defect 9: three hits of one move with a Follow-Up ATK by another character at the same moment; Execute; Break DMG;
+  carried overkill meeting the next enemy's card; the DoT reading; the recorded rise to 10%.
+- Defect 10: three kills in a row under Lead by Example (as the top dealer and not), a Lucky Strike with Lucky Strike
+  DMG and Ultimate Instant, with every carry ≤ the leftover before it and the events adding up to the hit; the
+  spread and Rusting Treasury counted once; no Execute on a carry.
+- The whole: 240 seeded fights (two squads, three line-ups, five affix sets). The events alone reproduce `dealt`,
+  the viewer's HP never goes under 0, a `kill` is written exactly when the events have taken all the HP, no card is
+  used twice, and no held enemy goes under its floor during the attack that triggered its card.
+
+Fifteen of the 19 fail on the task 6 code (run against it: the five source files swapped back, the tests as they
+are). The four that pass there pin behaviour this task had to keep, and say so: the engine rolling exactly the rate
+it is given, the flat fight, overkill meeting the next enemy's card, and the DoT reading.
+
+### Test corrections
+
+Two existing tests encoded defect 8 and were corrected, not loosened:
+
+- `cw-fight-elation.test.ts`, "Lucky Strike: one roll per hit against 5% + the attacker's rate…": the bench now gives
+  the member the resolved rate (5% + equipment) instead of the bonus alone, Aha's bench ally has 5%, and a new line
+  checks that a resolved rate of 0% never strikes (Elation has no 5% of its own). Every threshold in it is unchanged.
+- `cw-fight-inputs.test.ts`, "keeps the copied fighter's gear SPD and HP out of the size of its hits": the fighter
+  with 12% bought in the Store was expected to have `lucky: 0.12`; it has 0.17, and the plain copy 0.05.
+
+### Golden comparisons with task 6
+
+Every character now rolls the base 5% on each ordinary hit, so each fight draws one more random number per hit and
+every later draw in it moves (the hit spread, who an enemy attacks, drops). All 48 scenario inputs carry the new
+rates. 43 of the 48 scenario fights and 6 of the 10 engine fights changed. Five scenario fights are event-for-event
+the same. Four are quick wins in which every character hit that draws the new roll defeats its target, so its amount
+is the target's HP whatever was rolled (`main-reward-p1`, `main-boss-p3-rewards`, `express-forward2-early-win`,
+`express-forward4-spd`; the first still settles differently, 2 gold of drops for 4, because the settlement draws
+come later in the same stream). The fifth is `elation-bond5-boss-early-win`, whose Elation rate was 5% + 20% before
+and is 25% now: the base is not counted twice. `engine-flat-loss`, `engine-boss-phases-instant`,
+`engine-penalty-past-limit` and `engine-delay-freeze-affixes` are untouched.
+
+The records written for these defects, compared event by event:
+
+| Record | Task 6 | Now |
+| --- | --- | --- |
+| `engine-adjacent-kill` | The main hit defeats the first enemy; the adjacent hit goes to the *third* (a neighbour of the new main target). | The adjacent hit goes to the second, which stood beside the first. |
+| `engine-jail-multi-hit` | Four hits: the third triggers the card, the fourth (120) defeats the enemy. 3 kills. | The fourth hit deals 0; the enemy lives to the next turn's attack. 2 kills, cleared 60% → 58%. |
+| `engine-overkill-lead-lucky` | Same kills. | Same kills and amounts in the carried chain (every enemy there has less HP than the carry); only later rolls moved. |
+| `engine-waves-win` | A 400 HP enemy defeated by an Off-Field hit of about 410: nothing carried (the unmodified hit was under 400). | The 9.9 really left over goes on to the next enemy. |
+| `main-affix-jail` | Won at 198.7; six cards used, no hit of 0. | Won at 298.7; the same six cards, and four hits of the triggering attacks deal 0 where they used to defeat. One rise to 10% is recorded as healing. |
+| `main-lucky-items`, `main-affix-lost-luck` | Input rates 20% for the two Clover wearers, 0% for the other three. | 25% and 5%. Under Lost Luck the fight rolls 0% for all five (25% − 25%, and 5% − 25% clamped). |
+
+Results that flipped, all from the moved random stream rather than from a rule: `main-star-shifting` and
+`main-ftl-4star-page` won and now lose at the 300 limit (cleared 85% and 83%; in the first, the enemies' two attacks
+now land on a different character, so the one they used to hit has less Energy and casts a turn later), and
+`elation-malevolent-smirk` lost at 250 and now wins at 178.3.
+`main-belobog-robot` wins at 133.3 instead of 99.9 and `main-store-stats` at 177.3 instead of 171.5.
+`run-s3-smart` is now a defeat on the Third Plane after 15 battles (it cleared in 18), and `run-full47` falls one
+node later (11 battles for 10). The carry-does-not-Execute rule moved no record.
+
+### Clear rates
+
+A0-1, baseline order (golden build, then smart, then passive), same seeds, measured with a throwaway test that was
+not kept:
+
+| Policy | 2.0.1 | Tasks 5 and 6 | Now |
+| --- | --- | --- | --- |
+| smart | 37 of 40 (92.5%) | 33 of 40 (82.5%); lost `s14`, `s17`, `s19`, `s24`, `s30`, `s34`, `s37` | 34 of 40 (85%); lost `s3`, `s14`, `s17`, `s19`, `s34`, `s39`, all on the Third Plane |
+| passive | 0 of 40 | 0 of 40 | 0 of 40 |
+
+The existing assertion (smart > 0.5, passive < 0.2) passes unchanged and nothing was retuned.
+
+### Verification
+
+Typecheck and lint pass. Vitest: 496 tests in 32 files pass, the golden comparison included (the file was rewritten
+once for this task, with `CW_GOLDEN_UPDATE=1`). The clear-rate assertion in `currencywars-run.test.ts` passes as it
+was. End-to-end tests could not run (no build, no desktop server, no Playwright browser), as before.
+
 ## Golden records moved on purpose
 
 Later tasks: one line per rewrite of `golden-fights.json`: the task, which records moved (family or names), and why.
@@ -816,3 +959,4 @@ Later tasks: one line per rewrite of `golden-fights.json`: the task, which recor
 | 4 second review | `main-natural-3star`, `run-s3-smart` | A turn move that is not used is not counted. In `main-natural-3star` Welt's Ultimate clears wave 1 at 276.7 and his turn move has no target; it used to give Feixiao's "every 3 ally attacks" Follow-Up ATK its third count, which was spent on the empty wave. The third attack is now Natasha's at 299.4 and the Follow-Up ATK lands (465.5 on the fifth enemy): 25 → 26 events, cleared 80.5% → 83.1%, still lost, settled the same. `run-s3-smart`: the fight hashes of its three Boss fights (battles 6, 11 and 17, counted from 0) moved, and the final state hash with them, because Ultimate Instant is now read at a note; the run keeps hashes, not events, so the moved line was not read directly. Every other field of those battles and of the other 15 is identical (end, cleared, gold, HP). Checked by recording again without the note change: those hashes were the committed ones. No other scenario, no engine case and nothing in `run-full47` moved. |
 | 5 | all scenarios (fields); the 8 `elation-*` boards, `run-s3-smart`, `engine-scripted-helpers` → `engine-elation-helpers` | `input.scripted` and `input.notes` are gone and the Strength record holds the preparation record instead of the forecast; main and Express fights, reports and results are identical. Elation is played in the fight: Instants, Punchline, Hidden MMR and ore are the fight's own, there is one Aha, Repellency is no longer ×1.09 on every hit, and Malevolent Smirk takes Punchline. See "Golden comparisons with task 4" under Task 5. |
 | 6 | all scenario Strength records, seven Express fights, both Quintet boards, `main-belobog-robot`, `main-boss-p3-rewards`, `engine-elation-helpers` | Played helper actions and stacks, Fuel from collisions, no minimum elapsed AV on entry wins. See task 6. |
+| 7 | all 48 scenario inputs; 44 scenario fights, 6 engine fights, both runs | The base 5% Lucky Strike Rate is in every character's resolved rate, so each ordinary hit draws one more random number (defect 8). Linked targets are fixed before a move's damage (defect 6), Get Out of Jail Free Card lasts the whole attack and its rise to 10% is recorded (defect 9), and overkill carries the real leftover once, without a roll (defect 10). See "Golden comparisons with task 6" under Task 7. |

@@ -188,7 +188,8 @@ numbers and is shown as an estimate from an older version.
 
 VERIFIED, as before: Aha's SPD formula, the Participant ID order, Punchline and its
 multiplier, Certified Banger (20 at the start, a grant after each Instant, 2 turns per
-grant), Aha's "Interplay of Tragicomedy", the 5% Lucky Strike Rate of an Elation hit,
+grant), Aha's "Interplay of Tragicomedy", the 5% base Lucky Strike Rate (since task 7
+it is in the fighter's resolved rate, once, and Elation adds none of its own),
 and the numbers in ELATION_KITS. "X acts at 160%/200%/240% SPD" now has one source, the
 character's own page (it sets the SPD the character acts at, and Aha's SPD follows).
 2.0.1 kept a second copy in the Elation table for the forecast; it is removed. A pack
@@ -328,6 +329,82 @@ NOT PLAYED until stage 2. Faster, Luckier spreading needs a new trigger and
 mid-fight SPD changes. The 8% SPD and 12% Lucky Strike Rate still use the
 ASSUMED average share of holders over the full countdown (one more every
 20 AV). MISSING details of base DMG and higher-grade Robot sizing remain open.
+
+Stage 1, task 7. Targets, Lucky Strike, protection and overkill (engine.ts, fight/squad.ts)
+
+VERIFIED, from the wiki as before. The character sheet shows a base Lucky Strike Rate of
+5% and a base Lucky Strike DMG of 100% (stats.ts). Lost Luck: the squad's Lucky Strike
+Rate is 25% lower. Get Out of Jail Free Card: "if their HP percentage falls below 1%,
+their current HP will be set to 10% of their Max HP and won't drop below this value
+during the current attack", once per enemy. The multipliers and targets of a move
+("to one enemy", "to adjacent targets", "to a random enemy", "to all enemies") are the
+page's own.
+
+PLAYED since this task.
+- Lucky Strike Rate. The base 5% enters combat in one place, the resolved fighter's rate
+  (fight/squad.ts: 5% + equipment, Bonds, rules, the Store), for every character that
+  fights. Ordinary hits and Elation hits roll that one rate. In 2.0.1 ordinary hits left
+  the 5% out, so a character without Lucky Strike equipment never struck, and Elation
+  added a 5% of its own. Lost Luck comes off the rate and the result is kept between 0%
+  and 100%; at 0% no roll is made. A flat reference fight rolls nothing and has no hit
+  spread, whatever the rate. A result that is already decided (an Elation hit, Break DMG)
+  is not rolled again.
+- Rules that read a character's Lucky Strike Rate (Lucky One, Hit Where It Hurts: Gold,
+  Lucky Dodge EX, Overflowing Luck) read the sheet's rate too, base 5% included. In
+  2.0.1 they read the bonuses alone.
+- Get Out of Jail Free Card holds its floor against every hit that carries the id of the
+  attack that triggered it: the move's later hits, its Break DMG, the overkill it
+  carries and Elation's True DMG. A different attack can defeat the enemy, even at the
+  same moment (a Follow-Up ATK, a Whistle collision after the Ultimate). In 2.0.1 the
+  floor held for one hit, so the next hit of the same move defeated the enemy.
+- "Set to 10%" is played as written: an enemy below 10% is raised to it. The HP given
+  back is recorded as healing right after the hit, so the viewer and the share cleared
+  follow the fight. 2.0.1 raised the HP without recording it.
+- A move's targets are fixed before it deals damage: the main target and the enemies
+  beside it in the wave's line-up at that moment. A neighbour that is down is skipped
+  and never replaced. In 2.0.1 a main hit that defeated its target made the move pick a
+  new main target and new neighbours from the living, so in a wave of two the adjacent
+  hit was lost, and in a longer wave it reached an enemy that had never stood beside the
+  target.
+- Overkill carries what the hit really had left after the defeat, with the hit spread,
+  the attacker's bonuses, a Lucky Strike, Ultimate Instant and Rusting Treasury already
+  in it, and nothing is applied to it again. Each further carry is what the one before
+  it had left. In 2.0.1 the leftover was taken from the hit before any of those and
+  every one of them was then applied a second time; a hit that only defeated its target
+  thanks to them carried nothing.
+
+ASSUMED, because the pages do not settle it. The reasons are beside the code in engine.ts
+(header, strike, attack, strikeHits) and fight/assemble.ts.
+- The main target of a move is the enemy with the least HP (as in 2.0.1). "Beside it"
+  is the order of the wave's enemies still standing when the move starts.
+- Hits that choose on purpose still choose at each hit. A single-target hit whose
+  target is down goes on to the weakest enemy left (as in 2.0.1); the linked neighbours
+  stay those of the first main target. "Random", "all enemies" and "shared evenly" read
+  the living when the hit lands.
+- A helper has no character sheet, so its Lucky Strike Rate is 0 and its hits are never
+  rolled: Bond and kit summons, the Astral Express, the Belobog Robot and the Quintet
+  Joint. A summoned character is resolved like any character. Aha is the exception:
+  THEIR Elation hits roll the base 5% (as in 2.0.1), plus the Bond's own rate during
+  Elation Skills. A unit that does not fight (idle or wrongly placed) has no rate.
+- A DoT tick is not part of "the current attack". It lands on a later turn and keeps the
+  applying attack's id only to say where it came from. The floor does not hold against
+  it, and a tick that triggers the card is held on its own.
+- Execute and the card. Execute takes an enemy from under the kit's share of HP to 0,
+  which is under 1%, so it triggers the card like any defeat, and it cannot finish an
+  enemy the card is holding. In 2.0.1 Execute defeated the enemy without using the card.
+- Carried overkill does not Execute. It is the rest of a hit that has landed already; an
+  Execute would deal more than that hit had left. 2.0.1 let the carry Execute.
+- Carried overkill is dealt as it is. It does not gain the next enemy's Weakness Break
+  vulnerability or anything the squad has earned since (Light Rail, Quintet), and an
+  enemy's card stops it: nothing carries out of an enemy that was held.
+- Area actions carry nothing: an Express collision, the Robot, the Quintet Joint and an
+  "all enemies" move are one hit per enemy.
+- ENGINE_ASSUMED.overkillCarry (1) is unchanged and stays ASSUMED: the whole leftover
+  goes on, to the weakest enemy left, at most 8 times.
+
+Unchanged. Aventurine's "The Winner Takes It All" still does not read the Lucky Strike
+Rate (an ASSUMED 10% of his attacks, see 4). Faster, Luckier's Lucky Strike Rate is
+still an average over the countdown (stage 2).
 
 Contents: 1. Characters · 2. Investment Environments and Strategies · 3. Data check notes · 4.
 Readings of unclear wiki text · 5. Every assumed number · 6. Pictures · 7. Features not built or not
@@ -1096,7 +1173,8 @@ ASSUMED.
 - "X% of Max HP" and "X% of DEF". The mode doesn't publish ATK, HP or DEF values, so these are
   converted to ATK multiples: Max HP × 2.2, DEF × 1.2.
 - "All other targets" / "other enemy targets" / "adjacent targets" are all played as the main
-  target's neighbours in the wave (two at most).
+  target's neighbours in the wave (two at most), fixed before the move deals damage (stage 1,
+  task 7).
 - A hit "at the start of a wave and when a boss transitions phases" (Cyrene) happens once per fight.
 - A character with no damage numbers on their page fights with the typical kit: the median of the
   kits that do have numbers, at the same star. Their real kit is the main game's, which the Currency
@@ -1218,7 +1296,8 @@ The battle engine: Toughness, Weakness Break, Energy, the countdown, revives.
       # Each target of an AoE action takes this share of a single-target hit.
       aoeShare: 0.45,
       # Share of a single-target hit's overkill that carries on to the next enemy (most kits hit
-      # adjacent targets too).
+      # adjacent targets too). The overkill is what the hit really had left after the defeat, every
+      # modifier included; the carry takes none again.
       overkillCarry: 1,
       # ± spread of each hit.
       variance: 0.1,
