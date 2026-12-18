@@ -11,7 +11,9 @@
  * seeded. To know them without asking the code that pays them, the oracle plays the same seed again up to the end of
  * the fight, requires that replay to be the stored record event for event, and then draws the rolls itself in the
  * order the rules below state. Each resource is then compared as an ordered list of (source, amount): a payment that
- * moves from one source to another, or that the oracle did not expect, fails even when the totals agree.
+ * moves from one source to another, or that the oracle did not expect, fails even when the totals agree. Items are
+ * compared grant by grant with their names, and the characters the squad holds and the equipment it wears are compared
+ * before and after: no rule restated here changes either, so a payment that names one, or a run that differs, fails.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -34,8 +36,8 @@ const ORES = ["White", "Blue", "Gold", "Prismatic"].map((tier) => `${tier} Cryst
 const ORE_ODDS = [[0.6, 0.3, 0.09, 0.01], [0.4, 0.4, 0.17, 0.03], [0.25, 0.4, 0.3, 0.05]]; // per plane
 const STORE_BOND = "Trailblaze Silver Rail";
 const STORE_INCOME = [[2, 20], [4, 45], [6, 75], [8, 125], [10, 225]]; // placed Bond members → Trailblaze Power after a combat
-/** The item sources the oracle works out for itself, with the names it expects. */
-const ITEM_SOURCES = ["Reward", "Pending ore", "Complimentary Upgrade", "Aha", "Kill", "Trotter", "Encounter", "Silver Wolf LV.999"];
+/** One-star copies in a character of each star. */
+const COPIES: Record<number, number> = { 1: 1, 2: 3, 3: 9 };
 
 const rankOf = (s: RunState) => Number(/^A(\d+)/.exec(s.rank)?.[1] ?? 0);
 const has = (s: RunState, name: string) => s.environment?.name === name || s.strategies.some((x) => x.name === name);
@@ -129,14 +131,23 @@ function read(tl: Timeline) {
   };
 }
 
+/** What one test met on its way. Each test keeps its own, so none depends on another having run first. */
 const newTally = () => ({
-  fights: 0, kinds: {} as Record<string, number>, wins: 0, losses: 0, saved: 0, elation: 0, express: 0, rolls: 0, exactBags: 0,
-  seen: new Set<string>(), others: new Set<string>(),
+  fights: 0, kinds: {} as Record<string, number>, wins: 0, losses: 0, saved: 0, elation: 0, express: 0, rolls: 0,
+  seen: new Set<string>(),
 });
-const tally = newTally();
+type Tally = ReturnType<typeof newTally>;
+
+/** Every character the squad holds, as one-star copies by name (a merge keeps the count), and everything worn: its own equipment, Whatever Dice's loan for the node, and Aha's. */
+function holdings(s: RunState) {
+  const everyone = [...s.on, ...s.off, ...s.bench, ...(s.waiting ?? [])].filter((u) => !!u);
+  const copies: Record<string, number> = {};
+  for (const u of everyone) copies[u.name] = (copies[u.name] ?? 0) + COPIES[u.stars];
+  return { copies, worn: [...everyone.flatMap((u) => [...u.items, ...(u.dice ?? []).map((item) => `${item} (Whatever Dice)`)]), ...(s.aha?.items ?? [])].sort() };
+}
 
 /** Compare one settled battle with the oracle's reading of its events and of the run before it. */
-function check(label: string, before: RunState, after: RunState, pack: CwPack, into = tally) {
+function check(label: string, before: RunState, after: RunState, pack: CwPack, into: Tally) {
   const report: BattleReport = after.last!;
   const tl = report.timeline!;
   const pays = report.payments!;
@@ -238,6 +249,7 @@ function check(label: string, before: RunState, after: RunState, pack: CwPack, i
   if (before.oreOnKill) for (const seq of f.kills) { into.rolls++; if (rng() < before.oreOnKill) items.push({ source: "Kill", items: [ore()], event: seq }); }
   if (report.trotter && won) items.push({ source: "Trotter", items: [ORES[1]] });
   const ores = items.filter((x) => x.source !== "Complimentary Upgrade").flatMap((x) => x.items);
+  saw("Aha ore with kill ores", f.oreAt !== undefined && items.some((x) => x.source === "Kill"));
   // The Encounter's equipment is handed over after the ores.
   if (equipment) items.push({ source: "Encounter", items: [arrives(equipment)] });
   saw("ore for a kill", items.some((x) => x.source === "Kill")); saw("a kill with no ore", before.oreOnKill && items.filter((x) => x.source === "Kill").length < f.kills.length);
@@ -326,31 +338,35 @@ function check(label: string, before: RunState, after: RunState, pack: CwPack, i
     if (consoles.length) items.push({ source: "Silver Wolf LV.999", items: consoles });
     saw("Hacking Console", consoles.length);
   }
-  const known = pays.filter((p) => ITEM_SOURCES.includes(p.source) && (p.items || p.consumed || p.event !== undefined) && p.gold === undefined);
-  expect(known.map((p) => ({ source: p.source, items: p.items, consumed: p.consumed, event: p.event })), `${label}: items, grant by grant`)
-    .toEqual(items.map((x) => ({ source: x.source, items: x.items, consumed: undefined, event: x.event })));
+  // No rule restated here hands over a character or puts equipment on one, so no payment may say so, and the squad
+  // itself must hold after the fight what it held before: the same one-star copies of each character and the same
+  // equipment worn. Both are read from the two runs, not from the payments.
+  for (const p of pays) {
+    expect(p.characters, `${label}: ${p.source} hands over characters, and nothing in this fight gives any`).toBeUndefined();
+    expect(p.equipped, `${label}: ${p.source} changes what the squad wears, and nothing in this fight does`).toBeUndefined();
+    expect(["gold", "hp", "tp", "xp", "items", "consumed"].some((key) => p[key as keyof typeof p] !== undefined), `${label}: ${p.source} pays nothing`).toBe(true);
+  }
+  expect(holdings(after).copies, `${label}: the squad's characters after the fight, as one-star copies`).toEqual(holdings(before).copies);
+  expect(holdings(after).worn, `${label}: the equipment the squad wears after the fight`).toEqual(holdings(before).worn);
+  // Every payment that carries an item, uses one up or names an event without paying Trailblaze Power is a grant, and
+  // every grant must be one worked out above: whatever its source, and whatever else the same entry pays.
+  const grants = pays.filter((p) => p.items !== undefined || p.consumed !== undefined || (p.event !== undefined && p.tp === undefined));
+  const blank = { consumed: undefined, gold: undefined, hp: undefined, tp: undefined, xp: undefined };
+  expect(grants.map((p) => ({ source: p.source, items: p.items, event: p.event, consumed: p.consumed, gold: p.gold, hp: p.hp, tp: p.tp, xp: p.xp })), `${label}: items, grant by grant`)
+    .toEqual(items.map((x) => ({ source: x.source, items: x.items, event: x.event, ...blank })));
   expect(report.ores ?? [], `${label}: the ores in the report`).toEqual(ores);
   expect(report.item, `${label}: the Encounter's equipment in the report`).toBe(equipment && arrives(equipment));
-  const others = pays.filter((p) => !ITEM_SOURCES.includes(p.source) && (p.items || p.consumed));
-  others.forEach((p) => into.others.add(p.source));
-  const bag = [...before.bag, ...items.flatMap((x) => x.items)];
-  for (const p of others) {
-    for (const item of p.consumed ?? []) {
-      expect(bag, `${label}: ${p.source} used up ${item}, which was not in the bag`).toContain(item);
-      bag.splice(bag.indexOf(item), 1);
-    }
-    bag.push(...(p.items ?? []));
-  }
-  // With no other source the bag is predicted outright: what the squad held, and what the events and the dice gave.
-  if (!others.length) into.exactBags++;
-  expect([...after.bag].sort(), `${label}: the bag after the fight`).toEqual(bag.sort());
+  // The bag is predicted outright: what the squad held, and what the events and the dice gave.
+  expect([...after.bag].sort(), `${label}: the bag after the fight`).toEqual([...before.bag, ...items.flatMap((x) => x.items)].sort());
   expect(after.pendingOres ?? [], `${label}: pending ores are handed over once`).toEqual(kind === "Reward" ? [] : before.pendingOres ?? []);
   return { report, f };
 }
 
 const rule = (name: string) => ({ name, effect: "", rarity: "Silver" as const, planes: [1, 2, 3] });
 const scenario = (name: string) => SCENARIOS.find((s) => s.name === name)!.state();
-const settle = (label: string, before: RunState) => check(label, before, battle(before, SP), SP);
+const settle = (label: string, before: RunState, into: Tally) => check(label, before, battle(before, SP), SP, into);
+/** What a test must have met on its own way, whichever tests ran before it. */
+const met = (t: Tally, ...what: string[]) => { for (const one of what) expect([...t.seen], one).toContain(one); };
 const RUN_PACKS: Record<string, CwPack> = { "run-s3-smart": PACK, "run-full47": P47 };
 /** A Combat node on which Bubble Wolf's Trotters turn up: the first tick whose own roll (15% with the fauna layout) brings them. */
 const trotters = (): RunState => {
@@ -374,77 +390,97 @@ describe("the report against an independent reading of the events", () => {
   });
 
   it("every golden scenario", () => {
-    for (const s of SCENARIOS) settle(s.name, s.state());
-    expect(tally.fights).toBe(SCENARIOS.length);
+    const t = newTally();
+    for (const s of SCENARIOS) settle(s.name, s.state(), t);
+    expect(t.fights).toBe(SCENARIOS.length);
+    met(t, "falls", "kills", "penalty", "Squad Life Assassin", "no countdown", "Action Value left", "countdown ran out", "Aha Instant", "Hidden MMR", "Elation ore",
+      "Elation Lucky Strike", "Punchline at the start", "Aha's SPD", "collision", "Express Fuel", "Light Rail", "Squad HP charged", "Uncleared node", "short of the minimum progress",
+      "Store income", "Store income with Fuel", "Hacking Console", "Reward gold", "Encounter equipment", "ore for a kill", "a kill with no ore");
+    expect(t.elation).toBeGreaterThan(5);
+    expect(t.express).toBeGreaterThan(5);
+    expect(t.losses).toBeGreaterThan(5);
   });
 
   it("the whole seeded runs, battle by battle", () => {
+    const t = newTally();
     for (const run of WHOLE_RUNS) {
       let n = 0;
-      const end = run.play((after, before) => check(`${run.name} #${++n}`, before, after, RUN_PACKS[run.name]));
+      const end = run.play((after, before) => check(`${run.name} #${++n}`, before, after, RUN_PACKS[run.name], t));
       expect(n, run.name).toBeGreaterThan(10);
       expect(end.result, run.name).not.toBeNull();
     }
+    for (const kind of ["Reward", "Strategy", "Combat", "Boss"]) expect(t.kinds[kind] ?? 0, `${kind} nodes in the whole runs`).toBeGreaterThan(0);
+    met(t, "kills", "Reward gold", "Streak", "Aha Instant", "Squad HP charged", "countdown ran out");
+    expect(Math.min(t.wins, t.losses, t.elation, t.rolls), "won, lost and Elation fights and rolls in the whole runs").toBeGreaterThan(5);
   }, 120_000);
 
   it("extra seeds: every node kind, won and lost", () => {
-    const from = { ...tally.kinds }, losses = tally.losses;
+    const t = newTally();
     for (const [seed, rank, smart] of [["oracle-1", "A0-1", true], ["oracle-2", "A2-1", true], ["oracle-3", "A3-1", true], ["oracle-4", "A2-1", false], ["oracle-5", "A0-1", false]] as const) {
       let n = 0;
-      autoplay(seed, rank, smart, (after, before) => check(`${seed} ${rank} #${++n}`, before, after, PACK));
+      autoplay(seed, rank, smart, (after, before) => check(`${seed} ${rank} #${++n}`, before, after, PACK, t));
     }
-    for (const kind of ["Reward", "Strategy", "Combat", "Encounter", "Boss"])
-      expect((tally.kinds[kind] ?? 0) - (from[kind] ?? 0), `${kind} nodes in the extra seeds`).toBeGreaterThan(0);
-    expect(tally.losses, "lost fights in the extra seeds").toBeGreaterThan(losses);
+    for (const kind of ["Reward", "Strategy", "Combat", "Encounter", "Boss"]) expect(t.kinds[kind] ?? 0, `${kind} nodes in the extra seeds`).toBeGreaterThan(0);
+    expect(t.losses, "lost fights in the extra seeds").toBeGreaterThan(0);
+    met(t, "falls", "penalty", "Reward gold", "Streak", "Aha Instant", "Squad HP charged");
+    expect(t.fights).toBeGreaterThan(60);
+    expect(t.rolls, "rolls after a fight that the oracle made itself").toBeGreaterThan(30);
   }, 120_000);
 
   it("the bonuses behind the remaining Action Value, at each starting condition", () => {
+    const t = newTally();
     const rules = [rule("Surplus Value"), rule("Cost Control"), rule("Cleared With No DMG Taken")];
     // Max HP that is not a multiple of 5: 40% of it is not a whole number.
     for (const maxHp of [100, 108, 109, 112]) for (const hp of [20, maxHp - 30, maxHp - 3, maxHp]) {
-      const { report, f } = settle(`rewards ${hp}/${maxHp}`, { ...scenario("main-boss-p3-rewards"), strategies: rules, advantage: ["victory"], maxHp, hp });
+      const { report, f } = settle(`rewards ${hp}/${maxHp}`, { ...scenario("main-boss-p3-rewards"), strategies: rules, advantage: ["victory"], maxHp, hp }, t);
       expect(f.avLeft).toBeGreaterThanOrEqual(100);
       expect(report.payments!.some((p) => p.source === "Victory Commendation")).toBe(hp < maxHp - 8);
     }
     // Inside the last 100 Action Value the Commendation is not due, and the other bonuses shrink with what is left.
-    const late = settle("late win", { ...scenario("main-boss-p3"), strategies: rules, advantage: ["victory"], hp: 20 });
+    const late = settle("late win", { ...scenario("main-boss-p3"), strategies: rules, advantage: ["victory"], hp: 20 }, t);
     expect(late.f.avLeft).toBeLessThan(100);
     expect(late.report.payments!.some((p) => p.source === "Victory Commendation")).toBe(false);
     // A lost fight has no Action Value to pay from, whatever the clock showed.
     for (const name of ["main-boss-p3-loss", "main-revive35-falls"]) {
-      const lost = settle(`${name} with rules`, { ...scenario(name), strategies: rules, advantage: ["victory"] });
+      const lost = settle(`${name} with rules`, { ...scenario(name), strategies: rules, advantage: ["victory"] }, t);
       if (lost.report.won) continue;
       expect(lost.report.payments!.filter((p) => ["Surplus Value", "Cost Control", "Victory Commendation"].includes(p.source))).toEqual([]);
     }
+    met(t, "Surplus Value", "Cost Control", "Victory Commendation", "Cleared With No DMG Taken", "a heal cut short by Max HP", "Action Value left");
+    expect(t.fights).toBe(19);
   });
 
   it("every heal in the order of the rules, each cut by the ones before it", () => {
+    const t = newTally();
     const heals = [rule("Interastral Peace Insurance"), rule("Cost Control"), rule("Struggle Protocol"), rule("Restore Vitality")];
     const won = { ...scenario("main-boss-p3-rewards"), strategies: heals, advantage: ["sustained-combat", "victory"] };
     // From 1 HP every heal fits whole: 10, 8, 50, then what is left of 40 under 100.
-    expect(sources(settle("all heals from 1", { ...won, hp: 1 }).report, "hp")).toEqual(["Interastral Peace Insurance", "Cost Control", "Struggle Protocol", "Restore Vitality"]);
+    expect(sources(settle("all heals from 1", { ...won, hp: 1 }, t).report, "hp")).toEqual(["Interastral Peace Insurance", "Cost Control", "Struggle Protocol", "Restore Vitality"]);
     // With more Max HP there is room for the later ones too, and each is cut where the squad fills up.
     for (const [hp, maxHp] of [[1, 200], [60, 200], [95, 200], [150, 200], [186, 200], [199, 200], [70, 100], [85, 100], [99, 100]])
-      settle(`all heals ${hp}/${maxHp}`, { ...won, hp, maxHp });
-    expect(sources(settle("all heals from 1 of 200", { ...won, hp: 1, maxHp: 200 }).report, "hp"))
+      settle(`all heals ${hp}/${maxHp}`, { ...won, hp, maxHp }, t);
+    expect(sources(settle("all heals from 1 of 200", { ...won, hp: 1, maxHp: 200 }, t).report, "hp"))
       .toEqual(["Interastral Peace Insurance", "Cost Control", "Struggle Protocol", "Restore Vitality", "Sustained Combat", "Victory Commendation"]);
     // A lost fight that would end the run: the Safety Mechanism leaves 1 HP, Claims Settlement pays once, and the heal that follows starts from there.
     const lost = { ...scenario("main-boss-p3-loss"), strategies: heals, advantage: ["safety", "claims", "sustained-combat"], hp: 3 };
-    const caught = settle("caught at 1 HP", lost);
+    const caught = settle("caught at 1 HP", lost, t);
     expect([caught.report.won, sources(caught.report, "hp"), sources(caught.report, "gold").includes("Claims Settlement")]).toEqual([false, ["Uncleared node", "Safety Mechanism", "Sustained Combat"], true]);
-    const spent = settle("Safety Mechanism already used", { ...lost, advantageUsed: ["safety", "claims"] });
+    const spent = settle("Safety Mechanism already used", { ...lost, advantageUsed: ["safety", "claims"] }, t);
     expect([sources(spent.report, "hp"), sources(spent.report, "gold").includes("Claims Settlement")]).toEqual([["Uncleared node"], false]);
     // Under 50 HP after a lost fight the claim is paid; the rules heal first, in their order.
-    const low = settle("claim under 50 HP", { ...lost, strategies: [rule("Interastral Peace Insurance")], hp: 45 });
+    const low = settle("claim under 50 HP", { ...lost, strategies: [rule("Interastral Peace Insurance")], hp: 45 }, t);
     expect(sources(low.report, "gold")).toContain("Claims Settlement");
     expect(sources(low.report, "hp")).toEqual(["Uncleared node", "Interastral Peace Insurance", "Sustained Combat"]);
     // Struggle Protocol lifts the squad over 50 first, so no claim is due.
-    expect(sources(settle("no claim over 50 HP", { ...lost, hp: 45 }).report, "gold")).not.toContain("Claims Settlement");
+    expect(sources(settle("no claim over 50 HP", { ...lost, hp: 45 }, t).report, "gold")).not.toContain("Claims Settlement");
+    met(t, "Interastral Peace Insurance", "Cost Control", "Struggle Protocol", "Restore Vitality", "Safety Mechanism", "Sustained Combat", "Victory Commendation", "Claims Settlement", "a heal cut short by Max HP");
+    expect(t.fights).toBe(15);
   });
 
   it("ores and equipment: which, how many and for which event", () => {
+    const t = newTally();
     for (const chance of [1, 0.5, 0.2, 0]) {
-      const { report, f } = settle(`ore on kill ${chance}`, { ...scenario("main-ore-on-kill"), oreOnKill: chance });
+      const { report, f } = settle(`ore on kill ${chance}`, { ...scenario("main-ore-on-kill"), oreOnKill: chance }, t);
       if (chance === 1) expect(report.ores!.length).toBe(f.kills.length);
       if (chance === 0) expect(report.ores).toEqual([]);
     }
@@ -452,35 +488,40 @@ describe("the report against an independent reading of the events", () => {
     const loots: [string, Partial<RunState>, number][] = [["plain", {}, 2], ["pending ores", { pendingOres: ["Gold Crystal Ore", "White Crystal Ore"] }, 4],
       ["Hyperheat", { strategies: [rule("Economic Hyperheat")] }, 4], ["Overheat", { strategies: [rule("Economic Overheat")] }, 3]];
     for (const plane of [0, 1, 2]) for (const [name, extra, count] of loots) {
-      const { report } = settle(`reward on plane ${plane + 1}, ${name}`, { ...scenario("main-reward-p1"), plane, node: plane ? 5 : 1, ...extra });
+      const { report } = settle(`reward on plane ${plane + 1}, ${name}`, { ...scenario("main-reward-p1"), plane, node: plane ? 5 : 1, ...extra }, t);
       expect([report.kind, report.ores!.length]).toEqual(["Reward", count]);
     }
     // An Elation fight whose Aha drops an ore, with an ore for every kill as well: the rolls follow one another.
-    const both = settle("Aha ore and kill ores", { ...scenario("elation-malevolent-smirk"), oreOnKill: 1 });
+    const both = settle("Aha ore and kill ores", { ...scenario("elation-malevolent-smirk"), oreOnKill: 1 }, t);
     expect(both.f.oreAt).toBeDefined();
     expect(both.report.payments!.filter((p) => p.source === "Aha" || p.source === "Kill").length).toBe(both.f.kills.length + 1);
     // Trotters leave a Blue ore when the fight is won. Whether they came is not taken on trust: without them the replay is another fight.
-    const herd = settle("Trotters", trotters());
+    const herd = settle("Trotters", trotters(), t);
     expect([herd.report.won, herd.report.payments!.filter((p) => p.source === "Trotter").map((p) => p.items)]).toEqual([true, [["Blue Crystal Ore"]]]);
     // The Encounter's equipment: none for the easy fight, one for the hard one, the hard reward and a bonus with Complimentary Upgrade.
     const upgrade = { strategies: [rule("Complimentary Upgrade")] };
-    expect(settle("easy", scenario("main-encounter-easy")).report.item).toBeUndefined();
-    expect(settle("hard", scenario("main-encounter-hard")).report.item).toBeDefined();
-    expect(settle("easy, upgraded", { ...scenario("main-encounter-easy"), ...upgrade }).report.gold.drops).toBe(5);
-    expect(settle("hard, upgraded", { ...scenario("main-encounter-hard"), ...upgrade }).report.payments!.filter((p) => p.items).map((p) => p.source)).toEqual(["Complimentary Upgrade", "Encounter"]);
-    expect(settle("hard, boxed", { ...scenario("main-encounter-hard"), strategies: [rule("Free Market")] }).report.item).toBe("Basic Weapon Box");
+    expect(settle("easy", scenario("main-encounter-easy"), t).report.item).toBeUndefined();
+    expect(settle("hard", scenario("main-encounter-hard"), t).report.item).toBeDefined();
+    expect(settle("easy, upgraded", { ...scenario("main-encounter-easy"), ...upgrade }, t).report.gold.drops).toBe(5);
+    expect(settle("hard, upgraded", { ...scenario("main-encounter-hard"), ...upgrade }, t).report.payments!.filter((p) => p.items).map((p) => p.source)).toEqual(["Complimentary Upgrade", "Encounter"]);
+    expect(settle("hard, boxed", { ...scenario("main-encounter-hard"), strategies: [rule("Free Market")] }, t).report.item).toBe("Basic Weapon Box");
+    met(t, "ore for a kill", "a kill with no ore", "Reward gold", "pending ore", "Elation ore", "Aha ore with kill ores", "Trotter ore", "Encounter equipment", "Complimentary Upgrade");
+    expect(t.fights).toBe(23);
+    expect(t.rolls, "rolls after a fight that the oracle made itself").toBeGreaterThan(50);
   });
 
   it("a fight Woof Woof Dan saves is paid as a win and still counted as it was played", () => {
+    const t = newTally();
     const start = scenario("main-boss-p3-loss");
     const saves = { ...start, strategies: [rule("Surplus Value"), rule("Cost Control")], escapade: { ...start.escapade!, companion: "Woof Woof Dan", variant: "wd-each", savesUsed: [] } };
-    const { report, f } = settle("saved loss", saves);
+    const { report, f } = settle("saved loss", saves, t);
     expect([f.won, report.won, report.saved, report.hpLost]).toEqual([false, true, true, 0]);
     expect(report.combat!.cleared).toBeLessThan(1);
     // The save is spent: the same plane is not saved twice.
-    const again = settle("save already used", { ...saves, escapade: { ...saves.escapade, savesUsed: [start.plane] } });
+    const again = settle("save already used", { ...saves, escapade: { ...saves.escapade, savesUsed: [start.plane] } }, t);
     expect([again.report.won, !!again.report.saved]).toEqual([false, false]);
     expect(again.report.hpLost).toBeGreaterThan(0);
+    expect([t.fights, t.saved]).toEqual([2, 1]);
   });
 
   it("rejects a settlement that pays, reports or keeps something else", () => {
@@ -542,25 +583,31 @@ describe("the report against an independent reading of the events", () => {
     refuses("a kill left out of the count", /: counts/, scenario("main-combat-p1"), (_, r) => { r.combat!.kills -= 1; });
     refuses("Light Rail stacks that were not played", /: Express/, scenario("express-forward2-fuel-rail"), (_, r) => { r.express!.rail! += 1; });
     refuses("Hidden MMR that was not reached", ELATION, scenario("elation-silver-wolf-mmr"), (_, r) => { r.elation!.hiddenMmr! += 1; });
-    expect(refused).toBe(20);
-  });
-
-  it("covered what it claims to cover", () => {
-    for (const what of ["falls", "kills", "penalty", "Squad Life Assassin", "no countdown", "Action Value left", "countdown ran out", "Aha Instant", "Hidden MMR",
-      "Elation ore", "Elation Lucky Strike", "Punchline at the start", "Aha's SPD", "Express Fuel", "Light Rail", "collision", "Squad HP charged", "Surplus Value", "Cost Control",
-      "Victory Commendation", "Cleared With No DMG Taken", "Interastral Peace Insurance", "Struggle Protocol", "Restore Vitality", "Safety Mechanism", "Sustained Combat", "Claims Settlement",
-      "a heal cut short by Max HP", "Uncleared node", "ore for a kill", "a kill with no ore", "Reward gold", "pending ore", "Encounter equipment", "Complimentary Upgrade", "Hacking Console", "Trotter ore",
-      "Store income", "Store income with Fuel"]) expect([...tally.seen], what).toContain(what);
-    expect(tally.elation).toBeGreaterThan(5);
-    expect(tally.express).toBeGreaterThan(5);
-    expect(tally.losses).toBeGreaterThan(5);
-    expect(tally.saved).toBe(1);
-    expect(tally.rolls, "rolls after a fight that the oracle made itself").toBeGreaterThan(50);
-    // Gold, Squad HP, Trailblaze Power and XP are compared source by source in every fight: a source the oracle does
-    // not work out fails there. An item source it does not work out would be listed here; there is none, so in every
-    // fight the whole bag is predicted from the events, the dice and what the squad held.
-    expect([...tally.others].sort(), "item sources the oracle does not work out").toEqual([]);
-    expect(tally.exactBags).toBe(tally.fights);
-    expect(tally.fights).toBeGreaterThan(190);
+    // What the squad holds. The page lists characters and equipment a payment names, so neither may appear unasked,
+    // and neither may change in the run without a payment either.
+    const WORN = /changes what the squad wears/, CHARACTERS = /hands over characters/;
+    const fielded = (s: RunState) => s.on.find((u) => !!u)!;
+    const recruit = (s: RunState) => {
+      const unit = { ...fielded(s), uid: s.nextUid++, stars: 1 as const, items: [] }, at = s.bench.indexOf(null);
+      if (at < 0) (s.waiting ??= []).push(unit); else s.bench[at] = unit;
+      return unit.name;
+    };
+    refuses("a second piece of the Encounter's equipment, put on a character", WORN, scenario("main-encounter-hard"), (s, r) => {
+      r.payments!.push({ source: "Encounter", equipped: [{ name: r.item!, count: 1 }] }); fielded(s).items.push(r.item!);
+    });
+    refuses("a character handed over for a kill", CHARACTERS, { ...scenario("main-ore-on-kill"), oreOnKill: 1 }, (s, r) => { pay(r, "Kill")[0].characters = [{ name: recruit(s), count: 1 }]; });
+    refuses("a character on the bench that no payment names", /the squad's characters after the fight/, scenario("main-combat-p1"), (s) => { recruit(s); });
+    refuses("equipment put on a character that no payment names", /the equipment the squad wears after the fight/, scenario("main-combat-p1"), (s) => { fielded(s).items.push("Tin Shield"); });
+    refuses("equipment moved from the bag onto a character", WORN, scenario("main-encounter-hard"), (s, r) => {
+      unbag(s, r.item!); fielded(s).items.push(r.item!); r.payments!.push({ source: "Encounter", consumed: [r.item!], equipped: [{ name: r.item!, count: 1 }] });
+    });
+    refuses("a Reward ore listed on the gold entry as well", ITEMS, scenario("main-reward-p1"), (s, r) => {
+      const ore = r.ores![0];
+      pay(r, "Reward").find((p) => p.gold !== undefined)!.items = [ore]; r.ores!.push(ore); s.bag.push(ore);
+    });
+    refuses("an item from a source the oracle does not work out", ITEMS, scenario("main-boss-p1"), (s, r) => { r.payments!.push({ source: "Basic Armament", items: ["Tin Shield"] }); s.bag.push("Tin Shield"); });
+    refuses("an item used up with nothing to show for it", ITEMS, scenario("main-encounter-hard"), (s, r) => { unbag(s, r.item!); r.payments!.push({ source: "Whatever Dice", consumed: [r.item!] }); });
+    refuses("a payment that pays nothing", /pays nothing/, scenario("main-combat-p1"), (_, r) => { r.payments!.push({ source: "Kill", event: r.timeline!.events.find((e) => e.kind === "kill")!.seq }); });
+    expect(refused).toBe(29);
   });
 });
