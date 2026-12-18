@@ -2577,9 +2577,10 @@ export function battle(s0: RunState, pack: CwPack): RunState {
   if (adv.includes("basic-armament") && kind === "Boss" && won && s.plane < 2) { const b = randomBasic(pack, rng); if (b) s = log({ ...s, bag: [...s.bag, b] }, `Basic Armament: ${b}.`); }
   record("Basic Armament", s);
   // ASSUMED: a remaining cycle is 100 AV (as for Ultimate Instant) and the listed 40% uses
-  // squad Max HP, including increases from Strategies. Log only the HP that fit.
+  // squad Max HP, including increases from Strategies. Squad HP is a whole number, so 40% of a
+  // Max HP that is not a multiple of 5 is rounded to the nearest. Log only the HP that fit.
   if (adv.includes("victory") && kind === "Boss" && won && s.plane === RULES.planes.length - 1 && avLeft >= 100) {
-    const healed = heal(s, maxHpOf(s) * 0.4);
+    const healed = heal(s, Math.round(maxHpOf(s) * 0.4));
     s = log(healed, `Victory Commendation: +${healed.hp - s.hp} squad HP.`);
   }
   record("Victory Commendation", s);

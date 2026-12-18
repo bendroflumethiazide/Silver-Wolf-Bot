@@ -1,13 +1,19 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { BattleView } from "../../components/currencywars/BattleView";
 import { RunSim } from "../../components/currencywars/RunSim";
 import { kvGet, kvSet } from "../db";
-import { advance, battle, settle, type RunState } from "../currencywars/run";
+import { chooseProtagonist, eligible } from "../currencywars/plotArmor";
+import {
+  advance, battle, buy, buyXp, chooseEnvironment, choosePlotArmor, moveUnit, newRun, pickStrategy, pickSupply, pickTea, settle, skipSupply, type RunState,
+} from "../currencywars/run";
 import { loadSavedRun } from "../currencywars/savedRun";
-import { P47, playFull47 } from "./fixtures/cw/packs";
+import { COMPANIONS } from "../currencywars/voyageCompanions";
+import { P47, PACK, playFull47 } from "./fixtures/cw/packs";
 import prep from "./fixtures/cw/saved-runs-2.0.1/prep.json";
 import result from "./fixtures/cw/saved-runs-2.0.1/result-with-report.json";
 import unusable from "./fixtures/cw/saved-runs-2.0.1/unusable.json";
@@ -124,4 +130,74 @@ describe("restoring Currency Wars runs", () => {
     });
     expect(count).toBeGreaterThan(2);
   });
+
+  it("decodes every report and fight 2.0.1 recorded, and every one recorded now, inside a saved result", () => {
+    // The frozen result save holds one report. A player's save can hold any: the 48 boards of the frozen baseline as
+    // 2.0.1 reported them (forecast Elation and Express numbers, no payments, no event ids) and as they are reported now.
+    const file = (name: string) => JSON.parse(readFileSync(join(process.cwd(), "src/lib/__tests__/fixtures/cw", name), "utf8"));
+    type Row = { name: string; report: object; fight: object };
+    const sets: [string, Row[]][] = [["2.0.1", file("baseline-2.0.1.json").golden.records.scenarios], ["now", file("golden-fights.json").scenarios]];
+    for (const [when, rows] of sets) {
+      expect(rows.length).toBe(48);
+      for (const row of rows) {
+        const value = { ...result, last: { ...row.report, timeline: row.fight } };
+        const got = loadSavedRun(value);
+        expect(got.error, `${when} ${row.name}`).toBeUndefined();
+        expect(got.run?.last, `${when} ${row.name}`).toEqual(value.last);
+      }
+    }
+  });
+
+  it("loads a current run unchanged from every phase it can be saved in", () => {
+    // A save the decoder refuses ends the run without rewards, and a field it drops changes the run: neither may
+    // happen to a run this version wrote. Every state of 44 runs (both packs, A0 and A2, each Voyage Companion,
+    // with and without buying, half with an Advantage Layout) goes through JSON and the decoder.
+    const phases = new Set<string>(), results = new Set<string>();
+    let states = 0;
+    const visit = (label: string, s: RunState) => {
+      const json = JSON.parse(JSON.stringify(s));
+      const got = loadSavedRun(json);
+      expect(got.error, `${label}: ${s.phase} at P${s.plane + 1}-${s.node + 1} was refused`).toBeUndefined();
+      expect(got.run, `${label}: ${s.phase} at P${s.plane + 1}-${s.node + 1} was altered`).toEqual(json);
+      phases.add(s.phase);
+      states++;
+    };
+    let n = 0;
+    for (const pack of [PACK, P47]) for (const rank of ["A0-1", "A2-1"]) for (const companion of COMPANIONS) {
+      const smart = n++ % 2 === 0, label = `${pack === PACK ? "PACK" : "P47"} ${rank} ${companion.name}`;
+      let s = newRun(pack, `saved-${n}`, rank, { companion: companion.name, variant: companion.variants[n % companion.variants.length].id,
+        advantage: n % 4 < 2 ? ["victory", "safety", "claims", "sustained-combat", "basic-armament"] : undefined });
+      for (let guard = 0; guard < 600 && s.phase !== "over"; guard++) {
+        visit(label, s);
+        if (s.phase === "environment") s = chooseEnvironment(s, pack, 0);
+        else if (s.phase === "teaBreak") s = pickTea(s, pack, 0);
+        else if (s.phase === "plotArmor") s = s.plotArmor!.current!.uid === undefined ? chooseProtagonist(s, pack, eligible(s)[0].uid) : choosePlotArmor(s, pack, 0);
+        else if (s.phase === "strategy") s = pickStrategy(s, pack, 0);
+        else if (s.phase === "supply") { const next = pickSupply(s, pack, 0); s = next.phase === "supply" ? skipSupply(next, pack) : next; }
+        else if (s.phase === "encounter") s = { ...s, phase: "prep", encounter: n % 3 ? "easy" : "hard" };
+        else if (s.phase === "result") s = advance(s, pack);
+        else {
+          if (smart) {
+            while (s.level < 8 && s.gold >= s.xpCost + 6) { const next = buyXp(s); if (next === s) break; s = next; }
+            s.shop.forEach((slot, i) => { if (slot && s.gold - slot.cost >= 4) s = buy(s, pack, i); });
+            for (let i = 0; i < s.bench.length; i++) {
+              const u = s.bench[i];
+              if (!u || !pack.info![u.name]) continue;
+              const zone = pack.info![u.name].field === "off" ? "off" : "on";
+              const free = s[zone].findIndex((x) => !x);
+              if (free >= 0) s = moveUnit(s, { zone: "bench", index: i }, { zone, index: free });
+            }
+            visit(label, s);
+          }
+          s = battle(settle(s, pack), pack);
+        }
+      }
+      expect(s.phase, label).toBe("over");
+      visit(label, s);
+      results.add(s.result!);
+    }
+    expect([...phases].sort()).toEqual(["encounter", "environment", "over", "plotArmor", "prep", "result", "strategy", "supply", "teaBreak"]);
+    expect([...results].sort()).toEqual(["cleared", "defeated"]);
+    expect(states).toBeGreaterThan(1500);
+  }, 60_000);
 });

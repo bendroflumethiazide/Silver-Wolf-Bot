@@ -194,9 +194,11 @@ block.
 | smart (buys, levels, equips) | 37 of 40 (all but `s4`, `s19`, `s34`) | 0.925 |
 | passive | 0 of 40 | 0 |
 
-**Order dependence on 2.0.1.** The second golden build in the same worker (cache full) gave the same hash for every
-record, so these fights did not happen to meet defect 13. The defect is there all the same, and `kitCacheOrder()`
-shows it directly: `profileFactor({ counter: { mult: 1 } }, …)` for enemy SPD 96 and 104, which share a cache key,
+**Order dependence on 2.0.1.** The second golden build in the same worker gave the same hash for every
+record. (The frozen measurement order calls the cache "full" at that step. 2.0.1's cache had no limit, so that
+means only that it held everything measured before; it is a warm cache, not one at a capacity.) So these
+fights did not happen to meet defect 13. The defect is there all the same, and `kitCacheOrder()` shows it
+directly: `profileFactor({ counter: { mult: 1 } }, …)` for enemy SPD 96 and 104, which share a cache key,
 returns 2.529 for both when 96 is asked first and 3.818 for both when 104 is asked first.
 
 **How it was recorded.** `measureBaseline()` in `scenarios.ts` computes the whole file. For the recording, a
@@ -1200,6 +1202,354 @@ smart cleared 34/40 (85%), unchanged from tasks 7 and 8 and down from 37/40 (92.
 typecheck, lint and 524 tests in 35 files. Desktop end-to-end tests were outside that
 command and were not run.
 
+## Task 10. Independent verification of settlement, coverage and clear rates
+
+### Who reviewed what
+
+Every change to damage or settlement has a review by the agent that did not write it. The merge history and
+the sections above record them; Codex confirmed the list by message in this task and knows of none missing.
+
+| Change | Written by | Reviewed by, and where it is recorded |
+| --- | --- | --- |
+| Task 2, assembly moved out, no change in behaviour | Codex | Claude (merge review). The golden records matched exactly. |
+| Task 3, resolved inputs, stars, eligibility, Store stats | Codex | Claude: "Review of the task 3 fighter and damage inputs" under task 4. |
+| Task 4, clock and effect identities | Claude | Codex: "After review" and "After the second review" under task 4. |
+| Task 5, Elation and Aha in the fight | Claude | Codex: "Review (Codex): five corrections", "Second review (Codex)" under task 5, "Independent review of task 5" under task 6. |
+| Task 6, Express, Robot and Quintet | Codex | Claude: "Review of the Express, Robot and Quintet damage code" under task 7. |
+| Task 7, targets, Lucky Strike, protection, overkill | Claude | Codex: "Review of task 7", "Second review of task 7", and "Damage review" under task 8. |
+| Task 8, repeatable kit sizes and the cache | Codex | Claude (merge review, and again here). |
+| Task 8, Execute activating the card from above 10% HP (`engine.ts:466-481`) | Codex | Claude, here. `triggers` covers an Execute on a card holder, the triggering hit sets exactly 10%, a later held hit is floored at `min(HP before, 10%)`, and the amount, the `heal` event and `removed` agree with what `fight/settlement.ts` reads back. No defect found. |
+| Task 9, settlement from events, payments, saved runs | Codex | Claude (merge review, and here: the two fixes below). |
+| Task 10, Victory Commendation rounding, `scripted` in the save schema | Claude | Codex, by message: no objection to either. Codex checked the four rounding cases by arithmetic and reproduced the lost field on all eight old Elation reports at `a2f9409`. Codex did not run this task's unmerged tests. |
+| Task 10, the two production fixes, the report oracle, the rates and the restored reports | Claude | Codex, merge review of `a9271cf`: both production fixes checked out; the 34 of 40 and 0 of 40 clear rates, the odds and team-lab tables and the exact restoration of all 96 reports were reproduced independently. Four blocking findings on the oracle (it accepted wrong ore, heal, Elation start and Reward or Store payments changed in memory) and one minor on the "full cache" wording. All five were accepted and are fixed in "The report oracle" and "Kit sizes" below; no production code changed for them. Second review, of `2835cc6`: the five were confirmed resolved and the 209 fights, 20 refusals, cache comparisons and clear rates reproduced. One blocking finding (the oracle ignored characters and equipped items named by a payment, and items on an entry that also paid gold) and two minor (coverage counted across tests in a shared tally; a stale "174" in the table below). All three were accepted and are fixed in the test file and this document; no production code changed. |
+
+### Found and fixed in this task
+
+Both were sent to Codex with file and line, and both answers came.
+
+1. **Victory Commendation left the squad on a fraction of a point** (`run.ts:2583`). Task 9 changed the award
+   from a flat 40 to 40% of squad Max HP. At a Max HP that is not a multiple of 5 that is not a whole number
+   (43.2 at 108). The award is now rounded to the nearest whole point, ASSUMED, the way the HP charge for an
+   uncleared node is rounded; the page lists 40% and no rounding. Regression in `cw-settlement.test.ts`:
+   108 → 43, 109 → 44, 111 → 44, 112 → 45 (109 and 112 fail with rounding down), and Squad HP is whole. It
+   failed before the fix. The Max HP increases in the downloaded data (+10, +15, +30) keep Max HP a multiple
+   of 5, so no recorded fight and no clear rate moved.
+2. **An old Elation report did not load as it was stored** (`savedRun.ts:57`). 2.0.1 wrote `scripted: true` on
+   Aha in the fight record. The decoder dropped it. Nothing reads the field, so nothing on screen changed, but
+   the loaded report was not the stored one. The schema now keeps it. Regression in `cw-saved-run.test.tsx`:
+   all 48 reports and fights of the frozen 2.0.1 baseline, and all 48 recorded now, are put inside the frozen
+   result save, decoded and compared with what was stored. It failed on `elation-pearl` before the change.
+
+### Checked and not changed
+
+- `fight/settlement.ts` reads units, effects, limit and events up to the first end event and nothing else.
+  Damage to and healing of enemies is the engine's own account (`removed`), so the share cleared is the
+  fight's. An ally's heal is not counted as an enemy's.
+- Assembly sizes an ordinary hit from the character's own offensive Strength × the display scale ÷ the kit's
+  measured size (ASSUMED conversion, unchanged). The Express and the Robot stand on the eligible fighters'
+  ordinary hits, Quintet and Bond summons on offensive Strength. Display Strength (`power`, with its HP weight)
+  reaches no hit.
+- A Reward fight has no countdown: a collision there records Fuel 0 and nothing is paid for it. Its kills
+  still roll for "ore per enemy defeated", as in 2.0.1.
+- Saved runs: `prep` with a report is refused. Both 2.0.1 (`run.ts:1247` at `0a6eecc`) and the current code
+  clear the report in `enterNode`, so no real save is in that state; Codex confirmed it independently. 44
+  whole runs on both packs (A0 and A2, every Voyage Companion, with and without buying, half with an Advantage
+  Layout) were sent through JSON and the decoder at every step: 1,500 and more states in all nine phases,
+  none refused and none altered.
+- Kit sizes: `cw-golden.test.ts` now measures the smart cohort and the odds table three more times in the same
+  worker and the numbers are identical each time: with the cache as the first measurement left it (warm; Codex
+  counted 39 of 1,024 entries, and the test requires it to be under capacity so the word is not misused
+  again), from an empty cache, and with the cache filled to its capacity of 1,024 by other kits, so that every
+  size the cohort needs pushes an older one out. The test asserts the cache is at capacity before and after
+  that last measurement.
+
+### The report oracle (`cw-report-oracle.test.ts`)
+
+A second, deliberately simple reading of each fight. It restates the payout rules and their numbers itself
+and imports neither `fight/settlement.ts` nor the Elation and Express summary functions (a test in the file
+checks its own imports). Everything it expects comes from the raw events and the run before the fight.
+
+**Rewritten after Codex's review of the first version.** Codex changed payments, report fields and balances
+together in memory and the first version accepted them: it took Reward gold from the report, checked ores
+only by their event, let a heal move from one source to another, did not compare Punchline at the start or
+Aha's SPD, and added up the Store's income without working it out. All five were right and are fixed here.
+The file now holds those wrong settlements as a permanent test (below).
+
+**Extended after Codex's second review.** Three more wrong settlements were accepted: a second piece of the
+Encounter's equipment put on a character and named as `equipped`, a character put on the bench and named as
+`characters` on a kill's payment, and a Reward ore listed again on the entry that pays the Reward's gold. The
+page lists all three (`RunSim.tsx:197-199`). The oracle read neither field and skipped any entry with gold.
+It now reads every field of every payment and compares the squad itself before and after (see "items" and
+"characters and equipment" below). Coverage was also counted in one tally shared by all tests, so a test
+depended on the ones before it; each test now counts for itself.
+
+**How it knows a seeded roll.** Reward gold, which ore drops, which equipment an Encounter gives and whether
+a kill drops an ore are rolled after the fight from the battle's own seeded dice. The oracle plays the same
+seed again up to the end of the fight (`step`, `buildFight`, `simulateFight`; none of them settles anything),
+requires that replay to equal the stored record event for event, and then draws the rolls itself in the
+order it restates, with its own copy of the odds. So the stored record is also shown to be the fight the
+seed plays, and a report that claims Bubble Wolf's Trotters for a fight without them fails, because the
+replay is then another fight.
+
+It checks 209 fights: the 48 golden scenarios, both whole seeded runs battle by battle, five more autoplay
+seeds at A0, A2 and A3 with and without buying, and built cases for the Action Value bonuses, every heal,
+ores and equipment, and Woof Woof Dan. 84 Combat, 58 Boss, 34 Reward, 19 Strategy and 14 Encounter nodes; 138
+won, 71 lost; 63 with Elation, 7 with the Express; 164 rolls after a fight made by the oracle itself (48
+scenarios, 26 fights in the whole runs, 76 in the extra seeds, 19 + 15 + 23 + 2 in the built cases).
+
+Each test keeps its own count of what it met and fails if what it is there to reach was not met, so every
+test passes alone and in any order (each was run alone, and the file shuffled). Between them they require:
+falls, kills, penalties, Squad Life Assassin, a fight without a
+countdown, a countdown that ran out, Aha Instants, Hidden MMR, Elation ore, an Elation Lucky Strike, Punchline
+at the start, Aha's SPD, collisions, Express Fuel, Light Rail, a Squad HP charge, Surplus Value, Cost Control,
+Victory Commendation, Cleared With No DMG Taken, Interastral Peace Insurance, Struggle Protocol, Restore
+Vitality, the Safety Mechanism, Sustained Combat, Claims Settlement, a heal cut short by Max HP, an ore for a
+kill and a kill with none, Reward gold, a pending ore, a Trotter ore, the Encounter's equipment, Complimentary
+Upgrade, a Hacking Console, and the Store's income with and without Fuel. The golden scenarios carry the fight
+and report cases (among them at least six Elation fights, six with the Express and six lost), the built cases
+each carry the rules they are named for, and the whole runs and extra seeds carry every node kind, won and
+lost.
+
+For every fight it requires:
+
+- the record: time and sequence never go back, one end event and nothing after it, every hit and Squad HP hit
+  names a unit of the fight, a registered effect owned by that unit and an attack, an attack has one actor,
+  and no effect or unit id appears twice;
+- the counts in the report: won, kills, falls, penalties, end, Action Value left, damage by squad member,
+  share cleared, Ultimates, Weakness Breaks, Squad HP hits;
+- Elation and Express: Instants, Hidden MMR, ore, Lucky Strikes, DMG and its share, Punchline at the start
+  (the first Elation event) and at its peak, Aha's SPD (recorded on the one Aha unit of the fight),
+  participants; collisions, Fuel and Light Rail stacks;
+- gold, Squad HP, Trailblaze Power and XP, each as an ordered list of (source, amount) that must equal the
+  list of payments exactly. A payment the oracle did not expect, one it expected and did not find, an amount
+  moved from one source to another, or a different order all fail, even when the totals agree.
+  - Gold: base income, interest, streak gold, the Reward roll or the Encounter's gold, Surplus Value, Cleared
+    With No DMG Taken, Claims Settlement.
+  - Squad HP is followed from the HP and Max HP the squad came in with, in the order of the rules: Squad Life
+    Assassin, the charge for an uncleared node with its bands and multipliers, Interastral Peace Insurance,
+    Cost Control, Struggle Protocol, Restore Vitality, the Safety Mechanism, Sustained Combat, Victory
+    Commendation. Each heal pays only what still fits, so each depends on all before it.
+  - Trailblaze Power: Fuel once per collision that gave some, with its event, then the Store's income from the
+    oracle's own count of Trailblaze Silver Rail members on the board and its own copy of the income table.
+  - XP: Battle XP with the level cap.
+- the balances themselves: gold, Squad HP, Max HP, Trailblaze Power, level and XP after the fight equal the
+  starting values plus the oracle's own amounts (not the payments), and gold earned counts the node's income;
+- items, grant by grant, with their names: Reward ores (two, more with Economic Overheat or Hyperheat), pending
+  ores, the Elation ore and each kill ore with the event it belongs to, the Trotters' Blue ore, the
+  Encounter's equipment and Complimentary Upgrade's bonus (as a box under Free Market), and Silver Wolf
+  LV.999's Hacking Console. Every payment that carries an item, uses one up or names an event without paying
+  Trailblaze Power must be one of these grants, whatever its source and whatever else the same entry pays; an
+  entry that pays gold, Squad HP, Trailblaze Power or XP carries no item. The ores and the equipment in the
+  report must be the same, and the bag after the fight must be the bag before plus exactly these. No item
+  from a source the oracle does not work out is let through: there was none in the 209 fights;
+- characters and equipment: none of the rules restated gives a character or puts equipment on one, so no
+  payment may name `characters` or `equipped`, and every payment must pay something. Apart from the payments,
+  the squad after the fight (field, bench and waiting) must hold the same one-star copies of each character
+  as before (a merge keeps the count) and wear the same equipment, Aha's and Whatever Dice's loan included.
+  That held in all 209 fights.
+
+**It refuses wrong settlements.** The test "rejects a settlement that pays, reports or keeps something else"
+settles a fight, checks that the oracle accepts it, then changes the payment, the report and the balance
+together and requires the oracle to refuse it, by the expectation meant for that mistake. Twenty-nine cases:
+Codex's seven (Aha's ore removed everywhere; every certain kill ore removed; the hard Encounter's equipment
+removed; Cost Control's 8 HP paid as Victory Commendation at 70 of 100; Punchline at the start 99 and Aha's SPD
+1; another Reward roll inside the allowed range; 100 more Trailblaze Power on `express-forward2-fuel-rail`)
+and thirteen more (an empty ore payment, an ore of another tier, the Trotters' ore removed, Trotters reported
+for a fight without them, a heal over Max HP, each Elation start value alone, more Fuel than the crash gave, a
+gold bonus paid twice, an event after the end, a kill left out, Light Rail stacks that were not played, and
+Hidden MMR that was not reached). Nine for what the squad holds, the first, second and sixth being the three
+from Codex's second review: a second piece of the Encounter's equipment put on a character; a character handed
+over for a kill; a character on the bench that no payment names; equipment worn that no payment names;
+equipment moved from the bag onto a character; a Reward ore listed on the gold entry as well; an item from a
+source the oracle does not work out (Basic Armament); an item used up with nothing to show for it; and a
+payment that pays nothing. Breaking the code instead (Cost Control capped at 9, Aha's ore never
+dropped, 5 more Store income) also fails the file; that was tried once and reverted, and is not kept as a
+test.
+
+### Defects and their regression tests
+
+| Defect | Regression tests |
+| --- | --- |
+| 1. Promoted stars | `cw-fight-inputs.test.ts` "combat stars": "resolves Star Shifting before gear, kits, Elation and rules" (On-Field and Off-Field), "uses each available fourth value, including zero" (both), "falls back per field for partial fourth-star data" (both), the Grassroots Contribution and Triple Threes promotions, "shows a partial fourth page with the same per-field estimates as combat", "keeps explicit zero Strength and a zero move distinct from missing fourth values". |
+| 2. Idle and wrongly placed units | `cw-fight-inputs.test.ts`: "keeps Bond membership but excludes a wrong-position owner from every combat contribution", "checks the wearer of combat items before modifying enemies or counting participation". `cw-fight-elation.test.ts`: "an idle or wrongly placed Elation character gives no Elation". `cw-fight-express.test.ts`: "a Whistle on a non-caster earns nothing". |
+| 3. Elation forecast | `cw-fight-elation.test.ts`: the two "defect 3" tests, "a fight that ends midway through an Instant", "a fight that ends before Aha's first turn has no Instant, whatever the estimate said", "settlement: the report and the ore are the fight's own events", "before the fight there is only preparation information". |
+| 4. Time going back, settlement ignoring penalties | `cw-fight-timeline.test.ts`: "battle clock" (4 tests) and "one forward-only clock in the fight (defect 4)" (9 tests), "the final Action Value counts penalties". `currencywars-run.test.ts`: "after a won fight, Surplus Value and Cost Control pay for the Action Value the clock shows, penalties included (defect 4)". `cw-settlement.test.ts`: "ignores stale result fields, counts charged penalties once and stops at the end event". |
+| 5. Elation sized from total Strength | `cw-fight-elation.test.ts`: "defect 5: more HP or DMG Mitigation alone leaves every Elation hit exactly as it was", "defect 5: an Elation hit stands on own offensive Strength", "sizes a hit from the attacker's own base…". `cw-fight-inputs.test.ts`: "does not transfer HP into ordinary hits, rule bonuses, summons or Elation". |
+| 6. Adjacent targets | `cw-fight-damage.test.ts` "defect 6" (3 tests). |
+| 7. Two Ahas | `cw-fight-elation.test.ts`: "defect 7: exactly one attacking Aha…", "defect 7: the assembled fight has one Aha". `cw-fight-timeline.test.ts`: "rejects a duplicate effect, an unknown owner and damage that cannot be attributed". |
+| 8. Base Lucky Strike Rate | `cw-fight-damage.test.ts` "defect 8" (7 tests). |
+| 9. Get Out of Jail Free Card | `cw-fight-damage.test.ts` "defect 9" (9 tests) and the seeded sweep. `cw-fight-express.test.ts`: the two card tests under "task 7 review". |
+| 10. Overkill | `cw-fight-damage.test.ts` "defect 10" (5 tests). |
+| 11. Store stats as plain damage | `cw-fight-inputs.test.ts` "Trailblaze Store" (3 tests). |
+| 12. The Express | `cw-fight-express.test.ts`: "Express configuration and played attacks (defect 12)" (9 tests) and "Express settlement from the played timeline" (3 tests). `currencywars-run.test.ts`: "played Express collisions: Warp at entry, Forward II → III and Fuel per attack". |
+| 13. Kit sizes and the cache | `cw-fight-kitsize.test.ts` (6 tests). `cw-golden.test.ts`: the cohort and odds measured again with a warm cache, an empty one and one filled to capacity. |
+| 14. Countdown affixes | `cw-fight-timeline.test.ts` "countdown affixes change only the clock (defect 14)" (2 tests). `cw-fight-assembly.test.ts`: the two "(defect 14)" tests. |
+
+### What the tests must prove
+
+| Requirement | Tests |
+| --- | --- |
+| Stars: promoted 3-star equals a natural one; full and partial 4-star data, both positions | `cw-fight-inputs.test.ts` "combat stars", as for defect 1. |
+| Eligibility: no kit, summon, squad effect or Elation; documented Bonds still count | As for defect 2. |
+| Time: timestamps never decrease; a penalty larger than the time left, repeated falls, waived penalties | `cw-fight-timeline.test.ts`: "timestamps and sequence numbers never go back, over many seeds and affix sets", "stops at the current time when a penalty is larger than the time left", "charges repeated falls one by one…", "records waived penalties (Blade), Time Assassins and Caught in Recollection with their causes". The oracle checks order on its 209 fights. |
+| Early wins: nothing acts or pays after the end, delayed and frozen actors included | `cw-fight-timeline.test.ts`: "an early win ends the fight for everyone: delayed and Frozen actors never take their pending turn" and "nothing is played after the fight is won" (6 tests). `cw-fight-elation.test.ts`: "stops where the fight stops…", "frozen and delayed actors…". `cw-fight-express.test.ts`: "counts one crash per attack and pays exactly once, including an early win and a Whistle". |
+| Settlement: expected rewards worked out separately from the event list | `cw-report-oracle.test.ts` (above) and `cw-settlement.test.ts`. |
+| Elation: more HP or mitigation alone does not raise a hit | As for defect 5. No page documents such a conversion. |
+| Store: SPD, mitigation and Lucky Strike each act on their own stat | As for defect 11. |
+| Lucky Strike: both sides of 5%, equipment, Lost Luck, guaranteed strikes; flat fights stay flat | `cw-fight-damage.test.ts`: "rolls on both sides of 5% for an assembled character, and of 25% with equipment", "the engine rolls exactly the rate it is given: Lucky Strike DMG, Lost Luck, the 0–100% clamp, and no roll at 0%", "a flat reference fight stays flat", "Elation rolls the same resolved rate…; a forced result is not rolled again". |
+| Adjacent hits: a killing main hit keeps its linked targets; a wave of two; attacks that re-pick on purpose | As for defect 6. |
+| Aha: one Aha deals the Bond's damage and reduces Toughness, with the right turns | As for defect 7, and `cw-fight-elation.test.ts` "Aha acts on THEIR own SPD…, and every Instant is one moment in ID order". |
+| Protection: the floor lasts the whole attack; a later attack is separate | As for defect 9. |
+| Overkill: never more than was left over, also with Lead by Example, Lucky Strike, Ultimate Instant and several kills | As for defect 10. |
+| Countdown: affixes move the clock by exactly their amount and leave enemy HP alone | As for defect 14. No test requires a shorter clock to lower the result. |
+| Repeatability: empty cache, full cache, reverse order | `cw-fight-kitsize.test.ts`: "rebuilds identical complete seeded fights cold, full, in reverse and after eviction". `cw-golden.test.ts`: the rates measured again warm, from empty and at capacity (1,024 entries, asserted). `cw-fight-timeline.test.ts`: "same input and seed, same fight". |
+| Saved runs: 2.0.1 saves, one with a finished report, one unusable | `cw-saved-run.test.tsx` (9 tests) and `cw-golden.test.ts` "a 2.0.1 run saved in preparation can fight, and one saved on the result page can move on". |
+
+### Existing tests corrected because they encoded a defect
+
+None was loosened or removed. From 2.0.1's own suite (`currencywars-run.test.ts`):
+
+- The team-size and wrong-placement test expected only Kafka idle. On-Field Pearl is idle too (defect 2).
+- The seven-member Roll-Call test gave idle Pearl the combat bonus. It expects 0 for her, and the full bonus
+  once she is placed Off-Field (defect 2).
+- The missing-page Permansor Terrae test compared with `unitBase`, which includes the HP weight. It expects
+  320 from Imbibitor Lunae's table (defect 5, display Strength kept out of damage).
+- "a killing blow revives the character at once and takes Action Value off the countdown" accepted an end
+  before the last blow. It is renamed and also plays the fight with 140 on the clock (defect 4).
+- "the Express fights with you: warp → Forward II → III, Fuel makes TP from crashes" asserted a forecast
+  number of collisions and an upfront power increase. It is now "played Express collisions…" (defect 12).
+- The "Elation combat" block tested the forecast (`simulateElation`). Its six tests assert the same subjects
+  on the fight's events ("played in the fight: …"), and "Elation in a run" compares the report with the
+  fight's events and requires one Aha (defects 3 and 7).
+
+Written earlier in this stage and corrected by a later task:
+
+- `cw-fight-assembly.test.ts`, "applies Plot Armor before evaluating rules…": 187.5 included HP; 150 (task 3).
+- `cw-fight-inputs.test.ts`: the fourth-star Pearl test's Aha SPD came from the Elation table's own copy of
+  "acts at X% SPD"; the HP test compared the forecast's Elation damage (both task 5). The Store copy's
+  `lucky: 0.12` is 0.17 with the base rate (task 7, defect 8).
+- `cw-fight-elation.test.ts`, the Lucky Strike test: the member gets the resolved rate, and Aha's bench ally 0
+  (task 7 and its review, defect 8).
+- `cw-fight-damage.test.ts`: "a DoT tick on a later turn is not part of the attack that applied it" encoded a
+  way round the card; the assembled Aha's `lucky: 0.05` is 0; the sweep's "10% or more after every held hit"
+  was what repeated healing produced (task 7 reviews, defects 8 and 9).
+- `cw-fight-timeline.test.ts`: the Ultimate Instant test used a scripted note (task 5); the all-paths fixture
+  relied on the old single-target train for overkill (task 6).
+
+Task 10 corrected no existing test that encoded a defect. Its own new oracle was too weak in its first version
+and was rewritten after Codex's review, then extended after the second (see "The report oracle"); the golden
+test's second measurement was described as a full cache when it was a warm one, and now measures warm, empty
+and at capacity.
+
+### Clear rates, fight odds and the team lab
+
+`clear-rates-stage1.json` holds the frozen cohorts and boards of `baseline-2.0.1.json` measured on the final
+code in the baseline's order, next to the 2.0.1 numbers. `cw-golden.test.ts` compares it exactly and only
+`CW_GOLDEN_UPDATE=1` rewrites it. **Nothing was retuned.**
+
+| A0-1, seeds `s0`–`s39` | 2.0.1 | After stage 1 | Change |
+| --- | --- | --- | --- |
+| Smart (buys, levels, equips) | 37 of 40, 92.5% | 34 of 40, 85.0% | −7.5 points |
+| Passive | 0 of 40, 0% | 0 of 40, 0% | 0 |
+
+Five smart seeds changed result: `s3`, `s14`, `s17` and `s39` cleared and are now defeated on the Third Plane
+(P3-4, P3-7, P3-4, P3-5); `s4` was defeated at P3-7 and now clears with 31 HP. `s19` and `s34` are lost in
+both.
+
+Where it moved, from the cohort measured after each task (recorded in the sections above):
+
+| After | Smart | What most plausibly moved it |
+| --- | --- | --- |
+| 2.0.1, tasks 2, 3, 4 | 37 | Nothing. The fixes to stars, eligibility, Store stats and the clock moved single fights and no run. |
+| Task 5 | 33 | Defects 3, 5 and 7. The small test pack has Pearl as a 1-cost character and the buying policy takes her. Her squads lost the ×1.09 that Repellency, a defensive effect, gave every hit, the forecast's Elation hits and the second Aha. |
+| Task 6 | 33 | The cohort has no Express purchases that decide a run. |
+| Task 7 | 34 | Defect 8. Every ordinary hit draws one more random number for the base 5%, so every later draw in a fight moves: three seeds came back and two were lost. The 5% itself adds about 5% to average damage (a Lucky Strike doubles a hit). Defects 6, 9 and 10 change few fights in this cohort. |
+| Tasks 8, 9, 10 | 34 | No run moved. |
+
+This attribution is by task, from measurements made at the time. The fixes inside one task were not measured
+apart, and a moved random stream cannot be told from a rule on a single seed.
+
+Fight odds (30 replays of each of the 48 boards). One row is identical and 47 differ in some number, nearly
+all in end time or share cleared alone. The win share moved on ten boards; one replay is 3.33 points.
+
+| Board | Win share, 2.0.1 → now | Points | Most plausible cause |
+| --- | --- | --- | --- |
+| `main-star-shifting` | 3.3% → 46.7% | +43.33 | Defect 1: the promotion reaches HP, SPD, kit and equipment. |
+| `main-ftl-4star-page` | 66.7% → 26.7% | −40.00 | Defect 1: the page's fourth-star values are used field by field. The board ends near the 300 limit (93% → 89% cleared on average), so the moved random stream of defect 8 decides many replays. Not measured apart. |
+| `elation-malevolent-smirk` | 100% → 60% | −40.00 | Defects 3 and 5: Elation is played, Malevolent Smirk takes Punchline after each enemy attack, and no forecast Instants are paid. |
+| `main-ftl-no-4star-page` | 93.3% → 100% | +6.67 | Defect 1: per-field fallbacks for the missing fourth star. |
+| `main-twin-dragons` | 0% → 6.7% | +6.67 | Task 3: the copy is resolved like a character. |
+| `elation-bond5-aha2` | 100% → 93.3% | −6.67 | Defects 3 and 7: one Aha, three played Instants for six forecast. |
+| `main-natural-3star`, `main-wrong-placement`, `elation-bond3-aha1`, `elation-sparkle-laughter` | one replay each | +3.33 | One replay in 30; not attributed. |
+
+Among the rest, `express-forward4-spd` now ends at 16.7 Action Value for 99.2 and `main-ftl-no-4star-page` at
+199 for 299, both still won.
+
+Team lab (three boards, two ranks, three planes, Combat and Boss; 30 replays). 18 of 36 rows are identical:
+all twelve of `high` and six of `mid`. The win share moved in four rows, each by one or two replays: mid A0-1 P3
+Combat 33.3% → 26.7%, mid A0-1 P3 Boss 0% → 6.7%, mid A2-1 P2 Combat 76.7% → 70.0%, mid A2-1 P2 Boss
+93.3% → 96.7%. The `low` board wins nothing before or after, and `high` wins everything.
+
+The clear-rate assertion in `currencywars-run.test.ts` (smart above 50%, passive below 20%; the brief's lines
+442–446, now 249–254) passes unchanged at 85% and 0%. It never needed a decision, so it was not raised with
+the human.
+
+### Checks
+
+- Typecheck, lint and the complete Vitest suite pass through the coordinator's command: 537 tests in 36 files
+  (524 in 35 after task 9, 535 before the oracle was rewritten, 538 after; one fewer now because the oracle's
+  separate coverage test became part of each of its other tests). The two `warp-simulator.test.ts` tests that
+  are slow under load took 2.2 s and 3.1 s of their 5 s limit in that run; they are not Currency Wars and are
+  unchanged.
+- The build and the end-to-end run below were done on `a9271cf`. The two revisions after Codex's reviews
+  changed test files and this document only, no production code, so they were not repeated.
+- Production build: compiled, type-checked and generated all 31 pages. Its last step, copying the standalone
+  desktop server, fails here because Windows refuses to create symlinks for this user (`EPERM`). So
+  `npm run test:e2e` as written cannot run in this checkout, and no Playwright browser is installed.
+- End-to-end tests, run another way with no download: the same build served by `next start` on port 3100,
+  with a temporary Playwright config outside the repository's tracked files that points at the installed
+  Microsoft Edge. All 13 desktop tests and both mobile tests passed, the five Currency Wars ones among them:
+  download and a played run, the 4.7 run with Voyage Companion, Trailblaze Store and Plot Armor, the tools
+  (challenge link, drag and drop, undo, strongest line-up, the advisor) and the phone layout. This is Edge
+  against `next start`, not Playwright's Chromium against the desktop server. `local-ai.spec.ts` was not run
+  (it needs WebGPU flags and is not Currency Wars).
+- Through tests: preparation, battle playback, results and restored saves in `cw-saved-run.test.tsx` (the
+  real `RunSim` and `BattleView` in jsdom); the advisor, strongest line-up and the team bench in
+  `currencywars-run.test.ts` "Board tools"; all of them again in the end-to-end run above.
+- No `Math.random`, `Date` or timer in `src/lib/currencywars` except `sim.ts:91`, the download time stamp of
+  a data pack, unchanged from 2.0.1. `RunSim.tsx` and `TeamBuilder.tsx` use `Math.random` only to suggest a
+  new seed, as before.
+- `package.json` is unchanged since `0a6eecc`: version 2.0.1, same dependencies. No lock file changed.
+- No file in `fight/` imports `run.ts`.
+- `docs/CURRENCY_WARS_MISSING_AND_ASSUMED.txt` has a section for each of tasks 3 to 10. Every ASSUMED number
+  stage 1 introduced or moved is listed there with its file, and the task 10 section collects each VERIFIED
+  value that is NOT PLAYED.
+
+### Remaining limitations
+
+- The oracle restates the rules, so it shares any misreading of a rule that both it and `run.ts` took from the
+  same text. It proves the report against the events, not the events against the game.
+- To stand where the dice stood after the fight it plays the seed again with `buildFight` and `simulateFight`.
+  It therefore depends on the fight being repeatable for a seed (which it also asserts), though not on any
+  settlement code.
+- It restates the rules that pay in the fights it covers. Rules those fights do not reach (Growth Fund, Hype
+  Squad, Ace in the Hole, Network Ascension, Wishpower ores, grants fired by a trigger, a Bond level raised by
+  an Emblem, and the like) are not restated. A covered fight that paid one would fail, not pass unchecked, and
+  the rule would then have to be added to the oracle.
+- In the same way it restates no rule that gives a character or changes what one wears (a character handed
+  over by a trigger after the fight, the 3-star characters of Aeon ★ Aha's grant in `run.ts`, equipment put on
+  or taken off after a fight). None happens in a covered fight; one that did would fail on the payment and on
+  the squad, and would have to be restated.
+- The estimates shown beside a report (chance, power, enemy strength) are display values and are not checked
+  by it.
+- The save decoder drops any field its schema does not name. That is proven harmless for the three frozen
+  2.0.1 saves, the 48 baseline reports and every state of 44 current runs. A 2.0.1 save in a state those do
+  not reach was compared with the 2.0.1 types by reading only.
+- Clear rates come from one small test pack and 40 seeds; one run is 2.5 points. The odds boards use 30
+  replays. Difficulty is stage 3's.
+- Still ASSUMED and unchanged: the Strength to damage conversion, `ELATION_ASSUMED.damageScale`, the Express
+  share and cap, the reference fight behind kit sizes, and the 100 Action Value cycle.
+
 ## Golden records moved on purpose
 
 Later tasks: one line per rewrite of `golden-fights.json`: the task, which records moved (family or names), and why.
@@ -1218,3 +1568,4 @@ Later tasks: one line per rewrite of `golden-fights.json`: the task, which recor
 | 7 review | the 8 `elation-*` boards | The Bond's Aha is a helper without a character sheet: resolved Lucky Strike Rate 0 instead of 0.05 in all eight inputs, and in four fights Aha strikes less often (THEIR hits roll the Bond's rate alone). No result moved. See "Review of task 7" under Task 7. |
 | 8 | Nine main boards listed under task 8 | Feixiao and Luocha now use enemy SPD 100.7 for their reference instead of reusing 95.95. Only Feixiao changed on Time Assassin. All outcomes stayed the same. |
 | 9 | All 48 scenarios, `engine-assassins-no-penalty`, both whole runs | Exact enemy HP, Squad Life Assassin amounts, event-derived combat facts, actual payments, capped losses and corrected progress. The Victory Commendation log shows the healing received. Outcomes stayed the same. |
+| 10 | none | The Victory Commendation rounding and the kept `scripted` field move no recorded fight, report or run. `clear-rates-stage1.json` is new in this task. |
