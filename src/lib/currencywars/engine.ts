@@ -250,7 +250,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
           // ASSUMED (as in 2.0.1): a single hit goes to the weakest enemy; an "all enemies" hit is shared evenly.
           const list = o.all ? pool : [pool.reduce((lo, e) => (e.hp < lo.hp ? e : lo), pool[0])];
           let n = 0;
-          for (const e of list) { n += strike(a, e, amount / list.length, tag, { lucky: !!o.lucky, text: e === list[0] ? o.text : undefined, dot: o.raw }); reached.add(e); }
+          for (const e of list) { n += strike(a, e, amount / list.length, tag, { lucky: !!o.lucky, text: e === list[0] ? o.text : undefined, raw: o.raw }); reached.add(e); }
           return n;
         },
         end(o) {
@@ -355,12 +355,16 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
   const shieldAll = (a: A) => { const p = a.f.profile?.shield; if (!p || over()) return; for (const x of targets()) x.shield = Math.max(x.shield, x.f.maxHp * p * (1 + (a.f.support ?? 0))); log({ kind: "shield", from: a.id, text: `${a.f.name} shields the squad` }); };
   for (const a of fighters) shieldAll(a);
 
-  /** One instance of DMG from an ally to an enemy. */
-  const strike = (a: A, e: E, base: number, tag: DamageTag, o: { lucky?: boolean; text?: string; direct?: boolean; dot?: boolean } = {}) => {
+  /**
+   * One instance of DMG from an ally to an enemy. `raw`: the amount is a share of DMG this fight has already dealt
+   * (True DMG), so every modifier is in it already: the attacker's, the fight's (Rusting Treasury) and the target's
+   * (Weakness Break) are all left out, or they would count twice.
+   */
+  const strike = (a: A, e: E, base: number, tag: DamageTag, o: { lucky?: boolean; text?: string; direct?: boolean; dot?: boolean; raw?: boolean } = {}) => {
     if (over() || e.hp <= 0) return 0;
     let amount = base;
     let lucky = false;
-    if (!o.dot) {
+    if (!o.dot && !o.raw) {
       if (a.shut || a.stalled) amount = Math.min(amount, 1);
       else {
         amount *= spread() * outMult(a) * a.amp * (instant ? 2 : 1);
@@ -369,7 +373,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
         if (lucky && o.lucky === undefined) amount *= X.luckyBase + (a.f.luckyDmg ?? 0);
       }
     }
-    amount *= takenMult * (e.broken ? 1 + X.breakVuln : 1);
+    if (!o.raw) amount *= takenMult * (e.broken ? 1 + X.breakVuln : 1);
     amount = Math.max(0, amount);
     let hpAfter = e.hp - amount;
     // Get Out of Jail Free Card: once per enemy, a lethal attack leaves it at 10% of Max HP.
@@ -394,7 +398,11 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     // Self-Defense: an enemy hit by an on-field character's attack strikes back for 100% of its ATK (can't defeat).
     if (o.direct && affix.has("Self-Defense") && a.f.place === "on" && !a.f.summon && e.hp > 0) {
       const back = Math.min(a.hp - 1, e.f.atk * (1 - clamp(a.f.mit, 0, X.mitCap)));
-      if (back > 0) { a.hp -= back; const effect = `${e.id}:self-defense`; log({ kind: "hit", from: e.id, to: a.id, amount: back, effect, attack: fx.open(effect) }); }
+      if (back > 0) {
+        a.hp -= back; const effect = `${e.id}:self-defense`; log({ kind: "hit", from: e.id, to: a.id, amount: back, effect, attack: fx.open(effect) });
+        // The strike back is an attack by that enemy: Malevolent Smirk follows it like any other.
+        elation?.enemyAttacked();
+      }
     }
     return hit;
   };
@@ -640,7 +648,8 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     }
     // The countdown is used up, or a Counter won the fight: nothing of this action is still to come.
     if (stop()) return;
-    // Malevolent Smirk: "After an enemy target attacks, reduces Punchline by 10."
+    // Malevolent Smirk: "After an enemy target attacks, reduces Punchline by 10." Once per attack: here for the enemy's
+    // own action, and in strike() for a Self-Defense strike back.
     if (pool.length) elation?.enemyAttacked();
     if (affix.has("Emergency Hemostasis") && e.hemo > 0 && e.hp > 0) { e.hemo--; const h = Math.min(e.max - e.hp, e.max * 0.15); e.hp += h; removed -= h; log({ kind: "heal", to: e.id, amount: h }); }
     // Stalled on Repeat: after every 7 enemy actions the squad's next attacks deal 1.
@@ -650,8 +659,9 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     e.next = affix.has("Carried by Inertia") && e.acts === 1 ? t + 0.5 : t + e.gap;
   };
 
-  // Elation's start of battle: Punchline and Certified Banger.
-  elation?.start();
+  // Elation's start of battle: Punchline and Certified Banger. An opening penalty that already used up the countdown
+  // (Caught in Recollection) ended the fight before it: nothing is granted or written.
+  if (!over()) elation?.start();
   // "When entering combat…" moves happen once, before anyone acts.
   for (const a of fighters) { const en = a.f.profile?.moves?.entry; if (en && !a.f.summon) strikeHits(a, en, "entry"); }
   let won = false;

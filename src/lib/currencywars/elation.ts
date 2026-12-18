@@ -43,6 +43,11 @@
  *    "the squad's next attack" after Pearl's Elation Skill = each On-Field ally's next such attack.
  *  - A character whose Elation kit acts on their Ultimate, but whose page gives that Ultimate no Energy cost, casts
  *    it at ENGINE_ASSUMED.energy.defaultCost; it deals no damage of its own (the stand-in for a missing engine event).
+ *  - Pearl's extra hit is spent by the attack that triggers it, also when that attack left nobody to hit.
+ *  - Repellency's activation and cost: Pearl's card says she "can use Certified Banger to offset DMG". The 60% is the
+ *    kit table's value; that it is on whenever she holds any Certified Banger, on every hit that reaches her, and uses
+ *    none up, is the simulator's choice.
+ *  - No Lucky Strike or "Let There Be Laughter" roll is made for a hit that cannot be played (nobody left to hit).
  *  - Toughness: Aha's "Interplay of Tragicomedy" is THEIR attack and reduces Toughness like any attack. Elation
  *    Skills used by characters during the Instant and "Let There Be Laughter" do not (as in 2.0.1).
  * NOT PLAYED: Yao Guang's Punchline from her own Ultimate (`ultPunch`, in the table since 2.0.1); "Let There Be
@@ -97,7 +102,7 @@ export interface ElationKit {
   pearlBuff?: readonly [Star4, Star4, Star4, Star4];
   /** Certified Banger points the character gets on its own actions (Pearl: 15 per Enhanced Basic ATK), cap. */
   bangerOnAction?: number; bangerCap?: number;
-  /** Pearl's Repellency: share of DMG offset while holding Certified Banger. */
+  /** Pearl's Repellency: share of DMG offset. ASSUMED: on whenever she holds any Certified Banger, at no cost in it (see `offset`). */
   repellency?: number;
   /** Aeon ★ Aha: True DMG = share of the Instant's other DMG; always last; values by cost (4/5/7). */
   trueShare?: number; last?: boolean;
@@ -175,7 +180,7 @@ export function elationAhaSpd(members: readonly ElationMember[], bond: AhaState 
  */
 export interface ElationPrep {
   active: boolean;
-  /** Aha's SPD from the members' resolved SPD. The fight works it out again from the SPD they really act at. */
+  /** ESTIMATE: Aha's SPD from the members' resolved SPD. The fight works it out again from the SPD they really act at, which an affix (Speed Alternation) can change. */
   ahaSpd: number;
   /** Who uses an Elation Skill in an Aha Instant, in Participant ID order (Aha is not in this list). */
   participants: string[];
@@ -228,7 +233,7 @@ export interface ElationAlly { name: string; cost: number; stars: number; place:
 
 /** One use of an Elation move, opened by the engine: its hits share an attack id. */
 export interface ElationAttack {
-  /** Deal `amount` to the weakest enemy, or share it evenly among all of them. `raw`: no attacker modifier is applied again (True DMG worked out from DMG already dealt). Returns the DMG dealt. */
+  /** Deal `amount` to the weakest enemy, or share it evenly among all of them. `raw`: True DMG worked out from DMG already dealt, so no modifier of the attacker, the fight or the target is applied to it again. Returns the DMG dealt. */
   hit(amount: number, o: { all?: boolean; lucky?: boolean; text: string; raw?: boolean }): number;
   /** The use is over: `toughness` reduces the Toughness of every enemy it reached. */
   end(o?: { toughness?: boolean }): void;
@@ -340,6 +345,10 @@ export function createElation(setup: ElationIn, allies: readonly ElationAlly[], 
 
   /** One Elation hit by ally `who`. The Lucky Strike is rolled here, once, and the hit carries its result. */
   const deal = (at: ElationAttack, who: number, pct: number, pts: number, boost: typeof NONE, label: string, o: { all?: boolean; canLucky?: boolean } = {}) => {
+    // Nothing is rolled for a hit that cannot be played: the fight is over, or the wave was cleared part-way through
+    // the move. The fight's random numbers also decide what follows it (the ore, settlement), so an unplayed hit must
+    // not move them.
+    if (!host.live() || !host.targets()) return 0;
     const f = allies[who];
     let lucky = false, l = 1;
     if (o.canLucky !== false && !host.flat) {
@@ -365,7 +374,11 @@ export function createElation(setup: ElationIn, allies: readonly ElationAlly[], 
     if (!participants.length && !bond) {
       const at = host.attack(aha);
       if (at) {
-        for (let i = 0; i < ELATION_ASSUMED.laughterHits; i++) if (host.rng() < 0.5) dealt += deal(at, aha, ELATION_ASSUMED.laughterMult, counted(), NONE, "Let There Be Laughter", { canLucky: false });
+        for (let i = 0; i < ELATION_ASSUMED.laughterHits; i++) {
+          // The rest of the tries are not made (and not rolled) once nobody is left to hit.
+          if (!host.live() || !host.targets()) break;
+          if (host.rng() < 0.5) dealt += deal(at, aha, ELATION_ASSUMED.laughterMult, counted(), NONE, "Let There Be Laughter", { canLucky: false });
+        }
         at.end();
         if (!host.live()) return;
         host.note({ kind: "laughter", ally: aha, text: "No Elation Skills to use: Aha uses \"Let There Be Laughter\"." });
@@ -452,9 +465,11 @@ export function createElation(setup: ElationIn, allies: readonly ElationAlly[], 
     attacked(ally) {
       if (!host.live()) return;
       const due = pending.get(ally);
-      if (due && host.targets()) {
+      if (due) {
+        // The grant belongs to this attack and is spent by it. ASSUMED: when the attack left nobody to hit (it cleared
+        // the wave), the extra hit is spent on nothing, like a Follow-Up ATK that comes due on such an attack.
         pending.delete(ally);
-        const at = host.attack(ally);
+        const at = host.targets() ? host.attack(ally) : null;
         if (at) { deal(at, ally, due.pct, due.points, NONE, "Pearl's Elation Skill (next attack)"); at.end(); }
       }
       for (const m of members) {
@@ -480,6 +495,9 @@ export function createElation(setup: ElationIn, allies: readonly ElationAlly[], 
       p -= cut;
       host.note({ kind: "punchline", text: `Malevolent Smirk: −${cut} Punchline (${p})`, punchline: p, mmr });
     },
+    // Repellency. The 60% is the kit table's value (in ELATION_KITS since 2.0.1). Pearl's card only says she "can use
+    // Certified Banger to offset DMG"; when it applies and what it costs are ASSUMED here: it is on whenever she
+    // holds any Certified Banger, for every hit that reaches her, and it uses none up.
     offset(ally) {
       const m = members.find((x) => x.i === ally);
       return m?.k.repellency && points(m) > 0 ? m.k.repellency : 0;

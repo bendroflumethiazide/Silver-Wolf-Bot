@@ -574,6 +574,7 @@ All three were in the code at `fc1eabf`:
   and Awesome Shades, through the usual conversion). The fight applies each when a Punchline gain reaches it.
 - Malevolent Smirk: 10 Punchline after each enemy attack.
 - Repellency: 60% of a hit that reaches Pearl while she holds Certified Banger. It is in no offensive multiplier.
+  The 60% is the kit table's value; that it is on whenever she holds any, and uses none up, is ASSUMED.
 - Defect 7: the Bond's summon is removed (`combat.ts`). The Aha actor registers "Interplay of Tragicomedy" under
   the id `bond:Elation` (`FighterIn.summon.once`). `fight/effects.ts` rejects a second registration of any id; no
   branch in the registry or the engine names Aha. Each use is one attack and reduces Toughness.
@@ -688,6 +689,35 @@ and the forecast's Elation hits.
 
 Typecheck and lint pass. Vitest: 437 tests in 30 files pass, the golden comparison included. End-to-end tests
 could not run (no build, no desktop server, no Playwright browser), as before.
+
+### Review (Codex): five corrections
+
+Each was reproduced first with a test that fails on the reviewed code (`83daa30`), then fixed.
+
+| Found | Was | Now |
+| --- | --- | --- |
+| A multi-hit Elation move kept drawing random numbers after it won the fight or cleared the wave (`elation.ts`, `deal` and the "Let There Be Laughter" loop). Sparxie winning on her first hit drew 25 numbers, a one-hit Skill 5; Aha's ore was decided by the 8th number instead of the 2nd. The same numbers go on to settlement. | The Lucky Strike roll came before the check for a target. | No roll is made for a hit that cannot be played. Both cases draw 5; the ore roll is the one that follows the last hit really dealt. |
+| Aeon ★ Aha's True DMG took Rusting Treasury and the Weakness Break bonus a second time (`engine.ts`, `strike`). With ten idle pieces: 88.19, then 26.46 for a 50% share. | It went through the DoT path, which skips the attacker's modifiers only. | `strike` has a `raw` path that applies no modifier: 88.19, then 44.10. |
+| Pearl's extra hit outlived the attack that should use it when that attack cleared a wave: it was paid on the ally's next attack in the next wave with no Instant in between. | The grant was removed only when a target was left. | The triggering attack spends it, with or without a target (ASSUMED, listed). |
+| Elation started (Punchline, Certified Banger) after an opening penalty had used up the countdown. | `start()` was unconditional. | Not called once the clock is spent: the fight is the penalty and the end. |
+| A Self-Defense strike back is an enemy attack, but Malevolent Smirk did not follow it. | The cut was applied only in the enemy's own turn. | Once per enemy attack: the enemy's own action and each strike back. |
+
+Also: the preparation panel labels Aha's SPD an estimate (it leaves out Speed Alternation; 186 before the fight,
+191 in it, on `elation-bond5-aha2` with that affix, as the reviewer measured), and the classification document
+separates Repellency's 60% (the kit table's value) from the ASSUMED rules for when it applies and what it costs.
+
+Tests added to `cw-fight-elation.test.ts` (8, all named "review: …"; 39 in the file): rolls counted on the state
+alone for a win and a cleared wave, Skill and "Let There Be Laughter"; the ore decided by the 2nd roll and not the
+8th; Pearl's grant across a cleared wave, on the state and in a two-wave fight; rolls counted through the engine
+(5 and 5); True DMG exactly half under Rusting Treasury with a Weakness Broken enemy, the 125 HP fight now won, and
+under Ultimate Instant; the countdown of 5 with one summon; Self-Defense with Malevolent Smirk, each alone and
+together. All eight fail on `83daa30` and pass now.
+
+Nothing recorded moved: rewriting `golden-fights.json` after the fixes left the file byte for byte the same, so no
+scenario, engine case or run had one of these situations in it. Clear rates, baseline order, are unchanged: smart
+33 of 40 (the same seven seeds lost), passive 0 of 40.
+
+Typecheck and lint pass. Vitest: 445 tests in 30 files pass. End-to-end tests could not run, as before.
 
 ## Golden records moved on purpose
 

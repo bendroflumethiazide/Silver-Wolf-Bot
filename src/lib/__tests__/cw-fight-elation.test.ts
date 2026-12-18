@@ -36,7 +36,7 @@ const member = (name: string, stars = 2, place: "on" | "off" = "off", more: Part
 const AHA_ALLY: ElationAlly = { name: "Aha", cost: 5, stars: 1, place: "on", lucky: 0, luckyDmg: 0, helper: true };
 
 /** The Elation state of a fight with a host that records what it is asked to do and decides nothing. */
-function bench(members: ElationAlly[], o: { bond?: AhaState | null; base?: number[]; ahaBase?: number; cartridge?: number; mmr?: Record<number, MmrTier[]>; roll?: () => number; flat?: boolean; luckyCut?: number; smirk?: number; frozen?: number[]; stopAfterHits?: number } = {}) {
+function bench(members: ElationAlly[], o: { bond?: AhaState | null; base?: number[]; ahaBase?: number; cartridge?: number; mmr?: Record<number, MmrTier[]>; roll?: () => number; flat?: boolean; luckyCut?: number; smirk?: number; frozen?: number[]; stopAfterHits?: number; clearAfterHits?: number } = {}) {
   const allies = [...members, AHA_ALLY];
   const setup: ElationIn = { aha: members.length, bond: o.bond ?? null, base: [...members.map((_, i) => o.base?.[i] ?? 10000), 0], ahaBase: o.ahaBase ?? 10000, cartridge: o.cartridge ?? 1, ...(o.mmr ? { mmr: o.mmr } : {}) };
   const hits: Dealt[] = [], notes: Note[] = [], amps: { ally: number; mult: number; afterHits: number }[] = [], ended: { attack: number; ally: number; toughness: boolean }[] = [];
@@ -52,9 +52,11 @@ function bench(members: ElationAlly[], o: { bond?: AhaState | null; base?: numbe
       const attack = ++state.attacks;
       return {
         hit(amount, h) {
-          if (!state.live) return 0;
+          if (!state.live || !state.targets) return 0;
           hits.push({ ally, amount, all: !!h.all, lucky: !!h.lucky, raw: !!h.raw, text: h.text, attack });
           if (o.stopAfterHits && hits.length >= o.stopAfterHits) state.live = false;
+          // The wave is cleared: nobody is left to hit, but the fight is not over.
+          if (o.clearAfterHits && hits.length >= o.clearAfterHits) state.targets = false;
           return amount;
         },
         end(e) { ended.push({ attack, ally, toughness: !!e?.toughness }); },
@@ -370,6 +372,65 @@ describe("Elation state on its own (elation.ts)", () => {
     expect(none.said("ore")).toHaveLength(0);
   });
 
+  it("review: a hit that cannot be played draws no random number, when the fight ends or the wave is cleared part-way through a move", () => {
+    // Sparxie's Elation Skill is 1 hit on all enemies and 20 single hits: 21 Lucky Strike rolls when all are played.
+    const whole = bench([member("Sparxie")]);
+    whole.el.start(); whole.el.instant();
+    expect([whole.hits.length, whole.state.rolls]).toEqual([21, 21]);
+    // The first hit wins the fight: one hit, one roll (the 20 hits that never happened used to roll all the same).
+    const won = bench([member("Sparxie")], { stopAfterHits: 1 });
+    won.el.start(); won.el.instant();
+    expect([won.hits.length, won.state.rolls]).toEqual([1, 1]);
+    // The first hit clears the wave and another is to come: one hit, one roll, and the Instant still ends.
+    const cleared = bench([member("Sparxie")], { clearAfterHits: 1 });
+    cleared.el.start(); cleared.el.instant();
+    expect([cleared.hits.length, cleared.state.rolls]).toEqual([1, 1]);
+    expect(cleared.said("banger")).toHaveLength(1);
+    // "Let There Be Laughter": 10 tries at 50%. Every try lands here; the wave is cleared by the second.
+    const laugh = bench([member("Sparkle", 2, "on")], { roll: () => 0.25, clearAfterHits: 2 });
+    laugh.el.start(); laugh.el.instant();
+    expect([laugh.hits.length, laugh.state.rolls]).toEqual([2, 2]);
+    const laughWon = bench([member("Sparkle", 2, "on")], { roll: () => 0.25, stopAfterHits: 2 });
+    laughWon.el.start(); laughWon.el.instant();
+    expect([laughWon.hits.length, laughWon.state.rolls]).toEqual([2, 2]);
+  });
+
+  it("review: Aha's ore is decided by the roll that follows THEIR Skill, not by rolls of hits that were never played", () => {
+    // Aha's first hit clears the wave. The ore roll is then the 2nd number drawn. Before, the 6 unplayed hits drew
+    // numbers 2 to 7 and the ore was decided by the 8th.
+    const drawn = (list: number[]) => { let k = 0; return () => list[k++] ?? 0.99; };
+    const eighth = bench([member("Sparkle", 2, "on")], { bond: BOND(1), clearAfterHits: 1, roll: drawn([0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.01]) });
+    eighth.el.start(); eighth.el.instant();
+    expect([eighth.hits.length, eighth.state.rolls, eighth.said("ore").length]).toEqual([1, 2, 0]);
+    const second = bench([member("Sparkle", 2, "on")], { bond: BOND(1), clearAfterHits: 1, roll: drawn([0.99, 0.01]) });
+    second.el.start(); second.el.instant();
+    expect([second.hits.length, second.state.rolls, second.said("ore").length]).toEqual([1, 2, 1]);
+    // Played in full: 7 Lucky Strike rolls, then the ore roll as the 8th.
+    const full = bench([member("Sparkle", 2, "on")], { bond: BOND(1), roll: drawn([0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.01]) });
+    full.el.start(); full.el.instant();
+    expect([full.hits.length, full.state.rolls, full.said("ore").length]).toEqual([7, 8, 1]);
+    // The fight ended on Aha's first hit: no ore roll at all.
+    const ended = bench([member("Sparkle", 2, "on")], { bond: BOND(1), stopAfterHits: 1, roll: drawn([0.99, 0.01]) });
+    ended.el.start(); ended.el.instant();
+    expect([ended.hits.length, ended.state.rolls, ended.said("ore").length]).toEqual([1, 1, 0]);
+  });
+
+  it("review: Pearl's extra hit is spent by the attack that triggers it, also when that attack left nobody to hit", () => {
+    const b = bench([member("Pearl"), member("Kafka", 2, "on")], { base: [3000, 8000] });
+    b.el.start(); b.el.instant();
+    // Kafka's next attack clears the wave: the extra hit has no target and is spent on nothing.
+    b.state.targets = false;
+    b.el.attacked(1);
+    b.state.targets = true;
+    // Her attack after that, in the next wave, has no grant left (it used to be paid here, with no Instant in between).
+    b.el.attacked(1);
+    expect(b.hits).toHaveLength(0);
+    // A new Elation Skill grants it again.
+    b.el.instant();
+    b.el.attacked(1);
+    expect(b.hits.map((h) => h.text)).toEqual(["Kafka · Pearl's Elation Skill (next attack)"]);
+  });
+
   it("before the fight there is only preparation information, and the one number that depends on the fight is an estimate", () => {
     const prep = elationPrep([{ name: "Sparxie", stars: 2, spd: 100 }, { name: "Yao Guang", stars: 2, spd: 150 }, { name: "Kafka", stars: 2, spd: 100 }], BOND(2, { spdAmp: 0.1 }), 300);
     // 80 + 150/5 + 100/10, + Yao Guang's 20 at 2★, × Aha's SPD Amplification.
@@ -660,6 +721,107 @@ describe("Elation in the fight (engine.ts)", () => {
     expect(elationPrep([{ name: "Sparxie", stars: 2, spd: 100 }], BOND(2), 300).turnsEstimate).toBe(3);
     // A fight with no Elation at all has no summary.
     expect(elationSummary(play({ allies: [fa("Striker", 1000)], enemies: [fe("Mook", 500)], limit: 300, reviveCost: 15, boss: false, flat: true }))).toBeNull();
+  });
+
+  it("review: a multi-hit Elation Skill that wins on its first hit consumes no random number for the hits it never dealt", () => {
+    // Slow squadmates and a slow enemy: Aha's first turn comes before anyone else's. The Skill's hit on all enemies wins.
+    const rolls = (name: string) => {
+      const rng = createRng("rolls");
+      let n = 0;
+      const out = simulateFight(elFight([fa(name, 0, -0.5, { place: "off" })], { flat: false, enemies: [fe("Mook", 20, { atk: 1, spd: 20 })] }), () => { n++; return rng(); });
+      return { out, n };
+    };
+    // Sparxie: 1 hit on all enemies, then 20 single hits. Aventurine • Waveflair: the hit on all enemies and nothing else.
+    const many = rolls("Sparxie"), one = rolls("Aventurine • Waveflair");
+    for (const x of [many, one]) {
+      expect(x.out.won).toBe(true);
+      expect(x.out.events.map((e) => e.kind)).toEqual(["punchline", "aha", "dispel", "elation", "hit", "kill", "end"]);
+    }
+    // Two first turns (the character, Aha), the enemy's first turn, one Lucky Strike roll, one hit spread. Sparxie's 20
+    // unplayed hits used to draw 20 more, and the same random numbers go on to settlement.
+    expect(one.n).toBe(5);
+    expect(many.n).toBe(5);
+  });
+
+  it("review: Aeon ★ Aha's True DMG is the stated share of DMG really dealt; Rusting Treasury and Weakness Break are not applied to it again", () => {
+    // 7-cost Aeon ★ Aha at 1★: 120% to all enemies, then True DMG = 50% of this Instant's DMG. Ten idle pieces of
+    // equipment under Rusting Treasury: the squad deals 60%. The Breaker (150 SPD) breaks the enemy's Weakness at 66.7:
+    // it takes 10% more until its own turn at 500. Aha (80 + 100/5 = SPD 100) acts at 100.
+    const team = () => [fa("Aeon ★ Aha", 0, 0, { stars: 1, cost: 7 }), fa("Breaker", 1, 0.5, { profile: { breaker: 10 } })];
+    const out = play({ ...elFight(team(), { enemies: [fe("Target", 1e9, { atk: 1, spd: 20 })], affixes: ["Rusting Treasury"], limit: 120 }), idleItems: 10 });
+    expect(out.events.filter((e) => e.kind === "break").map((e) => Math.round(e.t))).toEqual([67]);
+    const hers = out.events.filter((e) => e.effect === "a0:elation");
+    expect(hers.map((e) => [e.t, e.text])).toEqual([[100, "Aeon ★ Aha · all enemies"], [100, "Aeon ★ Aha · True DMG (50% of this Instant's DMG)"]]);
+    expect(hers[0].amount).toBeCloseTo(1.2 * AOE * 10000 * SCALE * pm(1) * 0.6 * (1 + ENGINE_ASSUMED.breakVuln), 9);
+    // Half of what was dealt, exactly: before, it was cut to 60% and raised by 10% a second time.
+    expect(hers[1].amount).toBeCloseTo(0.5 * hers[0].amount!, 9);
+    // The fight that turned on it: 88.19 + 44.10 defeats an enemy with 125 HP (88.19 + 26.46 did not).
+    const close = play({ ...elFight([fa("Aeon ★ Aha", 0, 0, { stars: 1, cost: 7 })], { enemies: [fe("Target", 125, { atk: 1, spd: 20 })], affixes: ["Rusting Treasury"] }), idleItems: 10 });
+    const dealt = close.events.filter((e) => e.effect === "a0:elation").map((e) => e.amount!);
+    expect(dealt[0]).toBeCloseTo(1.2 * AOE * 10000 * SCALE * pm(1) * 0.6, 9);
+    expect(dealt[0]).toBeCloseTo(88.19, 2);
+    expect(dealt[1]).toBeCloseTo(125 - dealt[0], 9);
+    expect([close.won, close.end]).toEqual([true, 100]);
+    // Ultimate Instant (200% DMG) is in the DMG already dealt too: the share is still exactly half.
+    const boss = play(elFight([fa("Aeon ★ Aha", 0, 0, { stars: 1, cost: 7 })], { enemies: [fe("Boss", 1e9, { atk: 1, spd: 20, boss: true, phases: 1 })], boss: true, limit: 150 }));
+    const late = boss.events.filter((e) => e.effect === "a0:elation");
+    expect(boss.events.find((e) => /^Ultimate Instant/.test(e.text ?? ""))!.seq).toBeLessThan(late[0].seq!);
+    expect(late[0].amount).toBeCloseTo(1.2 * AOE * 10000 * SCALE * pm(1) * 2, 9);
+    expect(late[1].amount).toBeCloseTo(0.5 * late[0].amount!, 9);
+  });
+
+  it("review: Pearl's extra hit does not outlive the attack that triggers it when that attack clears a wave", () => {
+    // Kafka (SPD 160) attacks at 62.5, 125, 187.5, 250. Pearl (SPD 100) gives Aha SPD 100: Instants at 100 and 200.
+    const team = [fa("Kafka", 100, 0.6), fa("Pearl", 0, 0, { place: "off" })];
+    const out = play(elFight(team, { base: [10000, 1], limit: 260, enemies: [fe("Mook", 180, { atk: 1, spd: 20 }), fe("Wall", 1e9, { atk: 1, spd: 20, wave: 2 })] }));
+    expect(out.events.filter((e) => e.kind === "aha").map((e) => e.t)).toEqual([100, 200]);
+    expect(out.events.filter((e) => e.effect === "a0:turn").map((e) => e.t)).toEqual([62.5, 125, 187.5, 250]);
+    // 125: her attack defeats the last enemy of wave 1. The hit Pearl's Skill granted at 100 has nobody to land on.
+    expect(out.events.filter((e) => e.kind === "kill").map((e) => e.t)).toEqual([125]);
+    expect(out.events.filter((e) => e.kind === "wave").map((e) => e.t)).toEqual([125]);
+    // 187.5: no Instant since, so no extra hit (the grant of 100 used to be paid here). 250: the grant of 200 is.
+    const extra = out.events.filter((e) => e.effect === "a0:elation");
+    expect(extra.map((e) => [e.t, e.text])).toEqual([[250, "Kafka · Pearl's Elation Skill (next attack)"]]);
+    expectElationLedger(out, "pearl across waves");
+  });
+
+  it("review: an opening penalty that uses up the countdown ends the fight before Elation starts", () => {
+    // Caught in Recollection takes 5 per summon off a countdown of 5: nothing is left.
+    const build = (limit: number): FightIn => ({ ...elFight([fa("Sparxie", 100, 0)], { bond: BOND(2), limit, affixes: ["Caught in Recollection"] }), summoned: 1 });
+    const out = play(build(5));
+    expect(out.events.map((e) => [e.kind, e.text])).toEqual([["boon", "Caught in Recollection: −5 Action Value"], ["end", "Out of Action Value"]]);
+    expect([out.won, out.end, out.avLeft]).toEqual([false, 0, 0]);
+    expect(out.events.some((e) => ELATION_KINDS.includes(e.kind))).toBe(false);
+    // No Punchline, no Certified Banger, no summary to settle from.
+    expect(elationSummary(out)).toBeNull();
+    expectElationLedger(out, "spent before the start");
+    // With anything left, the battle does start.
+    const just = play(build(6));
+    expect(just.events.slice(0, 2).map((e) => e.kind)).toEqual(["boon", "punchline"]);
+    expect(elationSummary(just)).toMatchObject({ punchlineStart: 1, instants: 0 });
+    expectElationLedger(just, "1 Action Value left");
+  });
+
+  it("review: Malevolent Smirk follows every enemy attack, a Self-Defense strike back included", () => {
+    // The enemy's own turn (SPD 20: at 500) never comes: every enemy attack here is a strike back at Sparxie's turn move.
+    // Sparxie 4★ (SPD 200) acts at 50, 100, 150, 200 and gains 12 Punchline each time; Aha (SPD 120) at 83.3 and 166.7.
+    const build = (affixes: string[]) => elFight([fa("Sparxie", 100, 1, { stars: 4, maxHp: 1e6 })], { enemies: [fe("Guard", 1e9, { atk: 100, spd: 20 })], affixes, limit: 200 });
+    const out = play(build(["Self-Defense", "Malevolent Smirk"]));
+    const back = out.events.filter((e) => e.effect === "e0:self-defense");
+    expect(back.map((e) => [e.t, e.from, e.to, e.amount])).toEqual([[50, "e0", "a0", 100], [100, "e0", "a0", 100], [150, "e0", "a0", 100], [200, "e0", "a0", 100]]);
+    expect(new Set(back.map((e) => e.attack)).size).toBe(4);
+    // One cut per strike back, written right after it: 1 → 0; (Instant) 1 → 0; 12 → 2; (Instant) 1 → 0.
+    expect(back.map((e) => out.events[e.seq! + 1].text)).toEqual(["Malevolent Smirk: −1 Punchline (0)", "Malevolent Smirk: −1 Punchline (0)", "Malevolent Smirk: −10 Punchline (2)", "Malevolent Smirk: −1 Punchline (0)"]);
+    expect(out.events.filter((e) => /^Malevolent Smirk/.test(e.text ?? ""))).toHaveLength(4);
+    // The first Instant counts the 12 she gained after the cut, the second 2 + 12.
+    expect(out.events.filter((e) => e.kind === "aha").map((e) => e.punchline)).toEqual([12, 14]);
+    expectElationLedger(out, "self-defense and smirk");
+    // Each affix alone: a strike back with no cut, and no strike back at all.
+    const alone = play(build(["Self-Defense"]));
+    expect(alone.events.filter((e) => e.effect === "e0:self-defense")).toHaveLength(4);
+    expect(alone.events.some((e) => /Malevolent Smirk/.test(e.text ?? ""))).toBe(false);
+    expect(alone.events.filter((e) => e.kind === "aha").map((e) => e.punchline)).toEqual([13, 25]);
+    expect(play(build(["Malevolent Smirk"])).events.some((e) => /Malevolent Smirk/.test(e.text ?? "") || e.from === "e0")).toBe(false);
   });
 
   it("an idle or wrongly placed Elation character gives no Elation: no Skill, no Punchline, no Aha SPD", () => {

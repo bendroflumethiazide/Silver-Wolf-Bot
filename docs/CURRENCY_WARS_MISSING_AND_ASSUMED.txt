@@ -172,11 +172,19 @@ forecast now. The fight holds the Elation state and advances it with what happen
   180 and Awesome Shades' tiers at 180/240/300 apply from the gain that reaches them.
   2.0.1 gave them for the whole fight when its forecast ended above the threshold.
 - Malevolent Smirk takes 10 Punchline after each enemy attack, as the wiki says. 2.0.1
-  cut all Elation DMG by 20% instead.
+  cut all Elation DMG by 20% instead. A Self-Defense strike back is an enemy attack of
+  its own and is followed by the cut like any other.
 - Aha's crystal ore is rolled after each use of THEIR Skill (5%, once per combat) and
   paid only when that roll was played.
 - An Aha Instant dispels Frozen on Elation allies. Nothing of an Instant is played
   after the fight ends: no further Skill, no Certified Banger, no ore roll.
+- A hit that cannot be played draws no random number. When a multi-hit Elation Skill or
+  "Let There Be Laughter" wins the fight or clears the wave part-way, its remaining hits
+  roll no Lucky Strike and no 50% try, so they cannot move the ore roll or anything the
+  same random numbers decide afterwards (settlement).
+- When an opening penalty (Caught in Recollection) has already used up the countdown,
+  the fight is over before Elation starts: no Punchline, no Certified Banger, no
+  Elation line in the report.
 The battle report's Elation line (Aha Instants, Punchline at the start and its peak,
 Lucky Strikes, who used an Elation Skill, Elation DMG and its share, Hidden MMR, the ore)
 is read back from the fight's events. A report saved by 2.0.1 keeps its forecast
@@ -202,6 +210,17 @@ ASSUMED (one place: the header of elation.ts and ELATION_ASSUMED).
 - Which event stands for a trigger: "Basic ATK" = the turn move was used; "an ally
   attacks" = a turn move or an Ultimate was used; "the squad's next attack" after
   Pearl's Elation Skill = each On-Field ally's next such attack.
+- Pearl's extra hit is spent by the attack that triggers it. When that attack left
+  nobody to hit (it cleared the wave and the next has not arrived), the hit is spent on
+  nothing, like a Follow-Up ATK that comes due on such an attack. It is not kept for a
+  later attack.
+- Repellency, when it applies and what it costs. Pearl's card says she "can use
+  Certified Banger to offset DMG". The 60% is the value ELATION_KITS has carried for
+  her since 2.0.1 (copied from her page then; not read against the page again in this
+  task). The page text in hand does not say when the offset applies or what it uses up.
+  The simulator's choice: it is on whenever Pearl holds any Certified Banger, on every
+  hit that reaches her (after DMG Mitigation, before shields), and it uses no Certified
+  Banger up.
 - A character whose Elation kit acts on their Ultimate, but whose page gives that
   Ultimate no Energy cost, casts it at ENGINE_ASSUMED.energy.defaultCost (100). The
   cast deals nothing of its own. This is the one stand-in for a missing engine event.
@@ -211,7 +230,10 @@ ASSUMED (one place: the header of elation.ts and ELATION_ASSUMED).
   Be Laughter" reduce no Toughness (as in 2.0.1, where no Elation hit did).
 - Elation hits take the attacker's fight modifiers once: hit spread, Ultimate Instant,
   the affixes on DMG dealt, Stalled on Repeat and the Shutdown affixes. Aeon ★ Aha's
-  True DMG is a share of DMG already dealt and takes none of them again.
+  True DMG is the stated share of the DMG the Instant has really dealt. Everything is
+  in that DMG already, so nothing is applied to the share again: not the attacker's
+  modifiers, not Rusting Treasury's cut on DMG dealt, not the 10% a Weakness Broken
+  enemy takes more. (Get Out of Jail Free Card's HP floor still holds against it.)
 - With nobody left to hit (a wave cleared, the next not yet arrived) an Elation Skill
   is not used; the Instant still ends, grants Certified Banger and consumes Punchline.
 - Hidden MMR's DMG Amplification goes through the same ASSUMED conversion as the rest
@@ -228,17 +250,20 @@ under its own effect id; the registry rejects a second registration of any id.
 Aeon ★ Aha is a character with their own kit and is not affected.
 
 NOT PLAYED.
-- Repellency beyond Pearl's own incoming DMG. Played: while Pearl holds Certified
-  Banger, 60% of a hit that reaches her is offset (her card: "Can use Certified Banger
-  to offset DMG"). Not played: any cost in Certified Banger for doing so, and any
-  effect on other allies. 2.0.1 instead multiplied every hit of the squad by 1.09; that
-  offensive bonus is removed.
+- Repellency beyond Pearl's own incoming DMG. Played: 60% of a hit that reaches Pearl
+  is offset under the ASSUMED activation rule above. Not played: any cost in Certified
+  Banger for doing so, any limit on how much can be offset, and any effect on other
+  allies. 2.0.1 instead multiplied every hit of the squad by 1.09; that offensive bonus
+  is removed.
 - Yao Guang's Punchline from her own Ultimate (ultPunch in the table since 2.0.1).
 - "Let There Be Laughter"'s hits on allies (1 DMG and a little Energy).
 - Pearl's "Gains 30 Certified Banger" on her Ultimate; she gains 15 per Basic ATK up to
   50 instead (as in 2.0.1).
 - The squad's Strength shown before a fight holds no Elation DMG at all. It is an
   estimate for display; the preparation panel says so.
+- Speed Alternation in the preparation panel. Aha's SPD shown before a fight is worked
+  out from the squad's SPD without the affix and is labelled an estimate; the fight
+  uses the SPD the characters really act at, and the battle report shows that one.
 
 Contents: 1. Characters · 2. Investment Environments and Strategies · 3. Data check notes · 4.
 Readings of unclear wiki text · 5. Every assumed number · 6. Pictures · 7. Features not built or not

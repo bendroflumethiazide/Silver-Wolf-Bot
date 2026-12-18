@@ -12,8 +12,8 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 /**
  * Elation and Aha before a fight: Aha's star, SPD and equipment, Punchline at the start, who joins Aha Instant and in
  * what order. This is preparation information (`ElationPrep`). What Elation really does is played in the fight and
- * shown in the fight view and the battle report; the one figure here that depends on how the fight goes is labelled
- * an estimate.
+ * shown in the fight view and the battle report; the two figures here that the fight can change are labelled
+ * estimates: Aha's SPD (an affix such as Speed Alternation changes the SPD it is worked out from) and Aha's turns.
  */
 export function ElationPanel({ pack, prep: elation, star, items, ahaStats, onGive, giving }: {
   pack: CwPack; prep: ElationPrep; star: number; items: string[];
@@ -29,7 +29,7 @@ export function ElationPanel({ pack, prep: elation, star, items, ahaStats, onGiv
       <div className="space-y-2 text-xs">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Stat label="Aha" value={star ? `${"★".repeat(star)} (${star} slot${star === 1 ? "" : "s"})` : "not summoned"} />
-          <Stat label="Aha SPD" value={String(Math.round(elation.ahaSpd))} />
+          <Stat label="Aha SPD (estimate)" value={`≈ ${Math.round(elation.ahaSpd)}`} title="An estimate from the squad's SPD before the fight. Rules that change SPD inside the fight (Speed Alternation) are not in it. The battle report shows the SPD Aha really had." />
           <Stat label="Aha turns (estimate)" value={`≈ ${elation.turnsEstimate}`} title="An estimate: Aha's own turns if the fight lasts the whole countdown. The fight itself decides." />
           <Stat label="Punchline at start" value={String(elation.punchlineStart)} />
         </div>
