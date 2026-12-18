@@ -33,8 +33,8 @@ const BOND = (star: 1 | 2 | 3 | 4, more: Partial<AhaState> = {}): AhaState => {
 interface Dealt { ally: number; amount: number; all: boolean; lucky: boolean; raw: boolean; text: string; attack: number }
 interface Note { kind: string; ally?: number; text: string; punchline?: number; mmr?: number }
 const member = (name: string, stars = 2, place: "on" | "off" = "off", more: Partial<ElationAlly> = {}): ElationAlly => ({ name, cost: 3, stars, place, lucky: 0, luckyDmg: 0, ...more });
-/** Aha as the fight is assembled: the base 5% Lucky Strike Rate (ASSUMED, fight/assemble.ts). */
-const AHA_ALLY: ElationAlly = { name: "Aha", cost: 5, stars: 1, place: "on", lucky: 0.05, luckyDmg: 0, helper: true };
+/** Aha as the fight is assembled: a helper without a character sheet, so no Lucky Strike Rate of THEIR own (ASSUMED, fight/assemble.ts). */
+const AHA_ALLY: ElationAlly = { name: "Aha", cost: 5, stars: 1, place: "on", lucky: 0, luckyDmg: 0, helper: true };
 
 /** The Elation state of a fight with a host that records what it is asked to do and decides nothing. */
 function bench(members: ElationAlly[], o: { bond?: AhaState | null; base?: number[]; ahaBase?: number; cartridge?: number; mmr?: Record<number, MmrTier[]>; roll?: () => number; flat?: boolean; luckyCut?: number; smirk?: number; frozen?: number[]; stopAfterHits?: number; clearAfterHits?: number } = {}) {
@@ -252,8 +252,22 @@ describe("Elation state on its own (elation.ts)", () => {
     const withAha = run(0.129, { bond: BOND(2) });
     expect(withAha.hits.filter((h) => h.ally === 0).every((h) => h.lucky)).toBe(true);
     expect(run(0.131, { bond: BOND(2) }).hits.some((h) => h.lucky)).toBe(false);
+    // Aha has no character sheet: THEIR own hits roll the Bond's 8% and no base 5% on top. Between the two rates
+    // Sparxie (13%) strikes with every hit and Aha with none. (Task 7 review: Aha rolled 13% as well.)
+    const ahaHits = (roll: number) => { const b = run(roll, { bond: BOND(2) }); return b.hits.filter((h) => h.ally === b.aha).map((h) => h.lucky); };
+    expect(ahaHits(0.079)).toHaveLength(7);
+    expect(ahaHits(0.079).every(Boolean)).toBe(true);
+    expect(ahaHits(0.081).some(Boolean)).toBe(false);
+    expect(run(0.081, { bond: BOND(2) }).hits.filter((h) => h.ally === 0).every((h) => h.lucky)).toBe(true);
+    // Lost Luck leaves Aha at 0%: no strike, and THEIR seven hits draw no roll (Sparxie's 21 still do: 5% + 30% + 8% − 25%).
+    const lost = run(0, { lucky: 0.3, bond: BOND(2), luckyCut: 0.25 });
+    expect(lost.hits.filter((h) => h.ally === lost.aha).some((h) => h.lucky)).toBe(false);
+    expect(lost.hits.filter((h) => h.ally === 0).every((h) => h.lucky)).toBe(true);
     // One roll per hit, and Punchline is not part of it: the same Punchline with or without the strikes.
     expect(struck.state.rolls).toBe(struck.hits.length);
+    // A rate of 0% is not rolled for, as in the engine: no sheet, or the whole rate lost to Lost Luck.
+    expect([run(0.5, { sheet: false }).state.rolls, run(0.5, { luckyCut: 0.25 }).state.rolls]).toEqual([0, 0]);
+    expect(run(0.5, { sheet: false }).hits).toHaveLength(struck.hits.length);
     expect(struck.notes.map((n) => n.punchline)).toEqual(plain.notes.map((n) => n.punchline));
     // A reference fight is flat: nothing is rolled and nothing strikes.
     const flat = run(0, { lucky: 0.95, flat: true });
@@ -380,15 +394,17 @@ describe("Elation state on its own (elation.ts)", () => {
 
   it("review: a hit that cannot be played draws no random number, when the fight ends or the wave is cleared part-way through a move", () => {
     // Sparxie's Elation Skill is 1 hit on all enemies and 20 single hits: 21 Lucky Strike rolls when all are played.
-    const whole = bench([member("Sparxie")]);
+    // She has the sheet's base 5% here: a hit with no rate at all is not rolled for in the first place.
+    const sparxie = () => member("Sparxie", 2, "off", { lucky: 0.05 });
+    const whole = bench([sparxie()]);
     whole.el.start(); whole.el.instant();
     expect([whole.hits.length, whole.state.rolls]).toEqual([21, 21]);
     // The first hit wins the fight: one hit, one roll (the 20 hits that never happened used to roll all the same).
-    const won = bench([member("Sparxie")], { stopAfterHits: 1 });
+    const won = bench([sparxie()], { stopAfterHits: 1 });
     won.el.start(); won.el.instant();
     expect([won.hits.length, won.state.rolls]).toEqual([1, 1]);
     // The first hit clears the wave and another is to come: one hit, one roll, and the Instant still ends.
-    const cleared = bench([member("Sparxie")], { clearAfterHits: 1 });
+    const cleared = bench([sparxie()], { clearAfterHits: 1 });
     cleared.el.start(); cleared.el.instant();
     expect([cleared.hits.length, cleared.state.rolls]).toEqual([1, 1]);
     expect(cleared.said("banger")).toHaveLength(1);
@@ -736,7 +752,8 @@ describe("Elation in the fight (engine.ts)", () => {
     const rolls = (name: string) => {
       const rng = createRng("rolls");
       let n = 0;
-      const out = simulateFight(elFight([fa(name, 0, -0.5, { place: "off" })], { flat: false, enemies: [fe("Mook", 20, { atk: 1, spd: 20 })] }), () => { n++; return rng(); });
+      // The sheet's base 5%: with no rate at all the hit would not be rolled for.
+      const out = simulateFight(elFight([fa(name, 0, -0.5, { place: "off", lucky: 0.05 })], { flat: false, enemies: [fe("Mook", 20, { atk: 1, spd: 20 })] }), () => { n++; return rng(); });
       return { out, n };
     };
     // Sparxie: 1 hit on all enemies, then 20 single hits. Aventurine • Waveflair: the hit on all enemies and nothing else.

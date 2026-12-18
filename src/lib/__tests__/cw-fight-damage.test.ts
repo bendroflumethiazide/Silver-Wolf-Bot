@@ -107,7 +107,7 @@ describe("defect 8: the base 5% Lucky Strike Rate is in the resolved rate, once"
   /** Lucky flags of one character's turn-move hits in a fight where every roll is `r`. */
   const struck = (input: FightIn, ally: number, r: number) => hits(simulateFight({ ...input, enemies: WALL(), limit: 300 }, fixed(r)), `a${ally}:turn`).map((e) => !!e.lucky);
 
-  it("the resolved rate is the character sheet's: 5% and equipment for a character, 5% for Aha, none for other helpers", () => {
+  it("the resolved rate is the character sheet's: 5% and equipment for a character, none for a helper, the Bond's Aha included", () => {
     // Kafka and Feixiao wear two Lucky Clovers (10% each); Welt, Natasha and Luocha wear none.
     const { tp, input } = assembled(scenario("main-lucky-items"));
     expect(BASE_LUCKY).toBe(BASE_LUCKY_RATE / 100);
@@ -129,9 +129,26 @@ describe("defect 8: the base 5% Lucky Strike Rate is in the resolved rate, once"
     const idle = assembled(scenario("main-wrong-placement"));
     expect(idle.input.allies.filter((a) => a.idle).length).toBeGreaterThan(0);
     for (const a of idle.input.allies) expect(a.lucky).toBe(a.idle ? 0 : BASE_LUCKY);
-    // Aha is the one helper that can strike (ASSUMED: the base 5%, as a character); the Bond's own rate joins in the fight.
+    // The Bond's Aha is a helper without a sheet too: THEIR resolved rate is 0, with no base 5%.
     const elation = assembled(scenario("elation-bond5-aha2")).input;
-    expect(elation.allies[elation.elation!.aha]).toMatchObject({ name: "Aha", lucky: 0.05 });
+    expect(elation.allies[elation.elation!.aha]).toMatchObject({ name: "Aha", lucky: 0 });
+  });
+
+  it("the Bond's Aha strikes at the Bond's listed rate alone: no base 5% for a helper without a character sheet", () => {
+    // 2★ Aha with a Lucky Strike Rate piece: the Bond lists 8% and the equipment adds 10%, 18% in all. Every roll is
+    // the same number, against a wall, so each of THEIR hits is decided by it. The first version of task 7 (and
+    // 2.0.1) added a character's 5%: at 23%, a roll of 0.2 made every one of THEIR hits a Lucky Strike.
+    const { input } = assembled(scenario("elation-bond5-aha2"));
+    expect(input.elation!.bond!.lucky).toBeCloseTo(0.18, 12);
+    const aha = `a${input.elation!.aha}`;
+    const ahaHits = (r: number, affixes: string[] = []) => simulateFight({ ...input, affixes, enemies: [fe("Wall", 1e12, QUIET)] }, fixed(r)).events.filter((e) => e.kind === "hit" && e.from === aha);
+    expect(ahaHits(0.1799).length).toBeGreaterThan(6);
+    expect(ahaHits(0.1799).every((e) => e.lucky === true && e.effect === "bond:Elation")).toBe(true);
+    expect(ahaHits(0.1801).some((e) => e.lucky)).toBe(false);
+    expect(ahaHits(0.2).some((e) => e.lucky)).toBe(false);
+    // Lost Luck takes the whole 18%: never, even on the lowest roll.
+    expect(ahaHits(0, ["Lost Luck"]).length).toBeGreaterThan(6);
+    expect(ahaHits(0, ["Lost Luck"]).some((e) => e.lucky)).toBe(false);
   });
 
   it("rolls on both sides of 5% for an assembled character, and of 25% with equipment", () => {
@@ -220,8 +237,16 @@ describe("defect 8: the base 5% Lucky Strike Rate is in the resolved rate, once"
     expect(under.every((e) => e.lucky === true)).toBe(true);
     // Counted twice it would be 10%, and this roll would strike.
     expect(over.some((e) => e.lucky)).toBe(false);
-    // Elation adds nothing for a fighter whose resolved rate is 0%.
+    // Elation adds nothing for a fighter whose resolved rate is 0%, and draws no roll for one: as in the engine, the
+    // fight's random numbers are the same with or without a 0% rate. One roll per Elation hit is the whole difference
+    // (first version of task 7: the roll was drawn at 0% as well, and the two counts were equal).
     expect(skill(0, 0.0001).some((e) => e.lucky)).toBe(false);
+    const drawn = (lucky: number, affixes: string[] = []) => { const rng = fixed(0.99); const out = simulateFight({ ...input(lucky), affixes }, rng); return [rng.count(), hits(out, "a0:elation").length]; };
+    const [none, played] = drawn(0), [some] = drawn(BASE_LUCKY);
+    expect(played).toBe(under.length);
+    expect(some - none).toBe(played);
+    // Lost Luck leaves the base 5% at 0%: no roll either.
+    expect(drawn(BASE_LUCKY, ["Lost Luck"])[0]).toBe(none);
     // The engine takes the result as given: the strike's ×2 is in the hit once, with this fight's own spread.
     under.forEach((e, i) => expect(e.amount! / over[i].amount!).toBeCloseTo((2 * spreadOf(0.0499)) / spreadOf(0.0501), 9));
   });
@@ -281,13 +306,43 @@ describe("defect 9: Get Out of Jail Free Card holds for the whole attack that tr
     expect(kinds(out, 300)).toEqual(["a0:turn e1 100", "kill e1", "end"]);
   });
 
-  it("ASSUMED: a DoT tick on a later turn is not part of the attack that applied it", () => {
-    // 100: 995 leaves the Guard on its card's 100 and a DoT of 20% (199). 125: the Guard's turn, the tick lands.
-    // It carries the id of the attack that applied it, to say where it came from, but that attack is over.
+  /** Everything ally 0 dealt: [time, effect, DMG]. (The Guard has turns in the DoT fights: its ATK is 0, and the one roll it asks for picks its target.) */
+  const own = (out: FightOut) => out.events.filter((e) => e.kind === "hit" && e.from === "a0").map((e) => [e.t, e.effect, e.amount]);
+
+  it("a DoT tick carries the id of the attack that applied it and is held like every other hit of that attack", () => {
+    // 100: 995 leaves the Guard on its card's 100 and a DoT of 20% (199) for 2 of the Guard's turns (SPD 400: every
+    // 25). The ticks at 100 and 125 carry the id of the attack that triggered the card and take nothing. 200:
+    // Poison's next turn is another attack, and it defeats. (The first version of task 7 read a tick as outside the
+    // attack, and this test said so: the first tick defeated the Guard with the triggering attack's id.)
     const hero = fa("Poison", 995, 0, { profile: { dot: { share: 0.2, turns: 2 } } });
-    const out = simulateFight(fight([hero], guard({ spd: 80 }), { affixes: [JAIL] }), never);
-    expect(kinds(out, 100)).toEqual(["boon e0", "a0:turn e0 900"]);
-    expect(kinds(out, 125)).toEqual(["a0:dot e0 100", "kill e0", "end"]);
+    const out = simulateFight(fight([hero], guard({ spd: 400 }), { affixes: [JAIL], limit: 260 }), fixed(0));
+    expect(own(out)).toEqual([[100, "a0:turn", 900], [100, "a0:dot", 0], [125, "a0:dot", 0], [200, "a0:turn", 100]]);
+    const [first, tick1, tick2, second] = out.events.filter((e) => e.kind === "hit" && e.from === "a0");
+    expect([tick1.attack, tick2.attack]).toEqual([first.attack, first.attack]);
+    expect(second.attack).not.toBe(first.attack);
+    expect(hpAt(out, 150).get("e0")).toBe(100);
+    expect(out.events.filter((e) => e.kind === "boon")).toHaveLength(1);
+    expect(out).toMatchObject({ won: true, end: 200, kills: 1 });
+    // Without the card the first tick finishes the Guard: 5 HP are left after the 995.
+    expect(own(simulateFight(fight([hero], guard({ spd: 400 })), fixed(0)))).toEqual([[100, "a0:turn", 995], [100, "a0:dot", 5]]);
+  });
+
+  it("a DoT tick can trigger the card: the later ticks of that attack are held with it", () => {
+    // 100: 500, and a DoT of 60% (300) for 3 turns; the first tick leaves 200. 125: the second would leave −100: the
+    // card triggers on the tick and sets 100. 150: the third tick is the same attack and takes nothing.
+    // The first version of task 7 held the triggering tick alone: the third tick defeated the Guard.
+    const hero = fa("Poison", 500, 0, { profile: { dot: { share: 0.6, turns: 3 } } });
+    const out = simulateFight(fight([hero], guard({ spd: 400 }), { affixes: [JAIL], limit: 190 }), fixed(0));
+    expect(own(out)).toEqual([[100, "a0:turn", 500], [100, "a0:dot", 300], [125, "a0:dot", 100], [150, "a0:dot", 0]]);
+    expect(new Set(out.events.filter((e) => e.kind === "hit" && e.from === "a0").map((e) => e.attack)).size).toBe(1);
+    expect(kinds(out, 125).slice(0, 2)).toEqual(["boon e0", "a0:dot e0 100"]);
+    expect(out.events.filter((e) => e.kind === "boon")).toHaveLength(1);
+    expect(hpAt(out, 180).get("e0")).toBe(100);
+    expect(out).toMatchObject({ won: false, kills: 0 });
+    // A separate attack defeats: with 10 more Action Value, Poison's turn at 200 does.
+    const longer = simulateFight(fight([hero], guard({ spd: 400 }), { affixes: [JAIL], limit: 200 }), fixed(0));
+    expect(own(longer).slice(4)).toEqual([[200, "a0:turn", 100]]);
+    expect(longer).toMatchObject({ won: true, kills: 1 });
   });
 
   it("the HP the card sets is recorded: the viewer and the share cleared follow the fight", () => {
@@ -359,6 +414,29 @@ describe("defect 10: overkill carries what the hit really had left, once", () =>
     expect(attackOf(none, hits(none, "a0:turn")[0])).toEqual([["turn", "e0", 400]]);
   });
 
+  it("every leftover above zero is carried: 1 DMG, less than 1 DMG, and past the eighth enemy", () => {
+    // 2 DMG into two enemies with 1 HP each: the first takes 1 and the 1 left over defeats the second. The first
+    // version of task 7 (as 2.0.1) dropped a leftover of 1 or less: the second enemy lived and the fight was lost.
+    const pair = () => [fe("A", 1, QUIET), fe("B", 1, QUIET)];
+    const two = simulateFight(fight([fa("Hero", 2)], pair()), never);
+    expect(attackOf(two, hits(two, "a0:turn")[0])).toEqual([["turn", "e0", 1], ["overkill", "e1", 1]]);
+    expect(two).toMatchObject({ won: true, end: 100, kills: 2 });
+    expectBounded(two, 2);
+    // 1.5 DMG: half a point is left over, and it lands.
+    const half = simulateFight(fight([fa("Hero", 1.5)], pair()), never);
+    expect(attackOf(half, hits(half, "a0:turn")[0])).toEqual([["turn", "e0", 1], ["overkill", "e1", 0.5]]);
+    expect(hpAt(half, 120).get("e1")).toBe(0.5);
+    expectBounded(half, 1.5);
+    // Exactly enough leaves nothing: no carry event of 0 DMG.
+    const exact = simulateFight(fight([fa("Hero", 1)], pair()), never);
+    expect(attackOf(exact, hits(exact, "a0:turn")[0])).toEqual([["turn", "e0", 1]]);
+    // Twelve enemies with 1 HP and 12 DMG: the chain does not stop at the eighth.
+    const many = simulateFight(fight([fa("Hero", 12)], Array.from({ length: 12 }, (_, i) => fe(`E${i}`, 1, QUIET))), never);
+    expect(attackOf(many, hits(many, "a0:turn")[0])).toEqual(Array.from({ length: 12 }, (_, i) => [i ? "overkill" : "turn", `e${i}`, 1]));
+    expect(many).toMatchObject({ won: true, end: 100, kills: 12 });
+    expectBounded(many, 12);
+  });
+
   it("ASSUMED: a carry does not Execute, so it never deals more than the hit had left", () => {
     // Reaper executes under 12%. Her 1000 defeats A (500 HP) with 500 left over. B has 550: the 500 leaves it 50,
     // which is 9% of its HP. 2.0.1 executed B with the carry: an overkill hit of 550 out of a leftover of 500.
@@ -383,6 +461,9 @@ describe("damage attribution and totals agree, over many seeded fights", () => {
     const squads: (() => FighterIn[])[] = [
       () => [fa("Reaper", 900, 0.2, { lucky: 0.3, luckyDmg: 0.5, profile: { execute: 0.12 } }), fa("Blast", 300, 0, { lucky: 0.05, profile: { moves: { turn: [hit(1.5, "one", 2), hit(0.6, "adjacent")], ult: [hit(2, "split")] }, ult: { cost: 100, aoe: false }, breaker: 2 } }), fa("Poison", 400, 0.1, { place: "off", lucky: 0.05, profile: { dot: { share: 0.4, turns: 2 }, followUp: { every: 3, mult: 0.8 } } })],
       () => [fa("Solo", 2500, 0.4, { lucky: 0.6, luckyDmg: 1 }), fa("Wide", 500, 0, { lucky: 0.05, profile: { aoe: true, ult: { cost: 90, aoe: true } } })],
+      // A slow character whose DoT does most of the work: enemies get turns (and ticks) between her attacks, so a
+      // card is often still holding against the attack whose DoT is ticking.
+      () => [fa("Poison", 700, -0.4, { lucky: 0.05, profile: { dot: { share: 0.6, turns: 3 } } })],
     ];
     const waves: (() => EnemyIn[])[] = [
       () => Array.from({ length: 6 }, (_, i) => fe(`Grunt ${i}`, 600 + 350 * i, { atk: 60, spd: 110, wave: i < 3 ? 1 : 2 })),
@@ -390,7 +471,7 @@ describe("damage attribution and totals agree, over many seeded fights", () => {
       () => [fe("Boss", 30000, { boss: true, atk: 120, spd: 120 })],
     ];
     const affixSets = [[JAIL], [JAIL, "Lead by Example", "Lost Luck"], [JAIL, "Rusting Treasury"], ["Lead by Example"], []];
-    let fights = 0, cards = 0, overkills = 0, won = 0;
+    let fights = 0, cards = 0, overkills = 0, won = 0, held = 0, heldTicks = 0;
     for (const [si, squad] of squads.entries()) for (const [wi, wave] of waves.entries()) for (const affixes of affixSets) for (let k = 0; k < 8; k++) {
       const label = `squad ${si}, wave ${wi}, [${affixes.join(", ")}] #${k}`;
       const input = fight(squad(), wave(), { flat: false, limit: 260, boss: wi === 2, affixes, idleItems: 4 });
@@ -408,7 +489,7 @@ describe("damage attribution and totals agree, over many seeded fights", () => {
           // The hit that follows the note is the one that triggered it.
           const trigger = out.events[i + 1];
           if (trigger.kind !== "hit" || trigger.to !== e.to) throw new Error(`${label}: no hit follows the card of ${e.to}`);
-          holding.set(e.to!, trigger.effect!.endsWith(":dot") ? -1 : trigger.attack!);
+          holding.set(e.to!, trigger.attack!);
         }
         if (e.kind === "heal" && e.to?.startsWith("e")) shown.set(e.to, shown.get(e.to)! + e.amount!);
         if (e.kind !== "hit" || !e.to?.startsWith("e")) return;
@@ -418,10 +499,12 @@ describe("damage attribution and totals agree, over many seeded fights", () => {
         shown.set(e.to, left);
         if (left < -1e-6) throw new Error(`${label}: ${e.to} is shown at ${left} HP`);
         const next = out.events[i + 1];
-        // While the card holds (the same attack, and not a DoT tick), the enemy stays at 10% of Max HP or more. The
-        // HP the card gives back when it "sets" 10% is the healing recorded right after the hit.
+        // While the card holds (every hit with the id of the attack that triggered it, DoT ticks included), the enemy
+        // stays at 10% of Max HP or more. The HP the card gives back when it "sets" 10% is the healing recorded right
+        // after the hit.
         const set = left + (next?.kind === "heal" && next.to === e.to ? next.amount! : 0);
-        if (holding.get(e.to) === e.attack && !e.effect!.endsWith(":dot") && set < max.get(e.to)! * 0.1 - 1e-6) throw new Error(`${label}: ${e.to} went under its card's floor (${set}) during attack ${e.attack}`);
+        if (holding.get(e.to) === e.attack) { held++; if (e.effect!.endsWith(":dot")) heldTicks++; }
+        if (holding.get(e.to) === e.attack && set < max.get(e.to)! * 0.1 - 1e-6) throw new Error(`${label}: ${e.to} went under its card's floor (${set}) during attack ${e.attack}`);
         // A defeat is recorded exactly when the events have taken all the HP.
         const killed = next?.kind === "kill" && next.to === e.to;
         if (killed !== left <= 1e-6) throw new Error(`${label}: ${e.to} ${killed ? "is defeated with" : "is alive with"} ${left} HP shown`);
@@ -430,9 +513,11 @@ describe("damage attribution and totals agree, over many seeded fights", () => {
       // The same seed gives the same fight.
       if (k === 0) expect(simulateFight(input, createRng(`damage:${label}`)).events).toEqual(out.events);
     }
-    expect(fights).toBe(240);
+    expect(fights).toBe(360);
     // The sweep reaches what it is about.
     expect(cards).toBeGreaterThan(100);
+    expect(held).toBeGreaterThan(cards);
+    expect(heldTicks).toBeGreaterThan(0);
     expect(overkills).toBeGreaterThan(100);
     expect(won).toBeGreaterThan(20);
     expect(won).toBeLessThan(fights);

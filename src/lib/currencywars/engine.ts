@@ -39,10 +39,11 @@
  * - Lucky Strike: the rate is the fighter's resolved rate (the sheet's base 5% is in it once, fight/squad.ts) minus
  *   Lost Luck, clamped to 0–100%. A flat fight rolls nothing. A helper without a character sheet has rate 0.
  * - Get Out of Jail Free Card holds its 10% floor for every hit of the attack that triggered it (same attack id):
- *   later hits, Execute, Break DMG and carried overkill. Another attack, even at the same moment, can defeat.
+ *   later hits, Execute, Break DMG, carried overkill and the ticks of the DoT it applied. Another attack, even at the
+ *   same moment, can defeat.
  * - Overkill: what a single-target hit had left after the defeat, modifiers included, goes on to the next enemy as it
- *   is. Nothing is applied to it a second time and a carry does not Execute, so a carry is never more than the
- *   leftover before it.
+ *   is, however small. Nothing is applied to it a second time and a carry does not Execute, so a carry is never more
+ *   than the leftover before it.
  *
  * A character's damage stays anchored to their wiki On/Off-Field Strength: their kit (Profile) decides HOW it is
  * delivered (Ultimates, AoE, DoT, follow-ups, counters, ramping), and `profileFactor` normalises each profile
@@ -444,10 +445,12 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     let hpAfter = before - amount;
     // Get Out of Jail Free Card (VERIFIED text): "if their HP percentage falls below 1%, their current HP will be set
     // to 10% of their Max HP and won't drop below this value during the current attack", once per enemy. The current
-    // attack is every hit that carries the id of the attack that triggered it: its later hits, its Break DMG and the
-    // overkill it carries. ASSUMED: a DoT tick is not part of it. It lands on a later turn and only keeps that id to
-    // say where it came from, so a tick is not held by the floor, and a tick that triggers the card is held alone.
-    let held = !o.dot && e.guard === tag.attack;
+    // attack is every hit that carries the id of the attack that triggered it: its later hits, its Break DMG, the
+    // overkill it carries and the ticks of the DoT it applied, whenever they land. A tick can trigger the card too,
+    // and then the other ticks of that DoT are held like it. Nothing here asks which kind of hit it is: the id decides.
+    // ASSUMED: that a DoT tick on a later turn still belongs to "the current attack" (the text does not say; the
+    // tick carries that attack's id, and one rule for every hit with the id is the reading that cannot be bypassed).
+    let held = e.guard === tag.attack;
     // Execute finishes a non-boss enemy the hit leaves under the kit's share of HP. It takes the enemy's HP under 1%
     // like any defeat, so it triggers the card too, and it cannot finish an enemy the card is holding.
     // ASSUMED: carried overkill (`carry`) does not Execute. It is the rest of a hit that has landed already, and an
@@ -455,8 +458,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     const ex = a.f.profile?.execute;
     const executes = !held && !o.carry && !!ex && !e.f.boss && hpAfter > 0 && hpAfter < e.max * ex;
     if (e.jail && (executes || hpAfter < e.max * 0.01)) {
-      e.jail = false; held = true;
-      if (!o.dot) e.guard = tag.attack;
+      e.jail = false; held = true; e.guard = tag.attack;
       log({ kind: "boon", to: e.id, text: `${e.f.name}: Get Out of Jail Free Card` });
     }
     if (held) { hpAfter = Math.max(hpAfter, e.max * 0.1); amount = Math.max(0, before - hpAfter); }
@@ -514,9 +516,11 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       // every one of those to it again. Each further carry is what the one before it had left, never more.
       // `raw` also leaves out what the next enemy would add (Weakness Break vulnerability) and what the squad has earned
       // since (Light Rail, Quintet): the leftover is DMG already worked out, and it only shrinks (ASSUMED).
+      // Every leftover above zero is carried, however small (2.0.1 dropped a leftover of 1 DMG or less and stopped a
+      // chain after eight enemies). The chain ends by itself: each carry defeats an enemy of this wave or is the last.
       if (!aoe && e.hp <= 0 && !a.shut && !a.stalled) {
         let carry = spare * X.overkillCarry;
-        for (let guard = 0; guard < 8 && carry > 1; guard++) {
+        while (carry > 0) {
           const rest = alive();
           if (!rest.length) break;
           const next = rest.reduce((lo, x) => (x.hp < lo.hp ? x : lo), rest[0]);
@@ -762,7 +766,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     turns.push({ t, id: e.id });
     enemyActs++;
     if (affix.has("Enemy Incoming")) incoming = Math.min(10, incoming + 1);
-    // A DoT tick keeps the id of the attack that applied it.
+    // A DoT tick keeps the id of the attack that applied it (and Get Out of Jail Free Card reads it like any hit of that attack).
     for (const d of e.dots) { if (e.hp > 0) strike(d.from, e, d.dmg, { effect: effectOf(d.from, "dot"), attack: d.attack }, { dot: true, text: undefined }); d.turns--; }
     e.dots = e.dots.filter((d) => d.turns > 0);
     if (e.hp <= 0) return;

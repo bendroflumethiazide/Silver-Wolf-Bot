@@ -5,7 +5,6 @@ import type { ElationIn } from "../elation";
 import { ENGINE_ASSUMED, profileFactor, type FighterIn, type FightIn } from "../engine";
 import { buildOpposition, enemySpeed, type OppositionContext } from "./opposition";
 import type { ResolvedFighter, SquadPower } from "./squad";
-import { BASE_LUCKY } from "../stats";
 
 export interface AssemblyContext {
   squad: SquadPower;
@@ -89,9 +88,11 @@ export function assembleFight(ctx: AssemblyContext, rng: () => number) {
       cartridge: elationCartridge(tp.per.flatMap((x) => x.items)),
       ...(Object.keys(mmr).length ? { mmr } : {}),
     };
-    // Aha is the one helper that can Lucky Strike. ASSUMED (as in 2.0.1): THEIR Elation hits roll the base 5%, like a
-    // character's; the Bond's listed Lucky Strike Rate by star is added in the fight (elation.ts).
-    allies.push({ name: "Aha", cost: 5, stars: 1, place: "on", hit: 0, spd: 0, maxHp: 1, mit: 0, lucky: BASE_LUCKY, luckyDmg: 0,
+    // ASSUMED: Aha is a helper without a character sheet like the others above, so THEIR resolved Lucky Strike Rate is
+    // 0: no base 5% (2.0.1 gave every Elation hit one). The Bond's listed Lucky Strike Rate by star is VERIFIED and
+    // is added in the fight (elation.ts), so the Bond's Aha strikes at that rate alone. Aeon ★ Aha is a character
+    // with a sheet and is resolved like any other (fight/squad.ts).
+    allies.push({ name: "Aha", cost: 5, stars: 1, place: "on", hit: 0, spd: 0, maxHp: 1, mit: 0, lucky: 0, luckyDmg: 0,
       summon: { emoji: "🎭", bond: "Elation", spd: Math.round(tp.elation.ahaSpd), note: tp.elation.bond ? `${tp.elation.bond.star}★ Aha: Interplay of Tragicomedy in every Aha Instant` : "Aha Instant on every turn", ...(tp.elation.bond ? { once: "bond:Elation" } : {}) } });
     elation.base.push(0);
   }
