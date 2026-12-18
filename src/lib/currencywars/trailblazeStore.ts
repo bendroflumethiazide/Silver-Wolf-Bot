@@ -37,8 +37,6 @@ export const TSR_ASSUMED = {
   expressCap: 1.5,
   /** Light Rail (30% per stack, verified) is up for about half a fight on average. */
   lightRailUptime: 0.5,
-  /** Strength from the store's stat bonuses: Lucky Strike counts at its base 100% DMG; Mitigation at half. */
-  mitigationWeight: 0.5,
 } as const;
 
 export type StatKey = "on" | "off" | "dmgAmp" | "mitigation" | "lucky" | "spd";
@@ -236,11 +234,11 @@ export function expressPower(s: RunState, avLimit: number | null, whistles = 0) 
   return { bonus, collisions, spd, mult, rail };
 }
 
-/** Team-wide shares from bought stats (On-/Off-Field are per position). */
+/** Purchased percentages stay in their own combat channels. */
 export function storeStats(s: RunState) {
   const st = tsrOf(s).stats;
   const pct = (k: StatKey) => (st[k] ?? 0) / 100;
-  return { on: pct("on"), off: pct("off"), team: pct("dmgAmp") + pct("lucky") + pct("spd") + pct("mitigation") * TSR_ASSUMED.mitigationWeight, spd: pct("spd") };
+  return { on: pct("on"), off: pct("off"), dmg: pct("dmgAmp"), lucky: pct("lucky"), spd: pct("spd"), mit: pct("mitigation") };
 }
 
 /** After a combat phase: TP income, Fuel from Express crashes, and new stock. */

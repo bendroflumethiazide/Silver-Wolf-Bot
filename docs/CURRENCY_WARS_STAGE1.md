@@ -272,6 +272,72 @@ Typecheck and lint passed, and Vitest passed 344 tests in 27 files. All 48 scena
 two whole runs matched. The SHA-256 of `golden-fights.json` in this checkout was unchanged at
 `e785150056ad0d8f8dfb0a7f5b574c8f4f800084bedcd468bb6315adffa5f0ac`. No records were rewritten.
 
+## Task 3. Combat stars, placement and Store stats
+
+All three defects were present in the extracted code at `a9bb810`. Promotion changed the Strength
+estimate after equipment and kits had been read. Idle units still fed squad effects, summons and Elation.
+The Store combined timing, mitigation and Lucky Strike purchases into a damage bonus.
+
+`fight/squad.ts` now chooses the temporary promotion before reading stats. It checks the page position
+and effective Strength before evaluating combat effects. Each character keeps its permanent star and
+gets one resolved fighter, including idle characters. Assembly reads these records directly. Bond
+counts still come from the full board. The decisions for individual Bonds and the field-by-field
+fourth-star fallbacks are in `CURRENCY_WARS_MISSING_AND_ASSUMED.txt`.
+The character sheet also offers a fourth star when only some fields have one. Its stat breakdown
+labels each fallback ASSUMED and uses the same base values as combat.
+
+The ASSUMED ordinary damage conversion uses the character's own offensive Strength, the existing kit
+measurement and damage scale. Display power stays available to the UI and advisor. Rules that rank
+or transfer Strength and the Top 500 threshold use offensive contributions. The same separation
+applies to the missing-page median, summon owners, shared Bond contributions and the temporary
+Elation calculation. Permansor Terrae uses his own Off-Field value, the source character's combat star
+and copied equipment. The Store's SPD purchase changes turn timing while leaving the reference
+fight speed unchanged. Mitigation changes incoming damage and Lucky Strike Rate changes the roll.
+
+The page's Healing Strength and Shield Strength are carried separately into combat. The simulator
+has no documented way to turn those points into HP. Existing percentage-based kit effects remain.
+The Elation forecast, Pearl's Repellency multiplier, duplicate Aha, Quintet stacks, Belobog Robot,
+Express collisions, event settlement and the rounded kit cache remain for their scheduled tasks.
+
+### Test corrections
+
+- The team-size and wrong-placement test now expects both On-Field Pearl and Off-Field Kafka to be idle.
+- The seven-member Roll-Call test checks zero combat bonus for idle Pearl and retains the full bonus
+  assertion with Pearl placed Off-Field.
+- The missing-page Permansor Terrae test checks 320 from Imbibitor Lunae's table. The previous
+  comparison with `unitBase` included an HP weight.
+- “applies Plot Armor before evaluating rules for allies and enemies” expects 150 offensive Strength
+  in the rule callback. Its previous 187.5 included HP. The separate display assertion stays in place.
+
+### Golden comparisons with 2.0.1
+
+All 48 boards now record separate Store stats and resolved fighter inputs. The following groups
+explain the changes beyond those fields.
+
+- `main-star-shifting` changed from loss to win when the promotion reached the whole kit.
+  `main-ftl-4star-page` and `main-ftl-no-4star-page` now use fourth-star data and per-field fallbacks.
+- `main-wrong-placement` loses the idle wearer's combat effects and turn scheduling draw.
+  `main-store-stats` plays the three purchases through their own stats.
+- `main-summons-dot-quintet` and `main-quintet-level2` use offensive contributions for helpers.
+  `main-twin-dragons` resolves the copy's stats and measured kit through the character path.
+- All eight Elation boards and `run-s3-smart` (Pearl) use offensive inputs for Elation.
+  `elation-malevolent-smirk` changed from win to loss.
+- `main-boss-p3`, `main-boss-p3-rewards` and all seven Express boards show floating-point differences from computing
+  offence directly. The largest absolute change in their hit inputs was below 4e-12. Their reports
+  and settled results are unchanged. The remaining main boards have unchanged timelines and reports.
+  The ten engine cases and `run-full47` are unchanged.
+
+### Verification
+
+All 17 new cases in `cw-fight-inputs.test.ts` failed when Vitest loaded the Currency Wars
+implementation from the extraction commit, keeping the new fixtures. All passed with this change.
+Typecheck and lint passed. Vitest passed 361 tests across 28 files, including the golden comparison.
+End-to-end tests were unavailable without the standalone build, desktop server and Playwright browser.
+
+In baseline order, the A0-1 smart policy cleared 37/40 (92.5%, losses on s4, s19 and s34).
+Passive cleared 0/40 (0%). Both changes were zero percentage points. Difficulty and the existing
+clear-rate assertions are unchanged.
+
 ## Golden records moved on purpose
 
 Later tasks: one line per rewrite of `golden-fights.json`: the task, which records moved (family or names), and why.
@@ -279,3 +345,4 @@ Later tasks: one line per rewrite of `golden-fights.json`: the task, which recor
 | Task | Records | Why |
 | --- | --- | --- |
 | 1 | all | first recording, from 2.0.1 |
+| 3 | 48 boards and `run-s3-smart` | Resolved inputs, temporary stars, eligibility, offensive Strength and Store stats. See the comparisons above. |

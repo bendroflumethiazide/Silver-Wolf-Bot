@@ -221,11 +221,11 @@ export interface Summon {
   emoji: string;
   /** SPD on the action bar. */
   spd: number;
-  /** Share of the squad's strength it adds (or a fixed strength when `power` is set). */
+  /** Share of the eligible fighters’ offensive contributions, or fixed owner-based damage power. */
   share: number;
   power?: number;
   /** A real character (Dan Heng • Permansor Terrae): shown with a portrait and stars. */
-  character?: { name: string; cost: number; stars: 1 | 2 | 3; place: "on" | "off" };
+  character?: { sourceUid: number; name: string; cost: number; stars: 1 | 2 | 3 | 4; place: "on" | "off" };
   note: string;
 }
 
@@ -237,7 +237,7 @@ export const SUMMON_ASSUMED = {
 } as const;
 
 export interface BondCtx {
-  /** Deployed (non-NPC) characters. */
+  /** Eligible characters. base is offensive Strength with equipment, before Bond bonuses. */
   placed: { uid: number; name: string; cost: number; stars: number; items: string[]; place: "on" | "off"; base: number }[];
   /** Nodes entered so far this run (Chimera Energy, Clara's modifications). */
   nodes: number;
@@ -340,8 +340,8 @@ export function bondEffect(pack: CwPack, b: BondState, ctx: BondCtx): BondEffect
       // The wiki's character list doesn't include Dan Heng • Permansor Terrae (he has no page of his own): same cost as Imbibitor Lunae.
       const pt = pack.characters.find((c) => c.name === "Dan Heng • Permansor Terrae") ?? (dhil ? { name: "Dan Heng • Permansor Terrae", cost: dhil.cost } : undefined);
       if (dhil && pt && !mine.some((u) => u.name === pt.name)) {
-        const stars = Math.min(3, dhil.stars) as 1 | 2 | 3;
-        out.summons.push({ name: pt.name, bond: name, emoji: "🐉", spd: 100, share: 0, character: { name: pt.name, cost: pt.cost, stars, place: "off" }, note: `copies ${stars} of Dan Heng • Imbibitor Lunae's equipment` });
+        const stars = dhil.stars as 1 | 2 | 3 | 4;
+        out.summons.push({ name: pt.name, bond: name, emoji: "🐉", spd: 100, share: 0, character: { sourceUid: dhil.uid, name: pt.name, cost: pt.cost, stars, place: "off" }, note: `copies ${stars} of Dan Heng • Imbibitor Lunae's equipment` });
       }
       break;
     }

@@ -13,6 +13,63 @@ How to read it:
 - NOT PLAYED means the text is on the wiki but the simulator doesn't act on it; the reason is given.
 - MISSING means the simulator has nothing for it at all.
 
+Stage 1, task 3. Combat inputs (fight/squad.ts, fight/assemble.ts)
+
+VERIFIED where supplied by the character page. Each position's Strength, HP and SPD
+amplification, Healing Strength, Shield Strength and ability multipliers use the
+combat star. A listed zero is data. The permanent unit and merge limit stay at
+three stars or below. The Elation tables also use the temporary combat star.
+
+MISSING and NOT PLAYED. Healing Strength and Shield Strength reach the fight input
+as separate point values. The conversion from these values to HP is MISSING.
+That conversion is NOT PLAYED. The existing ASSUMED kit heals and shields still
+use shares of target HP and the support bonus.
+
+ASSUMED when a fourth value is missing. Only the affected position's missing
+Strength uses RULE_ASSUMED.fourStar times its third value. For each other missing
+field, move, typical growth or Differential Treatment multiplier, use the third
+value where available. A wholly absent stat remains MISSING. With no character
+page use the unweighted same-cost median or the built-in cost table if the tier
+has no pages. No HP bonus enters that estimate.
+
+ASSUMED damage conversion. Apply offensive modifiers to the character's own
+Strength, divide by the measured kit factor and apply the existing damage scale.
+The display estimate still weights HP, SPD, Lucky Strike and mitigation. Store
+SPD affects the actual clock and leaves the reference speed unchanged. Store
+mitigation, Lucky Strike Rate and DMG Amplification use their respective stats.
+Owner-based summons use the owner's offensive contribution. For a shared Bond
+effect apply its existing share to each participating offensive contribution.
+For Top 500 and combat rules that compare or transfer Strength, the ASSUMED
+measure is the individual offensive contribution. HP alone cannot trigger gold.
+Elation still uses ELATION_ASSUMED.damageScale and the temporary forecast.
+
+Bond membership and combat participation
+
+Keep the placed Bond counts, including documented Emblem, NPC and Plot Armor
+membership. Position and positive Strength determine combat eligibility. These
+choices about members' contributions to an active Bond are ASSUMED where the
+effect text does not say how to treat an idle member.
+
+- DoT counts eligible members as the proxy for inflictors for Crimson Thorns.
+- Xianzhou Fleet counts equipment on eligible members for Starskiff speed and
+  damage, the members' bonus and temporary equipment upgrades.
+- Twin Dragons' Call needs an eligible Imbibitor Lunae to copy his star and gear.
+  Ingenious Artificer needs an eligible owner for Svarog. Summon uses eligible
+  owners only, keeping the named kit summon when it replaces a generic one.
+- Astropolis Merchant Guild and The Grand Restaurant sum the combat stars of
+  eligible members for their combat bonuses and meal effects.
+- Stellaron Hunters keeps the tier's Script Equipment count. Only eligible
+  members receive the wearer bonus.
+- Intertwined Dreamscapes dancers, Phantasmoon Games Roll-Call and Galaxy Ranger
+  choose among eligible fighters by offensive contribution. Plot Armor holders
+  retain membership while idle and receive combat bonuses only while eligible.
+- Elation keeps its Bond tier and Aha. Only eligible characters can take part
+  in Elation actions or contribute their equipment or skills.
+- High-Cloud Quintet, AoE ATK, Beast Garden, Galactic Voyager, Girls Band,
+  Flame Reaver and generic Bond bonuses keep tier and node conditions. Idle
+  units contribute no offensive share. Quintet's action count, the Belobog
+  Robot and the Express still use forecasts pending their timeline tasks.
+
 Contents: 1. Characters · 2. Investment Environments and Strategies · 3. Data check notes · 4.
 Readings of unclear wiki text · 5. Every assumed number · 6. Pictures · 7. Features not built or not
 finished · 8. What was never checked against the real game
@@ -1106,8 +1163,8 @@ Named rules for Investments whose effect happens inside a fight.
       # Eidolon Level +1 as On-Field Strength (the game's Eidolon effects per character aren't on
       # the CW pages).
       eidolonStr: 0.1,
-      # A "4-star" character (Faster-Than-Light Promotion) as 3-star strength × this (there is no
-      # 4-star table).
+      # ASSUMED only for a missing fourth Strength in the selected position.
+      # Faster-Than-Light Promotion uses the fourth value when the page lists it.
       fourStar: 1.5,
       # Network Ascension: Faction/School Bonds needed for the first reward, how much the target
       # rises, and the rewards (the wiki gives none of them).
@@ -1283,9 +1340,6 @@ The Trailblaze Store.
       expressCap: 1.5,
       # Light Rail (30% per stack, verified) is up for about half a fight on average.
       lightRailUptime: 0.5,
-      # Strength from the store's stat bonuses: Lucky Strike counts at its base 100% DMG; Mitigation
-      # at half.
-      mitigationWeight: 0.5,
     } as const;
 
 ADVANTAGE_ASSUMED  (src/lib/currencywars/advantage.ts)

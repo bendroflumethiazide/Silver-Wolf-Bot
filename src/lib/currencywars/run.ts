@@ -8,7 +8,7 @@
  */
 import { createRng } from "../warp/simulator";
 import { fieldOf, type CwAdvancedItem, type CwCharInfo, type CwNamed, type CwStrategy, type StrategyRarity } from "./parse";
-import { combatRules, RULE_ASSUMED, RULE_INFO, ruleHandled, type CombatUnit } from "./rules";
+import { combatPromotion, combatRules, RULE_ASSUMED, RULE_INFO, ruleHandled, type CombatUnit } from "./rules";
 import { simulateFight } from "./engine";
 import { ENEMY_ASSUMED, enemyBoost } from "./enemies";
 import { activeAffixes, AFFIX_ASSUMED, rollAffixes } from "./affixes";
@@ -1811,10 +1811,17 @@ export function cardUses(s: RunState): number {
   return ITEM_ASSUMED.cardUses + Math.floor(Math.max(0, s.stats.refreshes - ruleN(s, "apcAt")) / 15) - ruleN(s, "apcUsed");
 }
 
+/** Item effects in a fight require an eligible wearer. Node and inventory queries still use wornBy. */
+function combatItem(tp: squad.SquadPower, prefix: string) {
+  const wearer = tp.per.find((p) => p.eligible && p.items.some((i) => i.startsWith(prefix)));
+  return wearer && { wearer, name: wearer.items.find((i) => i.startsWith(prefix))! };
+}
+
 /** Cracking Chip: how much this node's enemies are weakened (Max HP, DMG and SPD), as a share. */
-export function weakened(s: RunState): number {
+export function weakened(s: RunState, tp?: squad.SquadPower): number {
   const marked = ruleN(s, `weak:${s.plane}-${s.node}`);
-  return Math.max(marked, wornBy(s, "Cracking Chip Lv. 3") ? 16 : 0) / 100;
+  const chip = tp ? combatItem(tp, "Cracking Chip Lv. 3") : wornBy(s, "Cracking Chip Lv. 3");
+  return Math.max(marked, chip ? 16 : 0) / 100;
 }
 
 /** Chimera Projector and Trick Snack are used on the Beast Garden: one more chimera, or every chimera a star higher. */
@@ -1862,26 +1869,26 @@ function itemsOnNode(s0: RunState, pack: CwPack, kind: NodeKind, rng: () => numb
 }
 
 /** After a fight: Data Copier, Cracking Chip and Phantasmoon Game Cartridge count the wearer's battles; Coin of Whimsy counts kills. */
-function itemsAfterFight(s0: RunState, pack: CwPack, kills: number, rng: () => number): RunState {
+function itemsAfterFight(s0: RunState, pack: CwPack, tp: squad.SquadPower, kills: number, rng: () => number): RunState {
   let s = s0;
-  if (deployed(s).some((u) => u.name === "Cipher") && kills > 0) s = setRule(s, "whimsy", ruleN(s, "whimsy") + kills);
+  if (tp.per.some((p) => p.eligible && p.name === "Cipher") && kills > 0) s = setRule(s, "whimsy", ruleN(s, "whimsy") + kills);
   const every = (key: string, n: number) => { s = setRule(s, key, ruleN(s, key) + 1); return ruleN(s, key) % n === 0; };
-  const copier = wornBy(s, "Data Copier");
-  if (copier) {
-    const w = wearers(s, "Data Copier")[0];
+  const copy = combatItem(tp, "Data Copier");
+  if (copy) {
+    const { wearer: w, name: copier } = copy;
     if (copier === "Data Copier Lv. 3") {
       const mates = deployed(s).filter((u) => !u.npc && u.uid !== w.uid && u.cost <= 4);
       if (mates.length) { const m = pickOne(rng, mates); s = log(receive(s, m.name, m.cost), `Data Copier Lv. 3: a 1-star duplicate of ${m.name}.`); }
     } else if (every("copier", 3)) s = log(receive(s, w.name, w.cost), `${copier}: a 1-star copy of ${w.name}.`);
   }
-  const chip = wornBy(s, "Cracking Chip");
+  const chip = combatItem(tp, "Cracking Chip")?.name;
   if (chip && chip !== "Cracking Chip Lv. 3" && every("chip", 2) && (chip !== "Cracking Chip Lv. 1" || ruleN(s, "chipUsed") < 2)) {
     const pct = chip === "Cracking Chip Lv. 1" ? 8 : 12;
     const ahead: [number, number][] = [];
     RULES.planes.forEach((_, p) => nodeKinds(p, s).forEach((k, i) => { if (k !== "Reward" && (p > s.plane || (p === s.plane && i > s.node)) && !ruleN(s, `weak:${p}-${i}`)) ahead.push([p, i]); }));
     if (ahead.length) { const [p, i] = pickOne(rng, ahead); s = log(setRule(setRule(s, `weak:${p}-${i}`, pct), "chipUsed", ruleN(s, "chipUsed") + 1), `${chip}: P${p + 1}-${i + 1} is Weakened (enemy Max HP, DMG and SPD −${pct}%).`); }
   }
-  const cart = wornBy(s, "Phantasmoon Game Cartridge");
+  const cart = combatItem(tp, "Phantasmoon Game Cartridge")?.name;
   if (cart && every("cart", 2)) {
     const members = runBonds(s, pack).filter((b) => b.name === "Phantasmoon Games" || b.name.startsWith("Phantasmoon Games: ")).flatMap((b) => b.members);
     const pool = shopRoster(pack).filter((c) => members.includes(c.name) && (cart.endsWith("+") || c.cost <= 3));
@@ -2225,9 +2232,10 @@ export function teamPower(s: RunState, pack: CwPack) {
   const phantasmoon = touched.find((b) => b.bond.name.startsWith("Phantasmoon Games"))?.count ?? 0;
   const rollCall7 = !!rule && /Roll-Call/.test(rule) && phantasmoon >= PLOT_ARMOR_RULES.rollCall.boostAt;
   const ruleNames = [s.environment?.name, ...s.strategies.map((x) => x.name)].filter((n): n is string => !!n && !!RULE_INFO[n]);
-  const whistles = placed.filter((x) => x.u.items.includes("Trailblaze's Whistle")).length;
   return squad.resolveSquad(pack, {
     placed, touched, boss, av,
+    holders: new Set(plotOf(s).holders.filter((h) => !h.disabled).map((h) => h.uid)),
+    promotions: (candidates) => combatPromotion(ruleNames, candidates),
     bondContext: {
       nodes: globalIndex(s.plane, s.node) + 1, chimeraEnergy: s.chimeraEnergy,
       chimeraExtra: ruleN(s, "chimeraExtra"), chimeraStar: ruleN(s, "chimeraStar"),
@@ -2236,13 +2244,13 @@ export function teamPower(s: RunState, pack: CwPack) {
     singularity: singularityStats(s.escapade?.singularity),
     aha: ahaStats(s, pack, aStar), ahaItems: s.aha?.items ?? [],
     elationSeed: `${s.seed}:${s.tick}:${s.plane}-${s.node}`,
-    store: storeStats(s), express: expressPower(s, av, whistles), robot: robotFor(s, kind),
+    store: storeStats(s), express: (whistles) => expressPower(s, av, whistles), robot: robotFor(s, kind),
     whimsy: ruleN(s, "whimsy"), advantage: advantageStats(s.advantage ?? []),
     battlePrep: !!s.advantage?.includes("battle-prep"),
     plotBondCategory: PLOT_ARMOR_RULES.bondCategory, rollCall7,
     plotBonus: (member, all, share) => plotUnitBonus(s, pack, member, all, rollCall7, share),
     resolveRules: ruleNames.length
-      ? (units, bonds, summons) => combatRules(ruleNames, ruleCtx(s, pack, units, av ?? 150, boss, bonds, summons))
+      ? (units, bonds, summons, promotions) => combatRules(ruleNames, ruleCtx(s, pack, units, av ?? 150, boss, bonds, summons), promotions)
       : undefined,
   });
 }
@@ -2311,16 +2319,17 @@ export function buildFight(s: RunState, pack: CwPack, tp: ReturnType<typeof team
   const frenzied = isFrenzied(s);
   const lastCombat = kind === "Combat" && nodeKinds(s.plane, s).lastIndexOf("Combat") === s.node;
   const companion = s.escapade?.variant === "bw-weaken" && lastCombat ? ESCAPADE_ASSUMED.weakenedMult : 1;
-  const holders = new Set(plotOf(s).holders.filter((h) => !h.disabled).map((h) => h.uid));
+  const placed = placedOf(s).filter((x) => !x.u.npc);
   const oppData = pack.opponents?.find((o) => o.name === s.nodeOpponent);
-  const { input, placed, enemyNames, weak } = assembleFight(pack, {
-    placed: placedOf(s), squad: tp, holders,
+  const { input, enemyNames, weak } = assembleFight({
+    squad: tp,
     rank: rankNumber(s.rank), actionRecovery: !!s.advantage?.includes("action-recovery"),
     idleItems: s.bag.filter((i) => !specialItem(i) && !isOre(i)).length,
     opposition: {
       kind, plane: s.plane, limit, boost, active, siphoned, frenzied, companion, lastCombat,
       strength: enemyPower(s, pack, kind), trotterMult: trotter ? ESCAPADE_ASSUMED.trotterMult : 1,
-      weakened: weakened(s), gmHp: gmConsole(s)?.hp, opponent: oppData, hardEncounter: s.encounter === "hard",
+      weakened: weakened(s, tp), gmHp: combatItem(tp, "Administrator Glo") ? gmConsole(s)?.hp : undefined,
+      opponent: oppData, hardEncounter: s.encounter === "hard",
     },
   }, rng);
   return { input, placed, enemyNames, level, boost, frenzied, weak };
@@ -2356,7 +2365,7 @@ export function battle(s0: RunState, pack: CwPack): RunState {
   const { power } = tp;
   // Bubble Wolf's Trotters (own RNG stream, so other rolls stay the same).
   const trotterRng = createRng(`${s.seed}:trotter:${s.tick}`);
-  const virus = wornBy(s, "Trotter Virus");
+  const virus = combatItem(tp, "Trotter Virus")?.name;
   const trotter = enemyMods(s, kind, false, trotterRng).trotter || (!!s.advantage?.includes("fauna") && kind !== "Boss" && kind !== "Reward" && trotterRng() < 0.15)
     || (!!virus && kind !== "Boss" && kind !== "Reward" && trotterRng() < (virus.endsWith("+") ? ITEM_ASSUMED.trotterVirusPlus : ITEM_ASSUMED.trotterVirus));
   const enemy = enemyPower(s, pack, kind) * (trotter ? ESCAPADE_ASSUMED.trotterMult : 1) * (tp.rules?.enemyMult ?? 1);
@@ -2421,10 +2430,10 @@ export function battle(s0: RunState, pack: CwPack): RunState {
     s = afterCombat(s, pack, tsrLevel, tp.express.collisions);
     s = wishpower(s, pack, won);
     s = afterFight(s, won);
-    s = itemsAfterFight(s, pack, timeline.kills, rng);
+    s = itemsAfterFight(s, pack, tp, timeline.kills, rng);
   }
   const finalNode = s.plane === RULES.planes.length - 1 && s.node === nodeKinds(s.plane, s).length - 1;
-  s = ruleAfterFight(s, pack, { kind, won, avLeft: won && timeline.limit ? Math.max(0, timeline.limit - timeline.end) : 0, idle: tp.idle.length + deployed(s).filter((u) => u.npc).length, bonds: tp.bonds.length, groupBonds: tp.bonds.filter((b) => b.bond.category === "Faction" || b.bond.category === "School").length, last: finalNode, falls: timeline.events.filter((e) => e.kind === "fall").length, maxPower: Math.max(0, ...tp.per.map((p) => p.power)) });
+  s = ruleAfterFight(s, pack, { kind, won, avLeft: won && timeline.limit ? Math.max(0, timeline.limit - timeline.end) : 0, idle: tp.idle.length + deployed(s).filter((u) => u.npc).length, bonds: tp.bonds.length, groupBonds: tp.bonds.filter((b) => b.bond.category === "Faction" || b.bond.category === "School").length, last: finalNode, falls: timeline.events.filter((e) => e.kind === "fall").length, maxPower: Math.max(0, ...tp.per.map((p) => p.offense)) });
   // Advantage Layout after-fight effects.
   // Safety first: at 0 HP the run is over unless the Safety Mechanism catches it; healing never revives.
   if (adv.includes("safety") && s.hp <= 0 && !(s.advantageUsed ?? []).includes("safety")) s = log({ ...s, hp: 1, advantageUsed: [...(s.advantageUsed ?? []), "safety"] }, "Safety Mechanism: squad HP stays at 1.");

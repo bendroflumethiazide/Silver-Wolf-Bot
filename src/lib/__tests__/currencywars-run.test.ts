@@ -198,7 +198,8 @@ describe("Currency Wars run simulator", () => {
     expect(unitPower(s.on[0]!, "off", PACK)).toBe(0);
     expect(unitPower(s.on[0]!, "on", PACK)).toBeGreaterThan(0);
     const moved = moveUnit(s, { zone: "on", index: 0 }, { zone: "off", index: 0 });
-    expect(teamPower(moved, PACK).idle).toEqual(["Kafka"]);
+    // Pearl's page allows Off-Field only, even though this fixture also lists On-Field Strength.
+    expect(teamPower(moved, PACK).idle).toEqual(["Pearl", "Kafka"]);
     expect(teamPower(s, PACK).bonds.map((b) => b.bond.name)).toEqual(["Stellaron Hunters"]);
   });
 
@@ -1040,7 +1041,10 @@ describe("4.7 Plot Armor", () => {
     const seven = { ...done, off: [...done.off.slice(0, 1), u47(600, "Mortenax Blade"), u47(601, "Sunday"), ...done.off.slice(3)] };
     const pb = (x: RunState) => teamPower(x, P47).per.find((p) => p.uid === 500)!.plot;
     expect(teamPower(seven, P47).rollCall7).toBe(true);
-    expect(pb(seven) - pb(done)).toBeCloseTo(1, 5);
+    // Membership is independent of placement. Only an eligible holder receives the combat bonus.
+    expect(pb(seven)).toBe(0);
+    const placePearl = (x: RunState) => moveUnit(x, { zone: "on", index: 0 }, { zone: "off", index: 0 });
+    expect(pb(placePearl(seven)) - pb(placePearl(done))).toBeCloseTo(1, 5);
   });
 
   it("Bubble Wolf's System, Activate! stops Plot Armor adding enemy difficulty", () => {
@@ -2327,7 +2331,8 @@ describe("Bug sweep (1.13.1): fixes found by checking every character, item, pla
     const pt = tp.summons.find((m) => m.name === "Dan Heng • Permansor Terrae")!;
     expect(pt.character).toMatchObject({ name: "Dan Heng • Permansor Terrae", cost: 5, stars: 2, place: "off" });
     // Off-Field Strength = Imbibitor Lunae's On-Field Strength at the same star (wiki: 200 / 320 / 2000 for both).
-    expect(pt.power).toBeCloseTo(unitBase({ uid: 9, name: "Dan Heng • Imbibitor Lunae", cost: 5, stars: 2, items: [] }, "on", real));
+    expect(pt.power).toBe(320);
+    expect(pt.fighter?.ownStrength).toBe(real.info!["Dan Heng • Imbibitor Lunae"].onField[1]);
     expect(infoOf(real, "Dan Heng • Permansor Terrae")).toMatchObject({ field: "off", onField: [100, 160, 200] });
     expect(infoOf(real, "Nobody")).toBeUndefined();
   });

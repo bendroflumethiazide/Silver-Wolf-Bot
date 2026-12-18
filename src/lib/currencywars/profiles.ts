@@ -66,8 +66,9 @@ export function profileOf(info: CwCharInfo | null | undefined, name: string, sta
     // An Ultimate the page gives numbers for but no Energy cost: a typical cost, so it is used.
     if (mv.ult && !p.ult) { p.ult = { cost: 120, aoe: false }; p.moves.ult = mv.ult; }
     // Parts the page doesn't list (the main game's kit, which the Currency Wars pages don't repeat): the typical move.
-    const k = Math.min(3, Math.max(1, stars)) - 1;
-    if (typ && !mv.turn) { p.moves.turn = one(typ.turn[k]); p.moves.assumed = [...(p.moves.assumed ?? []), "turn"]; delete p.aoe; }
+    // ASSUMED: missing parts use the third-star median at four stars. Explicit moves retain their own fourth values.
+    const k = Math.min(4, Math.max(1, stars)) - 1;
+    if (typ && !mv.turn) { p.moves.turn = one(typ.turn[k] ?? typ.turn[2]); p.moves.assumed = [...(p.moves.assumed ?? []), "turn"]; delete p.aoe; }
     const notes: string[] = [];
     // Extra hits the page gives without the move they ride on: added to the typical attack.
     if (!mv.turn && mv.extras?.length && p.moves.turn) { p.moves.turn = [...p.moves.turn, ...mv.extras]; notes.push(`after each attack: ${describeHits(mv.extras)}`); }
@@ -76,7 +77,7 @@ export function profileOf(info: CwCharInfo | null | undefined, name: string, sta
     if (mv.brokenHit) notes.push(`Break DMG on an already broken target: ${Math.round(mv.brokenHit * 100)}% of a normal Break`);
     if (mv.memo) notes.push(`played by the memosprite${mv.memo.hp !== 1 ? ` (Max HP ${Math.round(mv.memo.hp * 100)}% of the owner's)` : ""}${mv.memo.gated ? `, which acts on ${Math.round(MOVES_ASSUMED.memospriteShare * 100)}% of turns` : ""}`);
     if (notes.length) p.moves.notes = notes;
-    if (typ && p.ult && !mv.ult) { p.ult = { ...p.ult, mult: typ.ult[k] }; p.moves.assumed = [...(p.moves.assumed ?? []), "ult"]; }
+    if (typ && p.ult && !mv.ult) { p.ult = { ...p.ult, mult: typ.ult[k] ?? typ.ult[2] }; p.moves.assumed = [...(p.moves.assumed ?? []), "ult"]; }
   }
   return p;
 }
@@ -133,12 +134,13 @@ export interface KitScale {
  * With numbers on the page, the 1-star kit is measured in a reference fight against the median kit and the star growth
  * is the page's own; without, the kit counts as typical and grows like the kits of the same cost.
  */
-export function kitScale(pack: PackLike, name: string, stars: number, place: "on" | "off", cost?: number): KitScale {
-  const info = pack.info?.[name];
+export function kitScale(pack: PackLike, name: string, stars: number, place: "on" | "off", cost?: number, info = pack.info?.[name]): KitScale {
   const typ = typicalOf(pack);
-  const s = Math.min(3, Math.max(1, stars));
+  const s = Math.min(4, Math.max(1, stars));
   const baseCost = pack.characters.find((c) => c.name === name)?.cost ?? cost ?? 1;
-  const typGrowth = (typ.growth.get(`${baseCost}|${place}`) ?? typ.growth.get(`${baseCost}`) ?? typ.growth.get(`|${place}`) ?? typ.growth.get("") ?? MOVES_ASSUMED.defaultGrowth)[s - 1] ?? 1;
+  const growthTable = typ.growth.get(`${baseCost}|${place}`) ?? typ.growth.get(`${baseCost}`) ?? typ.growth.get(`|${place}`) ?? typ.growth.get("") ?? MOVES_ASSUMED.defaultGrowth;
+  // ASSUMED: use third-star typical growth when no fourth value exists. Measure actual moves at s.
+  const typGrowth = growthTable[s - 1] ?? growthTable[2] ?? 1;
   if (!info || !hasNumbers(moveSet(info, 1, place, cost))) return { wiki: false, rel: 1, relRaw: 1, growth: typGrowth, scale: typGrowth, power: 1 };
   const k1 = kitPower(pack, info, name, 1, place, cost), ks = kitPower(pack, info, name, s, place, cost);
   const relRaw = k1 / typ.one;

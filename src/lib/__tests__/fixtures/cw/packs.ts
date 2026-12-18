@@ -273,3 +273,39 @@ export function playFull47(roundTrip: boolean, onBattle?: (after: RunState, befo
   }
   return s;
 }
+
+/** Synthetic combat pages. Values differ by position and field so cross-field fallbacks are visible. */
+export const promotionPack: CwPack = {
+  ...P47,
+  equipment: {
+    ...P47.equipment!,
+    advanced: [
+      ...P47.equipment!.advanced,
+      { name: "Star Gear", tags: [], stats: [], users: [], recipe: ["Roller Skates", "Folding Knife"],
+        effect: "The wearer gains 5% SPD Amplification and 10% DMG Amplification. When the wearer is 2/3-star or higher, these amplifications respectively increase to 3/6 times." },
+      { name: "Weapon Master", tags: [], stats: [], users: [], recipe: ["Roller Skates", "Folding Knife"],
+        effect: "Increases ally squad's on-field/off-field strength by 25%/50%." },
+    ],
+  },
+  info: {
+    ...P47.info,
+    Welt: {
+      cost: 1, field: "both", roles: [], bonds: [],
+      onField: [100, 120, 180, 411], offField: [80, 100, 160, 377],
+      hp: [10, 20, 40, 70], spd: [0, 10, 20, 35], healing: [1, 2, 3, 8], shield: [5, 6, 7, 0],
+      abilities: [
+        { group: "On Field", list: [{ name: "Strike", types: ["Skill"], effect: "Deals Imaginary DMG equal to 100%/120%/180%/320% of Welt's ATK to one enemy." }] },
+        { group: "Off Field", list: [{ name: "Volley", types: ["Skill"], effect: "Deals Imaginary DMG equal to 100%/150%/200%/450% of Welt's ATK to one enemy." }] },
+      ],
+    },
+    Pearl: {
+      cost: 1, field: "both", roles: [], bonds: [],
+      onField: [80, 140, 190], offField: [100, 150, 210, 390],
+      hp: [0, 30, 60], spd: [5, 15, 30, 0], healing: [10, 20, 30], shield: [7, 8, 9, 16],
+      abilities: [
+        { group: "On Field", list: [{ name: "Step", types: ["Skill"], effect: "Deals Ice DMG equal to 100%/130%/170% of Pearl's ATK to one enemy." }] },
+        { group: "Off Field", list: [{ name: "Leap", types: ["Skill"], effect: "Deals Ice DMG equal to 100%/130%/170%/240% of Pearl's ATK to one enemy." }] },
+      ],
+    },
+  },
+};
