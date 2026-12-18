@@ -148,6 +148,16 @@ describe("payments match the played fight and actual inventory changes", () => {
     expect(late.payments.some((p) => p.source === "Victory Commendation")).toBe(false);
   });
 
+  it("Victory Commendation restores a whole number of Squad HP when Max HP is not a multiple of 5", () => {
+    // 40% of 108, 109, 111 and 112 is 43.2, 43.6, 44.4 and 44.8: the squad used to end on a fraction of a point.
+    // ASSUMED to round to the nearest, as the HP charge for a lost node does: 109 and 112 tell it from rounding down.
+    for (const [maxHp, award] of [[108, 43], [109, 44], [111, 44], [112, 45]] as const) {
+      const { after, payments } = reconcile({ ...state("main-boss-p3-rewards"), hp: 20, maxHp });
+      expect(payments).toContainEqual({ source: "Victory Commendation", hp: award });
+      expect(Number.isInteger(after.hp)).toBe(true);
+    }
+  });
+
   it("links each kill ore to its kill and pays a post-combat trigger once", () => {
     const start = { ...state("main-ore-on-kill"), oreOnKill: 1,
       triggers: [{ on: "combat" as const, source: "Bonus", text: "Gains 3 Gold Coin(s)" }] };

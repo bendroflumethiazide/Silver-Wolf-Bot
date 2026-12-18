@@ -481,15 +481,49 @@ from the same events. Items and ore types that need a roll use the seeded run.
 ASSUMED. One remaining cycle for Victory Commendation is 100 AV, following Ultimate
 Instant. The percentage uses squad Max HP including increases from Strategies.
 2.0.1 always restored up to 40 HP. The existing income, drop, streak and XP
-assumptions stand. The engine caps progress on a loss at 99%. The 5% to 95% band
-only sizes the HP charge. Direct Squad HP damage is counted first when the combined
-charge exceeds the HP available. The report records each reduction that fit.
+assumptions stand. fight/settlement.ts caps progress on a loss at 99%. The 5% to 95%
+band only sizes the HP charge (run.ts). Direct Squad HP damage is counted first when
+the combined charge exceeds the HP available. The report records each reduction that fit.
 
 NOT PLAYED as reward inputs. Display Strength, estimated chance, the old Express
 Strength bonus and the old Elation forecast. MISSING from 2.0.1 saves are individual
 payments and some precise combat facts. The viewer labels old estimates. Loading a
 valid saved result leaves its inventory and report in place without running settlement
 again. An unusable record is explained and cleared without completion rewards.
+
+Stage 1, task 10. Final check of settlement (run.ts)
+
+ASSUMED (run.ts, beside the Victory Commendation award). Squad HP is a whole number.
+40% of a squad Max HP that is not a multiple of 5 is not, so the award is rounded to
+the nearest whole point, the way the HP charge for an uncleared node is rounded. The
+page lists 40% and no rounding. The Max HP amounts in the downloaded data (+10, +15
+and +30) keep Max HP a multiple of 5, where the award was already whole, so no played
+result changes. Before this the squad could end on a fraction of a point (43.2 HP
+restored at 108 Max HP).
+
+VERIFIED and NOT PLAYED, collected from the stage 1 sections above so they can be read
+in one place. Nothing was added to this list in task 10.
+- Healing Strength and Shield Strength page values, fourth star included, reach the
+  fight input as point values. Their conversion to HP is MISSING, so they change no
+  heal or shield (task 3).
+- Faster, Luckier's spreading from holder to holder: an ASSUMED average over the
+  countdown is used instead (task 6, stage 2).
+- The rest of a turn that a lethal Ultimate or Follow-Up ATK ended (task 4), and the
+  rest of an Aha Instant after the fight is won (task 5): the listed effects exist and
+  are not played once the fight is over.
+- Elation texts listed under "Stage 1, task 5": any cost or limit of Repellency and
+  its effect on other allies, Yao Guang's Punchline from her own Ultimate, the hits of
+  "Let There Be Laughter" on allies, and Pearl's 30 Certified Banger on her Ultimate.
+- Display Strength with its HP, SPD, Lucky Strike and mitigation weights, the estimated
+  win chance, and the Elation and Express numbers shown before a fight are estimates.
+  None of them sizes damage or pays a reward (tasks 3, 5, 6 and 9).
+
+Checked, not changed. Every number stage 1 introduced or moved is ASSUMED with its file
+in the sections above: the kit cache's 1,024 entries (fight/kitSize.ts), the Express
+share and cap (fight/express.ts, printed under TSR_ASSUMED in section 5), a helper's
+Lucky Strike Rate of 0 (fight/assemble.ts), the 100 AV cycle and the rounding
+(run.ts), the 99% cap (fight/settlement.ts), the countdown's floor of 50
+(fight/opposition.ts) and the higher-grade Robot's 800% (escapade.ts).
 
 Contents: 1. Characters · 2. Investment Environments and Strategies · 3. Data check notes · 4.
 Readings of unclear wiki text · 5. Every assumed number · 6. Pictures · 7. Features not built or not
