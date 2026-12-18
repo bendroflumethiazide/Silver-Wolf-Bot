@@ -70,6 +70,7 @@ import { abilityCostId, abilityEffectId, compileAbilities, createAbilities, type
 import type { AbilityCause, AbilityCondition, AbilityDef } from "./fight/abilityTypes";
 import { allyId, createEffects, enemyId, type DamagePath, type DamageTag, type Effect } from "./fight/effects";
 import { fieldSummons, type SummonDef, type SummonKind } from "./fight/summons";
+import { createTeamEffects, type TeamEffectDef, type TeamTrigger } from "./fight/teamEffects";
 import { neighbours, reached, weakest } from "./fight/targets";
 import type { CounterRule, Hit } from "./moves";
 import type { Timeline, TlEvent, TlUnit } from "./timeline";
@@ -175,6 +176,12 @@ export interface Profile {
    * character, and nothing else creates one: a summon has one way to act and to deal damage (defect 2).
    */
   summons?: SummonDef[];
+  /**
+   * The kit's team buffs and enemy debuffs with real timing (fight/teamEffects.ts): who has each, what applies it, its
+   * amount, base chance, stacks and end. The fight keeps their state and reads it when damage is worked out; nothing
+   * of them is a stat of the squad. The reference fight a kit is sized in plays none (fight/kitSize.ts).
+   */
+  effects?: TeamEffectDef[];
 }
 
 export type CombatStar = 1 | 2 | 3 | 4;
@@ -219,8 +226,18 @@ export interface FighterIn {
   express?: Express;
   robot?: boolean;
   quintet?: { mult: number; amp: number };
-  /** Initial factors for additive Strength and DMG bonuses earned during combat. */
+  /**
+   * Initial factors for additive Strength and DMG bonuses earned during combat: the Strength and the DMG Amplification
+   * the character starts with. What the fight adds (Light Rail, the Quintet Joint, a rule, a team effect's "DMG dealt"
+   * or "DMG Amplification") is added to these and converted like them, so equipment and a buff do not multiply each
+   * other. The assembler gives it to every character that fights. Without it: Strength 1 and no DMG Amplification.
+   */
   initial?: { strength: number; dmg: number };
+  /**
+   * The On-Field place the character stands in, from 1 (the board's first). Read for "the on-field Slot 1"
+   * (fight/teamEffects.ts). When no ally of an input gives one, the input's first On-Field character is Slot 1.
+   */
+  slot?: number;
   idle?: boolean;
 }
 export interface EnemyIn {
@@ -488,6 +505,14 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     log({ kind: "boon", av: pen.amount, cause: pen.cause, waived: pen.waived, text: pen.amount ? `Caught in Recollection: −${pen.amount} Action Value` : "Caught in Recollection: no countdown to cut" });
   }
   const alive = () => enemies.filter((e) => e.f.wave === wave && e.hp > 0);
+  // Team buffs and enemy debuffs (fight/teamEffects.ts): fight-local state, read where damage is worked out (`earned`,
+  // `strike`, `hurt`). On-Field Slot 1 is the place the input names; an input that names none (written by hand) has
+  // its first On-Field character there.
+  const slotted = input.allies.some((f) => f.slot !== undefined);
+  const slot1 = allies.find((a) => !a.f.summon && a.f.place === "on" && (!slotted || a.f.slot === 1))?.id;
+  const team = createTeamEffects({ rng, standing: () => alive().map((e) => e.id), slot1: () => slot1 });
+  /** What is left of an enemy's DMG dealt ("Weaken": reducing their DMG dealt). */
+  const weak = (e: E) => Math.max(0, 1 - team.weakened(e.id));
   const lastWave = Math.max(1, ...enemies.map((e) => e.f.wave));
   /** The fight is over: the last enemy of the last wave is down, or a penalty has used up the countdown. Nothing else is played. */
   const stop = () => over() || (wave >= lastWave && !alive().length);
@@ -519,7 +544,8 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     const a = x.def && x.master ? x.master : x;
     if (a.f.summon) return 1;
     const strength = rail * LIGHT_RAIL + (input.earlyPush ? Math.max(0, 60 - clock.now) / 100 : 0) + (crowded ? crowd!.strength : 0);
-    const dmg = quintetDmg + (input.delayedReturns && clock.now >= 60 ? 0.4 : 0);
+    // A team effect's "DMG dealt" / "DMG Amplification" for this character at this moment (TEAM_ASSUMED.amplification).
+    const dmg = quintetDmg + (input.delayedReturns && clock.now >= 60 ? 0.4 : 0) + team.dealt(a.id);
     if (!strength && !dmg) return 1;
     const initial = a.f.initial ?? { strength: 1, dmg: 0 };
     return (initial.strength > 0 ? 1 + strength / initial.strength : 1)
@@ -547,6 +573,10 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       }
     }
     if (!o.raw) amount *= takenMult * (e.broken ? 1 + X.breakVuln : 1);
+    // Team effects on the target (fight/teamEffects.ts): what its DMG received is increased by now, a DoT tick's own
+    // increase included. Like every modifier, not for `raw`: a True DMG share and a carried overkill are amounts that
+    // were worked out with it already, and would take it twice.
+    if (!o.raw) { const more = team.taken(e.id, !!o.dot); if (more) amount *= 1 + more; }
     // Timed modifiers from abilities (fight/abilities.ts). With none, nothing is multiplied.
     if (!o.raw) { const up = ab.modifiers.factor(a.id, "dmg-dealt") * ab.modifiers.factor(e.id, "dmg-taken"); if (up !== 1) amount *= up; }
     amount = Math.max(0, amount);
@@ -606,15 +636,53 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     }
     // Self-Defense: an enemy hit by an on-field character's attack strikes back for 100% of its ATK (can't defeat).
     if (o.direct && affix.has("Self-Defense") && a.f.place === "on" && !a.f.summon && e.hp > 0) {
-      const back = Math.min(a.hp - 1, e.f.atk * (1 - clamp(a.f.mit, 0, X.mitCap)) * repel(a));
+      const back = Math.min(a.hp - 1, e.f.atk * (1 - clamp(a.f.mit, 0, X.mitCap)) * repel(a) * weak(e));
       if (back > 0) {
         a.hp -= back; const effect = `${e.id}:self-defense`; log({ kind: "hit", from: e.id, to: a.id, amount: back, effect, attack: fx.open(effect) });
+        lostHp(a);
         // The strike back is an attack by that enemy: Malevolent Smirk follows it like any other.
         ab.signal({ event: "enemy-attack", actor: e.id });
       }
     }
     return hit;
   };
+  // ---- Team effects: what the fight tells the state (fight/teamEffects.ts), and what it writes in the feed.
+  /** Something happened that may apply this owner's effects. One line per effect; an effect on each enemy hit, one per enemy. */
+  const fireTeam = (a: A, trigger: TeamTrigger, hit?: E[]) => {
+    if (stop() || !team.listens(a.id, trigger.on)) return;
+    const done = team.fire(a.id, trigger, hit?.map((e) => e.id));
+    for (const def of new Set(done.map((x) => x.def))) {
+      const mine = done.filter((x) => x.def === def), landed = mine.filter((x) => x.landed);
+      // A state without a duration, applied again to units that all have it already, changed nothing: not told again.
+      if (landed.length === mine.length && mine.length > 0 && mine.every((x) => !x.changed)) continue;
+      const turns = def.turns ? ` (${def.turns} turn${def.turns === 1 ? "" : "s"})` : "";
+      if (def.holder === "owner") {
+        if (landed.length) log({ kind: "boon", from: a.id, to: a.id, ...(def.stacks && { stacks: landed[0].stacks }), text: `${a.f.name}: ${def.name}${def.stacks ? ` ×${landed[0].stacks}` : ""}${turns}` });
+        else log({ kind: "boon", from: a.id, to: a.id, text: `${a.f.name}: ${def.name} does not take effect` });
+      } else if (def.holder === "enemies") {
+        log({ kind: "boon", from: a.id, text: `${a.f.name}: ${def.name} on ${landed.length === mine.length ? `${mine.length}` : `${landed.length} of ${mine.length}`} ${mine.length === 1 ? "enemy" : "enemies"}${turns}` });
+      } else for (const x of mine) {
+        const e = enemies.find((y) => y.id === x.holder)!;
+        log({ kind: "boon", from: a.id, to: e.id, ...(x.landed && { stacks: x.stacks }), text: x.landed ? `${a.f.name}: ${def.name}${def.stacks ? ` ×${x.stacks}` : ""} on ${e.f.name}${turns}` : `${a.f.name}: ${def.name} does not land on ${e.f.name}` });
+      }
+    }
+  };
+  /** The start of a unit's turn: its states count down, and the ones that end are told. */
+  const countDown = (id: string, name: string) => { for (const x of team.tick(id)) log({ kind: "boon", to: id, text: `${name}: ${x.def.name} ends` }); };
+  /** The enemies the turn move or the Ultimate being played has hit, for an effect put on each enemy hit. */
+  let struck: { by: A; set: Set<E> } | null = null;
+  const reach = (a: A, e: E, path: DamagePath) => { if (struck && struck.by === a && (path === "turn" || path === "ultimate")) struck.set.add(e); };
+  /** Plays a turn move or an Ultimate, then puts the owner's "on hit" effects on the enemies it hit that still stand. */
+  const withHits = (a: A, play: () => void) => {
+    if (!team.listens(a.id, "hit")) { play(); return; }
+    struck = { by: a, set: new Set() };
+    play();
+    const hit = [...struck.set].filter((e) => e.hp > 0);
+    struck = null;
+    fireTeam(a, { on: "hit" }, hit);
+  };
+  /** An ally has lost HP (TEAM_ASSUMED.hpLoss): the owners of an effect that counts it are told, in board order. */
+  const lostHp = (a: A) => { const onField = a.f.place === "on" && !a.f.summon; for (const o of watchers) fireTeam(o, { on: "hp-loss", onField }); };
   /**
    * An ally's attack: one enemy or all of them; Toughness, DoT and the kit's extras. `at` is its attack id when the
    * caller opened it, `main` its target when the ability names one (a Counter's attacker; otherwise the weakest
@@ -632,6 +700,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     for (const e of list) {
       const want = aoe ? power * X.aoeShare : power;
       strike(a, e, want, tag, { direct: true, text: label && e === list[0] ? `${a.f.name}: ${label}` : undefined });
+      reach(a, e, path);
       // Overkill from a single-target hit carries on to the next weakest enemy (ASSUMED: overkillCarry). Defect 10:
       // the carry is what the hit really had left, after spread, the attacker's bonuses, a Lucky Strike and Ultimate
       // Instant, and it is dealt as it is (`raw`): 2.0.1 took the leftover of the unmodified hit and then applied
@@ -711,8 +780,8 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
         // the enemies beside the one hit, in the line-up of the living as it stood when this hit landed.
         const beside = h.splash ? neighbours(now, e) : [];
         strike(a, e, amount, tag, { direct: true, text: label && !said ? `${a.f.name}: ${label}` : undefined });
-        said = true; touched.add(e);
-        for (const n of beside) { if (n.hp <= 0 || over()) continue; strike(a, n, amount * h.splash!, tag, { direct: true }); touched.add(n); }
+        said = true; touched.add(e); reach(a, e, path);
+        for (const n of beside) { if (n.hp <= 0 || over()) continue; strike(a, n, amount * h.splash!, tag, { direct: true }); touched.add(n); reach(a, n, path); }
       }
       return true;
     };
@@ -789,9 +858,10 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     const t = clock.now;
     turns.push({ t, id: a.id });
     for (const m of ab.modifiers.tick(a.id)) log({ kind: "boon", to: a.id, text: `${a.f.name}: ${m.id} ends` });
+    countDown(a.id, a.f.name);
     // A burn keeps the id of the enemy attack that set it.
     // It cannot defeat: the event records what was really taken once 1 HP is left.
-    for (const b of a.burn) { const d = Math.max(0, Math.min(b.dmg * repel(a), a.hp - 1)); a.hp -= d; if (d > 0) log({ kind: "hit", from: b.from.id, to: a.id, amount: d, effect: effectOf(b.from, "burn"), attack: b.attack }); b.turns--; }
+    for (const b of a.burn) { const d = Math.max(0, Math.min(b.dmg * repel(a) * weak(b.from), a.hp - 1)); a.hp -= d; if (d > 0) { log({ kind: "hit", from: b.from.id, to: a.id, amount: d, effect: effectOf(b.from, "burn"), attack: b.attack }); lostHp(a); } b.turns--; }
     a.burn = a.burn.filter((b) => b.turns > 0);
     if (a.frozen > 0) { a.frozen--; log({ kind: "boon", to: a.id, text: `${a.f.name} is Frozen` }); a.next = t + a.gap; return; }
     // Overheat Protection: an on-field character acting twice in a row may freeze.
@@ -837,8 +907,10 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     if (a.ultCost && a.energy >= a.ultCost) {
       a.energy -= a.ultCost; ultimates++;
       log({ kind: "ultimate", from: a.id, text: `${a.f.name}: Ultimate` });
+      // What the Ultimate applies is on before its hits; what its hits inflict, after them (TEAM_ASSUMED.order).
+      fireTeam(a, { on: "ultimate" });
       // Without `p.ult` this is the Elation stand-in: the Ultimate is cast for what the Elation kit does on it, and deals nothing itself.
-      if (p.ult) ab.emit({ on: "ultimate", actor: a.id });
+      if (p.ult) withHits(a, () => ab.emit({ on: "ultimate", actor: a.id }));
       // A Whistle follows even a non-damaging cast and leaves the train's clock alone.
       // ASSUMED tie order: resolve it first so a Follow-Up ATK cannot take its target away.
       if (train?.f.express?.whistles.includes(a.i)) areaAction(train, a);
@@ -856,7 +928,8 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       // The turn move (its HP cost and its hits are one attack), then a Follow-Up ATK the wiki ties to the
       // character's own Skill or Basic ATK and what Elation gives for the move, then squadmates' reactive Follow-Up
       // ATKs, which count the attack that was made, and Elation's share of that.
-      ab.emit({ on: "own-turn", actor: a.id });
+      fireTeam(a, { on: "turn-move" });
+      withHits(a, () => ab.emit({ on: "own-turn", actor: a.id }));
       ab.emit({ on: "own-move", actor: a.id });
       ab.emit({ on: "ally-attack", actor: a.id });
     }
@@ -877,12 +950,15 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     if (over()) return;
     let dmg = raw * (1 - clamp(a.f.mit, 0, X.mitCap));
     dmg *= repel(a);
+    // "Weaken": the attacker's DMG dealt is reduced (fight/teamEffects.ts). Every way an enemy damages an ally reads it.
+    dmg *= weak(e);
     if (affix.has("Prey on the Weak") && a.f.stars === 1) dmg *= 1.2;
     if (affix.has("Extra Strike")) dmg *= 1 + 0.08 * Math.max(0, 3 - (a.f.items ?? 3));
     const absorbed = Math.min(a.shield, dmg);
     a.shield -= absorbed; dmg -= absorbed;
     log({ kind: "hit", from: e.id, to: a.id, amount: Math.min(dmg, a.hp), effect: effectOf(e, "enemy"), attack: at });
     a.hp -= dmg;
+    if (dmg > 0) lostHp(a);
     energize(a, X.energy.perHitTaken);
     if (affix.has("Heavy Footfall")) a.next += a.gap * 0.08;
     if (affix.has("Magma Bombardment")) a.burn.push({ dmg: a.f.maxHp * 0.12, turns: 3, from: e, attack: at });
@@ -920,6 +996,8 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     for (const d of e.dots) { if (e.hp > 0) strike(d.from, e, d.dmg, { effect: effectOf(d.from, "dot"), attack: d.attack }, { dot: true, text: undefined }); d.turns--; }
     e.dots = e.dots.filter((d) => d.turns > 0);
     if (e.hp <= 0) return;
+    // Its states count down after the DoT of this turn start (TEAM_ASSUMED.countdown).
+    countDown(e.id, e.f.name);
     if (e.broken) { e.broken = false; e.tough = e.maxTough; }
     const pool = targets();
     if (pool.length) {
@@ -1065,7 +1143,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       else if (x.kind === "hp-cost") {
         // A share of the HP the owner has now, never below a tenth of their Max HP (ASSUMED, ABILITY_ASSUMED.use.hpCost).
         // The cost of an ability that deals no damage is an attack of its own under the cost's effect.
-        if (a.hp > a.f.maxHp * 0.1) { const cost = abilityCostId(a.id, def); at ??= fx.open(cost); const c = a.hp * x.share; a.hp -= c; log({ kind: "hit", from: a.id, to: a.id, amount: c, effect: cost, attack: at }); }
+        if (a.hp > a.f.maxHp * 0.1) { const cost = abilityCostId(a.id, def); at ??= fx.open(cost); const c = a.hp * x.share; a.hp -= c; log({ kind: "hit", from: a.id, to: a.id, amount: c, effect: cost, attack: at }); lostHp(a); }
       }
       else if (x.kind === "shield") shieldAll(a, x.share);
       else if (x.kind === "energy") { for (const o of fighters) if (o !== a) energize(o, x.amount); }
@@ -1094,6 +1172,9 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
         if (holders.length) log({ kind: "boon", from: a.id, text: `${a.f.name}: ${def.source}` });
       }
     }
+    // A summon's row has been used: what its owner's page gives "after use" (fight/teamEffects.ts). A summon's ability
+    // is named "<summon>: <row>" (fight/summons.ts).
+    if (a.def && a.master && team.listens(a.master.id, "ability")) fireTeam(a.master, { on: "ability", name: def.source.startsWith(`${a.def.name}: `) ? def.source.slice(a.def.name.length + 2) : def.source });
     return true;
   };
   const holds = (owner: string, c: AbilityCondition) => {
@@ -1114,6 +1195,10 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
   // Helpers are on the field from the start: their arrival is told once, before anything is played. A kit's summon
   // is told when its owner brings it in (the "summon" effect), which for most is the opening below.
   for (const a of fighters) if (a.f.summon && !a.def) ab.signal({ event: "summon", actor: a.id, what: a.f.summon.bond });
+  // Team effects: each character's kit gives theirs, and the ones that need no trigger are on from here.
+  for (const a of fighters) if (!a.f.summon) for (const def of a.f.profile?.effects ?? []) team.add(a.id, def);
+  const watchers = fighters.filter((a) => team.listens(a.id, "hp-loss"));
+  for (const a of fighters) fireTeam(a, { on: "always" });
   // The opening shields (stage 1 gave them here: after the first wave is set up, before Elation's start).
   for (const a of fighters) ab.emit({ on: "fight-start", actor: a.id });
   checkCrowd();
@@ -1126,7 +1211,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     areaAction(train);
   }
   // "When entering combat…" moves happen once, before anyone acts.
-  for (const a of fighters) if (!a.f.summon) ab.emit({ on: "entry", actor: a.id });
+  for (const a of fighters) if (!a.f.summon) { fireTeam(a, { on: "entry" }); ab.emit({ on: "entry", actor: a.id }); }
   let won = false;
   for (let guard = 0; guard < 20000; guard++) {
     if (!alive().length) {

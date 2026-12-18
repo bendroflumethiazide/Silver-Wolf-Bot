@@ -10,6 +10,7 @@
 import { abilityCard } from "./abilities";
 import { ENERGY_ASSUMED } from "./fight/energy";
 import { summonDefs } from "./fight/summons";
+import { describeTeamEffect } from "./fight/teamEffects";
 import { namesOthers } from "./fight/targets";
 import { profileFactor, type Profile } from "./engine";
 import { kitEffect } from "./kits";
@@ -186,6 +187,8 @@ export function profileSummary(p: Profile): string[] {
   if (p.execute) out.push("executes");
   if (p.taunt) out.push("draws attacks");
   if (p.noPenalty) out.push("knock-downs cost no Action Value");
+  // The kit's team buffs and enemy debuffs the fight plays with their own timing (fight/teamEffects.ts).
+  for (const e of p.effects ?? []) out.push(describeTeamEffect(e));
   // The kit's summons and memosprites, each with what it does itself.
   for (const s of p.summons ?? []) {
     const parts = s.abilities.flatMap((a) => a.effects.flatMap((x) => {

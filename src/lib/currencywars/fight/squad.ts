@@ -23,7 +23,11 @@ export interface SquadUnit {
   /** Whatever Dice: basic equipment it put on this unit for the current node. */
   dice?: string[];
 }
-export interface Placed { u: SquadUnit; place: "on" | "off" }
+/**
+ * `slot`: the On-Field place the unit stands in, from 1, as the board has it (run.ts gives it, empty places counted).
+ * Without it an On-Field unit's place is its position among the On-Field entries of the list.
+ */
+export interface Placed { u: SquadUnit; place: "on" | "off"; slot?: number }
 type CombatUnitData = Omit<SquadUnit, "stars"> & { stars: CombatStar };
 /**
  * A summon of the squad. `kit`: it is a summon of that character's own kit. The fight fields it from the character's
@@ -243,13 +247,15 @@ function hiddenMmrTiers(pack: CwPack, x: Base, stats: Stats, node: NodeKind): Mm
 }
 
 // One final combat record. Keep power and noBonds for the existing estimates and UI only.
-function resolveFighter(pack: CwPack, x: Base, beforeSpeed: Stats, plot: number, noBonds: number, input: SquadContext, node: NodeContext) {
+function resolveFighter(pack: CwPack, x: Base, beforeSpeed: Stats, plot: number, noBonds: number, input: SquadContext, node: NodeContext, slot?: number) {
   const { u, eligible, place, info } = x;
   // Preserve the reference context exactly, without reversing a floating-point SPD addition.
   const referenceSpd = x.spd + beforeSpeed.spd;
   const stats = eligible ? addStats(beforeSpeed, { spd: input.store.spd }) : beforeSpeed;
   return {
     uid: u.uid, name: u.name, cost: u.cost, permanentStar: x.permanentStar, combatStar: u.stars, place, eligible,
+    // The On-Field place, for "the on-field Slot 1" (fight/teamEffects.ts). None Off-Field, and none for a character a Bond summons.
+    ...(place === "on" && slot !== undefined && { slot }),
     ownStrength: x.ownStrength, sources: x.sources,
     offense: x.base * offenseMult(stats, place),
     defense: { hp: x.hp + stats.hp, mit: stats.mit },
@@ -360,10 +366,22 @@ export function resolveSquad(pack: CwPack, input: SquadContext) {
   if (rules) for (const p of active) {
     p.stats = addStats(addStats(p.stats, rules.squad), rules.per.get(p.x.u.uid) ?? {});
   }
+  // On-Field places in board order: the caller's, or the position among the On-Field entries (a unit that is no
+  // character holds its place too).
+  const slots = new Map<number, number>();
+  placed.filter((x) => x.place === "on").forEach((x, i) => slots.set(x.u.uid, x.slot ?? i + 1));
   const per = roster.map((x) => {
     const p = active.find((p) => p.x === x);
-    return resolveFighter(pack, x, p?.stats ?? zeroStats(), p?.plot ?? 0, p?.noBonds ?? 0, input, node);
+    return resolveFighter(pack, x, p?.stats ?? zeroStats(), p?.plot ?? 0, p?.noBonds ?? 0, input, node, slots.get(x.u.uid));
   });
+  // A team effect its page replaces while a Bond is active ('When the "Counter" Bond is active, instead…', Mydei's
+  // Slot 1 bonus) is left out of the fight while that Bond is. What the page gives instead is NOT PLAYED.
+  for (const p of per) {
+    const own = p.profile?.effects;
+    if (!own?.some((e) => e.unless && bonds.some((b) => b.bond.name === e.unless!.bond))) continue;
+    const kept = own.filter((e) => !(e.unless && bonds.some((b) => b.bond.name === e.unless!.bond)));
+    p.profile = { ...p.profile, effects: kept.length ? kept : undefined };
+  }
   // Elation before the fight: who takes part and how fast Aha is. Information only; the fight plays Elation itself.
   const elation = elationPrep(
     per.filter((p) => p.eligible).map((p) => ({ name: p.name, stars: p.combatStar, spd: ENGINE_ASSUMED.baseSpd * Math.max(0.2, 1 + p.spd) * (p.profile?.spdMult ?? 1) })),

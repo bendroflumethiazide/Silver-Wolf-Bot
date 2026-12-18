@@ -10,6 +10,12 @@ import { PACK } from "./packs";
 
 const gap = "Repository fixture · gaps §§1.4–1.5";
 const test = "Synthetic fixture · currencywars-run.test.ts";
+/**
+ * The sentences of the same wiki row that say when an effect of §§1.4–1.5 applies, how it stacks and how long it lasts
+ * ("Use during action.", "When entering combat, gains…", "is capped at 5 stack(s) and lasts for 2 turn(s)"). Added with
+ * stage 2's team effects (fight/teamEffects.ts): without them the fight has no evidence for a trigger and plays nothing.
+ */
+const timed = "Repository fixture · gaps §§1.4–1.5, with the row's own trigger, stack and duration sentences (HSR Wiki, read 2026-12-18)";
 const role = (id: string) => "ASSUMED · hsr.nanoka.cc/currency/role/" + id + " · 4.7.55, 1★";
 const row = (name: string, type: string, effect: string, source = gap) => ({
   name, types: [type], effect, fixtureSource: source,
@@ -65,18 +71,22 @@ const info: Record<string, CwCharInfo> = {
   "Yao Guang": page(3, { off: [
     row("Great Fortune", "Elation Skill", "Deals Physical Elation DMG equal to 120%/150%/216% to all enemies. Afterward, deals Physical Elation DMG equal to 30%/37%/54% to one random enemy 5 time(s)."),
   ] }),
-  Jiaoqiu: page(3, { on: [row("Quartet Finesse, Octave Finery", "Talent", "At 1 stack, increases DMG received by the enemy by 12.0%/15.0%/18.0% and DoT received by an additional 12.0%/15.0%/18.0%.")] }),
+  Jiaoqiu: page(3, { on: [row("Quartet Finesse, Octave Finery", "Talent", 'When Jiaoqiu hits an enemy with Basic ATK, Skill or Ultimate, there is a 100% base chance to inflict 1 stack of "Ashen Roast" on them. At 1 stack, increases DMG received by the enemy by 12.0%/15.0%/18.0% and DoT received by an additional 12.0%/15.0%/18.0%. Then, each subsequent stack increases DMG received by 4.0%/5.0%/6.0% and DoT received by an additional 4.0%/5.0%/6.0%.\n"Ashen Roast" is capped at 5 stack(s) and lasts for 2 turn(s).', timed)] }),
   Cipher: page(3, { off: [
-    row("Hey, Jackpot for the Taking", "Skill", "Has a 120% base chance to Weaken all enemies, reducing their DMG dealt by 10%/12%/15% and increasing their DMG received by 20%/25%/30%."),
+    row("Hey, Jackpot for the Taking", "Skill", "Use during action. Cipher acts at 160%/200%/240% SPD.\nHas a 120% base chance to Weaken all enemies, reducing their DMG dealt by 10%/12%/15% and increasing their DMG received by 20%/25%/30%.", timed),
     row("Tally", "Ultimate", "Then, deals True DMG equal to 25% of the current tally kept by Talent to the one designated enemy."),
+    row("The Hospitable Dolosian", "Talent", "Increases DMG taken by all enemies by 30%/40%/50%.", timed),
   ] }),
   Hysilens: page(2, { off: [
-    row("Overtone Hum: Chorus After Dark Tides", "Skill", "Has a 100% base chance to increase the DMG received by all enemies by 15%/20%/25%/30%, lasting for 3 turn(s)."),
+    row("Overtone Hum: Chorus After Dark Tides", "Skill", "Use during action. Hysilens acts at 160%/200%/240%/280% SPD.\nHas a 100% base chance to increase the DMG received by all enemies by 15%/20%/25%/30%, lasting for 3 turn(s).", timed),
     row("Maelstorm Rhapsody", "Ultimate", "If the enemy target is in a DoT state, all the DoTs they currently take will instantly deal DMG equal to 150%/180%/210%/240% of the original DMG. At the same time, recovers 1 Skill Points for allies."),
   ] }),
   "Black Swan": page(1, { off: [row("Loom of Fate's Caprice", "Talent", "Increases DMG taken by all enemy targets by 20%/25%/30%/35%.")] }),
-  Robin: page(2, { on: [row("Pinion's Aria", "Skill", 'Gains "Aria": Increase DMG dealt by the ally squad by 50%/70%/90%/110%, lasting for 3 turn(s).')] }),
-  Mydei: page(2, { off: [row("Master is King", "Talent", "Increases the on-field Slot 1's DMG Amplification by 15%/30%/45%/60%.")] }),
+  Robin: page(2, { on: [
+    row("Pinion's Aria", "Skill", 'Gains "Aria": Increase DMG dealt by the ally squad by 50%/70%/90%/110%, lasting for 3 turn(s). This duration decreases by 1 at the start of Robin\'s every turn.', timed),
+    row("Overtone Concerto", "Talent", 'When entering combat, gains the Skill\'s "Aria" effect.', timed),
+  ] }),
+  Mydei: page(2, { off: [row("Master is King", "Talent", 'Increases the on-field Slot 1\'s DMG Amplification by 15%/30%/45%/60%. When the "Counter" Bond is active, instead increases "Counter King" DMG Amplification by 15%/30%/45%/60%.', timed)] }),
   Acheron: page(4, { on: [row("Violet Skybreaker", "Talent", '"Acheron\'s" base On-Field Strength is increased.')] }),
   Ashveil: page(5, { off: [row("Bait", "Talent", 'After "Bait" is attacked by an on-field ally target, Ashveil regenerates a fixed amount of 8 Energy, then consumes 1 Charge to launch a Follow-Up ATK against "Bait," dealing Lightning DMG equal to 300%/375%/3,000% of Ashveil\'s ATK.')] }),
   Tribbie: page(4, { off: [
@@ -224,6 +234,28 @@ export const STAGE2_SYNTHETIC: Record<string, CwCharInfo> = {
   ] }),
   // "Increases the ally squad's Max HP": HP Amplification from another kit, for a memosprite's hits sized from Max HP.
   "Sun Matron": page(2, { off: [row("After Rain", "Talent", "Increases the ally squad's Max HP by 30%/40%/60%.", test)] }),
+
+  // ---- Team buffs and enemy debuffs (fight/teamEffects.ts). Invented owners, in the sentence forms of wiki rows the
+  // roster above does not hold. Evidence for no character: only the forms matter.
+  // A base chance under 100%: one seeded draw per enemy standing, each time the Skill is used.
+  "Odds Reader": page(2, { off: [row("Long Odds", "Skill", "Use during action. Reader acts at 160%/200%/240% SPD.\nHas a 60% base chance to increase the DMG received by all enemies by 20%/25%/30%, lasting for 3 turn(s).", test)] }),
+  // Stacks of its owner's own DMG dealt, one for each HP loss of an On-Field ally, three at most, for three turns.
+  "Griever Vale": page(3, { off: [
+    row("Caress", "Skill", "Use during action. Griever acts at 160%/200%/240% SPD.\nDeals Quantum DMG equal to 80%/100%/144% of Griever's ATK to one designated enemy.", test),
+    row("Palms", "Talent", "When an on-field ally target suffers HP loss, DMG dealt by Griever and Wyrm increases by 20%/30%/40%. This effect can stack up to 3 time(s), lasting for 3 turn(s).", test),
+  ] }),
+  // An Ultimate that gives its owner a state for three turns, with a part that grows with Height (NOT PLAYED).
+  "Jester Mask": page(2, { on: [
+    row("Jab", "Basic ATK", "Deals Quantum DMG equal to 100%/125%/150% of Jester's ATK to one designated enemy.", test),
+    row("Faces", "Ultimate", 'Then, grants all allies "Cipher" for 3 turn(s). Additionally, grants Jester "Riddle," increasing DMG taken by all enemies by (6%/12%/18%/24% + 6% × Height), lasting for 3 turn(s).', test),
+  ] }),
+  // A state for the rest of the fight that the memosprite's skill puts its owner in: for every enemy, the owner and
+  // the memosprite.
+  "Maiden Night": page(1, { off: [
+    row("With Me", "Talent", 'When entering combat, summons memosprite Shade, who initially has 160%/200%/240% of Maiden\'s SPD, and Max HP equal to 50% of Maiden\'s. At the end of the memosprite Shade\'s turn, Maiden is granted 8 "Memoria." When Maiden has 16 or more "Memoria," immediately grants memosprite Shade an extra turn and uses "Dew."', test),
+    row("Rain", "Memosprite Skill", "Use when memosprite takes action.\nDeals Ice DMG equal to 50%/62%/90% of Shade's Max HP to one enemy target.", test),
+    row("Dew", "Memosprite Skill", 'Consumes all "Memoria" to launch an attack. For each point of "Memoria" consumed, deals Ice DMG equal to 12.0%/15.0%/21.6% of Shade\'s Max HP to the primary target. After use, Maiden\'s and Shade\'s HP are restored to Max HP. Moreover, Maiden will remain in the "Darkest Riddle" state throughout this combat, during which the DMG received by all enemies increases by 10%/20%/30%/40%, and the DMG dealt by both Maiden and Shade increases by 60%/80%/100%/120%.', test),
+  ] }),
 };
 
 /**

@@ -63,7 +63,14 @@ it("reproduces the starting sentence identities and generates the local audit on
     expect(ids.length).toBe(counts.played + counts.partial + counts["not-played"] + counts.description);
     for (const id of inventory.others) expect(ids).toContain(id);
   }
-  expect(ids(fixture)).toEqual(before.fixture.ids);
+  // Stage 2 (team effects) gave five offline pages the trigger, stack and duration sentences of their rows, which the
+  // starting fixture left out and without which no effect may be played. The starting identities are all still there,
+  // in their order, and the added sentences are further identities beside them: exactly these, by owner.
+  const starting = new Set<string>(before.fixture.ids);
+  expect(ids(fixture).filter(id => starting.has(id))).toEqual(before.fixture.ids);
+  const added: Record<string, number> = {};
+  for (const s of fixture.sentences) if (!starting.has(shortId(s.id))) added[s.owner] = (added[s.owner] ?? 0) + 1;
+  expect(added).toEqual({ Cipher: 3, Hysilens: 2, Jiaoqiu: 3, Mydei: 1, Robin: 2 });
   if (process.env.CW_DOCS_UPDATE === "1" && !pack) throw Error("Set CW_PACK to the approved local snapshot");
   if (!pack || !whole || !snapshot) return;
   if (before.snapshot?.sha256 === snapshot.sha256) {

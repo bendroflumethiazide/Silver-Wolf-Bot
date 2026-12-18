@@ -2211,7 +2211,8 @@ export function unitPower(u: Unit, place: "on" | "off", pack: CwPack, ctx: { sin
 export const runBonds = (s: Pick<RunState, "variants">, pack: CwPack) => withVariants(pack.bonds, s.variants);
 
 type Placed = { u: Unit; place: "on" | "off" };
-const placedOf = (s: RunState) => [...s.on.map((u) => ({ u, place: "on" as const })), ...s.off.map((u) => ({ u, place: "off" as const }))].filter((x): x is Placed => !!x.u);
+// `slot`: the On-Field place on the board, from 1, empty places counted ("the on-field Slot 1", fight/teamEffects.ts).
+const placedOf = (s: RunState): Placed[] => [...s.on.map((u, i) => (u ? [{ u, place: "on" as const, slot: i + 1 }] : [])), ...s.off.map((u) => (u ? [{ u, place: "off" as const }] : []))].flat();
 
 /** Bond states on the field: Emblems and Plot Armor Bonds add their holders as members. */
 export function placedBondStates(s: RunState, pack: CwPack) {

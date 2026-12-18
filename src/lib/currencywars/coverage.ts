@@ -4,7 +4,7 @@
 import { groupFor } from "./abilities";
 import { TWIN_CALL, twinDragon } from "./combat";
 import { ELATION_KITS } from "./elation";
-import { kitEffect, type KitLine } from "./kits";
+import { kitEffect, teamReading, type KitLine } from "./kits";
 import { BONDMATE_STAT, COUNTER_FALLBACK, counterRuleAt, hasNumbers, moveSet, readHits, type MoveSet } from "./moves";
 import { fieldOf, type CwAbility } from "./parse";
 import { effectCoverage, type EffectCoverage } from "./run";
@@ -15,6 +15,7 @@ import { unusedBases } from "./stats";
 import { GENERIC_ENERGY } from "./fight/energy";
 import { infoOf } from "./fight/squad";
 import { summonedIn, summonRows, SUMMONS_ASSUMED } from "./fight/summons";
+import type { TeamReading } from "./fight/teamEffects";
 
 export type Play = "played" | "partial" | "not-played" | "description";
 export type Position = "on" | "off";
@@ -87,6 +88,8 @@ function clausesOf(text: string): string[] {
 
 type Context = Pick<View, "owner" | "place" | "cost" | "stars"> & {
   row: CwAbility; line?: KitLine; moves: MoveSet; text: string; clause: string;
+  /** The kit's team buffs and enemy debuffs as the fight plays them, and the ones it knows and does not play (fight/teamEffects.ts). */
+  team: TeamReading;
   /**
    * The character is one of the squad's own fighters, whose kit fight/squad.ts adds to the squad's stats. False for a
    * character a Bond summons (Dan Heng • Permansor Terrae through Twin Dragons' Call): he is assembled apart, with his
@@ -101,9 +104,20 @@ const partial = (reason: string, claimId?: string): Assessment => ({ status: "pa
 // Keep narrow witnesses next to their recognition criteria. A match must also
 // survive move selection. e.g. a Skill can displace a Basic ATK from the turn.
 function assess(c: Context): Assessment {
-  const { clause, text, row, stars, moves, owner, line, place, inSquad } = c;
+  const { clause, text, row, stars, moves, owner, line, place, inSquad, team } = c;
   const types = row.types.join(" ");
   if (/^Summon\b/i.test(types) || /"Summon" Bond/.test(text)) return absent("The conditional Summon Bond row has no verified execution path.");
+  // A team buff or enemy debuff the fight plays with its own timing and recipients (fight/teamEffects.ts): the claim
+  // is the effect's own status and reason, for every sentence it was read from (its amount, what applies it, its
+  // stacks and its duration). It comes before the Height rule: a sentence with a stated amount "+ 6% × Height" is
+  // played for the stated amount, and says that the Height part is not. In a sentence that also deals damage ("Deals
+  // 6 instance(s) of DMG …, and increasing DMG received by all enemies…") only the clause about the change is this.
+  if (clause === text || /DMG (?:received|taken|dealt)|DoT received|DMG Amplification|\bWeaken\b/i.test(clause)) {
+    const effect = team.effects.find(e => e.sentences.includes(text));
+    if (effect) return effect.status === "played" ? { status: "played", reason: effect.reason, claimId: "team-effect" } : partial(effect.reason, "team-effect");
+    const not = team.unplayed.get(text);
+    if (not) return absent(not);
+  }
   if (/\bHeight\b/.test(clause)) return absent("Height is not tracked.");
   // A summon's action that advances its owner's is played (fight/summons.ts) even where the same sentence also
   // recovers a Skill Point, which is not: the claim says both, before the Skill Point rule can drop the sentence.
@@ -119,7 +133,15 @@ function assess(c: Context): Assessment {
     if (/action advances/i.test(clause)) return absent(NO_BONDMATE + ", so no attack of theirs advances the summon's action. It acts at its stated SPD alone.");
     return absent(NO_BONDMATE + ", so nothing that depends on one is played.");
   }
-  if (/\bDEF\b/.test(clause) && /reduc|ignore|decreas/i.test(clause)) return absent("Enemy DEF reduction is not simulated.");
+  if (/\bDEF\b/.test(clause) && /reduc|ignore|decreas/i.test(clause)) {
+    // Nothing stands in for a DEF reduction (kits.ts gives the squad no stat for one since stage 2). A clause that
+    // holds one beside another change the kit reader still approximates ("the target's DEF decreases by 30% and DMG
+    // received increases by 50%") is that approximation, and the record says both: until this was checked the whole
+    // clause read NOT PLAYED while the fight added the averaged increase.
+    const kept = inSquad ? (line?.parts ?? []).filter(p => p.reach === "squad").map(p => p.effect).join("; ") : "";
+    if (kept) return partial("ASSUMED kit approximation · " + kept + ". NOT PLAYED: the DEF reduction in the same clause (a fight has no DEF, and nothing stands in for it).", "kit-approximation");
+    return absent("Enemy DEF reduction is not simulated.");
+  }
   if (/Elation DMG|Punchline|Certified Banger|\bAha\b|\bElation\b/i.test(clause) || /Elation Skill/.test(types)) {
     const kit = ELATION_KITS[owner];
     if (!kit) return absent("No Elation handler for this character and effect.");
@@ -338,6 +360,7 @@ function viewOf(pack: CwPack, owner: string, place: Position, cost: number, star
   const group = groupFor(info, place, cost);
   const kit = kitEffect(info, owner, stars, place, cost);
   const moves = moveSet(info, stars, place, cost, owner);
+  const team = teamReading(info, owner, stars, place, cost);
   const id = key(owner, place, cost, stars);
   const sentences: Sentence[] = [];
   const occurrences = new Map<string, number>();
@@ -353,7 +376,7 @@ function viewOf(pack: CwPack, owner: string, place: Position, cost: number, star
       const sid = id + "/" + key(row.name, occurrence, i + 1);
       const line = kit.lines.find(l => l.ability === row.name && l.text === text);
       const clauses = clausesOf(text);
-      const effects = clauses.map((clause, j) => component({ owner, place, cost, stars, row, text, clause, moves, line, inSquad }, sid + "/" + (j + 1), source));
+      const effects = clauses.map((clause, j) => component({ owner, place, cost, stars, row, text, clause, moves, line, inSquad, team }, sid + "/" + (j + 1), source));
       sentences.push({ id: sid, owner, place, cost, stars, ability: row.name, text, effects, status: sentenceStatus(effects) });
     });
   }

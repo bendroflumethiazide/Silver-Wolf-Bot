@@ -8,6 +8,12 @@
  * "acts at X% SPD", Follow-Up ATK and extra turns. Each ability sentence is classified so the audit shows
  * what is modelled, what the character's strength already covers, and what isn't modelled.
  * How each stat turns into strength uses combat.ts's weights; the uptime/crit assumptions are in KIT_ASSUMED.
+ *
+ * Since 3.0 stage 2 a team buff or enemy debuff the fight plays with its real timing and recipients
+ * (fight/teamEffects.ts) is not also a stat here: its sentence goes to `profile.effects` and gives the squad nothing
+ * at an assumed uptime. The sentences that reader does not know keep the approximations below, as ASSUMED.
+ * Enemy DEF reduction is NOT PLAYED: until stage 2 it was turned into DMG for the squad (half its amount at the
+ * assumed uptime), a number no page gives. Fights have no DEF, so nothing stands in for it.
  */
 import { groupFor } from "./abilities";
 import type { Stats } from "./combat";
@@ -16,6 +22,7 @@ import type { CwCharInfo } from "./parse";
 import { ELATION_KITS } from "./elation";
 import { namesSummon, readSummons, summonBondRow, summonPace, summonRows, SUMMONS_ASSUMED, type SummonKind } from "./fight/summons";
 import { namesOthers } from "./fight/targets";
+import { readTeamEffects, type TeamReading } from "./fight/teamEffects";
 import { counterRuleAt, counterRuleOf, moveSet } from "./moves";
 
 export const KIT_ASSUMED = {
@@ -62,8 +69,10 @@ export type Coverage = "modelled" | "elation" | "strength" | "other";
  *   one (a character's own buffs are counted as part of their wiki Strength). "shields" (a Shield that is not for the
  *   squad, and every sentence about how Shields stack) and "action advance" (the character's own) are of this kind.
  * - "summon": the sentence that brings in a named summon (fight/summons.ts plays it).
+ * - "team": a team buff or enemy debuff the fight plays with its own timing and recipients (fight/teamEffects.ts,
+ *   `profile.effects`). It is no stat: nothing of it is in `squad`.
  */
-export type KitReach = "profile" | "squad" | "self" | "summon";
+export type KitReach = "profile" | "squad" | "self" | "summon" | "team";
 export interface KitLine {
   ability: string; types: string[]; text: string; status: Coverage; effect?: string;
   /** Each effect that made the line "modelled", with where it goes. The coverage record claims only what reaches the fight. */
@@ -119,6 +128,9 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
   // Named summons and memosprites: one reader for the whole simulator (fight/summons.ts).
   const fielded = readSummons(group.list, stars, name).filter((s) => s.arrives !== "state");
   out.summons = fielded.map((s) => ({ name: s.name, kind: s.kind, note: `${name}'s ${s.kind}` }));
+  // Team buffs and enemy debuffs the fight plays itself (fight/teamEffects.ts). A character on the bench has none.
+  const team = teamReading(info, name, stars, place, cost);
+  if (team.effects.length) P.effects = team.effects;
   // Shields and healing count fully once per character (a kit describes them in several lines).
   const seen = new Set<string>();
   const once = (key: string, to: Partial<Stats>, k: keyof Stats, v: number) => { add(to, k, seen.has(key) ? v * 0.15 : v); seen.add(key); };
@@ -143,6 +155,10 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
         line.status = "modelled"; line.effect = line.effect ? `${line.effect}; ${effect}` : effect; (line.parts ??= []).push({ effect, reach });
       };
       let m: RegExpExecArray | null;
+      // A sentence the fight plays as a team effect is that and nothing else: no stat at an assumed uptime, and no
+      // generic shape of the character's own damage ("stacks build up" for a stack that is now counted on the enemy).
+      const played = team.effects.find((e) => e.sentences.includes(sen));
+      if (played) { done(`team effect: ${played.name}`, "team"); out.lines.push(line); continue; }
       // Who a buff is for, clause by clause ("this unit's CRIT DMG …, and DMG dealt by the ally squad …").
       const clauses = sen.split(/,\s*and\s+|;\s*|\.\s+/);
       const clauseOf = (frag: string) => clauses.find((c) => c.includes(frag)) ?? sen;
@@ -163,7 +179,9 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
       if ((m = new RegExp(`SPD (?:increases|increased|is increased) by ${NUM}(?!\\s*points?)`, "i").exec(sen)) && !/Aha/.test(sen)) { const v = /%/.test(m[1]) ? pctOf(m, 1, stars) : starValue(m[1], stars) / 100; buff(m[0], "spd", v * KIT_ASSUMED.uptime, "SPD"); }
       // Enemy debuffs help everyone.
       if ((m = new RegExp(`DMG taken by (?:the )?(?:enemy|enemies|all enemies|enemy targets?)[^.]*? (?:increases|by) (?:by )?${NUM}`, "i").exec(sen)) || (m = new RegExp(`increases DMG taken by (?:the )?(?:enemies|enemy targets?|all enemies|them) by ${NUM}`, "i").exec(sen)) || (m = new RegExp(`DMG received by enemy targets[^.]*? by ${NUM}`, "i").exec(sen)) || (m = new RegExp(`DMG received increases by ${NUM}`, "i").exec(sen)) || (m = new RegExp(`Vulnerability[^.]*?${NUM}`, "i").exec(sen))) { add(out.squad, "dmg", pctOf(m, 1, stars) * KIT_ASSUMED.uptime); done("enemy vulnerability"); }
-      if ((m = new RegExp(`DEF (?:gets )?(?:reduced|decreases|is reduced) by ${NUM}`, "i").exec(sen)) || (m = new RegExp(`ignores? ${NUM} of the (?:enemy|target)[^.]*DEF`, "i").exec(sen)) || (m = new RegExp(`reduces? (?:the )?(?:enemy's |enemies' )?DEF by ${NUM}`, "i").exec(sen))) { add(out.squad, "dmg", pctOf(m, 1, stars) * 0.5 * KIT_ASSUMED.uptime); done("DEF reduction"); }
+      // Enemy DEF reduction and DEF ignore ("DEF reduced by X%", "ignores X% of the target's DEF") are NOT PLAYED: a
+      // fight has no DEF. Until stage 2 such a sentence gave the whole squad DMG Amplification of half its amount at
+      // the assumed uptime, a conversion no page supports. Nothing stands in for it now, and the line is not "modelled".
       // Allies act sooner. A fielded summon's own extra turn or action advance is not that (defect 2: Evey's extra
       // turn was played as an advance for an ally, and is now a turn Evey takes).
       const paced = summonPace(sen, fielded);
@@ -219,7 +237,10 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
       const types = a.types.join(" ");
       // "…to all enemy targets except the primary target" is not an attack on all enemies (fight/targets.ts, "others").
       const dealsToAll = (/(?:Deals?|dealing|deal) [^.]*(?:to all enem|to all enemy targets|all enemies)/i.test(sen) || /attacks all enemies/i.test(sen)) && !namesOthers(sen);
-      if (dealsToAll && !summonOwn) { if (/Ultimate/i.test(types)) { out.ultAoe = true; fights("Ultimate hits all enemies"); } else if (/Skill|Basic ATK|Talent|Follow-Up/i.test(types)) { P.aoe = true; fights("hits all enemies"); } }
+      // A move that only reaches all enemies by spending Skill Points ("when using more than 3 points, the Enhanced
+      // Basic ATK will deal DMG to all enemies") does not make the character's attacks hit everyone: a fight has no
+      // Skill Points (NOT PLAYED), and until stage 2 the wording alone gave the kit attacks on all enemies.
+      if (dealsToAll && !summonOwn && !/Skill Points?\b/i.test(sen)) { if (/Ultimate/i.test(types)) { out.ultAoe = true; fights("Ultimate hits all enemies"); } else if (/Skill|Basic ATK|Talent|Follow-Up/i.test(types)) { P.aoe = true; fights("hits all enemies"); } }
       if (!summonOwn && /\bDoT\b|Wind Shear|\bShock\b|\bBurn\b|\bBleed\b|Arcana/.test(sen) && /(deal|take|inflict|at the start of each turn|trigger)/i.test(sen)) { P.dot = { ...KIT_ACTIONS.dot }; fights("DoT"); }
       // A Follow-Up ATK or Counter the sentence gives to the summon by name is the summon's one action path (its listed
       // damage, or the single ASSUMED share when the page lists none): the owner does not get a generic one as well.
@@ -248,6 +269,17 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
   // A Zone or mark that adds True DMG to every hit of the squad: that share more DMG dealt (moves.ts reads the number).
   if (place !== "bench") { const sh = moveSet(info, stars, place, cost, name).share; if (sh?.squad) add(out.squad, "dealt", sh.squad); }
   return out;
+}
+
+/**
+ * A kit's team effects for a position (fight/teamEffects.ts), with the sentences that reader knows and the fight does
+ * not play. A sentence in a summon's row is an effect only when the fight really uses that row (moves.ts decides).
+ */
+export function teamReading(info: CwCharInfo | null | undefined, name: string, stars: number, place: "on" | "off" | "bench", cost?: number): TeamReading {
+  const group = place === "bench" ? null : groupFor(info, place, cost);
+  if (!info || !group || place === "bench") return { effects: [], unplayed: new Map() };
+  const summons = moveSet(info, stars, place, cost, name).summons ?? [];
+  return readTeamEffects(group.list, stars, name, (row) => summons.some((s) => s.arrives !== "state" && !s.gated && s.skills.some((k) => k.name === row)));
 }
 
 /** How much of a kit is modelled (for the audit). */
