@@ -77,8 +77,8 @@ effect text does not say how to treat an idle member.
   in Elation actions or contribute their equipment or skills.
 - High-Cloud Quintet, AoE ATK, Beast Garden, Galactic Voyager, Girls Band,
   Flame Reaver and generic Bond bonuses keep tier and node conditions. Idle
-  units contribute no offensive share. Quintet's action count, the Belobog
-  Robot and the Express still use forecasts pending their timeline tasks.
+  units contribute no offensive share. Since task 6, Quintet, the Belobog
+  Robot and the Express all use played actions.
 
 Stage 1, task 4. The battle clock and who dealt what (fight/clock.ts, fight/effects.ts)
 
@@ -125,7 +125,7 @@ are beside the code in engine.ts (header) and fight/clock.ts.
   Skill" Follow-Up ATK. 2.0.1 counted it. A Follow-Up ATK that comes due on the attack
   that cleared the wave still has nobody to hit and is spent, as in 2.0.1; the wiki
   does not say whether it would wait for the next wave.
-- A won fight is shown as at least 1 Action Value long (as in 2.0.1).
+- Task 6 removed the 2.0.1 minimum win duration of 1 AV. An entry win ends at zero.
 - The countdown is never shorter than 50 after affixes (as in 2.0.1; no countdown on the
   wiki comes near it).
 - Satisfying Brawl's −30 also applies to the fight at a Strategy node, which is played
@@ -135,11 +135,8 @@ Countdown affixes change the clock only. Enemy HP is sized from the node's own
 countdown, before Showdown Impending and Satisfying Brawl, and so is the reference fight
 that measures a kit (both sizes stay ASSUMED: ENEMY_ASSUMED.hpScale, and the conversion
 in fight/assemble.ts). In 2.0.1 a Boss under Showdown Impending had 330/360 of its HP.
-Still sized from the countdown after affixes, until their own tasks play them in the
-fight: the Bond effects that average over the countdown, the Belobog Robot's action
-count, the Express's collisions, countdown-averaged rules, and a one-strike helper's
-size. Elation no longer is (task 5): only the preparation screen's "Aha turns
-(estimate)" reads the countdown, and nothing is paid or sized from it.
+Faster, Luckier still averages over the full countdown after affixes (stage 2).
+The preparation screen's Aha turns estimate reads the countdown for display only.
 
 Identities carry no numbers. Every instance of damage names the effect that dealt it
 (owner, path, source) and the attack it belongs to. One attack is one use of a move:
@@ -149,9 +146,8 @@ its actor, the owner of the effect: a burn names the enemy that set it, an HP co
 character who paid it. A burn cannot defeat (as in 2.0.1), and its event records the HP
 really taken once 1 HP is left; 2.0.1 recorded the full 12% and the viewer then showed
 0 HP for a character the fight kept alive. That grouping is the
-simulator's bookkeeping, not wiki data. Express hits are tagged but their size and
-timing are still decided before the fight. Elation hits are dealt in the fight since
-task 5.
+simulator's bookkeeping. Elation hits have been played in the fight since task 5,
+and Express collisions since task 6.
 
 Stage 1, task 5. Elation and Aha played in the fight (elation.ts, engine.ts)
 
@@ -271,6 +267,67 @@ NOT PLAYED.
 - Speed Alternation in the preparation panel. Aha's SPD shown before a fight is worked
   out from the squad's SPD without the affix and is labelled an estimate; the fight
   uses the SPD the characters really act at, and the battle report shows that one.
+
+Stage 1, task 6. Express, Belobog Robot, Quintet and time windows
+
+VERIFIED and PLAYED from the Store and Whistle texts in trailblazeStore.ts and
+specialItems.ts. Warp strikes all current targets once at entry for 250%. Forward
+II and III have 300 SPD, IV has 999. Each SPD Boost adds 200 to Forward. II uses
+250% + 2.5% per TP consumed, III uses 400% + 2.5% and IV uses 5000% + 5%.
+Full Speed Trailblaze multiplies the resulting damage. An eligible Whistle wearer
+summons a collision after casting an Ultimate. Light Rail grants one stack per
+collision, +30% On/Off-Field Strength per stack, with +2 capacity per purchase
+or wearer. Fuel adds 5 TP per purchase per collision in combat phases. Ordinary
+income remains separate. Reward fights still have no combat-phase TP payout.
+
+PLAYED. One train owns one effect. Each collision event and its damage events
+share one attack id. The report and Store read the same event totals. A winning
+collision counts for Fuel. Nothing is granted after the last kill. There is no
+lightRailUptime or estimated collision bonus. The 2.0.1 Whistle's generic
+component bonus (+10% Strength) is removed. A 2.0.1 report with a bonus field
+is shown as an older estimate.
+
+VERIFIED and PLAYED for Mr. Yang's regular Robot (voyageCompanions.ts). It acts
+at 150 SPD, strikes all enemies for 400% base DMG and advances the character
+with the most damage dealt to the current time. The existing turn scheduler
+handles the action, including Frozen. ASSUMED dispatches use Boss nodes, 150 SPD
+and the higher-grade Robot uses 800%.
+
+PLAYED from the existing High-Cloud Quintet table in combat.ts. At levels
+2/3/4/5 the Joint acts at 200/250/300/400 SPD, deals 300/600/1200/2400% to
+each enemy and gives the squad 10/20/40/60% DMG Amplification per attack.
+The six-stack limit is retained as ASSUMED. The table was not independently
+rechecked against live pages. No bonus is awarded for a turn that did not happen.
+
+ASSUMED conversions and order (fight/express.ts, fight/assemble.ts, engine.ts).
+- Each played Express or Robot attack takes 0.01 of each eligible character's
+  ordinary hit per 100% of base DMG per target. Quintet uses that same share
+  of each scaled offensive Strength as in its previous conversion. The kit
+  divisor stays on ordinary hits. Display Strength contributes nothing.
+- expressCap (1.5) limits a single collision's share for each target. The
+  old Quintet forecast cap (1.2) is obsolete as the highest single share
+  is 0.24. No helper divides this per-action damage by SPD. These attacks
+  use the engine's area Toughness reduction, hit spread, affixes and breaks.
+- Warp precedes character entry moves. Whistle without a train uses Warp damage.
+  Whistle precedes other reactions to the cast and leaves Forward's clock alone.
+  No target in this wave means no collision. Robot ties use board order.
+  Scheduled helper turns are due at n × 10000 / SPD, without opening jitter.
+- Strength and DMG stacks use the existing additive stat channels and DMG soft
+  cap on subsequent character damage, including Elation and DoT. Helpers have
+  fixed bases. True DMG from damage already dealt receives no second bonus.
+- A win by entry moves or Warp consumes zero AV. Elation hits under Shutdown or
+  Stalled on Repeat keep the random draw, but discard its multiplier even below
+  one damage.
+
+VERIFIED rule values from rules.ts, PLAYED. Delayed Returns adds 40% DMG
+Amplification from 60 elapsed AV. Early Push advances the first character turn
+by 40% and its Strength starts at +60%, falling one percentage point per elapsed
+AV until zero. Penalties do not advance elapsed time.
+
+NOT PLAYED until stage 2. Faster, Luckier spreading needs a new trigger and
+mid-fight SPD changes. The 8% SPD and 12% Lucky Strike Rate still use the
+ASSUMED average share of holders over the full countdown (one more every
+20 AV). MISSING details of base DMG and higher-grade Robot sizing remain open.
 
 Contents: 1. Characters · 2. Investment Environments and Strategies · 3. Data check notes · 4.
 Readings of unclear wiki text · 5. Every assumed number · 6. Pictures · 7. Features not built or not
@@ -1501,7 +1558,9 @@ Voyage Companions and the Backstage Tea Break.
       weakenedMult: 0.85,
       trotterChance: 0.25,
       trotterMult: 0.6,
-      robot: { spd: 150, mult: 400, plusMult: 800 },
+      # ASSUMED double damage for higher-grade dispatch. Standard 150 SPD and
+      # 400% are listed in voyageCompanions.ts.
+      robotPlusMult: 800,
       # Imploding Singularity: the wiki gives no lowest value; here its bonus can't drop below 0%.
       singularity: { floor: 0 },
       malfunctionRefreshes: 7,
@@ -1537,11 +1596,10 @@ The Trailblaze Store.
       # Gold.
       refreshAllCost: 1,
       perfectProjectorCost: 150,
-      # Express → strength: each 100% of base DMG it deals adds this share of team strength.
+      # Shared with fight/express.ts. Share of each ordinary hit per target
+      # per 100% base DMG. The cap applies per collision per target.
       expressPer100: 0.01,
       expressCap: 1.5,
-      # Light Rail (30% per stack, verified) is up for about half a fight on average.
-      lightRailUptime: 0.5,
     } as const;
 
 ADVANTAGE_ASSUMED  (src/lib/currencywars/advantage.ts)

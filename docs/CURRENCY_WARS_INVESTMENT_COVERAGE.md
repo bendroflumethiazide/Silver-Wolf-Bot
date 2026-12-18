@@ -54,7 +54,8 @@ Named rules (`src/lib/currencywars/rules.ts`) handle wording the general parser 
 | Network Ascension | a reward each time enough Faction/School Bonds are active in a battle (2 first, then 1 more each time): the rewards and the step aren't on the wiki |
 | Market Vitality | 2-star 1/2-cost characters in the shop: 2% per level above 2 |
 | Market Chaos | 7 free refreshes at Reward nodes: the forced refreshes are free refreshes for that node |
-| Early Push | 40% action advance; +60% strength falling 1% per AV: averaged over the fight |
+| Early Push | Advances the first turn by 40%. The Strength bonus starts at 60% and falls one percentage point per elapsed AV until zero. |
+| Faster, Luckier | ASSUMED average over the full countdown for both SPD and Lucky Strike Rate until stage 2 implements spreading. |
 | Role Model: Gold | top damage dealer +40%, others +10% strength: the top dealer is the strongest unit before the fight |
 | Eidolon Ascension | on-field characters Eidolon +1: counted as +10% On-Field Strength |
 | Aha is Amused | Aha +40% DMG; you choose Aha's equipment template: 1 of 3 templates assumed |

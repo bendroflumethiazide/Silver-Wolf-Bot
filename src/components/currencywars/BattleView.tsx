@@ -38,7 +38,7 @@ function UnitRow({ u, hp, hit, down }: { u: TlUnit; hp: number; hit: boolean; do
         <SummonFace u={u} size={28} />
         <div className="min-w-0 flex-1">
           <span className="block truncate text-[11px]">{u.name}</span>
-          <span className="block truncate text-[10px] text-muted">Summon · {u.summon.bond}{u.summon.spd ? ` · ${u.summon.spd} SPD` : " · strikes at the start"}</span>
+          <span className="block truncate text-[10px] text-muted">Summon · {u.summon.bond}{u.summon.spd ? ` · ${u.summon.spd} SPD` : ` · ${u.summon.note ?? "strikes at the start"}`}</span>
         </div>
       </li>
     );

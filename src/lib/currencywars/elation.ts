@@ -235,6 +235,8 @@ export interface ElationAlly { name: string; cost: number; stars: number; place:
 
 /** One use of an Elation move, opened by the engine: its hits share an attack id. */
 export interface ElationAttack {
+  /** The engine suppresses the entire attack (Shutdown or Stalled on Repeat), including its Lucky multiplier. */
+  suppressed?: boolean;
   /** Deal `amount` to the weakest enemy, or share it evenly among all of them. `raw`: True DMG worked out from DMG already dealt, so no modifier of the attacker, the fight or the target is applied to it again. `text` as a function is given whether the hit was resolved as a Lucky Strike. Returns the DMG dealt. */
   hit(amount: number, o: { all?: boolean; lucky?: boolean; text: string | ((lucky: boolean) => string); raw?: boolean }): number;
   /** The use is over: `toughness` reduces the Toughness of every enemy it reached. */
@@ -355,7 +357,7 @@ export function createElation(setup: ElationIn, allies: readonly ElationAlly[], 
     let lucky = false, l = 1;
     if (o.canLucky !== false && !host.flat) {
       const rate = PUNCHLINE.baseLucky + f.lucky + boost.lucky - host.luckyCut;
-      if (host.rng() < rate) { lucky = true; l = 2 + f.luckyDmg + boost.luckyDmg; }
+      if (host.rng() < rate && !at.suppressed) { lucky = true; l = 2 + f.luckyDmg + boost.luckyDmg; }
     }
     const base = who === aha ? setup.ahaBase : setup.base[who] ?? 0;
     const elation = who === aha ? 1 + squadElation : elationOf(who);

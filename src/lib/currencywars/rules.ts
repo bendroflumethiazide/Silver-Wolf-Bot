@@ -91,6 +91,8 @@ export interface CombatCtx {
 }
 
 export interface RuleCombat {
+  delayedReturns?: boolean;
+  earlyPush?: boolean;
   squad: Partial<Stats>;
   per: Map<number, Partial<Stats>>;
   /** Enemy strength multiplier (executes, Heavy Strike, base DMG hits). */
@@ -150,14 +152,14 @@ export function combatRules(names: readonly string[], c: CombatCtx, starUp: Rule
   if (has.has("Precise Demolition")) out.enemyMult *= c.boss ? 0.5 : 1 - 1 / 5;
   if (has.has("Liquidate")) out.enemyMult *= 1 - RULE_ASSUMED.executeAt;
   if (has.has("Star Rating Suppression")) { squad({ spd: 0.1 }); for (const u of c.units) if (u.stars > c.enemyStar) unit(u.uid, { dealt: 0.2 }); }
-  if (has.has("Delayed Returns")) squad({ dmg: 0.4 * Math.max(0, c.av - 60) / Math.max(1, c.av) });
+  if (has.has("Delayed Returns")) out.delayedReturns = true;
   if (has.has("Lucky One")) { squad({ lucky: 0.25 }); for (const u of c.units) if (u.lucky + 0.25 >= 1) unit(u.uid, { luckyDmg: 0.6 }); }
   if (has.has("Hit Where It Hurts: Gold")) { squad({ lucky: 0.1 }); for (const u of c.units) unit(u.uid, { dmg: 0.3 * Math.min(1, u.lucky + 0.1) * 0.5 }); }
   if (has.has("Lucky Dodge EX")) { squad({ lucky: 0.25 }); const rate = c.units.reduce((n, u) => n + Math.min(1, u.lucky + 0.25), 0) / Math.max(1, c.units.length); squad({ mit: Math.min(0.9, 0.3 * rate) }); }
   if (has.has("Overflowing Luck")) { squad({ lucky: 0.12 }); for (const u of c.units) unit(u.uid, { luckyDmg: 3 * Math.max(0, u.lucky + 0.12 - 1) }); }
   if (has.has("Lucky Spray")) squad({ luckyDmg: 0.25 });
   if (has.has("Faster, Luckier") && c.units.length) {
-    // One more holder every 20 AV: average share of the squad holding it over the fight.
+    // ASSUMED until stage 2: no spreading trigger or mid-fight SPD rescheduling. One more holder every 20 AV: average share of the squad holding it over the fight.
     let t = 0, sum = 0; for (; t < c.av; t += 1) sum += Math.min(c.units.length, 1 + Math.floor(t / 20)) / c.units.length;
     const share = sum / Math.max(1, c.av);
     squad({ spd: 0.08 * share, lucky: 0.12 * share });
@@ -179,11 +181,7 @@ export function combatRules(names: readonly string[], c: CombatCtx, starUp: Rule
   if (has.has("Logistics Overdrive")) { const stars = off.reduce((n, u) => n + u.stars, 0); for (const u of off) unit(u.uid, { off: 0.12 * stars }); }
   if (has.has("Strength in Numbers")) squad({ str: 0.15 + (on.length + c.summons > 8 ? 0.25 : 0) });
   if (has.has("Lone Wolf")) for (const u of c.units) if (!u.sharedBonds) unit(u.uid, { str: 1.2, mit: 0.36 });
-  if (has.has("Early Push")) {
-    // +60% falling 1% per AV: its average over the fight; a 40% action advance counts as SPD for the fight's length.
-    const avg = c.av > 0 ? (Math.min(60, c.av) * (0.6 + Math.max(0, 0.6 - c.av / 100)) / 2) / c.av : 0;
-    squad({ str: avg, spd: 0.4 * 100 / Math.max(100, c.av) });
-  }
+  if (has.has("Early Push")) out.earlyPush = true;
   if (has.has("Triple Threes")) for (const u of c.units) { const k = Number(thirdTier(u)) + Number(u.cost === 3) + Number(u.items.length >= 3); if (k) unit(u.uid, { spd: 0.1 * k, str: 0.25 * k }); }
   if (has.has("Trauma Team")) { squad({ dmg: 0.15, hp: -0.3 }); out.reviveCut += 20; }
   if (has.has("Tongue Twister") && on[0] && off[0]) {
@@ -240,7 +238,7 @@ export const RULE_INFO: Record<string, RuleInfo> = {
   "Lucky Dodge EX": { label: "+25% Lucky Strike Rate; hits can drop to 1 DMG", handled: ALL },
   "Overflowing Luck": { label: "+12% Lucky Strike Rate; overflow → Lucky Strike DMG", handled: ALL },
   "Lucky Spray": { label: "+25% Lucky Strike DMG", handled: ALL },
-  "Faster, Luckier": { label: "+8% SPD, +12% Lucky Strike Rate spreading every 20 AV", handled: ALL },
+  "Faster, Luckier": { label: "+8% SPD, +12% Lucky Strike Rate spreading every 20 AV", handled: ALL, approx: "averaged over the full countdown" },
   "In Threes and Fives": { label: "3/5+ off-field: +5%/30% SPD, +15%/65% strength", handled: ALL },
   "Supply Chain: Prismatic": { label: "+15% strength, +4% per node since", handled: ALL },
   "Supply Chain Creation: Gold": { label: "+10% SPD, +1% per node since", handled: ALL },
@@ -255,7 +253,7 @@ export const RULE_INFO: Record<string, RuleInfo> = {
   "Logistics Overdrive": { label: "off-field +12% Off-Field Strength per off-field star", handled: ALL },
   "Strength in Numbers": { label: "+15% strength (+25% with 9+ on-field units and memosprites)", handled: ALL },
   "Lone Wolf": { label: "characters with no non-independent Bond: +120% strength, +36% Mitigation", handled: ALL },
-  "Early Push": { label: "40% action advance; +60% strength falling 1% per AV", handled: ALL, approx: "averaged over the fight" },
+  "Early Push": { label: "40% action advance; +60% strength falling 1% per AV", handled: ALL },
   "Triple Threes": { label: "3-star / 3-cost / 3 items: +10% SPD, +25% strength each", handled: ALL },
   "Trauma Team": { label: "+15% DMG, −30% Max HP; killing-blow penalty −20 AV", handled: ALL },
   "Tongue Twister": { label: "leftmost on/off-field characters share 30% of each other's strength", handled: ALL },

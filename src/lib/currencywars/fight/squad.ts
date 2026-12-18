@@ -2,6 +2,7 @@
  * Squad calculations for a single node. The caller resolves run-specific choices. Nothing here is random: the Elation
  * part is preparation information only (who takes part, Aha's SPD), and the fight plays Elation itself (elation.ts).
  */
+import { resolveExpress, type ExpressSetup } from "./express";
 import { addStats, bondEffect, HIDDEN_MMR_TIERS, itemEffect, offenseMult, powerMult, statLine, zeroStats, type BondCtx, type Stats, type Summon } from "../combat";
 import { ELATION_KITS, elationPrep, starOf, type AhaState, type MmrTier } from "../elation";
 import { ENGINE_ASSUMED, type CombatStar } from "../engine";
@@ -40,14 +41,14 @@ interface PlotMember {
 export interface SquadContext {
   placed: Placed[];
   touched: BondState[];
-  bondContext: Omit<BondCtx, "placed" | "av" | "boss">;
+  bondContext: Omit<BondCtx, "placed" | "boss">;
   boss: boolean;
   av: number | null;
   singularity?: ItemContext["singularity"];
   aha: AhaState | null;
   ahaItems: string[];
   store: Pick<Stats, "on" | "off" | "dmg" | "spd" | "mit" | "lucky">;
-  express: (whistles: number) => { bonus: number; collisions: number; spd: number; mult: number; rail: number };
+  express: ExpressSetup;
   holders: ReadonlySet<number>;
   promotions?: (candidates: SquadUnit[]) => RuleCombat["starUp"];
   robot: { spd: number; mult: number } | null;
@@ -224,7 +225,6 @@ export function resolveSquad(pack: CwPack, input: SquadContext) {
   const roster = characters.map(({ u, place }) => readBase(pack, u, place, promotions.get(u.uid)?.stars ?? u.stars));
   const fighters = roster.filter((x) => x.eligible);
   const idle = roster.filter((x) => !x.eligible).map((x) => x.u.name);
-  const express = input.express(fighters.filter((x) => x.u.items.includes("Trailblaze's Whistle")).length);
   // Meal Components scale with the "Restaurant Star Rating" (total stars of deployed The Grand Restaurant characters);
   // Stellaron Hunter Cartridges with the squad's Script Equipment (1/2/3 pieces at Bond 2/3/5).
   const restaurant = touched.find((b) => b.bond.name === "The Grand Restaurant");
@@ -245,7 +245,7 @@ export function resolveSquad(pack: CwPack, input: SquadContext) {
       uid: u.uid, name: u.name, cost: u.cost, stars: u.stars, items: u.items, place,
       base: base * offenseMult(items.get(u.uid)!.self, place),
     })),
-    ...input.bondContext, av: av ?? 150, boss,
+    ...input.bondContext, boss,
   };
   const effects = teamBonds.map((b) => bondEffect(pack, b, bctx));
   // Every character's kit for where they stand: team buffs, enemy debuffs, ally actions, shields, healing, named summons (kits.ts).
@@ -323,10 +323,10 @@ export function resolveSquad(pack: CwPack, input: SquadContext) {
     return { ...m, power: m.power ?? per.reduce((n, p) => n + m.share * p.offense, 0) };
   });
   const summonPower = summons.reduce((n, m) => n + m.power, 0);
-  const robotBonus = robot ? (robot.mult / 100) * Math.max(1, Math.floor(((av ?? 150) * robot.spd) / 10000)) * 0.01 : 0;
-  // Display only. It holds no Elation DMG: that is played in the fight and is not forecast.
-  const power = (units + summonPower) * (1 + express.bonus + robotBonus);
-  return { raw, bonus, power, bonds, idle, per, summons, effects, rules, kits: kits.map(({ x, k }) => ({ uid: x.u.uid, name: x.u.name, kit: k })), express, robot: robot ? { ...robot, bonus: robotBonus } : null, store, rollCall7, squadItems, elation, ahaStar: aStar };
+  const express = resolveExpress(input.express, per.flatMap((p, i) => p.eligible && p.items.includes("Trailblaze's Whistle") ? [i] : []));
+  // Display only. No forecast of collisions, actions or earned stacks.
+  const power = units + summonPower;
+  return { raw, bonus, power, bonds, idle, per, summons, effects, rules, kits: kits.map(({ x, k }) => ({ uid: x.u.uid, name: x.u.name, kit: k })), express, robot, store, rollCall7, squadItems, elation, ahaStar: aStar };
 }
 
 export type SquadPower = ReturnType<typeof resolveSquad>;

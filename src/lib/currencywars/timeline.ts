@@ -20,7 +20,7 @@ export interface TlUnit {
   /** A Bond summon or helper (Crimson Thorns, Astral Express, Aha…): acts on its own SPD, isn't targeted. (2.0.1 also wrote `scripted` on Aha; nothing reads it.) */
   summon?: { emoji: string; bond: string; spd: number; note?: string; once?: string };
 }
-export type TlKind = "hit" | "fall" | "revive" | "kill" | "phase" | "wave" | "ultimate" | "end" | "aha" | "elation" | "punchline" | "banger" | "dispel" | "laughter" | "ore" | "boon" | "mmr" | "heal" | "shield" | "break";
+export type TlKind = "collision" | "rail" | "quintet" | "hit" | "fall" | "revive" | "kill" | "phase" | "wave" | "ultimate" | "end" | "aha" | "elation" | "punchline" | "banger" | "dispel" | "laughter" | "ore" | "boon" | "mmr" | "heal" | "shield" | "break";
 /**
  * `av`: Action Value this event takes off the countdown (a killing blow's penalty, a Time Assassin's hit).
  *
@@ -34,7 +34,10 @@ export type TlKind = "hit" | "fall" | "revive" | "kill" | "phase" | "wave" | "ul
  *   squad's Punchline after the event (the Punchline counted, on an "aha" or "banger" event); `mmr` is Silver Wolf
  *   LV.999's Hidden MMR after it; `from` names who gained, used an Elation Skill or acted.
  */
-export interface TlEvent { t: number; kind: TlKind; from?: string; to?: string; amount?: number; text?: string; lucky?: boolean; punchline?: number; mmr?: number; av?: number; seq?: number; effect?: string; attack?: number; cause?: PenaltyCause; waived?: number }
+export interface TlEvent {
+  /** A collision records Fuel earned and the Whistle wearer, if any. Stack grants follow the attack. */
+  fuel?: number; wearer?: string; stacks?: number;
+  t: number; kind: TlKind; from?: string; to?: string; amount?: number; text?: string; lucky?: boolean; punchline?: number; mmr?: number; av?: number; seq?: number; effect?: string; attack?: number; cause?: PenaltyCause; waived?: number }
 export interface Timeline {
   units: TlUnit[];
   events: TlEvent[];
@@ -46,6 +49,16 @@ export interface Timeline {
   kills: number;
   /** Every turn taken (who acted, at what AV), for the turn-order bar. */
   turns?: { t: number; id: string }[];
+}
+
+/** One event per played attack, independent of the number of targets it hit. */
+export function expressSummary(tl: Timeline) {
+  let collisions = 0, fuel = 0, rail = 0;
+  for (const e of tl.events) {
+    if (e.kind === "collision") { collisions++; fuel += e.fuel ?? 0; }
+    if (e.kind === "rail") rail = e.stacks ?? rail;
+  }
+  return { collisions, fuel, rail };
 }
 
 /** HP of every unit at AV time `t`. */

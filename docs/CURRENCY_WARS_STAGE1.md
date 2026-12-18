@@ -743,6 +743,65 @@ unchanged: smart 33 of 40 (seeds 14, 17, 19, 24, 30, 34 and 37 lost), passive 0 
 
 Typecheck and lint pass. Vitest: 447 tests in 30 files pass. End-to-end tests could not run, as before.
 
+## Task 6. Play Express collisions and other helpers in the fight (defect 12)
+
+### Independent review of task 5
+
+I inspected the code at `5e65b3f` before editing. Line numbers in this table refer to that revision.
+I also replayed the previous code from git in memory for the clock, helper and rule comparisons.
+
+| Path | Evidence and decision |
+| --- | --- |
+| Clock | `fight/clock.ts:33,61,68,76` computes remaining AV from elapsed time and charges, rejects rewinds and marks a spent clock. `engine.ts:686-692` checked due times correctly but then charged a display minimum of 1 AV on a win. An entry kill at zero left 299/300. Removed that minimum. The same fight leaves 300/300. |
+| Effect ownership | `fight/effects.ts:59,74-76` rejects duplicate ids and checks the effect owner and attack owner. `engine.ts:209-220,292-312` uses one registry per fight and validates each hit. Retained it. Warp, Forward and Whistles now use one effect, `store:express`, with a distinct attack id per collision. |
+| Strength and helpers | `fight/squad.ts:197-214,307-328` separates offence from display power, but Robot still multiplied by forecast actions. `fight/assemble.ts:31-53` used the individual offensive hit after kit conversion for the Express and Robot, then included forecast shares. `combat.ts:321-326` both sized Quintet and awarded its average stacks before the first hit. `engine.ts:535` targeted one enemy and multiplied an opening strike by the countdown. Retained the offensive inputs and removed those forecasts. |
+| Elation | `fight/assemble.ts:66-73` uses eligible offensive Strength, with its mean for Aha. `elation.ts:355-365` applied Lucky Strike before `engine.ts:373` discarded it. With 500 base, a 1-star Sparxie's 20 hits rose from 0.76556 to 1 under Shutdown. She won an 18 HP fight with zero reported Lucky Strikes. The regression failed on that code. The engine now tells Elation when an attack is suppressed, so the draw still happens and the multiplier is discarded. Both runs lose at 16.31 damage. |
+| Store and settlement | `trailblazeStore.ts:222-233` counted scheduled actions plus one per Whistle and averaged Light Rail. `run.ts:2436,2449` reported and paid those counts. `combat.ts:143` also turned the Whistle's component estimate into +10% Strength. The Store and report now use the played events. The component adds no standalone Strength. |
+| Rules | `rules.ts:153,159-164,182-186` averaged over the whole countdown. At 300 AV the old Delayed Returns gave 32% DMG from entry. Early Push awarded 6% Strength and 13.33% SPD. Each now uses elapsed time. Faster, Luckier still needs spreading and SPD rescheduling in stage 2. |
+
+### Combat and settlement
+
+- `fight/express.ts` resolves TP spent, levels, multipliers, enhancements, eligible wearer indices and the per-target share. The existing ASSUMED 0.01 conversion applies once per 100% per target. The Express cap of 1.5 bounds each collision's share per target. See the classification document for the assumptions.
+- `engine.ts` plays Warp at zero, Forward at exact SPD intervals, and Whistle after a wearer's actual cast with a target left. A Whistle leaves scheduled turns alone. Each area action shares an attack id across the current wave. Light Rail and Quintet grant stacks after damage if combat continues. The Robot advances the current character damage leader through the existing scheduler.
+- Delayed Returns adds DMG Amplification at 60 elapsed AV. Early Push advances the first character turn and loses one point of its Strength percentage each elapsed AV. `damageFactor` keeps the previous DMG conversion. Earned stats apply on subsequent character hits, including Elation.
+- `timeline.ts` reads collision events, Fuel and Light Rail. `battle()` sends the same Fuel total to the report and to `afterCombat()` once. Reward nodes still skip combat income. The report labels saved 2.0.1 bonus estimates. The battle viewer shows the trigger for Whistle-only trains.
+
+### Regressions and golden comparisons
+
+`cw-fight-express.test.ts` covers configuration, attacks, clocks, Whistles, waves, stack grants, helper turns, rule windows, and settlement including Reward nodes. The settlement test reconstructs the attack count from damage ids and checks both TP and lifetime earned against 45 ordinary TP plus 5 × purchases × attacks.
+
+In `currencywars-run.test.ts`, “the Express fights with you: warp → Forward II → III, Fuel makes TP from crashes” became “played Express collisions: Warp at entry, Forward II → III and Fuel per attack”. The old assertions assumed four collisions over 150 AV and at least four during any full node. They also expected an upfront power increase. The new test checks Warp at zero, the purchased tiers, the actual turn sequence, report and income.
+
+The idle Whistle check now requires no configuration or train actor. The all-paths ownership fixture in `cw-fight-timeline.test.ts` now leaves a 550 HP target for Drone to overkill after Warp and entry. The old train supplied single-target overkill itself. All 14 damage paths remain required. The clock and Elation regressions cover entry kills and fractional suppressed hits.
+
+Comparisons with task 5, using the same seeds. All seven Express boards still win.
+
+| Board | Old reported collisions | Played collisions | Old → new final TP | Why |
+| --- | ---: | ---: | --- | --- |
+| express-warp | 1 | 1 | 45 → 45 | Both opening targets hit at zero instead of one at AV 1. |
+| express-forward2-fuel-rail | 7 | 5 | 110 → 100 | Five attacks before the win at 198.6 AV, two Rail stacks. |
+| express-forward2-early-win | 9 | 2 | 120 → 85 | Won before the third attack at 100 AV. |
+| express-forward4-spd | 23 | 2 | 345 → 345 | 1199 SPD, full area hits and a win at 16.68 AV. No Fuel purchased. |
+| express-whistle | 8 | 5 | 115 → 100 | Five scheduled attacks. Himeko • Nova has no cast in this fixture. Four Rail stacks. |
+| express-whistle-only | 1 | 0 | 45 → 45 | Welt casts and the wearer does not. No free collision or component Strength. |
+| express-forward2-boss | 9 | 5 | 120 → 100 | Five scheduled attacks before the win at 199.1 AV. |
+
+Other changed fights
+
+- `main-belobog-robot` hit three targets at 66.67 AV and advanced Kafka. The old attack hit one at 65.68.
+- `main-summons-dot-quintet` played three Joint turns and won on the third at 75 AV. Two stacks were granted. `main-quintet-level2` played five turns and granted five stacks. Both lose the upfront average.
+- `main-boss-p3-rewards` ended at its entry kill with 300 AV left instead of 299. Settlement was unchanged.
+- `engine-elation-helpers` lost the countdown multiplier on the generic one-strike helper. All other engine fights and both whole runs are unchanged.
+- Inactive Express configuration is now null in the Strength record. No other scenario fight or settlement changed.
+
+### Clear rates
+
+After the golden build, smart clears were 33/40 (82.5%, same seven losses as task 5) and passive clears were 0/40. The original baseline was 37/40 and 0/40. No retuning or change to the threshold test.
+
+### Verification
+
+The coordinator ran typecheck, lint and Vitest. All 472 tests in 31 files passed, including 23 in `cw-fight-express.test.ts`. Rebuilding the golden file in memory matched the checked-in text with the intended updates. I did not run desktop end-to-end tests.
+
 ## Golden records moved on purpose
 
 Later tasks: one line per rewrite of `golden-fights.json`: the task, which records moved (family or names), and why.
@@ -756,3 +815,4 @@ Later tasks: one line per rewrite of `golden-fights.json`: the task, which recor
 | 4 review | `main-lucky-items`, `main-natural-3star` | Nothing is played after the last kill: `main-lucky-items` loses the heal that followed its win (26 → 25 events). A turn move with no enemy left in the wave is not used, so it opens no attack id: `main-natural-3star` has the same events with attack ids one lower from event 19. Results, reports and both run digests are unchanged. |
 | 4 second review | `main-natural-3star`, `run-s3-smart` | A turn move that is not used is not counted. In `main-natural-3star` Welt's Ultimate clears wave 1 at 276.7 and his turn move has no target; it used to give Feixiao's "every 3 ally attacks" Follow-Up ATK its third count, which was spent on the empty wave. The third attack is now Natasha's at 299.4 and the Follow-Up ATK lands (465.5 on the fifth enemy): 25 → 26 events, cleared 80.5% → 83.1%, still lost, settled the same. `run-s3-smart`: the fight hashes of its three Boss fights (battles 6, 11 and 17, counted from 0) moved, and the final state hash with them, because Ultimate Instant is now read at a note; the run keeps hashes, not events, so the moved line was not read directly. Every other field of those battles and of the other 15 is identical (end, cleared, gold, HP). Checked by recording again without the note change: those hashes were the committed ones. No other scenario, no engine case and nothing in `run-full47` moved. |
 | 5 | all scenarios (fields); the 8 `elation-*` boards, `run-s3-smart`, `engine-scripted-helpers` → `engine-elation-helpers` | `input.scripted` and `input.notes` are gone and the Strength record holds the preparation record instead of the forecast; main and Express fights, reports and results are identical. Elation is played in the fight: Instants, Punchline, Hidden MMR and ore are the fight's own, there is one Aha, Repellency is no longer ×1.09 on every hit, and Malevolent Smirk takes Punchline. See "Golden comparisons with task 4" under Task 5. |
+| 6 | all scenario Strength records, seven Express fights, both Quintet boards, `main-belobog-robot`, `main-boss-p3-rewards`, `engine-elation-helpers` | Played helper actions and stacks, Fuel from collisions, no minimum elapsed AV on entry wins. See task 6. |

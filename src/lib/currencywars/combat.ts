@@ -6,6 +6,7 @@
  * simulator's single "strength" number (the weights in EFFECT_WEIGHTS) and a few unstated values
  * (summons' base SPD, the share of damage a summon deals) are stated assumptions (SUMMON_ASSUMED).
  */
+import { helperShare } from "./fight/express";
 import { parseStatLine, type StatKey } from "./stats";
 import { baseItem, isPrivileged } from "./items";
 import { specialItem } from "./specialItems";
@@ -41,8 +42,13 @@ export function powerMult(s: Stats, place: "on" | "off"): number {
 /** DMG multiplier of one action for the battle engine: strength and DMG bonuses only (SPD, HP, Mitigation, Energy and Lucky Strikes are played out in the fight). */
 export function offenseMult(s: Stats, place: "on" | "off"): number {
   const strength = 1 + (place === "on" ? s.on : s.off) + s.str;
-  const soft = s.dmg >= 0 ? s.dmg / (1 + s.dmg / EFFECT_WEIGHTS.softCap) : s.dmg;
-  return Math.max(0, strength) * Math.max(0.1, 1 + soft) * (1 + s.dealt);
+  return Math.max(0, strength) * damageFactor(s.dmg) * (1 + s.dealt);
+}
+
+/** The same ASSUMED DMG Amplification conversion for permanent and earned stats. */
+export function damageFactor(dmg: number): number {
+  const soft = dmg >= 0 ? dmg / (1 + dmg / EFFECT_WEIGHTS.softCap) : dmg;
+  return Math.max(0.1, 1 + soft);
 }
 
 const KEY: Record<StatKey, keyof Stats> = {
@@ -140,7 +146,7 @@ export function itemEffect(pack: CwPack, name: string, ctx: ItemCtx): ItemEffect
       for (const l of sp.lines ?? []) add("self", statLine(l));
       if (dyn) { if (dyn.self) add("self", dyn.self); if (dyn.squad) add("squad", dyn.squad); if (dyn.note) out.notes.push(dyn.note); }
     } else if (sp.stats) add("self", sp.stats);
-    else if (sp.kind === "component" && name !== "Imploding Singularity") add("self", { str: sp.power ?? 0.15 });
+    else if (sp.kind === "component" && name !== "Imploding Singularity" && name !== "Trailblaze's Whistle") add("self", { str: sp.power ?? 0.15 });
     return out;
   }
   // Privileged equipment: the advanced item's second (privileged) values.
@@ -225,6 +231,7 @@ export interface Summon {
   spd: number;
   /** Share of the eligible fighters’ offensive contributions, or fixed owner-based damage power. */
   share: number;
+  quintet?: { mult: number; amp: number };
   power?: number;
   /** A real character (Dan Heng • Permansor Terrae): shown with a portrait and stars. */
   character?: { sourceUid: number; name: string; cost: number; stars: 1 | 2 | 3 | 4; place: "on" | "off" };
@@ -248,8 +255,6 @@ export interface BondCtx {
   /** Chimera Projectors used (more chimeras) and Trick Snacks used (stars above 1). */
   chimeraExtra?: number;
   chimeraStar?: number;
-  /** AV limit of this fight. */
-  av: number;
   boss: boolean;
   storeLevel: number;
   /** Advanced-equipment check (Xianzhou Fleet). */
@@ -291,12 +296,15 @@ export function bondEffect(pack: CwPack, b: BondState, ctx: BondCtx): BondEffect
   const addTo = (s: Partial<Stats>, more: Partial<Stats>, k = 1) => { for (const key of Object.keys(more) as (keyof Stats)[]) s[key] = (s[key] ?? 0) + (more[key] ?? 0) * k; };
   const unit = (uid: number, more: Partial<Stats>) => { const cur = out.perUnit.get(uid) ?? {}; addTo(cur, more); out.perUnit.set(uid, cur); };
   // Constant effects written in the Bond's summary (e.g. DoT "Ally squad gains 20% DMG Mitigation"), then the highest active level.
+  // The Quintet's DMG Amplification is a grant after each attack. Parsing
+  // its stack as a permanent stat as well would pay it before the first turn.
   const [sm, ss] = levelStats(b.bond.summary);
   const [lm, ls] = levelStats(b.active.effect);
+  if (family === "High-Cloud Quintet") {
+    for (const stats of [sm, ss, lm, ls]) delete stats.dmg;
+  }
   addTo(out.members, sm); addTo(out.squad, ss); addTo(out.members, lm); addTo(out.squad, ls);
   const parsed = Object.keys(out.members).length + Object.keys(out.squad).length > 0;
-  const av = ctx.av;
-  const actions = (spd: number) => Math.max(1, Math.floor((av * spd) / 10000));
 
   switch (family) {
     case "DoT": {
@@ -321,9 +329,7 @@ export function bondEffect(pack: CwPack, b: BondState, ctx: BondCtx): BondEffect
     case "High-Cloud Quintet": {
       const steps: [number, number, number, number][] = [[2, 200, 300, 0.1], [3, 250, 600, 0.2], [4, 300, 1200, 0.4], [5, 400, 2400, 0.6]];
       const [, spd, mult, amp] = [...steps].reverse().find(([c]) => lvl >= c) ?? steps[0];
-      const acts = actions(spd);
-      addTo(out.squad, { dmg: amp * Math.min(acts, 6) * 0.5 });
-      out.summons.push({ name: "Quintet Joint", bond: name, emoji: "🎐", spd, share: Math.min(1.2, (mult / 100) * acts * 0.01), note: `${mult}% base DMG; squad +${Math.round(amp * 100)}% DMG Amplification per attack (stacks)` });
+      out.summons.push({ name: "Quintet Joint", bond: name, emoji: "🎐", spd, share: helperShare(mult), quintet: { mult, amp }, note: `${mult}% base DMG; squad +${Math.round(amp * 100)}% DMG Amplification per attack (stacks)` });
       break;
     }
     case "AoE ATK": {

@@ -10,7 +10,7 @@
   "main-encounter-hard | Encounter P1-7 A2-1 | won | cleared 100% | end 199.4 of 300 | kills 5 | falls 0 | penalty 0 | events 30",
   "main-boss-p1 | Boss P1-9 A0-1 | won | cleared 100% | end 287.8 of 360 | kills 1 | falls 0 | penalty 0 | events 42",
   "main-boss-p3 | Boss P3-7 A0-1 | won | cleared 100% | end 277.5 of 300 | kills 1 | falls 0 | penalty 0 | events 25",
-  "main-boss-p3-rewards | Boss P3-7 A0-1 | won | cleared 100% | end 1 of 300 | kills 1 | falls 0 | penalty 0 | events 5",
+  "main-boss-p3-rewards | Boss P3-7 A0-1 | won | cleared 100% | end 0 of 300 | kills 1 | falls 0 | penalty 0 | events 5",
   "main-revive35-falls | Boss P3-7 A3-1 | lost | cleared 1.4% | end 184.2 of 300 | kills 0 | falls 4 | penalty 140 | events 21",
   "main-boss-p3-loss | Boss P3-7 A0-1 | lost | cleared 6.8% | end 285 of 300 | kills 0 | falls 1 | penalty 15 | events 17",
   "main-star-shifting | Combat P1-4 A0-1 | won | cleared 100% | end 276.9 of 300 | kills 5 | falls 0 | penalty 0 | events 25",
@@ -19,10 +19,10 @@
   "main-ftl-no-4star-page | Combat P1-4 A0-1 | won | cleared 100% | end 199.7 of 300 | kills 5 | falls 0 | penalty 0 | events 20",
   "main-wrong-placement | Combat P1-6 A0-1 | won | cleared 100% | end 287.3 of 300 | kills 6 | falls 0 | penalty 0 | events 30",
   "main-store-stats | Combat P2-1 A0-1 | won | cleared 100% | end 171.5 of 250 | kills 5 | falls 0 | penalty 0 | events 19",
-  "main-summons-dot-quintet | Combat P2-4 A0-1 | won | cleared 100% | end 74.8 of 250 | kills 6 | falls 0 | penalty 0 | events 17",
-  "main-quintet-level2 | Combat P1-4 A0-1 | won | cleared 100% | end 299 of 300 | kills 5 | falls 0 | penalty 0 | events 25",
+  "main-summons-dot-quintet | Combat P2-4 A0-1 | won | cleared 100% | end 75 of 250 | kills 6 | falls 0 | penalty 0 | events 23",
+  "main-quintet-level2 | Combat P1-4 A0-1 | won | cleared 100% | end 299 of 300 | kills 5 | falls 0 | penalty 0 | events 38",
   "main-twin-dragons | Combat P2-1 A0-1 | lost | cleared 80% | end 250 of 250 | kills 4 | falls 0 | penalty 0 | events 22",
-  "main-belobog-robot | Combat P1-6 A0-1 | won | cleared 100% | end 99.9 of 300 | kills 6 | falls 0 | penalty 0 | events 26",
+  "main-belobog-robot | Combat P1-6 A0-1 | won | cleared 100% | end 99.9 of 300 | kills 6 | falls 0 | penalty 0 | events 28",
   "main-adjacent-kit | Combat P1-4 A0-1 | won | cleared 100% | end 199.6 of 300 | kills 5 | falls 0 | penalty 0 | events 18",
   "main-overkill | Combat P1-4 A0-1 | won | cleared 100% | end 199.1 of 300 | kills 5 | falls 0 | penalty 0 | events 13",
   "main-affix-showdown-boss | Boss P1-9 A2-1 | won | cleared 100% | end 298.6 of 330 | kills 1 | falls 0 | penalty 0 | events 48",
@@ -43,13 +43,13 @@
   "elation-malevolent-smirk | Combat P2-4 A2-1 | lost | cleared 93.6% | end 250 of 250 | kills 5 | falls 0 | penalty 0 | events 268",
   "elation-sparkle-laughter | Combat P1-4 A0-1 | lost | cleared 73.9% | end 300 of 300 | kills 3 | falls 0 | penalty 0 | events 36",
   "elation-bond5-boss-early-win | Boss P1-9 A0-1 | won | cleared 100% | end 88.6 of 360 | kills 1 | falls 0 | penalty 0 | events 60",
-  "express-warp | Combat P1-6 A0-1 | won | cleared 100% | end 199.9 of 300 | kills 6 | falls 0 | penalty 0 | events 21",
-  "express-forward2-fuel-rail | Combat P2-1 A0-1 | won | cleared 100% | end 199.2 of 250 | kills 5 | falls 0 | penalty 0 | events 21",
-  "express-forward2-early-win | Combat P1-4 A0-1 | won | cleared 100% | end 99.4 of 300 | kills 5 | falls 0 | penalty 0 | events 13",
-  "express-forward4-spd | Combat P3-4 A0-1 | won | cleared 100% | end 99 of 200 | kills 6 | falls 0 | penalty 0 | events 25",
-  "express-whistle | Combat P2-4 A0-1 | won | cleared 100% | end 199.6 of 250 | kills 6 | falls 0 | penalty 0 | events 26",
-  "express-whistle-only | Combat P1-6 A0-1 | won | cleared 100% | end 198.8 of 300 | kills 6 | falls 0 | penalty 0 | events 22",
-  "express-forward2-boss | Boss P2-7 A0-1 | won | cleared 100% | end 199.1 of 300 | kills 1 | falls 0 | penalty 0 | events 16",
+  "express-warp | Combat P1-6 A0-1 | won | cleared 100% | end 199.9 of 300 | kills 6 | falls 0 | penalty 0 | events 26",
+  "express-forward2-fuel-rail | Combat P2-1 A0-1 | won | cleared 100% | end 198.6 of 250 | kills 5 | falls 0 | penalty 0 | events 36",
+  "express-forward2-early-win | Combat P1-4 A0-1 | won | cleared 100% | end 99.6 of 300 | kills 5 | falls 0 | penalty 0 | events 22",
+  "express-forward4-spd | Combat P3-4 A0-1 | won | cleared 100% | end 16.7 of 200 | kills 6 | falls 0 | penalty 0 | events 16",
+  "express-whistle | Combat P2-4 A0-1 | won | cleared 100% | end 199.9 of 250 | kills 6 | falls 0 | penalty 0 | events 36",
+  "express-whistle-only | Combat P1-6 A0-1 | won | cleared 100% | end 287 of 300 | kills 6 | falls 0 | penalty 0 | events 27",
+  "express-forward2-boss | Boss P2-7 A0-1 | won | cleared 100% | end 199.1 of 300 | kills 1 | falls 0 | penalty 0 | events 23",
   "engine-waves-win | won | cleared 100% | end 198.8 of 300 | kills 5 | falls 0 | penalty 0 | events 14",
   "engine-flat-loss | lost | cleared 1.5% | end 300 of 300 | kills 0 | falls 0 | penalty 0 | events 8",
   "engine-boss-phases-instant | lost | cleared 59% | end 450 of 450 | kills 0 | falls 0 | penalty 0 | events 23",
@@ -57,7 +57,7 @@
   "engine-adjacent-kill | lost | cleared 60% | end 300 of 300 | kills 3 | falls 0 | penalty 0 | events 14",
   "engine-jail-multi-hit | lost | cleared 60% | end 300 of 300 | kills 3 | falls 0 | penalty 0 | events 24",
   "engine-overkill-lead-lucky | won | cleared 100% | end 198.6 of 300 | kills 5 | falls 0 | penalty 0 | events 14",
-  "engine-elation-helpers | won | cleared 100% | end 198.9 of 300 | kills 5 | falls 0 | penalty 0 | events 69",
+  "engine-elation-helpers | won | cleared 100% | end 199.5 of 300 | kills 5 | falls 0 | penalty 0 | events 98",
   "engine-assassins-no-penalty | lost | cleared 23.1% | end 278 of 300 | kills 1 | falls 4 | penalty 22 | events 24",
   "engine-delay-freeze-affixes | lost | cleared 5.4% | end 210 of 300 | kills 0 | falls 6 | penalty 90 | events 29",
   "run-s3-smart | 18 fights | cleared | HP 19",
@@ -88,6 +88,7 @@
    "added": [],
    "moved": [
     "main-boss-p3: dealt",
+    "main-boss-p3-rewards: end",
     "main-revive35-falls: end",
     "main-star-shifting: chance, cleared, dealt, end, hp, hpLost, kills, reportWon, streak, won",
     "main-natural-3star: cleared, dealt",
@@ -95,9 +96,10 @@
     "main-ftl-no-4star-page: breaks, chance, dealt, end, ultimates",
     "main-wrong-placement: dealt, power",
     "main-store-stats: dealt, end, power",
-    "main-summons-dot-quintet: dealt, power",
-    "main-quintet-level2: dealt, power",
+    "main-summons-dot-quintet: dealt, end, power",
+    "main-quintet-level2: breaks, dealt, power",
     "main-twin-dragons: breaks, cleared, dealt, hp, hpLost, power, ultimates",
+    "main-belobog-robot: dealt, power",
     "main-affix-showdown-boss: dealt, end, enemyHp, ultimates",
     "main-affix-showdown-encounter: dealt, enemyHp",
     "main-affix-brawl-combat: dealt, enemyHp",
@@ -110,15 +112,16 @@
     "elation-malevolent-smirk: bag, chance, cleared, dealt, elation, end, hp, hpLost, kills, ores, power, reportWon, streak, won",
     "elation-sparkle-laughter: cleared, dealt, elation, power, ultimates",
     "elation-bond5-boss-early-win: dealt, elation, end, power",
-    "express-warp: dealt",
-    "express-forward2-fuel-rail: dealt",
-    "express-forward4-spd: dealt",
-    "express-whistle: dealt",
-    "express-whistle-only: dealt",
-    "express-forward2-boss: dealt"
+    "express-warp: dealt, express, power",
+    "express-forward2-fuel-rail: dealt, end, express, power, trailblazePower",
+    "express-forward2-early-win: dealt, end, express, power, trailblazePower",
+    "express-forward4-spd: dealt, end, express, power",
+    "express-whistle: dealt, end, express, power, trailblazePower",
+    "express-whistle-only: dealt, end, express, power, ultimates",
+    "express-forward2-boss: dealt, express, power, trailblazePower"
    ],
    "removed": [],
-   "same": 19
+   "same": 16
   }
  },
  "scenarios": [
@@ -333,13 +336,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -573,13 +570,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -825,13 +816,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -1040,13 +1025,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -1288,13 +1267,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -1550,13 +1523,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -1810,13 +1777,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -2040,13 +2001,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -2110,7 +2065,7 @@
    },
    "family": "main",
    "fight": {
-    "avLeft": 299,
+    "avLeft": 300,
     "breaks": 0,
     "cleared": 1,
     "dealt": [
@@ -2145,13 +2100,13 @@
      {"id":"a4:overkill","owner":"a4","path":"overkill","source":"overkill carried to the next enemy"},
      {"id":"e0:enemy","owner":"e0","path":"enemy","source":"attack"}
     ],
-    "end": 1,
+    "end": 0,
     "events": [
      {"amount":107872.44547776137,"attack":1,"effect":"a0:entry","from":"a0","kind":"hit","lucky":false,"seq":0,"t":0,"text":"Kafka: enters combat","to":"e0"},
      {"kind":"phase","seq":1,"t":0,"text":"Savage God, Mad King, Incarnation of Strife: phase 2","to":"e0"},
      {"kind":"phase","seq":2,"t":0,"text":"Savage God, Mad King, Incarnation of Strife: phase 3","to":"e0"},
      {"kind":"kill","seq":3,"t":0,"text":"Savage God, Mad King, Incarnation of Strife defeated","to":"e0"},
-     {"kind":"end","seq":4,"t":1,"text":"All enemies defeated"}
+     {"kind":"end","seq":4,"t":0,"text":"All enemies defeated"}
     ],
     "falls": 0,
     "kills": 1,
@@ -2255,13 +2210,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -2489,13 +2438,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -2703,13 +2646,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -2935,13 +2872,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -3176,13 +3107,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -3402,13 +3327,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -3631,13 +3550,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -3884,13 +3797,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [
      "Kafka"
@@ -4131,13 +4038,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -4198,7 +4099,7 @@
    },
    "family": "main",
    "fight": {
-    "avLeft": 175.22560940054245,
+    "avLeft": 175,
     "breaks": 0,
     "cleared": 1,
     "dealt": [
@@ -4208,8 +4109,8 @@
      0,
      0,
      0,
-     31635.11536016976,
-     3603.511202597325
+     33626.06603060121,
+     1612.560532165874
     ],
     "effects": [
      {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
@@ -4250,25 +4151,31 @@
      {"id":"e4:enemy","owner":"e4","path":"enemy","source":"attack"},
      {"id":"e5:enemy","owner":"e5","path":"enemy","source":"attack"}
     ],
-    "end": 74.77439059945755,
+    "end": 75,
     "events": [
      {"amount":5034.0895089667265,"attack":1,"effect":"a0:entry","from":"a0","kind":"hit","lucky":false,"seq":0,"t":0,"text":"Kafka: enters combat","to":"e0"},
      {"kind":"kill","seq":1,"t":0,"text":"Furiae Archer defeated","to":"e0"},
      {"amount":5034.0895089667265,"attack":1,"effect":"a0:entry","from":"a0","kind":"hit","lucky":false,"seq":2,"t":0,"to":"e1"},
      {"kind":"kill","seq":3,"t":0,"text":"Furiae Warrior defeated","to":"e1"},
      {"kind":"wave","seq":4,"t":0,"text":"Wave 2"},
-     {"amount":5034.0895089667265,"attack":2,"effect":"a6:helper","from":"a6","kind":"hit","lucky":false,"seq":5,"t":24.774390599457547,"to":"e2"},
-     {"kind":"kill","seq":6,"t":24.774390599457547,"text":"Furiae Warrior defeated","to":"e2"},
-     {"amount":5034.0895089667265,"attack":2,"effect":"a6:overkill","from":"a6","kind":"hit","lucky":false,"seq":7,"t":24.774390599457547,"to":"e3"},
-     {"kind":"kill","seq":8,"t":24.774390599457547,"text":"Furiae Warrior defeated","to":"e3"},
-     {"amount":1077.4842989221045,"attack":2,"effect":"a6:overkill","from":"a6","kind":"hit","lucky":false,"seq":9,"t":24.774390599457547,"to":"e4"},
-     {"amount":3603.511202597325,"attack":3,"effect":"a7:helper","from":"a7","kind":"hit","lucky":false,"seq":10,"t":49.32658478623489,"to":"e4"},
-     {"amount":7904.228270897385,"attack":4,"effect":"a6:helper","from":"a6","kind":"hit","lucky":false,"seq":11,"t":49.77439059945755,"to":"e4"},
-     {"kind":"kill","seq":12,"t":49.77439059945755,"text":"Furiae Praetor defeated","to":"e4"},
-     {"amount":3213.6659904777794,"attack":4,"effect":"a6:overkill","from":"a6","kind":"hit","lucky":false,"seq":13,"t":49.77439059945755,"to":"e5"},
-     {"amount":9371.557781939036,"attack":5,"effect":"a6:helper","from":"a6","kind":"hit","lucky":false,"seq":14,"t":74.77439059945755,"to":"e5"},
-     {"kind":"kill","seq":15,"t":74.77439059945755,"text":"Moonlit Pegasus defeated","to":"e5"},
-     {"kind":"end","seq":16,"t":74.77439059945755,"text":"All enemies defeated"}
+     {"amount":4720.8668229596105,"attack":2,"effect":"a6:helper","from":"a6","kind":"hit","lucky":false,"seq":5,"t":25,"to":"e2"},
+     {"amount":3947.71383636503,"attack":2,"effect":"a6:helper","from":"a6","kind":"hit","lucky":false,"seq":6,"t":25,"to":"e3"},
+     {"amount":3898.9295363365945,"attack":2,"effect":"a6:helper","from":"a6","kind":"hit","lucky":false,"seq":7,"t":25,"to":"e4"},
+     {"amount":3905.1847921867725,"attack":2,"effect":"a6:helper","from":"a6","kind":"hit","lucky":false,"seq":8,"t":25,"to":"e5"},
+     {"attack":2,"effect":"a6:helper","from":"a6","kind":"quintet","seq":9,"stacks":1,"t":25,"text":"Quintet Joint ×1"},
+     {"amount":313.22268600711595,"attack":3,"effect":"a7:helper","from":"a7","kind":"hit","lucky":false,"seq":10,"t":49.548781198915094,"to":"e2"},
+     {"kind":"kill","seq":11,"t":49.548781198915094,"text":"Furiae Warrior defeated","to":"e2"},
+     {"amount":1086.3756726016964,"attack":3,"effect":"a7:overkill","from":"a7","kind":"hit","lucky":false,"seq":12,"t":49.548781198915094,"to":"e3"},
+     {"kind":"kill","seq":13,"t":49.548781198915094,"text":"Furiae Warrior defeated","to":"e3"},
+     {"amount":212.96217355706185,"attack":3,"effect":"a7:overkill","from":"a7","kind":"hit","lucky":false,"seq":14,"t":49.548781198915094,"to":"e5"},
+     {"amount":4306.667731499541,"attack":4,"effect":"a6:helper","from":"a6","kind":"hit","lucky":false,"seq":15,"t":50,"to":"e4"},
+     {"amount":4296.15216371268,"attack":4,"effect":"a6:helper","from":"a6","kind":"hit","lucky":false,"seq":16,"t":50,"to":"e5"},
+     {"attack":4,"effect":"a6:helper","from":"a6","kind":"quintet","seq":17,"stacks":2,"t":50,"text":"Quintet Joint ×2"},
+     {"amount":4379.6265045806795,"attack":5,"effect":"a6:helper","from":"a6","kind":"hit","lucky":false,"seq":18,"t":75,"to":"e4"},
+     {"kind":"kill","seq":19,"t":75,"text":"Furiae Praetor defeated","to":"e4"},
+     {"amount":4170.924642960302,"attack":5,"effect":"a6:helper","from":"a6","kind":"hit","lucky":false,"seq":20,"t":75,"to":"e5"},
+     {"kind":"kill","seq":21,"t":75,"text":"Moonlit Pegasus defeated","to":"e5"},
+     {"kind":"end","seq":22,"t":75,"text":"All enemies defeated"}
     ],
     "falls": 0,
     "kills": 6,
@@ -4277,10 +4184,10 @@
     "penalty": 0,
     "squadHpHits": 0,
     "turns": [
-     {"id":"a6","t":24.774390599457547},
-     {"id":"a7","t":49.32658478623489},
-     {"id":"a6","t":49.77439059945755},
-     {"id":"a6","t":74.77439059945755}
+     {"id":"a6","t":25},
+     {"id":"a7","t":49.548781198915094},
+     {"id":"a6","t":50},
+     {"id":"a6","t":75}
     ],
     "ultimates": 0,
     "units": [
@@ -4304,14 +4211,14 @@
    "input": {
     "affixes": [],
     "allies": [
-     {"brk":0,"cost":5,"energy":0,"healingStrength":0,"hit":2073.0441671618137,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":2340,"mit":0.28,"name":"Kafka","place":"on","plotArmor":false,"profile":{"dot":{"share":0.4,"turns":2},"moves":{"entry":[{"count":2,"mult":10,"raw":10,"stat":"ATK","target":"one"}],"followUp":{"cap":1,"every":1,"hits":[{"count":1,"mult":3.75,"raw":3.75,"stat":"ATK","target":"all"}],"ownTurn":false},"turn":[{"count":1,"mult":2,"raw":2,"stat":"ATK","target":"one"},{"count":1,"mult":0.75,"raw":0.75,"stat":"ATK","target":"adjacent"}],"ult":[{"count":1,"mult":1,"raw":1,"stat":"ATK","target":"all"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"brk":0,"cost":4,"energy":0,"healingStrength":0,"hit":3396.1513734976515,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":2080,"mit":0.28,"name":"Serval","place":"on","plotArmor":false,"profile":{"moves":{"turn":[{"count":1,"mult":1.75,"raw":1.75,"stat":"ATK","target":"one"},{"count":1,"mult":0.75,"raw":0.75,"stat":"ATK","target":"adjacent"}],"ult":[{"count":1,"mult":2.25,"raw":2.25,"stat":"ATK","target":"all"}]},"ult":{"aoe":true,"cost":100}},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":2429.045092838195,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1820,"mit":0.28,"name":"Feixiao","place":"on","plotArmor":false,"profile":{"followUp":{"every":3,"mult":0.8},"ult":{"aoe":false,"cost":100}},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":5547.413793103445,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1560,"mit":0.28,"name":"Robin","place":"on","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"brk":0,"cost":4,"energy":0,"healingStrength":0,"hit":8072.39057239057,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":2080,"mit":0.28,"name":"Huohuo","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"brk":0,"cost":5,"energy":0,"healingStrength":0,"hit":9041.077441077434,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":2340,"mit":0.28,"name":"Jade","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"cost":3,"hit":11261.650992685474,"lucky":0,"luckyDmg":0,"maxHp":1,"mit":0,"name":"Quintet Joint","place":"on","spd":0,"stars":1,"summon":{"bond":"High-Cloud Quintet","emoji":"🎐","note":"2400% base DMG; squad +60% DMG Amplification per attack (stacks)","spd":400}},
-     {"cost":3,"hit":3378.4952978056426,"lucky":0,"luckyDmg":0,"maxHp":1,"mit":0,"name":"Crimson Thorns","place":"on","spd":0,"stars":1,"summon":{"bond":"DoT","emoji":"🌹","note":"200 SPD; detonates DoT (+40% finalization per DoT inflicted)","spd":200}}
+     {"brk":0,"cost":5,"energy":0,"healingStrength":0,"hit":1020.4035237283316,"idle":false,"initial":{"dmg":0.13999999999999999,"strength":1},"items":0,"lucky":0,"luckyDmg":0,"maxHp":2340,"mit":0.28,"name":"Kafka","place":"on","plotArmor":false,"profile":{"dot":{"share":0.4,"turns":2},"moves":{"entry":[{"count":2,"mult":10,"raw":10,"stat":"ATK","target":"one"}],"followUp":{"cap":1,"every":1,"hits":[{"count":1,"mult":3.75,"raw":3.75,"stat":"ATK","target":"all"}],"ownTurn":false},"turn":[{"count":1,"mult":2,"raw":2,"stat":"ATK","target":"one"},{"count":1,"mult":0.75,"raw":0.75,"stat":"ATK","target":"adjacent"}],"ult":[{"count":1,"mult":1,"raw":1,"stat":"ATK","target":"all"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0,"stars":2,"support":0},
+     {"brk":0,"cost":4,"energy":0,"healingStrength":0,"hit":1671.6695589637757,"idle":false,"initial":{"dmg":0.13999999999999999,"strength":1},"items":0,"lucky":0,"luckyDmg":0,"maxHp":2080,"mit":0.28,"name":"Serval","place":"on","plotArmor":false,"profile":{"moves":{"turn":[{"count":1,"mult":1.75,"raw":1.75,"stat":"ATK","target":"one"},{"count":1,"mult":0.75,"raw":0.75,"stat":"ATK","target":"adjacent"}],"ult":[{"count":1,"mult":2.25,"raw":2.25,"stat":"ATK","target":"all"}]},"ult":{"aoe":true,"cost":100}},"shieldStrength":0,"spd":0,"stars":2,"support":0},
+     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":1083.727810650887,"idle":false,"initial":{"dmg":0,"strength":1},"items":0,"lucky":0,"luckyDmg":0,"maxHp":1820,"mit":0.28,"name":"Feixiao","place":"on","plotArmor":false,"profile":{"followUp":{"every":3,"mult":0.8},"ult":{"aoe":false,"cost":100}},"shieldStrength":0,"spd":0,"stars":2,"support":0},
+     {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":2474.9999999999986,"idle":false,"initial":{"dmg":0,"strength":1},"items":0,"lucky":0,"luckyDmg":0,"maxHp":1560,"mit":0.28,"name":"Robin","place":"on","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
+     {"brk":0,"cost":4,"energy":0,"healingStrength":0,"hit":3973.42995169082,"idle":false,"initial":{"dmg":0.13999999999999999,"strength":1},"items":0,"lucky":0,"luckyDmg":0,"maxHp":2080,"mit":0.28,"name":"Huohuo","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
+     {"brk":0,"cost":5,"energy":0,"healingStrength":0,"hit":4450.241545893717,"idle":false,"initial":{"dmg":0.13999999999999999,"strength":1},"items":0,"lucky":0,"luckyDmg":0,"maxHp":2340,"mit":0.28,"name":"Jade","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
+     {"cost":3,"hit":4325.565217391303,"lucky":0,"luckyDmg":0,"maxHp":1,"mit":0,"name":"Quintet Joint","place":"on","quintet":{"amp":0.6,"mult":2400},"spd":0,"stars":1,"summon":{"bond":"High-Cloud Quintet","emoji":"🎐","note":"2400% base DMG; squad +60% DMG Amplification per attack (stacks)","spd":400}},
+     {"cost":3,"hit":1622.086956521739,"lucky":0,"luckyDmg":0,"maxHp":1,"mit":0,"name":"Crimson Thorns","place":"on","spd":0,"stars":1,"summon":{"bond":"DoT","emoji":"🌹","note":"200 SPD; detonates DoT (+40% finalization per DoT inflicted)","spd":200}}
     ],
     "boss": false,
     "enemies": [
@@ -4349,7 +4256,7 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
-    "power": 9615.817546303933,
+    "power": 3072.5398528150254,
     "saved": false,
     "trotter": false,
     "won": true,
@@ -4387,7 +4294,7 @@
      {"count":5,"level":5,"name":"High-Cloud Quintet"},
      {"count":4,"level":3,"name":"DoT"}
     ],
-    "bonus": 1.3517805353492132,
+    "bonus": 0.22776560963496673,
     "elation": {
      "active": false,
      "ahaSpd": 0,
@@ -4397,24 +4304,18 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
-     {"combatStar":2,"defense":{"hp":0.3,"mit":0.28},"eligible":true,"name":"Kafka","noBonds":368,"offense":738.047138047138,"ownStrength":320,"permanentStar":2,"place":"on","plot":0,"power":871.578947368421,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":1.9399999999999997,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.28,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"combatStar":2,"defense":{"hp":0.3,"mit":0.28},"eligible":true,"name":"Serval","noBonds":322,"offense":645.7912457912457,"ownStrength":280,"permanentStar":2,"place":"on","plot":0,"power":762.6315789473683,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":1.9399999999999997,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.28,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"combatStar":2,"defense":{"hp":0.3,"mit":0.28},"eligible":true,"name":"Feixiao","noBonds":276,"offense":537.9310344827586,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":636.5656565656565,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":1.7999999999999998,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.28,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
-     {"combatStar":2,"defense":{"hp":0.3,"mit":0.28},"eligible":true,"name":"Robin","noBonds":229.99999999999997,"offense":448.27586206896547,"ownStrength":200,"permanentStar":2,"place":"on","plot":0,"power":530.4713804713804,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":1.7999999999999998,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.28,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":4},
-     {"combatStar":2,"defense":{"hp":0.3,"mit":0.28},"eligible":true,"name":"Huohuo","noBonds":322,"offense":645.7912457912457,"ownStrength":280,"permanentStar":2,"place":"off","plot":0,"power":762.6315789473683,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":1.9399999999999997,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.28,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":5},
-     {"combatStar":2,"defense":{"hp":0.3,"mit":0.28},"eligible":true,"name":"Jade","noBonds":368,"offense":738.047138047138,"ownStrength":320,"permanentStar":2,"place":"off","plot":0,"power":871.578947368421,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":1.9399999999999997,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.28,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":6}
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.28},"eligible":true,"name":"Kafka","noBonds":368,"offense":363.28502415458934,"ownStrength":320,"permanentStar":2,"place":"on","plot":0,"power":464.29906542056074,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.13999999999999999,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.28,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.28},"eligible":true,"name":"Serval","noBonds":322,"offense":317.87439613526567,"ownStrength":280,"permanentStar":2,"place":"on","plot":0,"power":406.2616822429907,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.13999999999999999,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.28,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.28},"eligible":true,"name":"Feixiao","noBonds":276,"offense":240,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":313.3333333333333,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.28,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.28},"eligible":true,"name":"Robin","noBonds":229.99999999999997,"offense":200,"ownStrength":200,"permanentStar":2,"place":"on","plot":0,"power":261.1111111111111,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.28,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":4},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.28},"eligible":true,"name":"Huohuo","noBonds":322,"offense":317.87439613526567,"ownStrength":280,"permanentStar":2,"place":"off","plot":0,"power":406.2616822429907,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.13999999999999999,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.28,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":5},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0.28},"eligible":true,"name":"Jade","noBonds":368,"offense":363.28502415458934,"ownStrength":320,"permanentStar":2,"place":"off","plot":0,"power":464.29906542056074,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.13999999999999999,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.28,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":6}
     ],
-    "power": 9615.817546303933,
+    "power": 3072.5398528150254,
     "raw": 1886,
     "robot": null,
     "rules": null,
@@ -4427,8 +4328,8 @@
      "spd": 0
     },
     "summons": [
-     {"bond":"High-Cloud Quintet","character":null,"name":"Quintet Joint","power":4504.66039707419,"share":1.2,"spd":400},
-     {"bond":"DoT","character":null,"name":"Crimson Thorns","power":675.6990595611285,"share":0.18,"spd":200}
+     {"bond":"High-Cloud Quintet","character":null,"name":"Quintet Joint","power":432.55652173913035,"share":0.24,"spd":400},
+     {"bond":"DoT","character":null,"name":"Crimson Thorns","power":324.4173913043478,"share":0.18,"spd":200}
     ]
    }
   },
@@ -4469,13 +4370,13 @@
    "family": "main",
    "fight": {
     "avLeft": 0.9584142684470862,
-    "breaks": 0,
+    "breaks": 1,
     "cleared": 1,
     "dealt": [
-     6108.542361869407,
-     6366.294108591917,
-     2417.1648202778288,
-     3281.296203606631
+     7620.82822265568,
+     5762.911819644463,
+     2927.287480546701,
+     1862.2699714989403
     ],
     "effects": [
      {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
@@ -4500,31 +4401,44 @@
     ],
     "end": 299.0415857315529,
     "events": [
-     {"amount":709.9096676167453,"attack":1,"effect":"a3:helper","from":"a3","kind":"hit","lucky":false,"seq":0,"t":49.69588362297509,"to":"e0"},
-     {"amount":192.53618363232727,"attack":2,"effect":"e2:enemy","from":"e2","kind":"hit","seq":1,"t":95.47630034740422,"to":"a0"},
-     {"amount":1552.7280743443755,"attack":3,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":2,"t":99.04158573155291,"to":"e0"},
-     {"amount":1372.0217569080357,"attack":4,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":3,"t":99.40464248554781,"to":"e0"},
-     {"kind":"kill","seq":4,"t":99.40464248554781,"text":"Furiae Archer defeated","to":"e0"},
-     {"amount":205.87932526871046,"attack":4,"effect":"a2:overkill","from":"a2","kind":"hit","lucky":false,"seq":5,"t":99.40464248554781,"to":"e1"},
-     {"amount":3171.384414867767,"attack":5,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":6,"t":99.6652492529247,"to":"e1"},
-     {"amount":257.39575873267904,"attack":6,"effect":"a3:helper","from":"a3","kind":"hit","lucky":false,"seq":7,"t":99.69588362297509,"to":"e1"},
-     {"kind":"kill","seq":8,"t":99.69588362297509,"text":"Furiae Warrior defeated","to":"e1"},
-     {"amount":430.40541002838944,"attack":6,"effect":"a3:overkill","from":"a3","kind":"hit","lucky":false,"seq":9,"t":99.69588362297509,"to":"e2"},
-     {"amount":660.060869374188,"attack":7,"effect":"a3:helper","from":"a3","kind":"hit","lucky":false,"seq":10,"t":149.6958836229751,"to":"e2"},
-     {"amount":1704.929481365497,"attack":8,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":11,"t":199.0415857315529,"to":"e2"},
-     {"amount":839.2637381010827,"attack":9,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":12,"t":199.4046424855478,"to":"e2"},
-     {"kind":"kill","seq":13,"t":199.4046424855478,"text":"Furiae Archer defeated","to":"e2"},
-     {"kind":"wave","seq":14,"t":199.4046424855478,"text":"Wave 2"},
-     {"amount":3194.9096937241497,"attack":10,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":15,"t":199.6652492529247,"to":"e3"},
-     {"amount":439.74980514500703,"attack":11,"effect":"a3:helper","from":"a3","kind":"hit","lucky":false,"seq":16,"t":199.6958836229751,"to":"e3"},
-     {"kind":"kill","seq":17,"t":199.6958836229751,"text":"Furiae Archer defeated","to":"e3"},
-     {"amount":196.82402568707883,"attack":11,"effect":"a3:overkill","from":"a3","kind":"hit","lucky":false,"seq":18,"t":199.6958836229751,"to":"e4"},
-     {"amount":586.9506670225434,"attack":12,"effect":"a3:helper","from":"a3","kind":"hit","lucky":false,"seq":19,"t":249.6958836229751,"to":"e4"},
-     {"amount":211.3541197620854,"attack":13,"effect":"e4:enemy","from":"e4","kind":"hit","seq":20,"t":297.352755881737,"to":"a1"},
-     {"from":"a0","kind":"ultimate","seq":21,"t":299.0415857315529,"text":"Feixiao: Ultimate"},
-     {"amount":2850.8848061595345,"attack":14,"effect":"a0:ultimate","from":"a0","kind":"hit","lucky":false,"seq":22,"t":299.0415857315529,"to":"e4"},
-     {"kind":"kill","seq":23,"t":299.0415857315529,"text":"Furiae Archer defeated","to":"e4"},
-     {"kind":"end","seq":24,"t":299.0415857315529,"text":"All enemies defeated"}
+     {"amount":155.27811976075174,"attack":1,"effect":"a3:helper","from":"a3","kind":"hit","lucky":false,"seq":0,"t":50,"to":"e0"},
+     {"amount":185.00676186375787,"attack":1,"effect":"a3:helper","from":"a3","kind":"hit","lucky":false,"seq":1,"t":50,"to":"e1"},
+     {"amount":166.896617387468,"attack":1,"effect":"a3:helper","from":"a3","kind":"hit","lucky":false,"seq":2,"t":50,"to":"e2"},
+     {"attack":1,"effect":"a3:helper","from":"a3","kind":"quintet","seq":3,"stacks":1,"t":50,"text":"Quintet Joint ×1"},
+     {"amount":1351.5972554493349,"attack":2,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":4,"t":99.04158573155291,"to":"e1"},
+     {"amount":1315.3947719369971,"attack":3,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":5,"t":99.40464248554781,"to":"e1"},
+     {"amount":782.6607096190673,"attack":4,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":6,"t":99.6652492529247,"to":"e1"},
+     {"kind":"kill","seq":7,"t":99.6652492529247,"text":"Furiae Warrior defeated","to":"e1"},
+     {"amount":1685.994649471231,"attack":4,"effect":"a1:overkill","from":"a1","kind":"hit","lucky":false,"seq":8,"t":99.6652492529247,"to":"e2"},
+     {"amount":217.62659178369495,"attack":5,"effect":"e2:enemy","from":"e2","kind":"hit","seq":9,"t":99.82522104834285,"to":"a1"},
+     {"amount":185.62756902698894,"attack":6,"effect":"a3:helper","from":"a3","kind":"hit","lucky":false,"seq":10,"t":100,"to":"e0"},
+     {"amount":172.0158629278187,"attack":6,"effect":"a3:helper","from":"a3","kind":"hit","lucky":false,"seq":11,"t":100,"to":"e2"},
+     {"attack":6,"effect":"a3:helper","from":"a3","kind":"quintet","seq":12,"stacks":2,"t":100,"text":"Quintet Joint ×2"},
+     {"amount":181.23940848214184,"attack":7,"effect":"e0:enemy","from":"e0","kind":"hit","seq":13,"t":106.19096398749593,"to":"a1"},
+     {"amount":162.83317060272674,"attack":8,"effect":"a3:helper","from":"a3","kind":"hit","lucky":false,"seq":14,"t":150,"to":"e0"},
+     {"amount":159.29815909217578,"attack":8,"effect":"a3:helper","from":"a3","kind":"hit","lucky":false,"seq":15,"t":150,"to":"e2"},
+     {"attack":8,"effect":"a3:helper","from":"a3","kind":"quintet","seq":16,"stacks":3,"t":150,"text":"Quintet Joint ×3"},
+     {"amount":1450.4542099904634,"attack":9,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":17,"t":199.0415857315529,"to":"e2"},
+     {"kind":"kill","seq":18,"t":199.0415857315529,"text":"Furiae Archer defeated","to":"e2"},
+     {"amount":1611.8927086097037,"attack":10,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":19,"t":199.4046424855478,"to":"e0"},
+     {"amount":1210.5139887313755,"attack":11,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":20,"t":199.4046424855478,"text":"Feixiao: Follow-Up ATK","to":"e0"},
+     {"attack":11,"from":"a0","kind":"break","seq":21,"t":199.4046424855478,"text":"Feixiao breaks Furiae Archer's Weakness","to":"e0"},
+     {"amount":308.51394213761,"attack":11,"effect":"a0:break","from":"a0","kind":"hit","lucky":false,"seq":22,"t":199.4046424855478,"to":"e0"},
+     {"kind":"kill","seq":23,"t":199.4046424855478,"text":"Furiae Archer defeated","to":"e0"},
+     {"kind":"wave","seq":24,"t":199.4046424855478,"text":"Wave 2"},
+     {"amount":3294.2564605541647,"attack":12,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":25,"t":199.6652492529247,"to":"e3"},
+     {"amount":165.52560629665388,"attack":13,"effect":"a3:helper","from":"a3","kind":"hit","lucky":false,"seq":26,"t":200,"to":"e3"},
+     {"amount":167.14613144074102,"attack":13,"effect":"a3:helper","from":"a3","kind":"hit","lucky":false,"seq":27,"t":200,"to":"e4"},
+     {"attack":13,"effect":"a3:helper","from":"a3","kind":"quintet","seq":28,"stacks":4,"t":200,"text":"Quintet Joint ×4"},
+     {"amount":167.76674551062752,"attack":14,"effect":"a3:helper","from":"a3","kind":"hit","lucky":false,"seq":29,"t":250,"to":"e3"},
+     {"amount":174.87522758923004,"attack":14,"effect":"a3:helper","from":"a3","kind":"hit","lucky":false,"seq":30,"t":250,"to":"e4"},
+     {"attack":14,"effect":"a3:helper","from":"a3","kind":"quintet","seq":31,"stacks":5,"t":250,"text":"Quintet Joint ×5"},
+     {"from":"a0","kind":"ultimate","seq":32,"t":299.0415857315529,"text":"Feixiao: Ultimate"},
+     {"amount":7.110686507710653,"attack":15,"effect":"a0:ultimate","from":"a0","kind":"hit","lucky":false,"seq":33,"t":299.0415857315529,"to":"e3"},
+     {"kind":"kill","seq":34,"t":299.0415857315529,"text":"Furiae Archer defeated","to":"e3"},
+     {"amount":3292.6381398391854,"attack":15,"effect":"a0:overkill","from":"a0","kind":"hit","lucky":false,"seq":35,"t":299.0415857315529,"to":"e4"},
+     {"kind":"kill","seq":36,"t":299.0415857315529,"text":"Furiae Archer defeated","to":"e4"},
+     {"kind":"end","seq":37,"t":299.0415857315529,"text":"All enemies defeated"}
     ],
     "falls": 0,
     "kills": 5,
@@ -4533,19 +4447,19 @@
     "penalty": 0,
     "squadHpHits": 0,
     "turns": [
-     {"id":"a3","t":49.69588362297509},
-     {"id":"e2","t":95.47630034740422},
+     {"id":"a3","t":50},
      {"id":"a0","t":99.04158573155291},
      {"id":"a2","t":99.40464248554781},
      {"id":"a1","t":99.6652492529247},
-     {"id":"a3","t":99.69588362297509},
-     {"id":"a3","t":149.6958836229751},
+     {"id":"e2","t":99.82522104834285},
+     {"id":"a3","t":100},
+     {"id":"e0","t":106.19096398749593},
+     {"id":"a3","t":150},
      {"id":"a0","t":199.0415857315529},
      {"id":"a2","t":199.4046424855478},
      {"id":"a1","t":199.6652492529247},
-     {"id":"a3","t":199.6958836229751},
-     {"id":"a3","t":249.6958836229751},
-     {"id":"e4","t":297.352755881737},
+     {"id":"a3","t":200},
+     {"id":"a3","t":250},
      {"id":"a0","t":299.0415857315529}
     ],
     "ultimates": 1,
@@ -4565,10 +4479,10 @@
    "input": {
     "affixes": [],
     "allies": [
-     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":1619.4888565891465,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1820,"mit":0,"name":"Feixiao","place":"on","plotArmor":false,"profile":{"followUp":{"every":3,"mult":0.8},"ult":{"aoe":false,"cost":100}},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":3165.697674418603,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1560,"mit":0,"name":"Robin","place":"on","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":1598.8372093023256,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1200,"mit":0,"name":"Natasha","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":1,"support":0},
-     {"cost":3,"hit":650.4069767441861,"lucky":0,"luckyDmg":0,"maxHp":1,"mit":0,"name":"Quintet Joint","place":"on","spd":0,"stars":1,"summon":{"bond":"High-Cloud Quintet","emoji":"🎐","note":"300% base DMG; squad +10% DMG Amplification per attack (stacks)","spd":200}}
+     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":1266.1458333333326,"idle":false,"initial":{"dmg":0,"strength":1},"items":0,"lucky":0,"luckyDmg":0,"maxHp":1820,"mit":0,"name":"Feixiao","place":"on","plotArmor":false,"profile":{"followUp":{"every":3,"mult":0.8},"ult":{"aoe":false,"cost":100}},"shieldStrength":0,"spd":0,"stars":2,"support":0},
+     {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":2474.9999999999986,"idle":false,"initial":{"dmg":0,"strength":1},"items":0,"lucky":0,"luckyDmg":0,"maxHp":1560,"mit":0,"name":"Robin","place":"on","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
+     {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":1250,"idle":false,"initial":{"dmg":0,"strength":1},"items":0,"lucky":0,"luckyDmg":0,"maxHp":1200,"mit":0,"name":"Natasha","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":1,"support":0},
+     {"cost":3,"hit":169.5,"lucky":0,"luckyDmg":0,"maxHp":1,"mit":0,"name":"Quintet Joint","place":"on","quintet":{"amp":0.1,"mult":300},"spd":0,"stars":1,"summon":{"bond":"High-Cloud Quintet","emoji":"🎐","note":"300% base DMG; squad +10% DMG Amplification per attack (stacks)","spd":200}}
     ],
     "boss": false,
     "enemies": [
@@ -4603,7 +4517,7 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
-    "power": 937.1744186046511,
+    "power": 647.95,
     "saved": false,
     "trotter": false,
     "won": true,
@@ -4637,7 +4551,7 @@
     "bonds": [
      {"count":2,"level":2,"name":"High-Cloud Quintet"}
     ],
-    "bonus": 0.2790697674418605,
+    "bonus": 0,
     "elation": {
      "active": false,
      "ahaSpd": 0,
@@ -4647,21 +4561,15 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
-     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Feixiao","noBonds":276,"offense":306.9767441860465,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":353.0232558139535,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.30000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
-     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Robin","noBonds":229.99999999999997,"offense":255.8139534883721,"ownStrength":200,"permanentStar":2,"place":"on","plot":0,"power":294.18604651162786,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.30000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
-     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Natasha","noBonds":125,"offense":159.88372093023256,"ownStrength":125,"permanentStar":1,"place":"off","plot":0,"power":159.88372093023256,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.30000000000000004,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Feixiao","noBonds":276,"offense":240,"ownStrength":240,"permanentStar":2,"place":"on","plot":0,"power":276,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":1},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Robin","noBonds":229.99999999999997,"offense":200,"ownStrength":200,"permanentStar":2,"place":"on","plot":0,"power":229.99999999999997,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":2},
+     {"combatStar":1,"defense":{"hp":0,"mit":0},"eligible":true,"name":"Natasha","noBonds":125,"offense":125,"ownStrength":125,"permanentStar":1,"place":"off","plot":0,"power":125,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0,"support":0},"uid":3}
     ],
-    "power": 937.1744186046511,
+    "power": 647.95,
     "raw": 631,
     "robot": null,
     "rules": null,
@@ -4674,7 +4582,7 @@
      "spd": 0
     },
     "summons": [
-     {"bond":"High-Cloud Quintet","character":null,"name":"Quintet Joint","power":130.08139534883722,"share":0.18,"spd":200}
+     {"bond":"High-Cloud Quintet","character":null,"name":"Quintet Joint","power":16.95,"share":0.03,"spd":200}
     ]
    }
   },
@@ -4886,13 +4794,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -4953,12 +4855,12 @@
     "breaks": 0,
     "cleared": 1,
     "dealt": [
-     18917.07447374833,
-     2479.9951760375375,
-     1994.131496483869,
-     378.2737116676881,
+     14615.547873529347,
+     2542.7656195547675,
+     1370.8884760999886,
+     4640.462806094294,
      2237.79896916429,
-     1007.5112948433617
+     1607.3213775023887
     ],
     "effects": [
      {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
@@ -5000,27 +4902,29 @@
      {"amount":3001.6427913272305,"attack":1,"effect":"a0:entry","from":"a0","kind":"hit","lucky":false,"seq":2,"t":0,"to":"e1"},
      {"kind":"kill","seq":3,"t":0,"text":"Furiae Archer defeated","to":"e1"},
      {"kind":"wave","seq":4,"t":0,"text":"Wave 2"},
-     {"amount":1007.5112948433617,"attack":2,"effect":"a5:helper","from":"a5","kind":"hit","lucky":false,"seq":5,"t":65.6802409583858,"to":"e2"},
-     {"amount":262.598616176945,"attack":3,"effect":"e4:enemy","from":"e4","kind":"hit","seq":6,"t":86.71197672723629,"to":"a2"},
-     {"amount":296.31727668971575,"attack":4,"effect":"e5:enemy","from":"e5","kind":"hit","seq":7,"t":95.6962393567788,"to":"a0"},
-     {"amount":1994.131496483869,"attack":5,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":8,"t":95.92457248509163,"to":"e2"},
-     {"kind":"kill","seq":9,"t":95.92457248509163,"text":"Furiae Warrior defeated","to":"e2"},
-     {"amount":2496.9146579140092,"attack":6,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":10,"t":95.92457248509163,"text":"Kafka: Follow-Up ATK","to":"e3"},
-     {"amount":2176.8380867098185,"attack":6,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":11,"t":95.92457248509163,"to":"e4"},
-     {"amount":2407.022036465879,"attack":6,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":12,"t":95.92457248509163,"to":"e5"},
-     {"amount":504.72813341322126,"attack":7,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":13,"t":98.5630786238471,"to":"e3"},
-     {"kind":"kill","seq":14,"t":98.5630786238471,"text":"Furiae Archer defeated","to":"e3"},
-     {"amount":515.8895116184345,"attack":7,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":15,"t":98.5630786238471,"to":"e4"},
-     {"amount":2237.79896916429,"attack":8,"effect":"a4:turn","from":"a4","kind":"hit","lucky":false,"seq":16,"t":98.58408017619513,"to":"e4"},
-     {"amount":2573.580410825533,"attack":9,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":17,"t":98.58408017619513,"text":"Kafka: Follow-Up ATK","to":"e4"},
-     {"kind":"kill","seq":18,"t":98.58408017619513,"text":"Furiae Praetor defeated","to":"e4"},
-     {"amount":2238.816054146972,"attack":9,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":19,"t":98.58408017619513,"to":"e5"},
-     {"amount":997.9958540479608,"attack":10,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":20,"t":98.58408017619513,"text":"Feixiao: Follow-Up ATK","to":"e5"},
-     {"amount":156,"from":"a4","kind":"heal","seq":21,"t":98.58408017619513,"text":"Luocha heals Welt","to":"a2"},
-     {"amount":1481.9993219895766,"attack":11,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":22,"t":99.65198622911703,"to":"e5"},
-     {"amount":378.2737116676881,"attack":12,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":23,"t":99.86627070512623,"to":"e5"},
-     {"kind":"kill","seq":24,"t":99.86627070512623,"text":"Moonlit Pegasus defeated","to":"e5"},
-     {"kind":"end","seq":25,"t":99.86627070512623,"text":"All enemies defeated"}
+     {"amount":414.1601113470127,"attack":2,"effect":"a5:helper","from":"a5","kind":"hit","lucky":false,"seq":5,"t":66.66666666666667,"to":"e2"},
+     {"amount":377.8167355662606,"attack":2,"effect":"a5:helper","from":"a5","kind":"hit","lucky":false,"seq":6,"t":66.66666666666667,"to":"e3"},
+     {"amount":440.8933190682889,"attack":2,"effect":"a5:helper","from":"a5","kind":"hit","lucky":false,"seq":7,"t":66.66666666666667,"to":"e4"},
+     {"amount":374.45121152082663,"attack":2,"effect":"a5:helper","from":"a5","kind":"hit","lucky":false,"seq":8,"t":66.66666666666667,"to":"e5"},
+     {"attack":2,"effect":"a5:helper","from":"a5","kind":"boon","seq":9,"t":66.66666666666667,"text":"Belobog Robot advances Kafka","to":"a0"},
+     {"amount":1216.594203880229,"attack":3,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":10,"t":66.66666666666667,"to":"e2"},
+     {"amount":498.5454035933059,"attack":3,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":11,"t":66.66666666666667,"to":"e3"},
+     {"amount":296.81507290087353,"attack":4,"effect":"e5:enemy","from":"e5","kind":"hit","seq":12,"t":86.71197672723629,"to":"a1"},
+     {"amount":1370.8884760999886,"attack":5,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":13,"t":95.92457248509163,"to":"e2"},
+     {"kind":"kill","seq":14,"t":95.92457248509163,"text":"Furiae Warrior defeated","to":"e2"},
+     {"amount":2125.2806521676644,"attack":6,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":15,"t":95.92457248509163,"text":"Kafka: Follow-Up ATK","to":"e3"},
+     {"kind":"kill","seq":16,"t":95.92457248509163,"text":"Furiae Archer defeated","to":"e3"},
+     {"amount":2192.3944731415136,"attack":6,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":17,"t":95.92457248509163,"to":"e4"},
+     {"amount":2579.4475580921726,"attack":6,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":18,"t":95.92457248509163,"to":"e5"},
+     {"amount":2237.79896916429,"attack":7,"effect":"a4:turn","from":"a4","kind":"hit","lucky":false,"seq":19,"t":98.58408017619513,"to":"e5"},
+     {"amount":1199.095522570035,"attack":8,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":20,"t":98.58408017619513,"text":"Feixiao: Follow-Up ATK","to":"e5"},
+     {"amount":218.4,"from":"a4","kind":"heal","seq":21,"t":98.58408017619513,"text":"Luocha heals Feixiao","to":"a1"},
+     {"amount":1113.3137169707525,"attack":9,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":22,"t":99.65198622911703,"to":"e5"},
+     {"kind":"kill","seq":23,"t":99.65198622911703,"text":"Moonlit Pegasus defeated","to":"e5"},
+     {"amount":230.35638001397984,"attack":9,"effect":"a1:overkill","from":"a1","kind":"hit","lucky":false,"seq":24,"t":99.65198622911703,"to":"e4"},
+     {"amount":4640.462806094294,"attack":10,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":25,"t":99.86627070512623,"to":"e4"},
+     {"kind":"kill","seq":26,"t":99.86627070512623,"text":"Furiae Praetor defeated","to":"e4"},
+     {"kind":"end","seq":27,"t":99.86627070512623,"text":"All enemies defeated"}
     ],
     "falls": 0,
     "kills": 6,
@@ -5029,11 +4933,10 @@
     "penalty": 0,
     "squadHpHits": 0,
     "turns": [
-     {"id":"a5","t":65.6802409583858},
-     {"id":"e4","t":86.71197672723629},
-     {"id":"e5","t":95.6962393567788},
+     {"id":"a5","t":66.66666666666667},
+     {"id":"a0","t":66.66666666666667},
+     {"id":"e5","t":86.71197672723629},
      {"id":"a2","t":95.92457248509163},
-     {"id":"a0","t":98.5630786238471},
      {"id":"a4","t":98.58408017619513},
      {"id":"a1","t":99.65198622911703},
      {"id":"a3","t":99.86627070512623}
@@ -5063,7 +4966,7 @@
      {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":1347.1666983945674,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1300,"mit":0.08,"name":"Welt","place":"on","plotArmor":false,"profile":{"moves":{"assumed":["turn"],"turn":[{"count":1,"mult":1.75,"raw":1.75,"stat":"ATK","target":"one"}],"ult":[{"count":1,"mult":0.9,"raw":0.9,"stat":"ATK","target":"all"},{"count":4,"mult":0.45,"raw":0.45,"stat":"ATK","target":"random"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0.04,"stars":2,"support":0},
      {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":4482.956259426848,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1560,"mit":0.08,"name":"Natasha","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
      {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":2204.3137254901962,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1400,"mit":0.08,"name":"Luocha","place":"off","plotArmor":false,"profile":{"heal":0.12},"shieldStrength":0,"spd":0,"stars":1,"support":0},
-     {"cost":4,"hit":1088.256968597745,"lucky":0,"luckyDmg":0,"maxHp":1,"mit":0,"name":"Belobog Robot","place":"on","spd":0,"stars":1,"summon":{"bond":"Mr. Yang","emoji":"🤖","note":"400% base DMG","spd":150}}
+     {"cost":4,"hit":408.0963632241544,"lucky":0,"luckyDmg":0,"maxHp":1,"mit":0,"name":"Belobog Robot","place":"on","robot":true,"spd":0,"stars":1,"summon":{"bond":"Mr. Yang","emoji":"🤖","note":"400% base DMG","spd":150}}
     ],
     "boss": false,
     "enemies": [
@@ -5101,7 +5004,7 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
-    "power": 1485.7420328206888,
+    "power": 1280.8120972592146,
     "saved": false,
     "trotter": false,
     "won": true,
@@ -5148,13 +5051,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -5164,10 +5061,9 @@
      {"combatStar":2,"defense":{"hp":0.3,"mit":0.08},"eligible":true,"name":"Natasha","noBonds":229.99999999999997,"offense":241.56862745098042,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":287.6116504854369,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4},
      {"combatStar":1,"defense":{"hp":0,"mit":0.08},"eligible":true,"name":"Luocha","noBonds":150,"offense":181.1764705882353,"ownStrength":150,"permanentStar":1,"place":"off","plot":0,"power":187.5728155339806,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0.08,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0.08,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":5}
     ],
-    "power": 1485.7420328206888,
+    "power": 1280.8120972592146,
     "raw": 1040,
     "robot": {
-     "bonus": 0.16,
      "mult": 400,
      "spd": 150
     },
@@ -5378,13 +5274,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -5584,13 +5474,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -5851,13 +5735,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -6102,13 +5980,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -6342,13 +6214,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -6609,13 +6475,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -6882,13 +6742,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -7135,13 +6989,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -7406,13 +7254,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -7663,13 +7505,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -7921,13 +7757,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -8166,13 +7996,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 0
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -8459,13 +8283,7 @@
      "punchlineStart": 1,
      "turnsEstimate": 3
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -8780,13 +8598,7 @@
      "punchlineStart": 2,
      "turnsEstimate": 3
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [
      {"name":"Silver Wolf LV.999","tiers":[{"at":180,"mult":1.144578313253012}]}
     ],
@@ -9208,13 +9020,7 @@
      "punchlineStart": 3,
      "turnsEstimate": 3
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [
      {"name":"Silver Wolf LV.999","tiers":[{"at":180,"mult":1.1904761904761905}]}
     ],
@@ -9685,13 +9491,7 @@
      "punchlineStart": 4,
      "turnsEstimate": 4
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [
      {"name":"Silver Wolf LV.999","tiers":[{"at":180,"mult":1.1904761904761905}]}
     ],
@@ -10031,13 +9831,7 @@
      "punchlineStart": 4,
      "turnsEstimate": 4
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [
      {"name":"Silver Wolf LV.999","tiers":[{"at":180,"mult":1.404494382022472},{"at":240,"mult":1.5591397849462365},{"at":300,"mult":1.7010309278350517}]}
     ],
@@ -10590,13 +10384,7 @@
      "punchlineStart": 4,
      "turnsEstimate": 4
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [
      {"name":"Silver Wolf LV.999","tiers":[{"at":180,"mult":1.1904761904761905}]}
     ],
@@ -10854,13 +10642,7 @@
      "punchlineStart": 0,
      "turnsEstimate": 2
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [],
     "idle": [],
     "per": [
@@ -11155,13 +10937,7 @@
      "punchlineStart": 4,
      "turnsEstimate": 6
     },
-    "express": {
-     "bonus": 0,
-     "collisions": 0,
-     "mult": 0,
-     "rail": 0,
-     "spd": 0
-    },
+    "express": null,
     "hiddenMmr": [
      {"name":"Silver Wolf LV.999","tiers":[{"at":180,"mult":1.2352941176470589}]}
     ],
@@ -11229,11 +11005,11 @@
     "breaks": 0,
     "cleared": 1,
     "dealt": [
-     4361.543089675646,
-     6935.974599967256,
-     6720.534215748221,
-     7969.045518976287,
-     1027.6876975776643
+     4803.479504751782,
+     7008.72134916324,
+     6338.914999950965,
+     8186.026958881914,
+     677.6423091971742
     ],
     "effects": [
      {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
@@ -11249,7 +11025,7 @@
      {"id":"a3:turn","owner":"a3","path":"turn","source":"turn move"},
      {"id":"a3:break","owner":"a3","path":"break","source":"Weakness Break"},
      {"id":"a3:overkill","owner":"a3","path":"overkill","source":"overkill carried to the next enemy"},
-     {"id":"a4:express","owner":"a4","path":"express","source":"Trailblaze Silver Rail"},
+     {"id":"store:express","owner":"a4","path":"express","source":"Trailblaze Silver Rail"},
      {"id":"a4:break","owner":"a4","path":"break","source":"Weakness Break"},
      {"id":"a4:overkill","owner":"a4","path":"overkill","source":"overkill carried to the next enemy"},
      {"id":"e0:enemy","owner":"e0","path":"enemy","source":"attack"},
@@ -11261,27 +11037,32 @@
     ],
     "end": 199.92266508040484,
     "events": [
-     {"amount":1027.6876975776643,"attack":1,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":0,"t":1,"to":"e0"},
-     {"amount":1973.9550937495662,"attack":2,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":1,"t":95.51065415412619,"to":"e0"},
-     {"kind":"kill","seq":2,"t":95.51065415412619,"text":"Furiae Archer defeated","to":"e0"},
-     {"amount":3001.6427913272305,"attack":3,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":3,"t":98.60504477866925,"to":"e1"},
-     {"kind":"kill","seq":4,"t":98.60504477866925,"text":"Furiae Archer defeated","to":"e1"},
-     {"kind":"wave","seq":5,"t":98.60504477866925,"text":"Wave 2"},
-     {"amount":3001.6427913272305,"attack":4,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":6,"t":99.12878851592541,"to":"e2"},
-     {"kind":"kill","seq":7,"t":99.12878851592541,"text":"Furiae Archer defeated","to":"e2"},
-     {"amount":334.56665565686535,"attack":4,"effect":"a2:overkill","from":"a2","kind":"hit","lucky":false,"seq":8,"t":99.12878851592541,"to":"e3"},
-     {"amount":2667.076135670365,"attack":5,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":9,"t":99.92266508040484,"to":"e3"},
-     {"kind":"kill","seq":10,"t":99.92266508040484,"text":"Furiae Warrior defeated","to":"e3"},
-     {"amount":1555.2561965760417,"attack":5,"effect":"a3:overkill","from":"a3","kind":"hit","lucky":false,"seq":11,"t":99.92266508040484,"to":"e4"},
-     {"amount":2387.58799592608,"attack":6,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":12,"t":191.66450030797233,"to":"e4"},
-     {"amount":293.905991247071,"attack":7,"effect":"e5:enemy","from":"e5","kind":"hit","seq":13,"t":193.5097948285282,"to":"a0"},
-     {"amount":3561.262785815955,"attack":8,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":14,"t":198.60504477866925,"to":"e4"},
-     {"kind":"kill","seq":15,"t":198.60504477866925,"text":"Furiae Praetor defeated","to":"e4"},
-     {"amount":373.0690228240714,"attack":8,"effect":"a1:overkill","from":"a1","kind":"hit","lucky":false,"seq":16,"t":198.60504477866925,"to":"e5"},
-     {"amount":3384.3247687641247,"attack":9,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":17,"t":199.1287885159254,"to":"e5"},
-     {"amount":3746.713186729881,"attack":10,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":18,"t":199.92266508040484,"to":"e5"},
-     {"kind":"kill","seq":19,"t":199.92266508040484,"text":"Moonlit Pegasus defeated","to":"e5"},
-     {"kind":"end","seq":20,"t":199.92266508040484,"text":"All enemies defeated"}
+     {"attack":1,"effect":"store:express","from":"a4","fuel":0,"kind":"collision","seq":0,"t":0,"text":"Astral Express collision"},
+     {"amount":342.56256585922137,"attack":1,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":1,"t":0,"to":"e0"},
+     {"amount":335.07974333795283,"attack":1,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":2,"t":0,"to":"e1"},
+     {"amount":2257.2493628085276,"attack":2,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":3,"t":95.51065415412619,"to":"e0"},
+     {"amount":209.86595241304866,"attack":3,"effect":"e0:enemy","from":"e0","kind":"hit","seq":4,"t":96.2904445854185,"to":"a1"},
+     {"amount":401.8308626594817,"attack":4,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":5,"t":98.60504477866925,"to":"e0"},
+     {"kind":"kill","seq":6,"t":98.60504477866925,"text":"Furiae Archer defeated","to":"e0"},
+     {"amount":2666.5630479892775,"attack":4,"effect":"a1:overkill","from":"a1","kind":"hit","lucky":false,"seq":7,"t":98.60504477866925,"to":"e1"},
+     {"kind":"kill","seq":8,"t":98.60504477866925,"text":"Furiae Archer defeated","to":"e1"},
+     {"kind":"wave","seq":9,"t":98.60504477866925,"text":"Wave 2"},
+     {"amount":3001.6427913272305,"attack":5,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":10,"t":99.12878851592541,"to":"e2"},
+     {"kind":"kill","seq":11,"t":99.12878851592541,"text":"Furiae Archer defeated","to":"e2"},
+     {"amount":317.9463500833595,"attack":5,"effect":"a2:overkill","from":"a2","kind":"hit","lucky":false,"seq":12,"t":99.12878851592541,"to":"e3"},
+     {"amount":2683.696441243871,"attack":6,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":13,"t":99.92266508040484,"to":"e3"},
+     {"kind":"kill","seq":14,"t":99.92266508040484,"text":"Furiae Warrior defeated","to":"e3"},
+     {"amount":1434.6875081578364,"attack":6,"effect":"a3:overkill","from":"a3","kind":"hit","lucky":false,"seq":15,"t":99.92266508040484,"to":"e4"},
+     {"amount":2546.230141943254,"attack":7,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":16,"t":191.66450030797233,"to":"e4"},
+     {"amount":310.9155243127253,"attack":8,"effect":"e4:enemy","from":"e4","kind":"hit","seq":17,"t":192.86315276044073,"to":"a1"},
+     {"amount":333.96918410334547,"attack":9,"effect":"e5:enemy","from":"e5","kind":"hit","seq":18,"t":197.04006024328794,"to":"a1"},
+     {"amount":3523.1893282169863,"attack":10,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":19,"t":198.60504477866925,"to":"e4"},
+     {"kind":"kill","seq":20,"t":198.60504477866925,"text":"Furiae Praetor defeated","to":"e4"},
+     {"amount":417.1381102974951,"attack":10,"effect":"a1:overkill","from":"a1","kind":"hit","lucky":false,"seq":21,"t":198.60504477866925,"to":"e5"},
+     {"amount":3019.325858540375,"attack":11,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":22,"t":199.1287885159254,"to":"e5"},
+     {"amount":4067.6430094802067,"attack":12,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":23,"t":199.92266508040484,"to":"e5"},
+     {"kind":"kill","seq":24,"t":199.92266508040484,"text":"Moonlit Pegasus defeated","to":"e5"},
+     {"kind":"end","seq":25,"t":199.92266508040484,"text":"All enemies defeated"}
     ],
     "falls": 0,
     "kills": 6,
@@ -11290,13 +11071,15 @@
     "penalty": 0,
     "squadHpHits": 0,
     "turns": [
-     {"id":"a4","t":1},
+     {"id":"a4","t":0},
      {"id":"a0","t":95.51065415412619},
+     {"id":"e0","t":96.2904445854185},
      {"id":"a1","t":98.60504477866925},
      {"id":"a2","t":99.12878851592541},
      {"id":"a3","t":99.92266508040484},
      {"id":"a0","t":191.66450030797233},
-     {"id":"e5","t":193.5097948285282},
+     {"id":"e4","t":192.86315276044073},
+     {"id":"e5","t":197.04006024328794},
      {"id":"a1","t":198.60504477866925},
      {"id":"a2","t":199.1287885159254},
      {"id":"a3","t":199.92266508040484}
@@ -11307,7 +11090,7 @@
      {"cost":4,"id":"a1","idle":false,"maxHp":2080,"name":"Himeko • Nova","place":"on","side":"ally","stars":2},
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"March 7th (The Hunt)","place":"off","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Sunday","place":"off","side":"ally","stars":2},
-     {"cost":5,"id":"a4","idle":false,"maxHp":1,"name":"Astral Express","place":"on","side":"ally","stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"crashes in at the start","spd":0}},
+     {"cost":5,"id":"a4","idle":false,"maxHp":1,"name":"Astral Express","place":"on","side":"ally","stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"Warp at battle start","once":"store:express","spd":0}},
      {"id":"e0","maxHp":3002,"name":"Furiae Archer","side":"enemy","wave":1},
      {"id":"e1","maxHp":3002,"name":"Furiae Archer","side":"enemy","wave":1},
      {"id":"e2","maxHp":3002,"name":"Furiae Archer","side":"enemy","wave":2},
@@ -11324,7 +11107,7 @@
      {"brk":0,"cost":4,"energy":0,"healingStrength":0,"hit":3919.999999999999,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":2080,"mit":0,"name":"Himeko • Nova","place":"on","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
      {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":3325.538461538462,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1300,"mit":0,"name":"March 7th (The Hunt)","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
      {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":4156.923076923077,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1560,"mit":0,"name":"Sunday","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"cost":5,"express":true,"hit":320.03888473985563,"lucky":0,"luckyDmg":0,"maxHp":1,"mit":0,"name":"Astral Express","place":"on","spd":0,"stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"crashes in at the start","spd":0}}
+     {"cost":5,"express":{"consumed":0,"enh":{"fuel":0,"rail":0,"spd":0},"expressMult":1,"fuel":0,"level":1,"mult":250,"railCap":0,"share":0.025,"spd":0,"whistles":[]},"hit":320.03888473985563,"lucky":0,"luckyDmg":0,"maxHp":1,"mit":0,"name":"Astral Express","place":"on","spd":0,"stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"Warp at battle start","once":"store:express","spd":0}}
     ],
     "boss": false,
     "enemies": [
@@ -11353,8 +11136,9 @@
     ],
     "enemy": 833.789664257564,
     "express": {
-     "bonus": 0.025,
-     "collisions": 1
+     "collisions": 1,
+     "fuel": 0,
+     "rail": 0
     },
     "gold": {
      "base": 6,
@@ -11366,7 +11150,7 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
-    "power": 1056.16,
+    "power": 1030.4,
     "saved": false,
     "trotter": false,
     "won": true,
@@ -11412,11 +11196,16 @@
      "turnsEstimate": 0
     },
     "express": {
-     "bonus": 0.025,
-     "collisions": 1,
+     "consumed": 0,
+     "enh": {"fuel":0,"rail":0,"spd":0},
+     "expressMult": 1,
+     "fuel": 0,
+     "level": 1,
      "mult": 250,
-     "rail": 0,
-     "spd": 0
+     "railCap": 0,
+     "share": 0.025,
+     "spd": 0,
+     "whistles": []
     },
     "hiddenMmr": [],
     "idle": [],
@@ -11426,7 +11215,7 @@
      {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"March 7th (The Hunt)","noBonds":184,"offense":179.20000000000002,"ownStrength":160,"permanentStar":2,"place":"off","plot":0,"power":206.08,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":3},
      {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Sunday","noBonds":229.99999999999997,"offense":224.00000000000003,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":257.59999999999997,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4}
     ],
-    "power": 1056.16,
+    "power": 1030.4,
     "raw": 920,
     "robot": null,
     "rules": null,
@@ -11449,7 +11238,7 @@
     "hp": 100,
     "level": 10,
     "log": [
-     "Trailblaze Power +45 (+35 Fuel) → 110.",
+     "Trailblaze Power +45 (+25 Fuel) → 100.",
      "P2-1 Combat vs Strifront Legion: cleared · +11 gold."
     ],
     "maxHp": null,
@@ -11471,22 +11260,22 @@
     "tick": 3,
     "trailblazePower": {
      "consumed": 90,
-     "earned": 200,
-     "tp": 110
+     "earned": 190,
+     "tp": 100
     },
     "xp": 0
    },
    "family": "express",
    "fight": {
-    "avLeft": 50.83566567115486,
+    "avLeft": 51.38895723444875,
     "breaks": 0,
     "cleared": 1,
     "dealt": [
-     1607.9935824564673,
-     8082.329879745839,
-     1544.0320437948126,
-     6288.845952519038,
-     13667.813154270352
+     7540.659978905958,
+     9950.991785562606,
+     498.47479444039254,
+     5915.621477999119,
+     7285.266575878431
     ],
     "effects": [
      {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
@@ -11502,7 +11291,7 @@
      {"id":"a3:turn","owner":"a3","path":"turn","source":"turn move"},
      {"id":"a3:break","owner":"a3","path":"break","source":"Weakness Break"},
      {"id":"a3:overkill","owner":"a3","path":"overkill","source":"overkill carried to the next enemy"},
-     {"id":"a4:express","owner":"a4","path":"express","source":"Trailblaze Silver Rail"},
+     {"id":"store:express","owner":"a4","path":"express","source":"Trailblaze Silver Rail"},
      {"id":"a4:break","owner":"a4","path":"break","source":"Weakness Break"},
      {"id":"a4:overkill","owner":"a4","path":"overkill","source":"overkill carried to the next enemy"},
      {"id":"e0:enemy","owner":"e0","path":"enemy","source":"attack"},
@@ -11511,29 +11300,44 @@
      {"id":"e3:enemy","owner":"e3","path":"enemy","source":"attack"},
      {"id":"e4:enemy","owner":"e4","path":"enemy","source":"attack"}
     ],
-    "end": 199.16433432884514,
+    "end": 198.61104276555125,
     "events": [
-     {"amount":2641.094564241186,"attack":1,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":0,"t":32.87045422541754,"to":"e0"},
-     {"amount":2612.531165209191,"attack":2,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":1,"t":66.20378755875088,"to":"e0"},
-     {"amount":984.5771931069244,"attack":3,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":2,"t":94.71401985042927,"to":"e0"},
-     {"kind":"kill","seq":3,"t":94.71401985042927,"text":"Furiae Warrior defeated","to":"e0"},
-     {"amount":4004.305592488496,"attack":4,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":4,"t":98.61104276555125,"to":"e1"},
-     {"amount":2233.8973300688053,"attack":5,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":5,"t":99.16433432884514,"to":"e1"},
-     {"kind":"kill","seq":6,"t":99.16433432884514,"text":"Furiae Warrior defeated","to":"e1"},
-     {"amount":1894.7699871502741,"attack":5,"effect":"a3:overkill","from":"a3","kind":"hit","lucky":false,"seq":7,"t":99.16433432884514,"to":"e2"},
-     {"amount":2799.4008916122143,"attack":6,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":8,"t":99.5371208920842,"to":"e2"},
-     {"amount":1544.0320437948126,"attack":7,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":9,"t":99.6417124933796,"to":"e2"},
-     {"kind":"kill","seq":10,"t":99.6417124933796,"text":"Furiae Warrior defeated","to":"e2"},
-     {"kind":"wave","seq":11,"t":99.6417124933796,"text":"Wave 2"},
-     {"amount":2742.7762368012222,"attack":8,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":12,"t":132.87045422541755,"to":"e3"},
-     {"amount":2872.0102964065363,"attack":9,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":13,"t":166.2037875587509,"to":"e3"},
-     {"amount":623.4163893495429,"attack":10,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":14,"t":190.8678660042754,"to":"e3"},
-     {"kind":"kill","seq":15,"t":190.8678660042754,"text":"Furiae Warrior defeated","to":"e3"},
-     {"amount":241.51081466089704,"attack":11,"effect":"e4:enemy","from":"e4","kind":"hit","seq":16,"t":193.56232294439147,"to":"a1"},
-     {"amount":4078.0242872573426,"attack":12,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":17,"t":198.61104276555125,"to":"e4"},
-     {"amount":2160.178635299959,"attack":13,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":18,"t":199.16433432884514,"to":"e4"},
-     {"kind":"kill","seq":19,"t":199.16433432884514,"text":"Furiae Archer defeated","to":"e4"},
-     {"kind":"end","seq":20,"t":199.16433432884514,"text":"All enemies defeated"}
+     {"attack":1,"effect":"store:express","from":"a4","fuel":5,"kind":"collision","seq":0,"t":33.333333333333336,"text":"Astral Express collision"},
+     {"amount":633.2207821415748,"attack":1,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":1,"t":33.333333333333336,"to":"e0"},
+     {"amount":595.0292101254845,"attack":1,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":2,"t":33.333333333333336,"to":"e1"},
+     {"amount":588.5939779325054,"attack":1,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":3,"t":33.333333333333336,"to":"e2"},
+     {"attack":1,"effect":"store:express","from":"a4","kind":"rail","seq":4,"stacks":1,"t":33.333333333333336,"text":"Light Rail ×1"},
+     {"attack":2,"effect":"store:express","from":"a4","fuel":5,"kind":"collision","seq":5,"t":66.66666666666667,"text":"Astral Express collision"},
+     {"amount":574.5337217041213,"attack":2,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":6,"t":66.66666666666667,"to":"e0"},
+     {"amount":621.1514393768908,"attack":2,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":7,"t":66.66666666666667,"to":"e1"},
+     {"amount":653.7952896788115,"attack":2,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":8,"t":66.66666666666667,"to":"e2"},
+     {"attack":2,"effect":"store:express","from":"a4","kind":"rail","seq":9,"stacks":2,"t":66.66666666666667,"text":"Light Rail ×2"},
+     {"amount":3704.816642301068,"attack":3,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":10,"t":94.71401985042927,"to":"e2"},
+     {"amount":242.5260082029831,"attack":4,"effect":"e0:enemy","from":"e0","kind":"hit","seq":11,"t":95.34636340111322,"to":"a1"},
+     {"amount":1290.997012644917,"attack":5,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":12,"t":98.61104276555125,"to":"e2"},
+     {"kind":"kill","seq":13,"t":98.61104276555125,"text":"Furiae Warrior defeated","to":"e2"},
+     {"amount":3638.374419327019,"attack":5,"effect":"a1:overkill","from":"a1","kind":"hit","lucky":false,"seq":14,"t":98.61104276555125,"to":"e1"},
+     {"amount":1383.6478537279067,"attack":6,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":15,"t":99.16433432884514,"to":"e1"},
+     {"kind":"kill","seq":16,"t":99.16433432884514,"text":"Furiae Warrior defeated","to":"e1"},
+     {"amount":4531.973624271212,"attack":6,"effect":"a3:overkill","from":"a3","kind":"hit","lucky":false,"seq":17,"t":99.16433432884514,"to":"e0"},
+     {"amount":498.47479444039254,"attack":7,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":18,"t":99.6417124933796,"to":"e0"},
+     {"kind":"kill","seq":19,"t":99.6417124933796,"text":"Furiae Warrior defeated","to":"e0"},
+     {"kind":"wave","seq":20,"t":99.6417124933796,"text":"Wave 2"},
+     {"attack":8,"effect":"store:express","from":"a4","fuel":5,"kind":"collision","seq":21,"t":100,"text":"Astral Express collision"},
+     {"amount":632.5867487724952,"attack":8,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":22,"t":100,"to":"e3"},
+     {"amount":664.6434976154059,"attack":8,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":23,"t":100,"to":"e4"},
+     {"attack":9,"effect":"store:express","from":"a4","fuel":5,"kind":"collision","seq":24,"t":133.33333333333334,"text":"Astral Express collision"},
+     {"amount":562.1321585082324,"attack":9,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":25,"t":133.33333333333334,"to":"e3"},
+     {"amount":566.7212339585793,"attack":9,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":26,"t":133.33333333333334,"to":"e4"},
+     {"attack":10,"effect":"store:express","from":"a4","fuel":5,"kind":"collision","seq":27,"t":166.66666666666666,"text":"Astral Express collision"},
+     {"amount":635.058106582766,"attack":10,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":28,"t":166.66666666666666,"to":"e3"},
+     {"amount":557.8004094815636,"attack":10,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":29,"t":166.66666666666666,"to":"e4"},
+     {"amount":3835.84333660489,"attack":11,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":30,"t":190.8678660042754,"to":"e3"},
+     {"amount":572.5825720889175,"attack":12,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":31,"t":198.61104276555125,"to":"e3"},
+     {"kind":"kill","seq":32,"t":198.61104276555125,"text":"Furiae Warrior defeated","to":"e3"},
+     {"amount":4449.037781501753,"attack":12,"effect":"a1:overkill","from":"a1","kind":"hit","lucky":false,"seq":33,"t":198.61104276555125,"to":"e4"},
+     {"kind":"kill","seq":34,"t":198.61104276555125,"text":"Furiae Archer defeated","to":"e4"},
+     {"kind":"end","seq":35,"t":198.61104276555125,"text":"All enemies defeated"}
     ],
     "falls": 0,
     "kills": 5,
@@ -11542,19 +11346,18 @@
     "penalty": 0,
     "squadHpHits": 0,
     "turns": [
-     {"id":"a4","t":32.87045422541754},
-     {"id":"a4","t":66.20378755875088},
+     {"id":"a4","t":33.333333333333336},
+     {"id":"a4","t":66.66666666666667},
      {"id":"a0","t":94.71401985042927},
+     {"id":"e0","t":95.34636340111322},
      {"id":"a1","t":98.61104276555125},
      {"id":"a3","t":99.16433432884514},
-     {"id":"a4","t":99.5371208920842},
      {"id":"a2","t":99.6417124933796},
-     {"id":"a4","t":132.87045422541755},
-     {"id":"a4","t":166.2037875587509},
+     {"id":"a4","t":100},
+     {"id":"a4","t":133.33333333333334},
+     {"id":"a4","t":166.66666666666666},
      {"id":"a0","t":190.8678660042754},
-     {"id":"e4","t":193.56232294439147},
-     {"id":"a1","t":198.61104276555125},
-     {"id":"a3","t":199.16433432884514}
+     {"id":"a1","t":198.61104276555125}
     ],
     "ultimates": 0,
     "units": [
@@ -11562,7 +11365,7 @@
      {"cost":4,"id":"a1","idle":false,"maxHp":2080,"name":"Himeko • Nova","place":"on","side":"ally","stars":2},
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"March 7th (The Hunt)","place":"off","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Sunday","place":"off","side":"ally","stars":2},
-     {"cost":5,"id":"a4","idle":false,"maxHp":1,"name":"Astral Express","place":"on","side":"ally","stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"300 SPD","spd":300}},
+     {"cost":5,"id":"a4","idle":false,"maxHp":1,"name":"Astral Express","place":"on","side":"ally","stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"300 SPD","once":"store:express","spd":300}},
      {"id":"e0","maxHp":6238,"name":"Furiae Warrior","side":"enemy","wave":1},
      {"id":"e1","maxHp":6238,"name":"Furiae Warrior","side":"enemy","wave":1},
      {"id":"e2","maxHp":6238,"name":"Furiae Warrior","side":"enemy","wave":1},
@@ -11574,11 +11377,11 @@
    "input": {
     "affixes": [],
     "allies": [
-     {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":1399.0938511326856,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1300,"mit":0,"name":"Welt","place":"on","plotArmor":false,"profile":{"moves":{"assumed":["turn"],"turn":[{"count":1,"mult":1.75,"raw":1.75,"stat":"ATK","target":"one"}],"ult":[{"count":1,"mult":0.9,"raw":0.9,"stat":"ATK","target":"all"},{"count":4,"mult":0.45,"raw":0.45,"stat":"ATK","target":"random"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0.04,"stars":2,"support":0},
-     {"brk":0,"cost":4,"energy":0,"healingStrength":0,"hit":3919.999999999999,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":2080,"mit":0,"name":"Himeko • Nova","place":"on","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":3325.538461538462,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1300,"mit":0,"name":"March 7th (The Hunt)","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":4156.923076923077,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1560,"mit":0,"name":"Sunday","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"cost":5,"express":true,"hit":2698.994594639449,"lucky":0,"luckyDmg":0,"maxHp":1,"mit":0,"name":"Astral Express","place":"on","spd":0,"stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"300 SPD","spd":300}}
+     {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":1399.0938511326856,"idle":false,"initial":{"dmg":0,"strength":1.12},"items":0,"lucky":0,"luckyDmg":0,"maxHp":1300,"mit":0,"name":"Welt","place":"on","plotArmor":false,"profile":{"moves":{"assumed":["turn"],"turn":[{"count":1,"mult":1.75,"raw":1.75,"stat":"ATK","target":"one"}],"ult":[{"count":1,"mult":0.9,"raw":0.9,"stat":"ATK","target":"all"},{"count":4,"mult":0.45,"raw":0.45,"stat":"ATK","target":"random"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0.04,"stars":2,"support":0},
+     {"brk":0,"cost":4,"energy":0,"healingStrength":0,"hit":3919.999999999999,"idle":false,"initial":{"dmg":0,"strength":1.12},"items":0,"lucky":0,"luckyDmg":0,"maxHp":2080,"mit":0,"name":"Himeko • Nova","place":"on","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
+     {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":3325.538461538462,"idle":false,"initial":{"dmg":0,"strength":1.12},"items":0,"lucky":0,"luckyDmg":0,"maxHp":1300,"mit":0,"name":"March 7th (The Hunt)","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
+     {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":4156.923076923077,"idle":false,"initial":{"dmg":0,"strength":1.12},"items":0,"lucky":0,"luckyDmg":0,"maxHp":1560,"mit":0,"name":"Sunday","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
+     {"cost":5,"express":{"consumed":90,"enh":{"fuel":1,"rail":1,"spd":0},"expressMult":1,"fuel":5,"level":2,"mult":475,"railCap":2,"share":0.0475,"spd":300,"whistles":[]},"hit":608.0738810057256,"lucky":0,"luckyDmg":0,"maxHp":1,"mit":0,"name":"Astral Express","place":"on","spd":0,"stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"300 SPD","once":"store:express","spd":300}}
     ],
     "boss": false,
     "enemies": [
@@ -11604,8 +11407,9 @@
     ],
     "enemy": 1155.2227634365372,
     "express": {
-     "bonus": 0.6325000000000001,
-     "collisions": 7
+     "collisions": 5,
+     "fuel": 25,
+     "rail": 2
     },
     "gold": {
      "base": 6,
@@ -11617,7 +11421,7 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
-    "power": 1682.1280000000002,
+    "power": 1030.4,
     "saved": false,
     "trotter": false,
     "won": true,
@@ -11663,11 +11467,16 @@
      "turnsEstimate": 0
     },
     "express": {
-     "bonus": 0.6325000000000001,
-     "collisions": 7,
+     "consumed": 90,
+     "enh": {"fuel":1,"rail":1,"spd":0},
+     "expressMult": 1,
+     "fuel": 5,
+     "level": 2,
      "mult": 475,
-     "rail": 2,
-     "spd": 300
+     "railCap": 2,
+     "share": 0.0475,
+     "spd": 300,
+     "whistles": []
     },
     "hiddenMmr": [],
     "idle": [],
@@ -11677,7 +11486,7 @@
      {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"March 7th (The Hunt)","noBonds":184,"offense":179.20000000000002,"ownStrength":160,"permanentStar":2,"place":"off","plot":0,"power":206.08,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":3},
      {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Sunday","noBonds":229.99999999999997,"offense":224.00000000000003,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":257.59999999999997,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4}
     ],
-    "power": 1682.1280000000002,
+    "power": 1030.4,
     "raw": 920,
     "robot": null,
     "rules": null,
@@ -11700,7 +11509,7 @@
     "hp": 100,
     "level": 10,
     "log": [
-     "Trailblaze Power +45 (+45 Fuel) → 120.",
+     "Trailblaze Power +45 (+10 Fuel) → 85.",
      "P1-4 Combat vs Strifront Legion: cleared · +11 gold."
     ],
     "maxHp": null,
@@ -11722,22 +11531,22 @@
     "tick": 3,
     "trailblazePower": {
      "consumed": 90,
-     "earned": 210,
-     "tp": 120
+     "earned": 175,
+     "tp": 85
     },
     "xp": 0
    },
    "family": "express",
    "fight": {
-    "avLeft": 200.61738838651218,
+    "avLeft": 200.41768476681318,
     "breaks": 0,
     "cleared": 1,
     "dealt": [
-     3634.659498869157,
-     3634.659498869157,
+     486.107898579721,
+     1627.1930956137471,
      0,
-     0,
-     10903.97849660747
+     7269.318997738314,
+     8790.677502414002
     ],
     "effects": [
      {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
@@ -11753,7 +11562,7 @@
      {"id":"a3:turn","owner":"a3","path":"turn","source":"turn move"},
      {"id":"a3:break","owner":"a3","path":"break","source":"Weakness Break"},
      {"id":"a3:overkill","owner":"a3","path":"overkill","source":"overkill carried to the next enemy"},
-     {"id":"a4:express","owner":"a4","path":"express","source":"Trailblaze Silver Rail"},
+     {"id":"store:express","owner":"a4","path":"express","source":"Trailblaze Silver Rail"},
      {"id":"a4:break","owner":"a4","path":"break","source":"Weakness Break"},
      {"id":"a4:overkill","owner":"a4","path":"overkill","source":"overkill carried to the next enemy"},
      {"id":"e0:enemy","owner":"e0","path":"enemy","source":"attack"},
@@ -11762,21 +11571,30 @@
      {"id":"e3:enemy","owner":"e3","path":"enemy","source":"attack"},
      {"id":"e4:enemy","owner":"e4","path":"enemy","source":"attack"}
     ],
-    "end": 99.38261161348782,
+    "end": 99.58231523318682,
     "events": [
-     {"amount":3634.659498869157,"attack":1,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":0,"t":32.89811268212119,"to":"e0"},
-     {"kind":"kill","seq":1,"t":32.89811268212119,"text":"Furiae Warrior defeated","to":"e0"},
-     {"amount":3634.659498869157,"attack":1,"effect":"a4:overkill","from":"a4","kind":"hit","lucky":false,"seq":2,"t":32.89811268212119,"to":"e1"},
-     {"kind":"kill","seq":3,"t":32.89811268212119,"text":"Furiae Warrior defeated","to":"e1"},
-     {"amount":369.6124403943702,"attack":1,"effect":"a4:overkill","from":"a4","kind":"hit","lucky":false,"seq":4,"t":32.89811268212119,"to":"e2"},
-     {"amount":3265.0470584747864,"attack":2,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":5,"t":66.23144601545452,"to":"e2"},
-     {"kind":"kill","seq":6,"t":66.23144601545452,"text":"Furiae Warrior defeated","to":"e2"},
-     {"kind":"wave","seq":7,"t":66.23144601545452,"text":"Wave 2"},
-     {"amount":3634.659498869157,"attack":3,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":8,"t":91.26124491018278,"to":"e3"},
-     {"kind":"kill","seq":9,"t":91.26124491018278,"text":"Furiae Archer defeated","to":"e3"},
-     {"amount":3634.659498869157,"attack":4,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":10,"t":99.38261161348782,"to":"e4"},
-     {"kind":"kill","seq":11,"t":99.38261161348782,"text":"Furiae Warrior defeated","to":"e4"},
-     {"kind":"end","seq":12,"t":99.38261161348782,"text":"All enemies defeated"}
+     {"attack":1,"effect":"store:express","from":"a4","fuel":5,"kind":"collision","seq":0,"t":33.333333333333336,"text":"Astral Express collision"},
+     {"amount":1608.887884146675,"attack":1,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":1,"t":33.333333333333336,"to":"e0"},
+     {"amount":1377.892376565781,"attack":1,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":2,"t":33.333333333333336,"to":"e1"},
+     {"amount":1369.198098920246,"attack":1,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":3,"t":33.333333333333336,"to":"e2"},
+     {"attack":1,"effect":"store:express","from":"a4","kind":"rail","seq":4,"stacks":1,"t":33.333333333333336,"text":"Light Rail ×1"},
+     {"attack":2,"effect":"store:express","from":"a4","fuel":5,"kind":"collision","seq":5,"t":66.66666666666667,"text":"Astral Express collision"},
+     {"amount":1539.6637161427607,"attack":2,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":6,"t":66.66666666666667,"to":"e0"},
+     {"amount":1463.7182048085986,"attack":2,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":7,"t":66.66666666666667,"to":"e1"},
+     {"amount":1431.3172218299412,"attack":2,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":8,"t":66.66666666666667,"to":"e2"},
+     {"attack":2,"effect":"store:express","from":"a4","kind":"rail","seq":9,"stacks":2,"t":66.66666666666667,"text":"Light Rail ×2"},
+     {"amount":486.107898579721,"attack":3,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":10,"t":91.26124491018278,"to":"e0"},
+     {"kind":"kill","seq":11,"t":91.26124491018278,"text":"Furiae Warrior defeated","to":"e0"},
+     {"amount":793.0489174947772,"attack":4,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":12,"t":99.38261161348782,"to":"e1"},
+     {"kind":"kill","seq":13,"t":99.38261161348782,"text":"Furiae Warrior defeated","to":"e1"},
+     {"amount":834.1441781189699,"attack":4,"effect":"a1:overkill","from":"a1","kind":"hit","lucky":false,"seq":14,"t":99.38261161348782,"to":"e2"},
+     {"kind":"kill","seq":15,"t":99.38261161348782,"text":"Furiae Warrior defeated","to":"e2"},
+     {"kind":"wave","seq":16,"t":99.38261161348782,"text":"Wave 2"},
+     {"amount":3634.659498869157,"attack":5,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":17,"t":99.58231523318682,"to":"e3"},
+     {"kind":"kill","seq":18,"t":99.58231523318682,"text":"Furiae Archer defeated","to":"e3"},
+     {"amount":3634.659498869157,"attack":5,"effect":"a3:overkill","from":"a3","kind":"hit","lucky":false,"seq":19,"t":99.58231523318682,"to":"e4"},
+     {"kind":"kill","seq":20,"t":99.58231523318682,"text":"Furiae Warrior defeated","to":"e4"},
+     {"kind":"end","seq":21,"t":99.58231523318682,"text":"All enemies defeated"}
     ],
     "falls": 0,
     "kills": 5,
@@ -11785,10 +11603,11 @@
     "penalty": 0,
     "squadHpHits": 0,
     "turns": [
-     {"id":"a4","t":32.89811268212119},
-     {"id":"a4","t":66.23144601545452},
+     {"id":"a4","t":33.333333333333336},
+     {"id":"a4","t":66.66666666666667},
      {"id":"a0","t":91.26124491018278},
-     {"id":"a1","t":99.38261161348782}
+     {"id":"a1","t":99.38261161348782},
+     {"id":"a3","t":99.58231523318682}
     ],
     "ultimates": 0,
     "units": [
@@ -11796,7 +11615,7 @@
      {"cost":4,"id":"a1","idle":false,"maxHp":2560,"name":"Himeko • Nova","place":"on","side":"ally","stars":3},
      {"cost":1,"id":"a2","idle":false,"maxHp":1600,"name":"March 7th (The Hunt)","place":"off","side":"ally","stars":3},
      {"cost":2,"id":"a3","idle":false,"maxHp":1920,"name":"Sunday","place":"off","side":"ally","stars":3},
-     {"cost":5,"id":"a4","idle":false,"maxHp":1,"name":"Astral Express","place":"on","side":"ally","stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"300 SPD","spd":300}},
+     {"cost":5,"id":"a4","idle":false,"maxHp":1,"name":"Astral Express","place":"on","side":"ally","stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"300 SPD","once":"store:express","spd":300}},
      {"id":"e0","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":1},
      {"id":"e1","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":1},
      {"id":"e2","maxHp":3635,"name":"Furiae Warrior","side":"enemy","wave":1},
@@ -11808,11 +11627,11 @@
    "input": {
     "affixes": [],
     "allies": [
-     {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":2463.866580588801,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1600,"mit":0,"name":"Welt","place":"on","plotArmor":false,"profile":{"moves":{"assumed":["turn"],"turn":[{"count":1,"mult":2.52,"raw":2.52,"stat":"ATK","target":"one"}],"ult":[{"count":1,"mult":1.29,"raw":1.29,"stat":"ATK","target":"all"},{"count":4,"mult":0.64,"raw":0.64,"stat":"ATK","target":"random"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0.08,"stars":3,"support":0},
-     {"brk":0,"cost":4,"energy":0,"healingStrength":0,"hit":10080,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":2560,"mit":0,"name":"Himeko • Nova","place":"on","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":3,"support":0},
-     {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":8405.253763440862,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1600,"mit":0,"name":"March 7th (The Hunt)","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":3,"support":0},
-     {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":10506.567204301076,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1920,"mit":0,"name":"Sunday","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":3,"support":0},
-     {"cost":5,"express":true,"hit":7628.004230470204,"lucky":0,"luckyDmg":0,"maxHp":1,"mit":0,"name":"Astral Express","place":"on","spd":0,"stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"300 SPD","spd":300}}
+     {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":2463.866580588801,"idle":false,"initial":{"dmg":0,"strength":1.12},"items":0,"lucky":0,"luckyDmg":0,"maxHp":1600,"mit":0,"name":"Welt","place":"on","plotArmor":false,"profile":{"moves":{"assumed":["turn"],"turn":[{"count":1,"mult":2.52,"raw":2.52,"stat":"ATK","target":"one"}],"ult":[{"count":1,"mult":1.29,"raw":1.29,"stat":"ATK","target":"all"},{"count":4,"mult":0.64,"raw":0.64,"stat":"ATK","target":"random"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0.08,"stars":3,"support":0},
+     {"brk":0,"cost":4,"energy":0,"healingStrength":0,"hit":10080,"idle":false,"initial":{"dmg":0,"strength":1.12},"items":0,"lucky":0,"luckyDmg":0,"maxHp":2560,"mit":0,"name":"Himeko • Nova","place":"on","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":3,"support":0},
+     {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":8405.253763440862,"idle":false,"initial":{"dmg":0,"strength":1.12},"items":0,"lucky":0,"luckyDmg":0,"maxHp":1600,"mit":0,"name":"March 7th (The Hunt)","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":3,"support":0},
+     {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":10506.567204301076,"idle":false,"initial":{"dmg":0,"strength":1.12},"items":0,"lucky":0,"luckyDmg":0,"maxHp":1920,"mit":0,"name":"Sunday","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":3,"support":0},
+     {"cost":5,"express":{"consumed":90,"enh":{"fuel":1,"rail":1,"spd":0},"expressMult":1,"fuel":5,"level":2,"mult":475,"railCap":2,"share":0.0475,"spd":300,"whistles":[]},"hit":1494.14515854571,"lucky":0,"luckyDmg":0,"maxHp":1,"mit":0,"name":"Astral Express","place":"on","spd":0,"stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"300 SPD","once":"store:express","spd":300}}
     ],
     "boss": false,
     "enemies": [
@@ -11838,8 +11657,9 @@
     ],
     "enemy": 560.9042436526476,
     "express": {
-     "bonus": 0.7275,
-     "collisions": 9
+     "collisions": 2,
+     "fuel": 10,
+     "rail": 2
     },
     "gold": {
      "base": 6,
@@ -11851,7 +11671,7 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
-    "power": 3056.016600000001,
+    "power": 1769.0400000000004,
     "saved": false,
     "trotter": false,
     "won": true,
@@ -11897,11 +11717,16 @@
      "turnsEstimate": 0
     },
     "express": {
-     "bonus": 0.7275,
-     "collisions": 9,
+     "consumed": 90,
+     "enh": {"fuel":1,"rail":1,"spd":0},
+     "expressMult": 1,
+     "fuel": 5,
+     "level": 2,
      "mult": 475,
-     "rail": 2,
-     "spd": 300
+     "railCap": 2,
+     "share": 0.0475,
+     "spd": 300,
+     "whistles": []
     },
     "hiddenMmr": [],
     "idle": [],
@@ -11911,7 +11736,7 @@
      {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"March 7th (The Hunt)","noBonds":286,"offense":246.40000000000003,"ownStrength":220,"permanentStar":3,"place":"off","plot":0,"power":320.32000000000005,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":3},
      {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Sunday","noBonds":357.5,"offense":308.00000000000006,"ownStrength":275,"permanentStar":3,"place":"off","plot":0,"power":400.40000000000003,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4}
     ],
-    "power": 3056.016600000001,
+    "power": 1769.0400000000004,
     "raw": 1579.5,
     "robot": null,
     "rules": null,
@@ -11963,15 +11788,15 @@
    },
    "family": "express",
    "fight": {
-    "avLeft": 100.9675492157694,
+    "avLeft": 183.31943286071726,
     "breaks": 0,
     "cleared": 1,
     "dealt": [
-     935.2705029129752,
      0,
-     5637.444800810743,
-     9957.612202814556,
-     39611.87770651281
+     0,
+     0,
+     0,
+     56142.20521305108
     ],
     "effects": [
      {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
@@ -11987,7 +11812,7 @@
      {"id":"a3:turn","owner":"a3","path":"turn","source":"turn move"},
      {"id":"a3:break","owner":"a3","path":"break","source":"Weakness Break"},
      {"id":"a3:overkill","owner":"a3","path":"overkill","source":"overkill carried to the next enemy"},
-     {"id":"a4:express","owner":"a4","path":"express","source":"Trailblaze Silver Rail"},
+     {"id":"store:express","owner":"a4","path":"express","source":"Trailblaze Silver Rail"},
      {"id":"a4:break","owner":"a4","path":"break","source":"Weakness Break"},
      {"id":"a4:overkill","owner":"a4","path":"overkill","source":"overkill carried to the next enemy"},
      {"id":"e0:enemy","owner":"e0","path":"enemy","source":"attack"},
@@ -11997,33 +11822,24 @@
      {"id":"e4:enemy","owner":"e4","path":"enemy","source":"attack"},
      {"id":"e5:enemy","owner":"e5","path":"enemy","source":"attack"}
     ],
-    "end": 99.0324507842306,
+    "end": 16.680567139282736,
     "events": [
-     {"amount":3950.383100929216,"attack":1,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":0,"t":8.226382455004424,"to":"e0"},
-     {"amount":2287.6397005209046,"attack":2,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":1,"t":16.56666602464579,"to":"e0"},
-     {"kind":"kill","seq":2,"t":16.56666602464579,"text":"Furiae Warrior defeated","to":"e0"},
-     {"amount":1669.5280022416298,"attack":2,"effect":"a4:overkill","from":"a4","kind":"hit","lucky":false,"seq":3,"t":16.56666602464579,"to":"e1"},
-     {"amount":3841.354490931619,"attack":3,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":4,"t":24.90694959428716,"to":"e1"},
-     {"amount":727.140308276872,"attack":4,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":5,"t":33.24723316392853,"to":"e1"},
-     {"kind":"kill","seq":6,"t":33.24723316392853,"text":"Furiae Warrior defeated","to":"e1"},
-     {"kind":"wave","seq":7,"t":33.24723316392853,"text":"Wave 2"},
-     {"amount":3919.3227110076364,"attack":5,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":8,"t":41.5875167335699,"to":"e2"},
-     {"amount":2318.7000904424845,"attack":6,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":9,"t":49.92780030321127,"to":"e2"},
-     {"kind":"kill","seq":10,"t":49.92780030321127,"text":"Furiae Warrior defeated","to":"e2"},
-     {"amount":1671.730630613099,"attack":6,"effect":"a4:overkill","from":"a4","kind":"hit","lucky":false,"seq":11,"t":49.92780030321127,"to":"e3"},
-     {"amount":3760.0566602073923,"attack":7,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":12,"t":58.26808387285264,"to":"e3"},
-     {"amount":806.2355106296291,"attack":8,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":13,"t":66.60836744249401,"to":"e3"},
-     {"kind":"kill","seq":14,"t":66.60836744249401,"text":"Furiae Warrior defeated","to":"e3"},
-     {"amount":3192.7928245000003,"attack":8,"effect":"a4:overkill","from":"a4","kind":"hit","lucky":false,"seq":15,"t":66.60836744249401,"to":"e4"},
-     {"amount":4158.183253078117,"attack":9,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":16,"t":74.94865101213539,"to":"e4"},
-     {"amount":3747.071775887567,"attack":10,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":17,"t":83.28893458177676,"to":"e4"},
-     {"amount":3561.738647246641,"attack":11,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":18,"t":91.62921815141813,"to":"e4"},
-     {"amount":935.2705029129752,"attack":12,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":19,"t":92.20024430757836,"to":"e4"},
-     {"kind":"kill","seq":20,"t":92.20024430757836,"text":"Moonlit Pegasus defeated","to":"e4"},
-     {"amount":9957.612202814556,"attack":13,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":21,"t":98.89453925949056,"to":"e5"},
-     {"amount":5637.444800810743,"attack":14,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":22,"t":99.0324507842306,"to":"e5"},
-     {"kind":"kill","seq":23,"t":99.0324507842306,"text":"Furiae Praetor defeated","to":"e5"},
-     {"kind":"end","seq":24,"t":99.0324507842306,"text":"All enemies defeated"}
+     {"attack":1,"effect":"store:express","from":"a4","fuel":0,"kind":"collision","seq":0,"t":8.340283569641368,"text":"Astral Express collision"},
+     {"amount":6238.022801450121,"attack":1,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":1,"t":8.340283569641368,"to":"e0"},
+     {"kind":"kill","seq":2,"t":8.340283569641368,"text":"Furiae Warrior defeated","to":"e0"},
+     {"amount":6238.022801450121,"attack":1,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":3,"t":8.340283569641368,"to":"e1"},
+     {"kind":"kill","seq":4,"t":8.340283569641368,"text":"Furiae Warrior defeated","to":"e1"},
+     {"kind":"wave","seq":5,"t":8.340283569641368,"text":"Wave 2"},
+     {"attack":2,"effect":"store:express","from":"a4","fuel":0,"kind":"collision","seq":6,"t":16.680567139282736,"text":"Astral Express collision"},
+     {"amount":6238.022801450121,"attack":2,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":7,"t":16.680567139282736,"to":"e2"},
+     {"kind":"kill","seq":8,"t":16.680567139282736,"text":"Furiae Warrior defeated","to":"e2"},
+     {"amount":6238.022801450121,"attack":2,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":9,"t":16.680567139282736,"to":"e3"},
+     {"kind":"kill","seq":10,"t":16.680567139282736,"text":"Furiae Warrior defeated","to":"e3"},
+     {"amount":15595.0570036253,"attack":2,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":11,"t":16.680567139282736,"to":"e4"},
+     {"kind":"kill","seq":12,"t":16.680567139282736,"text":"Moonlit Pegasus defeated","to":"e4"},
+     {"amount":15595.0570036253,"attack":2,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":13,"t":16.680567139282736,"to":"e5"},
+     {"kind":"kill","seq":14,"t":16.680567139282736,"text":"Furiae Praetor defeated","to":"e5"},
+     {"kind":"end","seq":15,"t":16.680567139282736,"text":"All enemies defeated"}
     ],
     "falls": 0,
     "kills": 6,
@@ -12032,20 +11848,8 @@
     "penalty": 0,
     "squadHpHits": 0,
     "turns": [
-     {"id":"a4","t":8.226382455004424},
-     {"id":"a4","t":16.56666602464579},
-     {"id":"a4","t":24.90694959428716},
-     {"id":"a4","t":33.24723316392853},
-     {"id":"a4","t":41.5875167335699},
-     {"id":"a4","t":49.92780030321127},
-     {"id":"a4","t":58.26808387285264},
-     {"id":"a4","t":66.60836744249401},
-     {"id":"a4","t":74.94865101213539},
-     {"id":"a4","t":83.28893458177676},
-     {"id":"a4","t":91.62921815141813},
-     {"id":"a0","t":92.20024430757836},
-     {"id":"a3","t":98.89453925949056},
-     {"id":"a2","t":99.0324507842306}
+     {"id":"a4","t":8.340283569641368},
+     {"id":"a4","t":16.680567139282736}
     ],
     "ultimates": 0,
     "units": [
@@ -12053,7 +11857,7 @@
      {"cost":4,"id":"a1","idle":false,"maxHp":2560,"name":"Himeko • Nova","place":"on","side":"ally","stars":3},
      {"cost":1,"id":"a2","idle":false,"maxHp":1600,"name":"March 7th (The Hunt)","place":"off","side":"ally","stars":3},
      {"cost":2,"id":"a3","idle":false,"maxHp":1920,"name":"Sunday","place":"off","side":"ally","stars":3},
-     {"cost":5,"id":"a4","idle":false,"maxHp":1,"name":"Astral Express","place":"on","side":"ally","stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"1199 SPD","spd":1199}},
+     {"cost":5,"id":"a4","idle":false,"maxHp":1,"name":"Astral Express","place":"on","side":"ally","stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"1199 SPD","once":"store:express","spd":1199}},
      {"id":"e0","maxHp":6238,"name":"Furiae Warrior","side":"enemy","wave":1},
      {"id":"e1","maxHp":6238,"name":"Furiae Warrior","side":"enemy","wave":1},
      {"id":"e2","maxHp":6238,"name":"Furiae Warrior","side":"enemy","wave":2},
@@ -12070,7 +11874,7 @@
      {"brk":0,"cost":4,"energy":0,"healingStrength":0,"hit":10080,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":2560,"mit":0,"name":"Himeko • Nova","place":"on","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":3,"support":0},
      {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":8405.253763440862,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1600,"mit":0,"name":"March 7th (The Hunt)","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":3,"support":0},
      {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":10506.567204301076,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1920,"mit":0,"name":"Sunday","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":3,"support":0},
-     {"cost":5,"express":true,"hit":3935.240310466731,"lucky":0,"luckyDmg":0,"maxHp":1,"mit":0,"name":"Astral Express","place":"on","spd":0,"stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"1199 SPD","spd":1199}}
+     {"cost":5,"express":{"consumed":200,"enh":{"fuel":0,"rail":0,"spd":1},"expressMult":1,"fuel":0,"level":4,"mult":6000,"railCap":0,"share":0.6,"spd":1199,"whistles":[]},"hit":18873.41252899844,"lucky":0,"luckyDmg":0,"maxHp":1,"mit":0,"name":"Astral Express","place":"on","spd":0,"stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"1199 SPD","once":"store:express","spd":1199}}
     ],
     "boss": false,
     "enemies": [
@@ -12098,8 +11902,9 @@
     ],
     "enemy": 2599.1761672708835,
     "express": {
-     "bonus": 1.5,
-     "collisions": 23
+     "collisions": 2,
+     "fuel": 0,
+     "rail": 0
     },
     "gold": {
      "base": 6,
@@ -12111,7 +11916,7 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
-    "power": 4422.600000000001,
+    "power": 1769.0400000000004,
     "saved": false,
     "trotter": false,
     "won": true,
@@ -12157,11 +11962,16 @@
      "turnsEstimate": 0
     },
     "express": {
-     "bonus": 1.5,
-     "collisions": 23,
+     "consumed": 200,
+     "enh": {"fuel":0,"rail":0,"spd":1},
+     "expressMult": 1,
+     "fuel": 0,
+     "level": 4,
      "mult": 6000,
-     "rail": 0,
-     "spd": 1199
+     "railCap": 0,
+     "share": 0.6,
+     "spd": 1199,
+     "whistles": []
     },
     "hiddenMmr": [],
     "idle": [],
@@ -12171,7 +11981,7 @@
      {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"March 7th (The Hunt)","noBonds":286,"offense":246.40000000000003,"ownStrength":220,"permanentStar":3,"place":"off","plot":0,"power":320.32000000000005,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":3},
      {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Sunday","noBonds":357.5,"offense":308.00000000000006,"ownStrength":275,"permanentStar":3,"place":"off","plot":0,"power":400.40000000000003,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4}
     ],
-    "power": 4422.600000000001,
+    "power": 1769.0400000000004,
     "raw": 1579.5,
     "robot": null,
     "rules": null,
@@ -12194,7 +12004,7 @@
     "hp": 100,
     "level": 10,
     "log": [
-     "Trailblaze Power +45 (+40 Fuel) → 115.",
+     "Trailblaze Power +45 (+25 Fuel) → 100.",
      "P2-4 Combat vs Strifront Legion: cleared · +11 gold."
     ],
     "maxHp": null,
@@ -12216,22 +12026,22 @@
     "tick": 3,
     "trailblazePower": {
      "consumed": 90,
-     "earned": 205,
-     "tp": 115
+     "earned": 190,
+     "tp": 100
     },
     "xp": 0
    },
    "family": "express",
    "fight": {
-    "avLeft": 50.36809483997055,
+    "avLeft": 50.06688531860709,
     "breaks": 0,
     "cleared": 1,
     "dealt": [
-     3514.7995404816584,
-     7776.354090012606,
-     3297.811226532666,
-     8733.258743885523,
-     21984.581979788083
+     9346.655763056791,
+     9063.57433550112,
+     6597.6157312801915,
+     14288.773087702948,
+     6010.186663159486
     ],
     "effects": [
      {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
@@ -12247,7 +12057,7 @@
      {"id":"a3:turn","owner":"a3","path":"turn","source":"turn move"},
      {"id":"a3:break","owner":"a3","path":"break","source":"Weakness Break"},
      {"id":"a3:overkill","owner":"a3","path":"overkill","source":"overkill carried to the next enemy"},
-     {"id":"a4:express","owner":"a4","path":"express","source":"Trailblaze Silver Rail"},
+     {"id":"store:express","owner":"a4","path":"express","source":"Trailblaze Silver Rail"},
      {"id":"a4:break","owner":"a4","path":"break","source":"Weakness Break"},
      {"id":"a4:overkill","owner":"a4","path":"overkill","source":"overkill carried to the next enemy"},
      {"id":"e0:enemy","owner":"e0","path":"enemy","source":"attack"},
@@ -12257,34 +12067,44 @@
      {"id":"e4:enemy","owner":"e4","path":"enemy","source":"attack"},
      {"id":"e5:enemy","owner":"e5","path":"enemy","source":"attack"}
     ],
-    "end": 199.63190516002945,
+    "end": 199.9331146813929,
     "events": [
-     {"amount":4502.168127220034,"attack":1,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":0,"t":32.965238493362754,"to":"e0"},
-     {"amount":531.9213817466925,"attack":2,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":1,"t":66.29857182669609,"to":"e0"},
-     {"kind":"kill","seq":2,"t":66.29857182669609,"text":"Furiae Warrior defeated","to":"e0"},
-     {"amount":3871.7767011244878,"attack":2,"effect":"a4:overkill","from":"a4","kind":"hit","lucky":false,"seq":3,"t":66.29857182669609,"to":"e1"},
-     {"amount":1162.3128078422387,"attack":3,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":4,"t":95.33203489185186,"to":"e1"},
-     {"kind":"kill","seq":5,"t":95.33203489185186,"text":"Furiae Warrior defeated","to":"e1"},
-     {"kind":"wave","seq":6,"t":95.33203489185186,"text":"Wave 2"},
-     {"amount":3849.22422765754,"attack":4,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":7,"t":98.77740041608922,"to":"e2"},
-     {"amount":1184.8652813091867,"attack":5,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":8,"t":99.24827704916243,"to":"e2"},
-     {"kind":"kill","seq":9,"t":99.24827704916243,"text":"Furiae Archer defeated","to":"e2"},
-     {"amount":3080.615183186435,"attack":5,"effect":"a3:overkill","from":"a3","kind":"hit","lucky":false,"seq":10,"t":99.24827704916243,"to":"e3"},
-     {"amount":1953.4743257802916,"attack":6,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":11,"t":99.63190516002942,"to":"e3"},
-     {"kind":"kill","seq":12,"t":99.63190516002942,"text":"Furiae Warrior defeated","to":"e3"},
-     {"amount":2250.348702312117,"attack":6,"effect":"a4:overkill","from":"a4","kind":"hit","lucky":false,"seq":13,"t":99.63190516002942,"to":"e4"},
-     {"amount":3297.811226532666,"attack":7,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":14,"t":99.93311468139291,"to":"e4"},
-     {"amount":3892.799332619092,"attack":8,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":15,"t":132.96523849336276,"to":"e4"},
-     {"amount":3144.2645109529417,"attack":9,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":16,"t":166.2985718266961,"to":"e4"},
-     {"kind":"kill","seq":17,"t":166.2985718266961,"text":"Moonlit Pegasus defeated","to":"e4"},
-     {"amount":1197.1027878402974,"attack":9,"effect":"a4:overkill","from":"a4","kind":"hit","lucky":false,"seq":18,"t":166.2985718266961,"to":"e5"},
-     {"amount":2352.4867326394196,"attack":10,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":19,"t":191.48588104569802,"to":"e5"},
-     {"amount":427.4553434329154,"attack":11,"effect":"e5:enemy","from":"e5","kind":"hit","seq":20,"t":196.43515224938562,"to":"a1"},
-     {"amount":3927.1298623550665,"attack":12,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":21,"t":198.77740041608922,"to":"e5"},
-     {"amount":4467.7782793899005,"attack":13,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":22,"t":199.24827704916243,"to":"e5"},
-     {"amount":640.7261101921322,"attack":14,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":23,"t":199.63190516002945,"to":"e5"},
-     {"kind":"kill","seq":24,"t":199.63190516002945,"text":"Moonlit Pegasus defeated","to":"e5"},
-     {"kind":"end","seq":25,"t":199.63190516002945,"text":"All enemies defeated"}
+     {"attack":1,"effect":"store:express","from":"a4","fuel":5,"kind":"collision","seq":0,"t":33.333333333333336,"text":"Astral Express collision"},
+     {"amount":587.0211167038293,"attack":1,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":1,"t":33.333333333333336,"to":"e0"},
+     {"amount":637.2298611232776,"attack":1,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":2,"t":33.333333333333336,"to":"e1"},
+     {"attack":1,"effect":"store:express","from":"a4","kind":"rail","seq":3,"stacks":1,"t":33.333333333333336,"text":"Light Rail ×1"},
+     {"attack":2,"effect":"store:express","from":"a4","fuel":5,"kind":"collision","seq":4,"t":66.66666666666667,"text":"Astral Express collision"},
+     {"amount":577.5080406896808,"attack":2,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":5,"t":66.66666666666667,"to":"e0"},
+     {"amount":625.4430953734086,"attack":2,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":6,"t":66.66666666666667,"to":"e1"},
+     {"attack":2,"effect":"store:express","from":"a4","kind":"rail","seq":7,"stacks":2,"t":66.66666666666667,"text":"Light Rail ×2"},
+     {"amount":3771.4165524700406,"attack":3,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":8,"t":95.33203489185186,"to":"e1"},
+     {"kind":"kill","seq":9,"t":95.33203489185186,"text":"Furiae Warrior defeated","to":"e1"},
+     {"amount":3869.560351573216,"attack":4,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":10,"t":98.77740041608922,"to":"e0"},
+     {"kind":"kill","seq":11,"t":98.77740041608922,"text":"Furiae Warrior defeated","to":"e0"},
+     {"kind":"wave","seq":12,"t":98.77740041608922,"text":"Wave 2"},
+     {"amount":5034.0895089667265,"attack":5,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":13,"t":99.24827704916243,"to":"e2"},
+     {"kind":"kill","seq":14,"t":99.24827704916243,"text":"Furiae Archer defeated","to":"e2"},
+     {"amount":5034.0895089667265,"attack":6,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":15,"t":99.93311468139291,"to":"e3"},
+     {"kind":"kill","seq":16,"t":99.93311468139291,"text":"Furiae Warrior defeated","to":"e3"},
+     {"attack":7,"effect":"store:express","from":"a4","fuel":5,"kind":"collision","seq":17,"t":100,"text":"Astral Express collision"},
+     {"amount":568.0821695333715,"attack":7,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":18,"t":100,"to":"e4"},
+     {"amount":584.1029645499598,"attack":7,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":19,"t":100,"to":"e5"},
+     {"attack":7,"effect":"store:express","from":"a4","kind":"rail","seq":20,"stacks":3,"t":100,"text":"Light Rail ×3"},
+     {"attack":8,"effect":"store:express","from":"a4","fuel":5,"kind":"collision","seq":21,"t":133.33333333333334,"text":"Astral Express collision"},
+     {"amount":603.003962977554,"attack":8,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":22,"t":133.33333333333334,"to":"e4"},
+     {"amount":550.9807514979143,"attack":8,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":23,"t":133.33333333333334,"to":"e5"},
+     {"attack":8,"effect":"store:express","from":"a4","kind":"rail","seq":24,"stacks":4,"t":133.33333333333334,"text":"Light Rail ×4"},
+     {"attack":9,"effect":"store:express","from":"a4","fuel":5,"kind":"collision","seq":25,"t":166.66666666666666,"text":"Astral Express collision"},
+     {"amount":644.8844453912351,"attack":9,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":26,"t":166.66666666666666,"to":"e4"},
+     {"amount":631.9302553192533,"attack":9,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":27,"t":166.66666666666666,"to":"e5"},
+     {"amount":394.9058899951051,"attack":10,"effect":"e5:enemy","from":"e5","kind":"hit","seq":28,"t":183.78048052516996,"to":"a0"},
+     {"amount":5575.239210586751,"attack":11,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":29,"t":191.48588104569802,"to":"e4"},
+     {"amount":5194.013983927904,"attack":12,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":30,"t":198.77740041608922,"to":"e4"},
+     {"kind":"kill","seq":31,"t":198.77740041608922,"text":"Moonlit Pegasus defeated","to":"e4"},
+     {"amount":9254.683578736222,"attack":13,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":32,"t":199.24827704916243,"to":"e5"},
+     {"amount":1563.526222313465,"attack":14,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":33,"t":199.9331146813929,"to":"e5"},
+     {"kind":"kill","seq":34,"t":199.9331146813929,"text":"Moonlit Pegasus defeated","to":"e5"},
+     {"kind":"end","seq":35,"t":199.9331146813929,"text":"All enemies defeated"}
     ],
     "falls": 0,
     "kills": 6,
@@ -12293,20 +12113,20 @@
     "penalty": 0,
     "squadHpHits": 0,
     "turns": [
-     {"id":"a4","t":32.965238493362754},
-     {"id":"a4","t":66.29857182669609},
+     {"id":"a4","t":33.333333333333336},
+     {"id":"a4","t":66.66666666666667},
      {"id":"a0","t":95.33203489185186},
      {"id":"a1","t":98.77740041608922},
      {"id":"a3","t":99.24827704916243},
-     {"id":"a4","t":99.63190516002942},
      {"id":"a2","t":99.93311468139291},
-     {"id":"a4","t":132.96523849336276},
-     {"id":"a4","t":166.2985718266961},
+     {"id":"a4","t":100},
+     {"id":"a4","t":133.33333333333334},
+     {"id":"a4","t":166.66666666666666},
+     {"id":"e5","t":183.78048052516996},
      {"id":"a0","t":191.48588104569802},
-     {"id":"e5","t":196.43515224938562},
      {"id":"a1","t":198.77740041608922},
      {"id":"a3","t":199.24827704916243},
-     {"id":"a4","t":199.63190516002945}
+     {"id":"a2","t":199.9331146813929}
     ],
     "ultimates": 0,
     "units": [
@@ -12314,7 +12134,7 @@
      {"cost":4,"id":"a1","idle":false,"maxHp":2080,"name":"Himeko • Nova","place":"on","side":"ally","stars":2},
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"March 7th (The Hunt)","place":"off","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Sunday","place":"off","side":"ally","stars":2},
-     {"cost":5,"id":"a4","idle":false,"maxHp":1,"name":"Astral Express","place":"on","side":"ally","stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"300 SPD","spd":300}},
+     {"cost":5,"id":"a4","idle":false,"maxHp":1,"name":"Astral Express","place":"on","side":"ally","stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"300 SPD","once":"store:express","spd":300}},
      {"id":"e0","maxHp":5034,"name":"Furiae Warrior","side":"enemy","wave":1},
      {"id":"e1","maxHp":5034,"name":"Furiae Warrior","side":"enemy","wave":1},
      {"id":"e2","maxHp":5034,"name":"Furiae Archer","side":"enemy","wave":2},
@@ -12327,11 +12147,11 @@
    "input": {
     "affixes": [],
     "allies": [
-     {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":1399.0938511326856,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1300,"mit":0,"name":"Welt","place":"on","plotArmor":false,"profile":{"moves":{"assumed":["turn"],"turn":[{"count":1,"mult":1.75,"raw":1.75,"stat":"ATK","target":"one"}],"ult":[{"count":1,"mult":0.9,"raw":0.9,"stat":"ATK","target":"all"},{"count":4,"mult":0.45,"raw":0.45,"stat":"ATK","target":"random"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0.04,"stars":2,"support":0},
-     {"brk":0,"cost":4,"energy":0,"healingStrength":0,"hit":4269.999999999998,"idle":false,"items":1,"lucky":0,"luckyDmg":0,"maxHp":2080,"mit":0,"name":"Himeko • Nova","place":"on","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":3325.538461538462,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1300,"mit":0,"name":"March 7th (The Hunt)","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":4156.923076923077,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1560,"mit":0,"name":"Sunday","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"cost":5,"express":true,"hit":4296.17476060078,"lucky":0,"luckyDmg":0,"maxHp":1,"mit":0,"name":"Astral Express","place":"on","spd":0,"stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"300 SPD","spd":300}}
+     {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":1399.0938511326856,"idle":false,"initial":{"dmg":0,"strength":1.12},"items":0,"lucky":0,"luckyDmg":0,"maxHp":1300,"mit":0,"name":"Welt","place":"on","plotArmor":false,"profile":{"moves":{"assumed":["turn"],"turn":[{"count":1,"mult":1.75,"raw":1.75,"stat":"ATK","target":"one"}],"ult":[{"count":1,"mult":0.9,"raw":0.9,"stat":"ATK","target":"all"},{"count":4,"mult":0.45,"raw":0.45,"stat":"ATK","target":"random"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0.04,"stars":2,"support":0},
+     {"brk":0,"cost":4,"energy":0,"healingStrength":0,"hit":3919.999999999999,"idle":false,"initial":{"dmg":0,"strength":1.12},"items":1,"lucky":0,"luckyDmg":0,"maxHp":2080,"mit":0,"name":"Himeko • Nova","place":"on","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
+     {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":3325.538461538462,"idle":false,"initial":{"dmg":0,"strength":1.12},"items":0,"lucky":0,"luckyDmg":0,"maxHp":1300,"mit":0,"name":"March 7th (The Hunt)","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
+     {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":4156.923076923077,"idle":false,"initial":{"dmg":0,"strength":1.12},"items":0,"lucky":0,"luckyDmg":0,"maxHp":1560,"mit":0,"name":"Sunday","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
+     {"cost":5,"express":{"consumed":90,"enh":{"fuel":1,"rail":1,"spd":0},"expressMult":1,"fuel":5,"level":2,"mult":475,"railCap":4,"share":0.0475,"spd":300,"whistles":[1]},"hit":608.0738810057256,"lucky":0,"luckyDmg":0,"maxHp":1,"mit":0,"name":"Astral Express","place":"on","spd":0,"stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"300 SPD","once":"store:express","spd":300}}
     ],
     "boss": false,
     "enemies": [
@@ -12359,8 +12179,9 @@
     ],
     "enemy": 1678.029836322242,
     "express": {
-     "bonus": 0.98,
-     "collisions": 8
+     "collisions": 5,
+     "fuel": 25,
+     "rail": 4
     },
     "gold": {
      "base": 6,
@@ -12372,7 +12193,7 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
-    "power": 2103.948,
+    "power": 1030.4,
     "saved": false,
     "trotter": false,
     "won": true,
@@ -12407,7 +12228,7 @@
     "bonds": [
      {"count":4,"level":4,"name":"Trailblaze Silver Rail"}
     ],
-    "bonus": 0.1159420289855071,
+    "bonus": 0.1200000000000001,
     "elation": {
      "active": false,
      "ahaSpd": 0,
@@ -12418,22 +12239,27 @@
      "turnsEstimate": 0
     },
     "express": {
-     "bonus": 0.98,
-     "collisions": 8,
+     "consumed": 90,
+     "enh": {"fuel":1,"rail":1,"spd":0},
+     "expressMult": 1,
+     "fuel": 5,
+     "level": 2,
      "mult": 475,
-     "rail": 4,
-     "spd": 300
+     "railCap": 4,
+     "share": 0.0475,
+     "spd": 300,
+     "whistles": [1]
     },
     "hiddenMmr": [],
     "idle": [],
     "per": [
      {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Welt","noBonds":184,"offense":179.20000000000002,"ownStrength":160,"permanentStar":2,"place":"on","plot":0,"power":206.08,"referenceSpd":0.04,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":1},
-     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Himeko • Nova","noBonds":354.20000000000005,"offense":341.59999999999997,"ownStrength":280,"permanentStar":2,"place":"on","plot":0,"power":392.84,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.22,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Himeko • Nova","noBonds":322,"offense":313.6,"ownStrength":280,"permanentStar":2,"place":"on","plot":0,"power":360.64000000000004,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":2},
      {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"March 7th (The Hunt)","noBonds":184,"offense":179.20000000000002,"ownStrength":160,"permanentStar":2,"place":"off","plot":0,"power":206.08,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":3},
      {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Sunday","noBonds":229.99999999999997,"offense":224.00000000000003,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":257.59999999999997,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4}
     ],
-    "power": 2103.948,
-    "raw": 952.2,
+    "power": 1030.4,
+    "raw": 920,
     "robot": null,
     "rules": null,
     "store": {
@@ -12485,15 +12311,15 @@
    },
    "family": "express",
    "fight": {
-    "avLeft": 101.22074562951457,
+    "avLeft": 12.980517611476216,
     "breaks": 0,
     "cleared": 1,
     "dealt": [
-     4952.729070138787,
-     4234.457057535938,
-     6773.937710216934,
-     5050.375701398955,
-     6003.285582654461
+     7658.310776974102,
+     7810.281098299767,
+     6867.426658518353,
+     4678.766588152854,
+     0
     ],
     "effects": [
      {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
@@ -12509,7 +12335,7 @@
      {"id":"a3:turn","owner":"a3","path":"turn","source":"turn move"},
      {"id":"a3:break","owner":"a3","path":"break","source":"Weakness Break"},
      {"id":"a3:overkill","owner":"a3","path":"overkill","source":"overkill carried to the next enemy"},
-     {"id":"a4:express","owner":"a4","path":"express","source":"Trailblaze Silver Rail"},
+     {"id":"store:express","owner":"a4","path":"express","source":"Trailblaze Silver Rail"},
      {"id":"a4:break","owner":"a4","path":"break","source":"Weakness Break"},
      {"id":"a4:overkill","owner":"a4","path":"overkill","source":"overkill carried to the next enemy"},
      {"id":"e0:enemy","owner":"e0","path":"enemy","source":"attack"},
@@ -12519,30 +12345,35 @@
      {"id":"e4:enemy","owner":"e4","path":"enemy","source":"attack"},
      {"id":"e5:enemy","owner":"e5","path":"enemy","source":"attack"}
     ],
-    "end": 198.77925437048543,
+    "end": 287.0194823885238,
     "events": [
-     {"amount":3001.6427913272305,"attack":1,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":0,"t":1,"to":"e0"},
-     {"kind":"kill","seq":1,"t":1,"text":"Furiae Archer defeated","to":"e0"},
-     {"amount":3001.6427913272305,"attack":1,"effect":"a4:overkill","from":"a4","kind":"hit","lucky":false,"seq":2,"t":1,"to":"e1"},
-     {"kind":"kill","seq":3,"t":1,"text":"Furiae Archer defeated","to":"e1"},
-     {"kind":"wave","seq":4,"t":1,"text":"Wave 2"},
-     {"amount":319.84525778234195,"attack":2,"effect":"e5:enemy","from":"e5","kind":"hit","seq":5,"t":90.58914708864262,"to":"a1"},
-     {"amount":2474.9962813974043,"attack":3,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":6,"t":94.71179008083149,"to":"e2"},
-     {"amount":526.6465099298262,"attack":4,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":7,"t":98.77674776269123,"to":"e2"},
-     {"kind":"kill","seq":8,"t":98.77674776269123,"text":"Furiae Archer defeated","to":"e2"},
-     {"amount":2955.880080489396,"attack":4,"effect":"a2:overkill","from":"a2","kind":"hit","lucky":false,"seq":9,"t":98.77674776269123,"to":"e3"},
-     {"amount":45.762710837834675,"attack":5,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":10,"t":98.77925437048543,"to":"e3"},
-     {"kind":"kill","seq":11,"t":98.77925437048543,"text":"Furiae Warrior defeated","to":"e3"},
-     {"amount":4441.640252734805,"attack":5,"effect":"a3:overkill","from":"a3","kind":"hit","lucky":false,"seq":12,"t":98.77925437048543,"to":"e4"},
-     {"amount":3062.466725583272,"attack":6,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":13,"t":99.57451660430524,"to":"e4"},
-     {"kind":"kill","seq":14,"t":99.57451660430524,"text":"Moonlit Pegasus defeated","to":"e4"},
-     {"amount":1171.9903319526654,"attack":6,"effect":"a1:overkill","from":"a1","kind":"hit","lucky":false,"seq":15,"t":99.57451660430524,"to":"e5"},
-     {"amount":324.8929122383073,"attack":7,"effect":"e5:enemy","from":"e5","kind":"hit","seq":16,"t":184.88429088873693,"to":"a1"},
-     {"amount":2477.732788741383,"attack":8,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":17,"t":190.86563623467765,"to":"e5"},
-     {"amount":3291.4111197977118,"attack":9,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":18,"t":198.77674776269123,"to":"e5"},
-     {"amount":562.972737826316,"attack":10,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":19,"t":198.77925437048543,"to":"e5"},
-     {"kind":"kill","seq":20,"t":198.77925437048543,"text":"Furiae Praetor defeated","to":"e5"},
-     {"kind":"end","seq":21,"t":198.77925437048543,"text":"All enemies defeated"}
+     {"amount":2253.796263634169,"attack":1,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":0,"t":94.71179008083149,"to":"e0"},
+     {"amount":747.8465276930615,"attack":2,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":1,"t":98.77674776269123,"to":"e0"},
+     {"kind":"kill","seq":2,"t":98.77674776269123,"text":"Furiae Archer defeated","to":"e0"},
+     {"amount":2483.261525143038,"attack":2,"effect":"a2:overkill","from":"a2","kind":"hit","lucky":false,"seq":3,"t":98.77674776269123,"to":"e1"},
+     {"amount":518.3812661841926,"attack":3,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":4,"t":98.77925437048543,"to":"e1"},
+     {"kind":"kill","seq":5,"t":98.77925437048543,"text":"Furiae Archer defeated","to":"e1"},
+     {"kind":"wave","seq":6,"t":98.77925437048543,"text":"Wave 2"},
+     {"amount":3001.6427913272305,"attack":4,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":7,"t":99.57451660430524,"to":"e2"},
+     {"kind":"kill","seq":8,"t":99.57451660430524,"text":"Furiae Archer defeated","to":"e2"},
+     {"amount":928.866132081453,"attack":4,"effect":"a1:overkill","from":"a1","kind":"hit","lucky":false,"seq":9,"t":99.57451660430524,"to":"e3"},
+     {"amount":2072.7766592457774,"attack":5,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":10,"t":190.86563623467765,"to":"e3"},
+     {"kind":"kill","seq":11,"t":190.86563623467765,"text":"Furiae Warrior defeated","to":"e3"},
+     {"amount":336.0864881893284,"attack":6,"effect":"e5:enemy","from":"e5","kind":"hit","seq":12,"t":195.7313392887192,"to":"a0"},
+     {"amount":301.92356615592166,"attack":7,"effect":"e4:enemy","from":"e4","kind":"hit","seq":13,"t":198.32965900775758,"to":"a1"},
+     {"amount":3636.3186056822537,"attack":8,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":14,"t":198.77674776269123,"to":"e4"},
+     {"amount":3867.7883726358227,"attack":9,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":15,"t":198.77925437048543,"to":"e4"},
+     {"kind":"kill","seq":16,"t":198.77925437048543,"text":"Moonlit Pegasus defeated","to":"e4"},
+     {"amount":292.5969493328387,"attack":9,"effect":"a3:overkill","from":"a3","kind":"hit","lucky":false,"seq":17,"t":198.77925437048543,"to":"e5"},
+     {"amount":3879.7721748910835,"attack":10,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":18,"t":199.57451660430524,"to":"e5"},
+     {"from":"a0","kind":"ultimate","seq":19,"t":287.0194823885238,"text":"Welt: Ultimate"},
+     {"amount":1380.3989200796166,"attack":11,"effect":"a0:ultimate","from":"a0","kind":"hit","lucky":false,"seq":20,"t":287.0194823885238,"to":"e5"},
+     {"amount":589.6936887889375,"attack":11,"effect":"a0:ultimate","from":"a0","kind":"hit","lucky":false,"seq":21,"t":287.0194823885238,"to":"e5"},
+     {"amount":610.4043845496925,"attack":11,"effect":"a0:ultimate","from":"a0","kind":"hit","lucky":false,"seq":22,"t":287.0194823885238,"to":"e5"},
+     {"amount":612.4471332859282,"attack":11,"effect":"a0:ultimate","from":"a0","kind":"hit","lucky":false,"seq":23,"t":287.0194823885238,"to":"e5"},
+     {"amount":138.7937273899796,"attack":11,"effect":"a0:ultimate","from":"a0","kind":"hit","lucky":false,"seq":24,"t":287.0194823885238,"to":"e5"},
+     {"kind":"kill","seq":25,"t":287.0194823885238,"text":"Furiae Praetor defeated","to":"e5"},
+     {"kind":"end","seq":26,"t":287.0194823885238,"text":"All enemies defeated"}
     ],
     "falls": 0,
     "kills": 6,
@@ -12551,24 +12382,25 @@
     "penalty": 0,
     "squadHpHits": 0,
     "turns": [
-     {"id":"a4","t":1},
-     {"id":"e5","t":90.58914708864262},
      {"id":"a0","t":94.71179008083149},
      {"id":"a2","t":98.77674776269123},
      {"id":"a3","t":98.77925437048543},
      {"id":"a1","t":99.57451660430524},
-     {"id":"e5","t":184.88429088873693},
      {"id":"a0","t":190.86563623467765},
+     {"id":"e5","t":195.7313392887192},
+     {"id":"e4","t":198.32965900775758},
      {"id":"a2","t":198.77674776269123},
-     {"id":"a3","t":198.77925437048543}
+     {"id":"a3","t":198.77925437048543},
+     {"id":"a1","t":199.57451660430524},
+     {"id":"a0","t":287.0194823885238}
     ],
-    "ultimates": 0,
+    "ultimates": 1,
     "units": [
      {"cost":1,"id":"a0","idle":false,"maxHp":1300,"name":"Welt","place":"on","side":"ally","stars":2},
      {"cost":4,"id":"a1","idle":false,"maxHp":2080,"name":"Himeko • Nova","place":"on","side":"ally","stars":2},
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"March 7th (The Hunt)","place":"off","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Sunday","place":"off","side":"ally","stars":2},
-     {"cost":5,"id":"a4","idle":false,"maxHp":1,"name":"Astral Express","place":"on","side":"ally","stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"crashes in at the start","spd":0}},
+     {"cost":5,"id":"a4","idle":false,"maxHp":1,"name":"Astral Express","place":"on","side":"ally","stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"Whistle after Ultimate","once":"store:express","spd":0}},
      {"id":"e0","maxHp":3002,"name":"Furiae Archer","side":"enemy","wave":1},
      {"id":"e1","maxHp":3002,"name":"Furiae Archer","side":"enemy","wave":1},
      {"id":"e2","maxHp":3002,"name":"Furiae Archer","side":"enemy","wave":2},
@@ -12581,11 +12413,11 @@
    "input": {
     "affixes": [],
     "allies": [
-     {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":1399.0938511326856,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1300,"mit":0,"name":"Welt","place":"on","plotArmor":false,"profile":{"moves":{"assumed":["turn"],"turn":[{"count":1,"mult":1.75,"raw":1.75,"stat":"ATK","target":"one"}],"ult":[{"count":1,"mult":0.9,"raw":0.9,"stat":"ATK","target":"all"},{"count":4,"mult":0.45,"raw":0.45,"stat":"ATK","target":"random"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0.04,"stars":2,"support":0},
-     {"brk":0,"cost":4,"energy":0,"healingStrength":0,"hit":4269.999999999998,"idle":false,"items":1,"lucky":0,"luckyDmg":0,"maxHp":2080,"mit":0,"name":"Himeko • Nova","place":"on","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":3325.538461538462,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1300,"mit":0,"name":"March 7th (The Hunt)","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":4156.923076923077,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1560,"mit":0,"name":"Sunday","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"cost":5,"express":true,"hit":2301.5221931789893,"lucky":0,"luckyDmg":0,"maxHp":1,"mit":0,"name":"Astral Express","place":"on","spd":0,"stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"crashes in at the start","spd":0}}
+     {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":1399.0938511326856,"idle":false,"initial":{"dmg":0,"strength":1.12},"items":0,"lucky":0,"luckyDmg":0,"maxHp":1300,"mit":0,"name":"Welt","place":"on","plotArmor":false,"profile":{"moves":{"assumed":["turn"],"turn":[{"count":1,"mult":1.75,"raw":1.75,"stat":"ATK","target":"one"}],"ult":[{"count":1,"mult":0.9,"raw":0.9,"stat":"ATK","target":"all"},{"count":4,"mult":0.45,"raw":0.45,"stat":"ATK","target":"random"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0.04,"stars":2,"support":0},
+     {"brk":0,"cost":4,"energy":0,"healingStrength":0,"hit":3919.999999999999,"idle":false,"initial":{"dmg":0,"strength":1.12},"items":1,"lucky":0,"luckyDmg":0,"maxHp":2080,"mit":0,"name":"Himeko • Nova","place":"on","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
+     {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":3325.538461538462,"idle":false,"initial":{"dmg":0,"strength":1.12},"items":0,"lucky":0,"luckyDmg":0,"maxHp":1300,"mit":0,"name":"March 7th (The Hunt)","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
+     {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":4156.923076923077,"idle":false,"initial":{"dmg":0,"strength":1.12},"items":0,"lucky":0,"luckyDmg":0,"maxHp":1560,"mit":0,"name":"Sunday","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
+     {"cost":5,"express":{"consumed":0,"enh":{"fuel":0,"rail":0,"spd":0},"expressMult":1,"fuel":0,"level":0,"mult":250,"railCap":2,"share":0.025,"spd":0,"whistles":[1]},"hit":320.03888473985563,"lucky":0,"luckyDmg":0,"maxHp":1,"mit":0,"name":"Astral Express","place":"on","spd":0,"stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"Whistle after Ultimate","once":"store:express","spd":0}}
     ],
     "boss": false,
     "enemies": [
@@ -12614,8 +12446,9 @@
     ],
     "enemy": 833.789664257564,
     "express": {
-     "bonus": 0.175,
-     "collisions": 1
+     "collisions": 0,
+     "fuel": 0,
+     "rail": 0
     },
     "gold": {
      "base": 6,
@@ -12627,7 +12460,7 @@
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
-    "power": 1248.5549999999998,
+    "power": 1030.4,
     "saved": false,
     "trotter": false,
     "won": true,
@@ -12662,7 +12495,7 @@
     "bonds": [
      {"count":4,"level":4,"name":"Trailblaze Silver Rail"}
     ],
-    "bonus": 0.1159420289855071,
+    "bonus": 0.1200000000000001,
     "elation": {
      "active": false,
      "ahaSpd": 0,
@@ -12673,22 +12506,27 @@
      "turnsEstimate": 0
     },
     "express": {
-     "bonus": 0.175,
-     "collisions": 1,
+     "consumed": 0,
+     "enh": {"fuel":0,"rail":0,"spd":0},
+     "expressMult": 1,
+     "fuel": 0,
+     "level": 0,
      "mult": 250,
-     "rail": 1,
-     "spd": 0
+     "railCap": 2,
+     "share": 0.025,
+     "spd": 0,
+     "whistles": [1]
     },
     "hiddenMmr": [],
     "idle": [],
     "per": [
      {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Welt","noBonds":184,"offense":179.20000000000002,"ownStrength":160,"permanentStar":2,"place":"on","plot":0,"power":206.08,"referenceSpd":0.04,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"page","strength":"page"},"spd":0.04,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":1},
-     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Himeko • Nova","noBonds":354.20000000000005,"offense":341.59999999999997,"ownStrength":280,"permanentStar":2,"place":"on","plot":0,"power":392.84,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.22,"support":0},"uid":2},
+     {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Himeko • Nova","noBonds":322,"offense":313.6,"ownStrength":280,"permanentStar":2,"place":"on","plot":0,"power":360.64000000000004,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":2},
      {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"March 7th (The Hunt)","noBonds":184,"offense":179.20000000000002,"ownStrength":160,"permanentStar":2,"place":"off","plot":0,"power":206.08,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":3},
      {"combatStar":2,"defense":{"hp":0.3,"mit":0},"eligible":true,"name":"Sunday","noBonds":229.99999999999997,"offense":224.00000000000003,"ownStrength":200,"permanentStar":2,"place":"off","plot":0,"power":257.59999999999997,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4}
     ],
-    "power": 1248.5549999999998,
-    "raw": 952.2,
+    "power": 1030.4,
+    "raw": 920,
     "robot": null,
     "rules": null,
     "store": {
@@ -12710,7 +12548,7 @@
     "hp": 100,
     "level": 10,
     "log": [
-     "Trailblaze Power +45 (+45 Fuel) → 120.",
+     "Trailblaze Power +45 (+25 Fuel) → 100.",
      "P2-7 Boss vs Strifront Legion: cleared · +11 gold."
     ],
     "maxHp": null,
@@ -12732,8 +12570,8 @@
     "tick": 3,
     "trailblazePower": {
      "consumed": 90,
-     "earned": 210,
-     "tp": 120
+     "earned": 190,
+     "tp": 100
     },
     "xp": 0
    },
@@ -12743,11 +12581,11 @@
     "breaks": 0,
     "cleared": 1,
     "dealt": [
-     13035.697968251377,
-     10371.230034179986,
-     8085.527251708711,
-     9757.005410763788,
-     36950.80230548322
+     19862.370635778752,
+     14891.158004159106,
+     11732.246568108447,
+     24493.62768012922,
+     7220.860082211542
     ],
     "effects": [
      {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
@@ -12763,29 +12601,36 @@
      {"id":"a3:turn","owner":"a3","path":"turn","source":"turn move"},
      {"id":"a3:break","owner":"a3","path":"break","source":"Weakness Break"},
      {"id":"a3:overkill","owner":"a3","path":"overkill","source":"overkill carried to the next enemy"},
-     {"id":"a4:express","owner":"a4","path":"express","source":"Trailblaze Silver Rail"},
+     {"id":"store:express","owner":"a4","path":"express","source":"Trailblaze Silver Rail"},
      {"id":"a4:break","owner":"a4","path":"break","source":"Weakness Break"},
      {"id":"a4:overkill","owner":"a4","path":"overkill","source":"overkill carried to the next enemy"},
      {"id":"e0:enemy","owner":"e0","path":"enemy","source":"attack"}
     ],
     "end": 199.06414297455922,
     "events": [
-     {"amount":7242.254088972504,"attack":1,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":0,"t":33.18563306153131,"to":"e0"},
-     {"amount":7270.574073612489,"attack":2,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":1,"t":66.51896639486465,"to":"e0"},
-     {"amount":603.1875387495757,"attack":3,"effect":"e0:enemy","from":"e0","kind":"hit","seq":2,"t":80.02856701814532,"to":"a1"},
-     {"amount":6315.580719226044,"attack":4,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":3,"t":91.85735110519023,"to":"e0"},
-     {"amount":9549.503020553386,"attack":5,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":4,"t":99.06414297455922,"to":"e0"},
-     {"amount":8085.527251708711,"attack":6,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":5,"t":99.07653131883126,"to":"e0"},
-     {"amount":10371.230034179986,"attack":7,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":6,"t":99.23653384845238,"to":"e0"},
-     {"kind":"phase","seq":7,"t":99.23653384845238,"text":"Savage God, Mad King, Incarnation of Strife: phase 2","to":"e0"},
-     {"amount":7804.36181477059,"attack":8,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":8,"t":99.85229972819798,"to":"e0"},
-     {"amount":6878.910969014885,"attack":9,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":9,"t":133.18563306153132,"to":"e0"},
-     {"amount":519.7593448053673,"attack":10,"effect":"e0:enemy","from":"e0","kind":"hit","seq":10,"t":166.1241330964923,"to":"a0"},
-     {"amount":7754.7013591127525,"attack":11,"effect":"a4:express","from":"a4","kind":"hit","lucky":false,"seq":11,"t":166.51896639486466,"to":"e0"},
-     {"amount":6720.117249025333,"attack":12,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":12,"t":184.44994369778283,"to":"e0"},
-     {"amount":207.50239021040124,"attack":13,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":13,"t":199.06414297455922,"to":"e0"},
-     {"kind":"kill","seq":14,"t":199.06414297455922,"text":"Savage God, Mad King, Incarnation of Strife defeated","to":"e0"},
-     {"kind":"end","seq":15,"t":199.06414297455922,"text":"All enemies defeated"}
+     {"attack":1,"effect":"store:express","from":"a4","fuel":5,"kind":"collision","seq":0,"t":33.333333333333336,"text":"Astral Express collision"},
+     {"amount":1388.8554475232804,"attack":1,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":1,"t":33.333333333333336,"to":"e0"},
+     {"attack":1,"effect":"store:express","from":"a4","kind":"rail","seq":2,"stacks":1,"t":33.333333333333336,"text":"Light Rail ×1"},
+     {"attack":2,"effect":"store:express","from":"a4","fuel":5,"kind":"collision","seq":3,"t":66.66666666666667,"text":"Astral Express collision"},
+     {"amount":1418.5858524791504,"attack":2,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":4,"t":66.66666666666667,"to":"e0"},
+     {"attack":2,"effect":"store:express","from":"a4","kind":"rail","seq":5,"stacks":2,"t":66.66666666666667,"text":"Light Rail ×2"},
+     {"amount":589.8375543544443,"attack":3,"effect":"e0:enemy","from":"e0","kind":"hit","seq":6,"t":89.61858728189331,"to":"a0"},
+     {"amount":10168.832927508693,"attack":4,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":7,"t":91.85735110519023,"to":"e0"},
+     {"amount":16412.2010918771,"attack":5,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":8,"t":99.06414297455922,"to":"e0"},
+     {"amount":11732.246568108447,"attack":6,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":9,"t":99.07653131883126,"to":"e0"},
+     {"kind":"phase","seq":10,"t":99.07653131883126,"text":"Savage God, Mad King, Incarnation of Strife: phase 2","to":"e0"},
+     {"amount":14891.158004159106,"attack":7,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":11,"t":99.23653384845238,"to":"e0"},
+     {"attack":8,"effect":"store:express","from":"a4","fuel":5,"kind":"collision","seq":12,"t":100,"text":"Astral Express collision"},
+     {"amount":1537.3138039418536,"attack":8,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":13,"t":100,"to":"e0"},
+     {"attack":9,"effect":"store:express","from":"a4","fuel":5,"kind":"collision","seq":14,"t":133.33333333333334,"text":"Astral Express collision"},
+     {"amount":1528.6894276354765,"attack":9,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":15,"t":133.33333333333334,"to":"e0"},
+     {"attack":10,"effect":"store:express","from":"a4","fuel":5,"kind":"collision","seq":16,"t":166.66666666666666,"text":"Astral Express collision"},
+     {"amount":1347.4155506317816,"attack":10,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":17,"t":166.66666666666666,"to":"e0"},
+     {"amount":519.7593448053673,"attack":11,"effect":"e0:enemy","from":"e0","kind":"hit","seq":18,"t":175.7141533602403,"to":"a0"},
+     {"amount":9693.53770827006,"attack":12,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":19,"t":184.44994369778283,"to":"e0"},
+     {"amount":8081.4265882521195,"attack":13,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":20,"t":199.06414297455922,"to":"e0"},
+     {"kind":"kill","seq":21,"t":199.06414297455922,"text":"Savage God, Mad King, Incarnation of Strife defeated","to":"e0"},
+     {"kind":"end","seq":22,"t":199.06414297455922,"text":"All enemies defeated"}
     ],
     "falls": 0,
     "kills": 1,
@@ -12794,17 +12639,17 @@
     "penalty": 0,
     "squadHpHits": 0,
     "turns": [
-     {"id":"a4","t":33.18563306153131},
-     {"id":"a4","t":66.51896639486465},
-     {"id":"e0","t":80.02856701814532},
+     {"id":"a4","t":33.333333333333336},
+     {"id":"a4","t":66.66666666666667},
+     {"id":"e0","t":89.61858728189331},
      {"id":"a0","t":91.85735110519023},
      {"id":"a3","t":99.06414297455922},
      {"id":"a2","t":99.07653131883126},
      {"id":"a1","t":99.23653384845238},
-     {"id":"a4","t":99.85229972819798},
-     {"id":"a4","t":133.18563306153132},
-     {"id":"e0","t":166.1241330964923},
-     {"id":"a4","t":166.51896639486466},
+     {"id":"a4","t":100},
+     {"id":"a4","t":133.33333333333334},
+     {"id":"a4","t":166.66666666666666},
+     {"id":"e0","t":175.7141533602403},
      {"id":"a0","t":184.44994369778283},
      {"id":"a3","t":199.06414297455922}
     ],
@@ -12814,7 +12659,7 @@
      {"cost":4,"id":"a1","idle":false,"maxHp":2560,"name":"Himeko • Nova","place":"on","side":"ally","stars":3},
      {"cost":1,"id":"a2","idle":false,"maxHp":1600,"name":"March 7th (The Hunt)","place":"off","side":"ally","stars":3},
      {"cost":2,"id":"a3","idle":false,"maxHp":1920,"name":"Sunday","place":"off","side":"ally","stars":3},
-     {"cost":5,"id":"a4","idle":false,"maxHp":1,"name":"Astral Express","place":"on","side":"ally","stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"300 SPD","spd":300}},
+     {"cost":5,"id":"a4","idle":false,"maxHp":1,"name":"Astral Express","place":"on","side":"ally","stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"300 SPD","once":"store:express","spd":300}},
      {"boss":true,"id":"e0","maxHp":78200,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"side":"enemy","wave":1}
     ],
     "won": true
@@ -12822,11 +12667,11 @@
    "input": {
     "affixes": [],
     "allies": [
-     {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":2463.866580588801,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1600,"mit":0,"name":"Welt","place":"on","plotArmor":false,"profile":{"moves":{"assumed":["turn"],"turn":[{"count":1,"mult":2.52,"raw":2.52,"stat":"ATK","target":"one"}],"ult":[{"count":1,"mult":1.29,"raw":1.29,"stat":"ATK","target":"all"},{"count":4,"mult":0.64,"raw":0.64,"stat":"ATK","target":"random"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0.08,"stars":3,"support":0},
-     {"brk":0,"cost":4,"energy":0,"healingStrength":0,"hit":10080,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":2560,"mit":0,"name":"Himeko • Nova","place":"on","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":3,"support":0},
-     {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":8405.253763440862,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1600,"mit":0,"name":"March 7th (The Hunt)","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":3,"support":0},
-     {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":10506.567204301076,"idle":false,"items":0,"lucky":0,"luckyDmg":0,"maxHp":1920,"mit":0,"name":"Sunday","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":3,"support":0},
-     {"cost":5,"express":true,"hit":7628.004230470204,"lucky":0,"luckyDmg":0,"maxHp":1,"mit":0,"name":"Astral Express","place":"on","spd":0,"stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"300 SPD","spd":300}}
+     {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":2463.866580588801,"idle":false,"initial":{"dmg":0,"strength":1.12},"items":0,"lucky":0,"luckyDmg":0,"maxHp":1600,"mit":0,"name":"Welt","place":"on","plotArmor":false,"profile":{"moves":{"assumed":["turn"],"turn":[{"count":1,"mult":2.52,"raw":2.52,"stat":"ATK","target":"one"}],"ult":[{"count":1,"mult":1.29,"raw":1.29,"stat":"ATK","target":"all"},{"count":4,"mult":0.64,"raw":0.64,"stat":"ATK","target":"random"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0.08,"stars":3,"support":0},
+     {"brk":0,"cost":4,"energy":0,"healingStrength":0,"hit":10080,"idle":false,"initial":{"dmg":0,"strength":1.12},"items":0,"lucky":0,"luckyDmg":0,"maxHp":2560,"mit":0,"name":"Himeko • Nova","place":"on","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":3,"support":0},
+     {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":8405.253763440862,"idle":false,"initial":{"dmg":0,"strength":1.12},"items":0,"lucky":0,"luckyDmg":0,"maxHp":1600,"mit":0,"name":"March 7th (The Hunt)","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":3,"support":0},
+     {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":10506.567204301076,"idle":false,"initial":{"dmg":0,"strength":1.12},"items":0,"lucky":0,"luckyDmg":0,"maxHp":1920,"mit":0,"name":"Sunday","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":3,"support":0},
+     {"cost":5,"express":{"consumed":90,"enh":{"fuel":1,"rail":1,"spd":0},"expressMult":1,"fuel":5,"level":2,"mult":475,"railCap":2,"share":0.0475,"spd":300,"whistles":[]},"hit":1494.14515854571,"lucky":0,"luckyDmg":0,"maxHp":1,"mit":0,"name":"Astral Express","place":"on","spd":0,"stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"300 SPD","once":"store:express","spd":300}}
     ],
     "boss": true,
     "enemies": [
@@ -12847,8 +12692,9 @@
     ],
     "enemy": 2413.5883632835516,
     "express": {
-     "bonus": 0.7275,
-     "collisions": 9
+     "collisions": 5,
+     "fuel": 25,
+     "rail": 2
     },
     "gold": {
      "base": 6,
@@ -12860,7 +12706,7 @@
     "kind": "Boss",
     "opponent": "Strifront Legion",
     "ores": [],
-    "power": 3056.016600000001,
+    "power": 1769.0400000000004,
     "saved": false,
     "trotter": false,
     "won": true,
@@ -12906,11 +12752,16 @@
      "turnsEstimate": 0
     },
     "express": {
-     "bonus": 0.7275,
-     "collisions": 9,
+     "consumed": 90,
+     "enh": {"fuel":1,"rail":1,"spd":0},
+     "expressMult": 1,
+     "fuel": 5,
+     "level": 2,
      "mult": 475,
-     "rail": 2,
-     "spd": 300
+     "railCap": 2,
+     "share": 0.0475,
+     "spd": 300,
+     "whistles": []
     },
     "hiddenMmr": [],
     "idle": [],
@@ -12920,7 +12771,7 @@
      {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"March 7th (The Hunt)","noBonds":286,"offense":246.40000000000003,"ownStrength":220,"permanentStar":3,"place":"off","plot":0,"power":320.32000000000005,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":3},
      {"combatStar":3,"defense":{"hp":0.6,"mit":0},"eligible":true,"name":"Sunday","noBonds":357.5,"offense":308.00000000000006,"ownStrength":275,"permanentStar":3,"place":"off","plot":0,"power":400.40000000000003,"referenceSpd":0,"sources":{"healing":"MISSING","hp":"page","shield":"MISSING","spd":"MISSING","strength":"page"},"spd":0,"stats":{"brk":0,"dealt":0,"dmg":0,"energy":0,"hp":0,"lucky":0,"luckyDmg":0,"mit":0,"off":0,"on":0,"spd":0,"str":0.12,"support":0},"uid":4}
     ],
-    "power": 3056.016600000001,
+    "power": 1769.0400000000004,
     "raw": 1579.5,
     "robot": null,
     "rules": null,
@@ -13503,14 +13354,14 @@
   {
    "about": "the Elation Bond's Aha and an Elation character played by the engine, a helper that strikes once (SPD 0) and one that acts (SPD 300)",
    "fight": {
-    "avLeft": 101.13306010654196,
+    "avLeft": 100.54800898197573,
     "breaks": 1,
     "cleared": 1,
     "dealt": [
-     1238.3040408571349,
-     5400,
-     1717.7355252443813,
-     643.9604338984835
+     3703.2118353171422,
+     2439.352589752525,
+     1654.9898213851266,
+     1202.445753545205
     ],
     "effects": [
      {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
@@ -13530,77 +13381,106 @@
      {"id":"e3:enemy","owner":"e3","path":"enemy","source":"attack"},
      {"id":"e4:enemy","owner":"e4","path":"enemy","source":"attack"}
     ],
-    "end": 198.86693989345804,
+    "end": 199.45199101802427,
     "events": [
      {"from":"a3","kind":"punchline","punchline":1,"seq":0,"t":0,"text":"Battle start: 1 Punchline (1 per Elation character), 20 Certified Banger each."},
      {"amount":1800,"attack":1,"effect":"a1:helper","from":"a1","kind":"hit","lucky":false,"seq":1,"t":1,"to":"e0"},
      {"kind":"kill","seq":2,"t":1,"text":"Grunt 0 defeated","to":"e0"},
-     {"amount":1800,"attack":1,"effect":"a1:overkill","from":"a1","kind":"hit","lucky":false,"seq":3,"t":1,"to":"e1"},
-     {"kind":"kill","seq":4,"t":1,"text":"Grunt 1 defeated","to":"e1"},
-     {"amount":1800,"attack":1,"effect":"a1:overkill","from":"a1","kind":"hit","lucky":false,"seq":5,"t":1,"to":"e2"},
-     {"kind":"kill","seq":6,"t":1,"text":"Grunt 2 defeated","to":"e2"},
-     {"kind":"wave","seq":7,"t":1,"text":"Wave 2"},
-     {"amount":308.80966348573565,"attack":2,"effect":"a2:helper","from":"a2","kind":"hit","lucky":false,"seq":8,"t":32.890531459085956,"to":"e3"},
-     {"amount":296.47996389772743,"attack":3,"effect":"a2:helper","from":"a2","kind":"hit","lucky":false,"seq":9,"t":66.22386479241929,"to":"e3"},
-     {"amount":96.22337149456143,"attack":4,"effect":"e4:enemy","from":"e4","kind":"hit","seq":10,"t":93.59044968523085,"to":"a0"},
-     {"amount":104.01481621898712,"attack":5,"effect":"e3:enemy","from":"e3","kind":"hit","seq":11,"t":97.90783078316599,"to":"a0"},
-     {"from":"a3","kind":"aha","punchline":1,"seq":12,"t":98.86693989345804,"text":"Aha acts (SPD 100): Aha Instant with 1 Punchline."},
-     {"kind":"dispel","seq":13,"t":98.86693989345804,"text":"Crowd Control on Elation allies dispelled."},
-     {"from":"a0","kind":"elation","seq":14,"t":98.86693989345804,"text":"Sparxie: Elation Skill"},
-     {"amount":27.50903217812165,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":15,"t":98.86693989345804,"text":"Sparxie · all enemies","to":"e3"},
-     {"amount":31.11600217471228,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":16,"t":98.86693989345804,"to":"e4"},
-     {"amount":14.068752912437585,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":17,"t":98.86693989345804,"text":"Sparxie · hit","to":"e3"},
-     {"amount":14.58009640300339,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":18,"t":98.86693989345804,"text":"Sparxie · hit","to":"e3"},
-     {"amount":15.419396808152985,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":19,"t":98.86693989345804,"text":"Sparxie · hit","to":"e3"},
-     {"amount":14.75277874371094,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":20,"t":98.86693989345804,"text":"Sparxie · hit","to":"e3"},
-     {"amount":14.948308002835532,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":21,"t":98.86693989345804,"text":"Sparxie · hit","to":"e3"},
-     {"amount":15.332098407029715,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":22,"t":98.86693989345804,"text":"Sparxie · hit","to":"e3"},
-     {"amount":13.023876765871604,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":23,"t":98.86693989345804,"text":"Sparxie · hit","to":"e3"},
-     {"amount":13.356699156784751,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":24,"t":98.86693989345804,"text":"Sparxie · hit","to":"e3"},
-     {"amount":32.057841989621025,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":25,"t":98.86693989345804,"text":"Sparxie · hit (Lucky Strike!)","to":"e3"},
-     {"amount":33.534014223293774,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":26,"t":98.86693989345804,"text":"Sparxie · hit (Lucky Strike!)","to":"e3"},
-     {"amount":13.262529913381517,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":27,"t":98.86693989345804,"text":"Sparxie · hit","to":"e3"},
-     {"amount":14.312784902084896,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":28,"t":98.86693989345804,"text":"Sparxie · hit","to":"e3"},
-     {"amount":15.39735098523563,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":29,"t":98.86693989345804,"text":"Sparxie · hit","to":"e3"},
-     {"amount":32.14977261912371,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":30,"t":98.86693989345804,"text":"Sparxie · hit (Lucky Strike!)","to":"e3"},
-     {"amount":34.01537738579087,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":31,"t":98.86693989345804,"text":"Sparxie · hit (Lucky Strike!)","to":"e3"},
-     {"amount":13.634992595809825,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":32,"t":98.86693989345804,"text":"Sparxie · hit","to":"e3"},
-     {"amount":12.817149610502367,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":33,"t":98.86693989345804,"text":"Sparxie · hit","to":"e3"},
-     {"amount":31.31002832627911,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":34,"t":98.86693989345804,"text":"Sparxie · hit (Lucky Strike!)","to":"e3"},
-     {"amount":15.014584227011659,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":35,"t":98.86693989345804,"text":"Sparxie · hit","to":"e3"},
-     {"amount":13.727461465623422,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":36,"t":98.86693989345804,"text":"Sparxie · hit","to":"e3"},
-     {"from":"a3","kind":"elation","seq":37,"t":98.86693989345804,"text":"Aha: Interplay of Tragicomedy"},
-     {"amount":62.39878544036956,"attack":7,"effect":"bond:Elation","from":"a3","kind":"hit","lucky":false,"seq":38,"t":98.86693989345804,"text":"Aha · hit","to":"e3"},
-     {"amount":54.26600675348842,"attack":7,"effect":"bond:Elation","from":"a3","kind":"hit","lucky":false,"seq":39,"t":98.86693989345804,"text":"Aha · hit","to":"e3"},
-     {"amount":124.7644561997349,"attack":7,"effect":"bond:Elation","from":"a3","kind":"hit","lucky":true,"seq":40,"t":98.86693989345804,"text":"Aha · hit (Lucky Strike!)","to":"e3"},
-     {"amount":57.19048361485507,"attack":7,"effect":"bond:Elation","from":"a3","kind":"hit","lucky":false,"seq":41,"t":98.86693989345804,"text":"Aha · hit","to":"e3"},
-     {"amount":62.10691239644939,"attack":7,"effect":"bond:Elation","from":"a3","kind":"hit","lucky":false,"seq":42,"t":98.86693989345804,"text":"Aha · hit","to":"e3"},
-     {"amount":57.923043741744586,"attack":7,"effect":"bond:Elation","from":"a3","kind":"hit","lucky":false,"seq":43,"t":98.86693989345804,"text":"Aha · hit","to":"e3"},
-     {"amount":105.26950140475516,"attack":7,"effect":"bond:Elation","from":"a3","kind":"hit","lucky":false,"seq":44,"t":98.86693989345804,"text":"Aha · all enemies","to":"e3"},
-     {"amount":120.04124434708636,"attack":7,"effect":"bond:Elation","from":"a3","kind":"hit","lucky":false,"seq":45,"t":98.86693989345804,"to":"e4"},
-     {"from":"a3","kind":"punchline","punchline":21,"seq":46,"t":98.86693989345804,"text":"Aha: +20 Punchline (21)"},
-     {"kind":"banger","punchline":21,"seq":47,"t":98.86693989345804,"text":"Certified Banger 21 → Sparxie (2 turns)."},
-     {"kind":"punchline","punchline":0,"seq":48,"t":98.86693989345804,"text":"21 Punchline consumed."},
-     {"kind":"punchline","punchline":1,"seq":49,"t":98.86693989345804,"text":"Elation characters: +1 Punchline (1)"},
-     {"amount":266.5662554434339,"attack":8,"effect":"a0:turn","from":"a0","kind":"hit","lucky":true,"seq":50,"t":99.45199101802427,"text":"Sparxie: Lucky Strike! 267","to":"e3"},
-     {"kind":"kill","seq":51,"t":99.45199101802427,"text":"Grunt 3 defeated","to":"e3"},
-     {"amount":328.98684702188154,"attack":8,"effect":"a0:overkill","from":"a0","kind":"hit","lucky":false,"seq":52,"t":99.45199101802427,"to":"e4"},
-     {"from":"a0","kind":"punchline","punchline":5,"seq":53,"t":99.45199101802427,"text":"Sparxie: +4 Punchline (5)"},
-     {"amount":49.87267229948226,"attack":9,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":54,"t":99.45199101802427,"text":"Sparxie · Certified Banger hit","to":"e4"},
-     {"amount":321.52211719192564,"attack":10,"effect":"a2:helper","from":"a2","kind":"hit","lucky":false,"seq":55,"t":99.55719812575262,"to":"e4"},
-     {"amount":327.597630713135,"attack":11,"effect":"a2:helper","from":"a2","kind":"hit","lucky":false,"seq":56,"t":132.89053145908596,"to":"e4"},
-     {"amount":312.6718512782827,"attack":12,"effect":"a2:helper","from":"a2","kind":"hit","lucky":false,"seq":57,"t":166.2238647924193,"to":"e4"},
-     {"attack":12,"from":"a2","kind":"break","seq":58,"t":166.2238647924193,"text":"Drone breaks Grunt 4's Weakness","to":"e4"},
-     {"amount":150.65429867757484,"attack":12,"effect":"a2:break","from":"a2","kind":"hit","lucky":false,"seq":59,"t":166.2238647924193,"to":"e4"},
-     {"from":"a3","kind":"aha","punchline":5,"seq":60,"t":198.86693989345804,"text":"Aha acts (SPD 100): Aha Instant with 5 Punchline."},
-     {"kind":"dispel","seq":61,"t":198.86693989345804,"text":"Crowd Control on Elation allies dispelled."},
-     {"from":"a0","kind":"elation","seq":62,"t":198.86693989345804,"text":"Sparxie: Elation Skill"},
-     {"amount":63.35150576790741,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":63,"t":198.86693989345804,"text":"Sparxie · all enemies","to":"e4"},
-     {"amount":42.99348876170379,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":64,"t":198.86693989345804,"text":"Sparxie · hit (Lucky Strike!)","to":"e4"},
-     {"amount":39.20993916683349,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":65,"t":198.86693989345804,"text":"Sparxie · hit (Lucky Strike!)","to":"e4"},
-     {"amount":11.982402599474511,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":66,"t":198.86693989345804,"text":"Sparxie · hit (Lucky Strike!)","to":"e4"},
-     {"kind":"kill","seq":67,"t":198.86693989345804,"text":"Grunt 4 defeated","to":"e4"},
-     {"kind":"end","seq":68,"t":198.86693989345804,"text":"All enemies defeated"}
+     {"amount":639.3525897525251,"attack":1,"effect":"a1:overkill","from":"a1","kind":"hit","lucky":false,"seq":3,"t":1,"to":"e1"},
+     {"amount":304.8720617964864,"attack":2,"effect":"a2:helper","from":"a2","kind":"hit","lucky":false,"seq":4,"t":32.890531459085956,"to":"e1"},
+     {"amount":290.723492349498,"attack":3,"effect":"a2:helper","from":"a2","kind":"hit","lucky":false,"seq":5,"t":66.22386479241929,"to":"e1"},
+     {"amount":102.93655449524522,"attack":4,"effect":"e1:enemy","from":"e1","kind":"hit","seq":6,"t":90.70216191932559,"to":"a0"},
+     {"amount":98.4479524474591,"attack":5,"effect":"e2:enemy","from":"e2","kind":"hit","seq":7,"t":97.62231722008437,"to":"a0"},
+     {"from":"a3","kind":"aha","punchline":1,"seq":8,"t":98.86693989345804,"text":"Aha acts (SPD 100): Aha Instant with 1 Punchline."},
+     {"kind":"dispel","seq":9,"t":98.86693989345804,"text":"Crowd Control on Elation allies dispelled."},
+     {"from":"a0","kind":"elation","seq":10,"t":98.86693989345804,"text":"Sparxie: Elation Skill"},
+     {"amount":68.8253244882996,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":11,"t":98.86693989345804,"text":"Sparxie · all enemies (Lucky Strike!)","to":"e1"},
+     {"amount":70.5008626280914,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":12,"t":98.86693989345804,"text":"Sparxie: Lucky Strike! 71","to":"e2"},
+     {"amount":13.732508863318332,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":13,"t":98.86693989345804,"text":"Sparxie · hit","to":"e1"},
+     {"amount":14.346481472382356,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":14,"t":98.86693989345804,"text":"Sparxie · hit","to":"e1"},
+     {"amount":15.199617423056687,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":15,"t":98.86693989345804,"text":"Sparxie · hit","to":"e1"},
+     {"amount":13.987295062330519,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":16,"t":98.86693989345804,"text":"Sparxie · hit","to":"e1"},
+     {"amount":13.977505528741244,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":17,"t":98.86693989345804,"text":"Sparxie · hit","to":"e1"},
+     {"amount":15.33744064907754,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":18,"t":98.86693989345804,"text":"Sparxie · hit","to":"e1"},
+     {"amount":15.29355716021142,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":19,"t":98.86693989345804,"text":"Sparxie · hit","to":"e1"},
+     {"amount":14.86301804933665,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":20,"t":98.86693989345804,"text":"Sparxie · hit","to":"e1"},
+     {"amount":34.19155611981541,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":21,"t":98.86693989345804,"text":"Sparxie · hit (Lucky Strike!)","to":"e1"},
+     {"amount":31.54191892793422,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":22,"t":98.86693989345804,"text":"Sparxie · hit (Lucky Strike!)","to":"e1"},
+     {"amount":31.264969282945106,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":23,"t":98.86693989345804,"text":"Sparxie · hit (Lucky Strike!)","to":"e1"},
+     {"amount":15.270264148494798,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":24,"t":98.86693989345804,"text":"Sparxie · hit","to":"e1"},
+     {"amount":36.47608478061016,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":25,"t":98.86693989345804,"text":"Sparxie · hit (Lucky Strike!)","to":"e1"},
+     {"amount":14.77637540522474,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":26,"t":98.86693989345804,"text":"Sparxie · hit","to":"e1"},
+     {"amount":13.577282766719513,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":27,"t":98.86693989345804,"text":"Sparxie · hit","to":"e1"},
+     {"amount":30.817944669358315,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":28,"t":98.86693989345804,"text":"Sparxie · hit (Lucky Strike!)","to":"e1"},
+     {"amount":15.363914837888604,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":29,"t":98.86693989345804,"text":"Sparxie · hit","to":"e1"},
+     {"amount":36.65034999679624,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":30,"t":98.86693989345804,"text":"Sparxie · hit (Lucky Strike!)","to":"e1"},
+     {"amount":31.703090892303692,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":31,"t":98.86693989345804,"text":"Sparxie · hit (Lucky Strike!)","to":"e1"},
+     {"amount":36.831640460597605,"attack":6,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":32,"t":98.86693989345804,"text":"Sparxie · hit (Lucky Strike!)","to":"e1"},
+     {"from":"a3","kind":"elation","seq":33,"t":98.86693989345804,"text":"Aha: Interplay of Tragicomedy"},
+     {"amount":51.02371511604775,"attack":7,"effect":"bond:Elation","from":"a3","kind":"hit","lucky":false,"seq":34,"t":98.86693989345804,"text":"Aha · hit","to":"e1"},
+     {"kind":"kill","seq":35,"t":98.86693989345804,"text":"Grunt 1 defeated","to":"e1"},
+     {"amount":58.28202210436564,"attack":7,"effect":"bond:Elation","from":"a3","kind":"hit","lucky":false,"seq":36,"t":98.86693989345804,"text":"Aha · hit","to":"e2"},
+     {"amount":61.81241249753958,"attack":7,"effect":"bond:Elation","from":"a3","kind":"hit","lucky":false,"seq":37,"t":98.86693989345804,"text":"Aha · hit","to":"e2"},
+     {"amount":51.631775323898836,"attack":7,"effect":"bond:Elation","from":"a3","kind":"hit","lucky":false,"seq":38,"t":98.86693989345804,"text":"Aha · hit","to":"e2"},
+     {"amount":57.17372460004746,"attack":7,"effect":"bond:Elation","from":"a3","kind":"hit","lucky":false,"seq":39,"t":98.86693989345804,"text":"Aha · hit","to":"e2"},
+     {"amount":59.42326030983461,"attack":7,"effect":"bond:Elation","from":"a3","kind":"hit","lucky":false,"seq":40,"t":98.86693989345804,"text":"Aha · hit","to":"e2"},
+     {"amount":237.18362206630374,"attack":7,"effect":"bond:Elation","from":"a3","kind":"hit","lucky":false,"seq":41,"t":98.86693989345804,"text":"Aha · all enemies","to":"e2"},
+     {"from":"a3","kind":"punchline","punchline":21,"seq":42,"t":98.86693989345804,"text":"Aha: +20 Punchline (21)"},
+     {"kind":"banger","punchline":21,"seq":43,"t":98.86693989345804,"text":"Certified Banger 21 → Sparxie (2 turns)."},
+     {"kind":"punchline","punchline":0,"seq":44,"t":98.86693989345804,"text":"21 Punchline consumed."},
+     {"kind":"punchline","punchline":1,"seq":45,"t":98.86693989345804,"text":"Elation characters: +1 Punchline (1)"},
+     {"amount":1203.9923204699185,"attack":8,"effect":"a0:turn","from":"a0","kind":"hit","lucky":true,"seq":46,"t":99.45199101802427,"text":"Sparxie: Lucky Strike! 1204","to":"e2"},
+     {"kind":"kill","seq":47,"t":99.45199101802427,"text":"Grunt 2 defeated","to":"e2"},
+     {"from":"a0","kind":"punchline","punchline":5,"seq":48,"t":99.45199101802427,"text":"Sparxie: +4 Punchline (5)"},
+     {"kind":"wave","seq":49,"t":99.45199101802427,"text":"Wave 2"},
+     {"amount":307.3481984529644,"attack":9,"effect":"a2:helper","from":"a2","kind":"hit","lucky":false,"seq":50,"t":99.55719812575262,"to":"e3"},
+     {"amount":276.88768221996725,"attack":10,"effect":"a2:helper","from":"a2","kind":"hit","lucky":false,"seq":51,"t":132.89053145908596,"to":"e3"},
+     {"amount":295.9989974554628,"attack":11,"effect":"a2:helper","from":"a2","kind":"hit","lucky":false,"seq":52,"t":166.2238647924193,"to":"e3"},
+     {"attack":11,"from":"a2","kind":"break","seq":53,"t":166.2238647924193,"text":"Drone breaks Grunt 3's Weakness","to":"e3"},
+     {"amount":179.15938911074775,"attack":11,"effect":"a2:break","from":"a2","kind":"hit","lucky":false,"seq":54,"t":166.2238647924193,"to":"e3"},
+     {"amount":107.17403906397523,"attack":12,"effect":"e4:enemy","from":"e4","kind":"hit","seq":55,"t":190.62541264214087,"to":"a0"},
+     {"from":"a3","kind":"aha","punchline":5,"seq":56,"t":198.86693989345804,"text":"Aha acts (SPD 100): Aha Instant with 5 Punchline."},
+     {"kind":"dispel","seq":57,"t":198.86693989345804,"text":"Crowd Control on Elation allies dispelled."},
+     {"from":"a0","kind":"elation","seq":58,"t":198.86693989345804,"text":"Sparxie: Elation Skill"},
+     {"amount":35.250241649622225,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":59,"t":198.86693989345804,"text":"Sparxie · all enemies","to":"e3"},
+     {"amount":28.073687864889823,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":60,"t":198.86693989345804,"to":"e4"},
+     {"amount":15.812535839669692,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":61,"t":198.86693989345804,"text":"Sparxie · hit","to":"e3"},
+     {"amount":42.99348876170379,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":62,"t":198.86693989345804,"text":"Sparxie · hit (Lucky Strike!)","to":"e3"},
+     {"amount":39.20993916683349,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":63,"t":198.86693989345804,"text":"Sparxie · hit (Lucky Strike!)","to":"e3"},
+     {"amount":36.776218999692716,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":64,"t":198.86693989345804,"text":"Sparxie · hit (Lucky Strike!)","to":"e3"},
+     {"amount":36.93485801562248,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":65,"t":198.86693989345804,"text":"Sparxie · hit (Lucky Strike!)","to":"e3"},
+     {"amount":18.298924587380462,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":66,"t":198.86693989345804,"text":"Sparxie · hit","to":"e3"},
+     {"amount":16.584438548447302,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":67,"t":198.86693989345804,"text":"Sparxie · hit","to":"e3"},
+     {"amount":15.894191781824569,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":68,"t":198.86693989345804,"text":"Sparxie · hit","to":"e3"},
+     {"amount":15.53795022527785,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":69,"t":198.86693989345804,"text":"Sparxie · hit","to":"e3"},
+     {"amount":18.416147773319818,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":70,"t":198.86693989345804,"text":"Sparxie · hit","to":"e3"},
+     {"amount":16.693292853211556,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":71,"t":198.86693989345804,"text":"Sparxie · hit","to":"e3"},
+     {"amount":42.85004622262866,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":72,"t":198.86693989345804,"text":"Sparxie · hit (Lucky Strike!)","to":"e3"},
+     {"amount":17.109628599106973,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":73,"t":198.86693989345804,"text":"Sparxie · hit","to":"e3"},
+     {"amount":37.69603290666135,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":74,"t":198.86693989345804,"text":"Sparxie · hit (Lucky Strike!)","to":"e3"},
+     {"amount":17.363660496788537,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":75,"t":198.86693989345804,"text":"Sparxie · hit","to":"e3"},
+     {"amount":17.449288930331154,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":76,"t":198.86693989345804,"text":"Sparxie · hit","to":"e3"},
+     {"amount":39.20058798463257,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":77,"t":198.86693989345804,"text":"Sparxie · hit (Lucky Strike!)","to":"e3"},
+     {"amount":15.56770092143845,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":78,"t":198.86693989345804,"text":"Sparxie · hit","to":"e3"},
+     {"amount":16.650827663545048,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":false,"seq":79,"t":198.86693989345804,"text":"Sparxie · hit","to":"e3"},
+     {"amount":40.45119506951751,"attack":13,"effect":"a0:elation","from":"a0","kind":"hit","lucky":true,"seq":80,"t":198.86693989345804,"text":"Sparxie · hit (Lucky Strike!)","to":"e3"},
+     {"from":"a3","kind":"elation","seq":81,"t":198.86693989345804,"text":"Aha: Interplay of Tragicomedy"},
+     {"amount":71.67254376497867,"attack":14,"effect":"bond:Elation","from":"a3","kind":"hit","lucky":false,"seq":82,"t":198.86693989345804,"text":"Aha · hit","to":"e3"},
+     {"amount":73.15630164581947,"attack":14,"effect":"bond:Elation","from":"a3","kind":"hit","lucky":false,"seq":83,"t":198.86693989345804,"text":"Aha · hit","to":"e3"},
+     {"amount":43.035690352803485,"attack":14,"effect":"bond:Elation","from":"a3","kind":"hit","lucky":false,"seq":84,"t":198.86693989345804,"text":"Aha · hit","to":"e3"},
+     {"kind":"kill","seq":85,"t":198.86693989345804,"text":"Grunt 3 defeated","to":"e3"},
+     {"amount":57.39909500547475,"attack":14,"effect":"bond:Elation","from":"a3","kind":"hit","lucky":false,"seq":86,"t":198.86693989345804,"text":"Aha · hit","to":"e4"},
+     {"amount":61.179627633190194,"attack":14,"effect":"bond:Elation","from":"a3","kind":"hit","lucky":false,"seq":87,"t":198.86693989345804,"text":"Aha · hit","to":"e4"},
+     {"amount":59.2796635593451,"attack":14,"effect":"bond:Elation","from":"a3","kind":"hit","lucky":false,"seq":88,"t":198.86693989345804,"text":"Aha · hit","to":"e4"},
+     {"amount":260.19229956555574,"attack":14,"effect":"bond:Elation","from":"a3","kind":"hit","lucky":false,"seq":89,"t":198.86693989345804,"text":"Aha · all enemies","to":"e4"},
+     {"from":"a3","kind":"punchline","punchline":25,"seq":90,"t":198.86693989345804,"text":"Aha: +20 Punchline (25)"},
+     {"from":"a3","kind":"ore","seq":91,"t":198.86693989345804,"text":"Aha dropped a crystal ore!"},
+     {"kind":"banger","punchline":25,"seq":92,"t":198.86693989345804,"text":"Certified Banger 25 → Sparxie (2 turns)."},
+     {"kind":"punchline","punchline":0,"seq":93,"t":198.86693989345804,"text":"25 Punchline consumed."},
+     {"kind":"punchline","punchline":1,"seq":94,"t":198.86693989345804,"text":"Elation characters: +1 Punchline (1)"},
+     {"amount":1333.8756263715445,"attack":15,"effect":"a0:turn","from":"a0","kind":"hit","lucky":true,"seq":95,"t":199.45199101802427,"text":"Sparxie: Lucky Strike! 1334","to":"e4"},
+     {"kind":"kill","seq":96,"t":199.45199101802427,"text":"Grunt 4 defeated","to":"e4"},
+     {"kind":"end","seq":97,"t":199.45199101802427,"text":"All enemies defeated"}
     ],
     "falls": 0,
     "kills": 5,
@@ -13612,16 +13492,18 @@
      {"id":"a1","t":1},
      {"id":"a2","t":32.890531459085956},
      {"id":"a2","t":66.22386479241929},
-     {"id":"e4","t":93.59044968523085},
-     {"id":"e3","t":97.90783078316599},
+     {"id":"e1","t":90.70216191932559},
+     {"id":"e2","t":97.62231722008437},
      {"id":"a3","t":98.86693989345804},
      {"id":"a0","t":98.86693989345804},
      {"id":"a0","t":99.45199101802427},
      {"id":"a2","t":99.55719812575262},
      {"id":"a2","t":132.89053145908596},
      {"id":"a2","t":166.2238647924193},
+     {"id":"e4","t":190.62541264214087},
      {"id":"a3","t":198.86693989345804},
-     {"id":"a0","t":198.86693989345804}
+     {"id":"a0","t":198.86693989345804},
+     {"id":"a0","t":199.45199101802427}
     ],
     "ultimates": 0,
     "units": [

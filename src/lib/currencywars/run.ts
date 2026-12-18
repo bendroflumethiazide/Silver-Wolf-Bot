@@ -19,13 +19,13 @@ import { kitScale } from "./profiles";
 import { baseItem, combineResult, emblemBond, goldOreName, isOre, isPrivileged, itemKind, privileged, WISHPOWER_REWARDS, wishOreLevel, wishOreName, ORE_DROP_ODDS, ORE_REWARDS, ORE_TIERS, oreGold, oreName, oreTier, type OreTier } from "./items";
 import { membersOf } from "./bonds";
 import { boardBonds, bondVariants, copiesFor, rollShop, withVariants, type CwPack } from "./sim";
-import { avLeftAt, elationSummary, type Timeline } from "./timeline";
+import { avLeftAt, elationSummary, expressSummary, type Timeline } from "./timeline";
 import { GRADES, offerGrades, shiftGrade, startingRefreshes, type Grade, type GradeRules, type OfferMeta, type PendingSelection } from "./strategyGrades";
 import { advantageStats } from "./advantage";
 import { AHA, type AhaState } from "./elation";
 import { addStats, itemEffect, zeroStats, type Stats } from "./combat";
 import { COMPONENT_BOND, MEAL_NAMES, specialItem } from "./specialItems";
-import { afterCombat, expressPower, nodeTp, storeStats, syncTsrLevel, TSR_BOND, tsrOf, type TsrState } from "./trailblazeStore";
+import { afterCombat, nodeTp, storeStats, syncTsrLevel, TSR_BOND, tsrOf, type TsrState } from "./trailblazeStore";
 import {
   addBasics, afterFight, checkAssignments, chooseTea, enemyMods, enterSpecial, ESCAPADE_ASSUMED, onEnterNode, robotFor, specialNode, startEscapade,
   supplyOffers, synthesisRefund, talentRefill, spendWoofSave, woofSave, xpBonus, type EscapadeState, type TeaOption,
@@ -169,7 +169,8 @@ export interface BattleReport {
   /** Woof Woof Dan turned a loss into a Perfect Clear. */
   saved?: boolean;
   trotter?: boolean;
-  express?: { collisions: number; bonus: number };
+  /** Saved 2.0.1 reports have a forecast bonus instead of played Fuel and Light Rail. */
+  express?: { collisions: number; fuel?: number; rail?: number; bonus?: number };
   /**
    * What Elation did in this fight, read from the fight's own events (timeline.ts → elationSummary). `damage` is the
    * Elation DMG dealt and `share` its part of all the squad's DMG. A report saved by 2.0.1 has no `damage`: its
@@ -2257,7 +2258,7 @@ export function teamPower(s: RunState, pack: CwPack) {
     },
     singularity: singularityStats(s.escapade?.singularity),
     aha: ahaStats(s, pack, aStar), ahaItems: s.aha?.items ?? [],
-    store: storeStats(s), express: (whistles) => expressPower(s, av, whistles), robot: robotFor(s, kind),
+    store: storeStats(s), express: tsrOf(s), robot: robotFor(s, kind),
     whimsy: ruleN(s, "whimsy"), advantage: advantageStats(s.advantage ?? []),
     battlePrep: !!s.advantage?.includes("battle-prep"),
     plotBondCategory: PLOT_ARMOR_RULES.bondCategory, rollCall7,
@@ -2429,11 +2430,12 @@ export function battle(s0: RunState, pack: CwPack): RunState {
   const enemies = setup.enemyNames;
   // Elation is settled from what the fight played: the summary is read back from its events, never from a forecast.
   const el = elationSummary(timeline);
+  const express = expressSummary(timeline);
   // Aha's crystal ore: only when the fight really played the drop (at most one per fight).
   if (el?.ore) ores.push(randomOre(s.plane, rng));
   if (s.oreOnKill) for (let k = 0; k < timeline.kills; k++) if (rng() < s.oreOnKill) ores.push(randomOre(s.plane, rng));
   if (trotter && won) ores.push(oreName("Blue"));
-  const report: BattleReport = { kind, won, chance, power, enemy, cleared, hpLost, gold, xp: ASSUMED.xpPerBattle, opponent: s.nodeOpponent, enemies, item, ores, timeline, saved, trotter, express: tp.express.collisions ? { collisions: tp.express.collisions, bonus: tp.express.bonus } : undefined,
+  const report: BattleReport = { kind, won, chance, power, enemy, cleared, hpLost, gold, xp: ASSUMED.xpPerBattle, opponent: s.nodeOpponent, enemies, item, ores, timeline, saved, trotter, express: tp.express ? express : undefined,
     elation: el ? { instants: el.instants, ahaSpd: el.ahaSpd, punchlineStart: el.punchlineStart, punchlinePeak: el.punchlinePeak, luckyStrikes: el.luckyStrikes, participants: el.participants, share: el.share, hiddenMmr: el.hiddenMmr, damage: Math.round(el.damage), ore: el.ore } : undefined };
   s = {
     ...s, gold: s.gold + earned, hp: Math.max(0, s.hp - hpLost), streak, last: report, phase: "result",
@@ -2446,7 +2448,7 @@ export function battle(s0: RunState, pack: CwPack): RunState {
   if (kind !== "Reward") {
     // Trailblaze Power after each combat phase (and Fuel from Express crashes).
     const tsrLevel = tp.bonds.find((b) => b.bond.name === TSR_BOND)?.count ?? placedBondStates(s, pack).find((b) => b.bond.name === TSR_BOND)?.count ?? 0;
-    s = afterCombat(s, pack, tsrLevel, tp.express.collisions);
+    s = afterCombat(s, pack, tsrLevel, express.fuel);
     s = wishpower(s, pack, won);
     s = afterFight(s, won);
     s = itemsAfterFight(s, pack, tp, timeline.kills, rng);
