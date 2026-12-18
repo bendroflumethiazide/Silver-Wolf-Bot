@@ -7,7 +7,7 @@ import { kvGet, kvSet } from "@/lib/db";
 import {
   advance, ASSUMED, at, autoSpot, battle, buy, buyXp, chooseEnvironment, combineBag, deployed, enemyPower, equip, lineupValue, openOre, units,
   moveUnit, newRun, nodeKind, nodeKinds, objectives, pickEncounter, pickStrategy, pickSupply, rankGain, refresh, RULES, runBonds, sell, skipSupply, teamPower, teamSize,
-  affixesOf, autoArrange, canSellItems, cardUses, countdownOf, gardenItem, gmAction, gmConsole, pickChoice, weakened, enemyFactors, isFrenzied, fightOdds, itemPrice, maxHpOf, strategyDifficultyOf, refreshCostOf, sellItem, toggleLock, unitPower, xpToNext, type NodeKind, type RunState, type Spot, type Unit, type Zone,
+  affixesOf, autoArrange, canSellItems, cardUses, countdownOf, gardenItem, gmAction, gmConsole, pickChoice, enemyItemEffects, enemyFactors, isFrenzied, fightOdds, itemPrice, maxHpOf, strategyDifficultyOf, refreshCostOf, sellItem, toggleLock, unitPower, xpToNext, type NodeKind, type RunState, type Spot, type Unit, type Zone,
   ahaStats, choosePlotArmor, equipAha, gradeRulesOf, rerollEnvironments, rerollSupply, pickTea, placedBondStates, refreshStrategy, settle, useSwap as swapProtagonist,
 } from "@/lib/currencywars/run";
 import { boxOptions, openBox, specialNode } from "@/lib/currencywars/escapade";
@@ -368,7 +368,8 @@ export function RunSim({ pack }: { pack: CwPack }) {
   const odds = pack.odds.find((o) => o.level === run.level)?.odds ?? [1, 0, 0, 0, 0];
   const kind = nodeKind(run);
   // Shown after the Cracking Chip's weakening and the GM Console's enemy HP setting.
-  const enemy = prep ? enemyPower(run, pack) * (1 - weakened(run)) * ((gmConsole(run)?.hp ?? 100) / 100) : 0;
+  const { weakened, gmHp } = tp ? enemyItemEffects(run, tp) : { weakened: 0, gmHp: undefined };
+  const enemy = prep ? enemyPower(run, pack) * (1 - weakened) * ((gmHp ?? 100) / 100) : 0;
   const chance = prep && tp ? (kind === "Reward" ? 1 : fights?.win ?? 0) : 0;
   const av = countdownOf(run, kind);
   const selUnit = sel?.kind === "unit" ? at(run, sel.spot) : null;
@@ -568,7 +569,7 @@ export function RunSim({ pack }: { pack: CwPack }) {
               const idle = tp.idle.length;
               return (
                 <Verbose>
-                  <p className="text-[11px] text-faint">Enemy difficulty level {f.level} ({f.rank}{f.fromStrategies ? `, +${f.fromStrategies} from Strategies` : ""}): ATK +{Math.round(f.boost.atk)}% · HP +{Math.round(f.boost.hp)}% · SPD +{Math.round(f.boost.spd)}%{weakened(run) > 0 ? <span className="text-emerald-300"> · Weakened by the Cracking Chip: enemy Max HP, DMG and SPD −{Math.round(weakened(run) * 100)}%</span> : null}{fights ? ` · in ${ODDS_RUNS} test fights: ${Math.round(fights.cleared * 100)}% cleared on average, ${fights.falls.toFixed(1)} knock-downs` : ""}{idle ? <span className="text-rose-300"> · {idle} idle (wrong position, no strength there)</span> : null}</p>
+                  <p className="text-[11px] text-faint">Enemy difficulty level {f.level} ({f.rank}{f.fromStrategies ? `, +${f.fromStrategies} from Strategies` : ""}): ATK +{Math.round(f.boost.atk)}% · HP +{Math.round(f.boost.hp)}% · SPD +{Math.round(f.boost.spd)}%{weakened > 0 ? <span className="text-emerald-300"> · Weakened by the Cracking Chip: enemy Max HP, DMG and SPD −{Math.round(weakened * 100)}%</span> : null}{fights ? ` · in ${ODDS_RUNS} test fights: ${Math.round(fights.cleared * 100)}% cleared on average, ${fights.falls.toFixed(1)} knock-downs` : ""}{idle ? <span className="text-rose-300"> · {idle} idle (wrong position, no strength there)</span> : null}</p>
                 </Verbose>
               );
             })()}
@@ -579,10 +580,12 @@ export function RunSim({ pack }: { pack: CwPack }) {
                 <div role="group" aria-label="GM Console" className="flex flex-wrap items-center gap-1.5 rounded-lg border border-fuchsia-400/40 bg-fuchsia-500/[0.06] px-2.5 py-1.5 text-xs">
                   <CwImg kind="item" name="Administrator Glo⬛!?" size={22} />
                   <b className="text-text">GM Console</b>
-                  <span className="text-muted">Enemy HP this combat</span>
-                  <Button size="sm" variant="ghost" aria-label="Lower enemy HP" disabled={gm.hp <= 50} onClick={() => update((s) => gmAction(s, "hp-"))}>−</Button>
-                  <b className="w-10 text-center text-text">{gm.hp}%</b>
-                  <Button size="sm" variant="ghost" aria-label="Raise enemy HP" disabled={gm.hp >= 200} onClick={() => update((s) => gmAction(s, "hp+"))}>+</Button>
+                  {gmHp === undefined ? <span className="text-muted">The console can adjust enemy HP once the wearer is active.</span> : <>
+                    <span className="text-muted">Enemy HP this combat</span>
+                    <Button size="sm" variant="ghost" aria-label="Lower enemy HP" disabled={gmHp <= 50} onClick={() => update((s) => gmAction(s, "hp-"))}>−</Button>
+                    <b className="w-10 text-center text-text">{gmHp}%</b>
+                    <Button size="sm" variant="ghost" aria-label="Raise enemy HP" disabled={gmHp >= 200} onClick={() => update((s) => gmAction(s, "hp+"))}>+</Button>
+                  </>}
                   <Button size="sm" variant="ghost" disabled={gm.gold <= 0} onClick={() => update((s) => gmAction(s, "gold"))}>+1 gold ({gm.gold} left)</Button>
                   <Button size="sm" variant="ghost" disabled={gm.heals <= 0} onClick={() => update((s) => gmAction(s, "heal"))}>Quick Heal +9</Button>
                   <Button size="sm" variant="ghost" disabled={gm.ores <= 0} onClick={() => update((s) => gmAction(s, "ore"))}>Crystal Ore ({gm.ores} left)</Button>

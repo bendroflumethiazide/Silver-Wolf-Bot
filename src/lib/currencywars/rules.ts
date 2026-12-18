@@ -24,7 +24,7 @@ export const RULE_ASSUMED = {
   fragileTarget: 0.25,
   /** Eidolon Level +1 as On-Field Strength (the game's Eidolon effects per character aren't on the CW pages). */
   eidolonStr: 0.1,
-  /** A "4-star" character (Faster-Than-Light Promotion) as 3-star strength × this (there is no 4-star table). */
+  /** ASSUMED only when the promoted position has no fourth Strength. Preserve the prior estimate. */
   fourStar: 1.5,
   /** Network Ascension: Faction/School Bonds needed for the first reward, how much the target rises, and the rewards (the wiki gives none of them). */
   networkAscension: { start: 2, step: 1, rewards: [
@@ -60,7 +60,7 @@ export const RULE_ASSUMED = {
 /** One deployed character as combat rules see it. */
 export interface CombatUnit {
   uid: number; name: string; cost: number; stars: number; items: string[]; place: "on" | "off";
-  /** Strength before these rules (for "the member ranking first in DMG dealt"). */
+  /** Own offensive Strength before these rules, used for ranking and transfers. */
   power: number;
   /** Lucky Strike Rate before these rules. */
   lucky: number;
@@ -96,7 +96,7 @@ export interface RuleCombat {
   /** Enemy strength multiplier (executes, Heavy Strike, base DMG hits). */
   enemyMult: number;
   /** Characters that fight at a higher star this combat. */
-  starUp: Map<number, { stars: number; mult: number }>;
+  starUp: Map<number, { stars: 3 | 4 }>;
   /** Action value penalty cut on a killing blow (Trauma Team). */
   reviveCut: number;
   notes: string[];
@@ -108,9 +108,18 @@ const add = (a: Partial<Stats>, b: Partial<Stats>, k = 1): Partial<Stats> => {
   return out;
 };
 
+/** Resolve promotions before reading any stats. Keep the existing lowest-star choice and board-order tie break. */
+export function combatPromotion(names: readonly string[], candidates: Pick<CombatUnit, "cost" | "uid" | "stars">[]): RuleCombat["starUp"] {
+  const up: RuleCombat["starUp"] = new Map();
+  const target = candidates.filter((u) => u.cost === 1).sort((a, b) => a.stars - b.stars)[0];
+  if (target && names.includes("Faster-Than-Light Promotion")) up.set(target.uid, { stars: 4 });
+  else if (target && target.stars < 3 && names.includes("Star Shifting")) up.set(target.uid, { stars: 3 });
+  return up;
+}
+
 /** Combat effects of the named Environment/Strategies this run owns. */
-export function combatRules(names: readonly string[], c: CombatCtx): RuleCombat {
-  const out: RuleCombat = { squad: {}, per: new Map(), enemyMult: 1, starUp: new Map(), reviveCut: 0, notes: [] };
+export function combatRules(names: readonly string[], c: CombatCtx, starUp: RuleCombat["starUp"]): RuleCombat {
+  const out: RuleCombat = { squad: {}, per: new Map(), enemyMult: 1, starUp, reviveCut: 0, notes: [] };
   const has = new Set(names);
   const squad = (st: Partial<Stats>) => { out.squad = add(out.squad, st); };
   const unit = (uid: number, st: Partial<Stats>) => out.per.set(uid, add(out.per.get(uid) ?? {}, st));
@@ -123,7 +132,12 @@ export function combatRules(names: readonly string[], c: CombatCtx): RuleCombat 
   if (has.has("Fan Club") && off.length >= 4) squad({ spd: 0.15 });
   if (has.has("Positive Energy")) squad({ energy: 0.2 * RULE_ASSUMED.maxEnergy });
   if (has.has("Perfect Start")) squad({ str: 0.4 * RULE_ASSUMED.firstHalf });
-  if (has.has("Grassroots Contribution")) for (const u of c.units.filter((x) => x.cost === 1)) squad({ spd: 0.06 * (u.stars === 3 ? 3 : 1), mit: 0.04 * (u.stars === 3 ? 3 : 1) });
+  // ASSUMED: Grassroots Contribution and Triple Threes list no fourth tier. Keep the third-star benefit.
+  const thirdTier = (u: CombatUnit) => u.stars >= 3;
+  if (has.has("Grassroots Contribution")) for (const u of c.units.filter((x) => x.cost === 1)) {
+    const mult = thirdTier(u) ? 3 : 1;
+    squad({ spd: 0.06 * mult, mit: 0.04 * mult });
+  }
   for (const [name, own, others] of [["Role Model: Silver", 0.25, 0], ["Role Model: Gold", 0.4, 0.1], ["Role Model: Prismatic", 0.7, 0]] as const) {
     if (!has.has(name) || !top) continue;
     unit(top.uid, { str: own });
@@ -170,7 +184,7 @@ export function combatRules(names: readonly string[], c: CombatCtx): RuleCombat 
     const avg = c.av > 0 ? (Math.min(60, c.av) * (0.6 + Math.max(0, 0.6 - c.av / 100)) / 2) / c.av : 0;
     squad({ str: avg, spd: 0.4 * 100 / Math.max(100, c.av) });
   }
-  if (has.has("Triple Threes")) for (const u of c.units) { const k = Number(u.stars === 3) + Number(u.cost === 3) + Number(u.items.length >= 3); if (k) unit(u.uid, { spd: 0.1 * k, str: 0.25 * k }); }
+  if (has.has("Triple Threes")) for (const u of c.units) { const k = Number(thirdTier(u)) + Number(u.cost === 3) + Number(u.items.length >= 3); if (k) unit(u.uid, { spd: 0.1 * k, str: 0.25 * k }); }
   if (has.has("Trauma Team")) { squad({ dmg: 0.15, hp: -0.3 }); out.reviveCut += 20; }
   if (has.has("Tongue Twister") && on[0] && off[0]) {
     unit(on[0].uid, { on: 0.3 * off[0].power / Math.max(1, on[0].power) });
@@ -195,10 +209,7 @@ export function combatRules(names: readonly string[], c: CombatCtx): RuleCombat 
   if (has.has("Lifetime Employment")) { const n = c.since("Lifetime Employment"); squad({ str: 0.05 * n, hp: 0.05 * n }); }
   if (has.has("Evolutionary Algorithm")) { const n = c.since("Evolutionary Algorithm"); squad({ str: 0.0004 * n, mit: 0.0002 * n }); }
   if (has.has("Talent Reserve")) for (const u of c.units.filter((x) => x.cost === 3 && x.stars >= 2)) squad(u.stars === 3 ? { spd: 0.0044, dmg: 0.0088 } : { spd: 0.0011, dmg: 0.0022 });
-  // Characters that fight at a higher star for this combat: the lowest-star 1-cost character.
-  const oneCost = c.units.filter((x) => x.cost === 1).sort((a, b) => a.stars - b.stars)[0];
-  if (has.has("Faster-Than-Light Promotion") && oneCost) { out.starUp.set(oneCost.uid, { stars: 3, mult: RULE_ASSUMED.fourStar }); unit(oneCost.uid, { str: 0.05 }); }
-  else if (has.has("Star Shifting") && oneCost && oneCost.stars < 3) out.starUp.set(oneCost.uid, { stars: 3, mult: 1 });
+  for (const [uid, promotion] of starUp) if (promotion.stars === 4) unit(uid, { str: 0.05 });
   return out;
 }
 
@@ -300,7 +311,7 @@ export const RULE_INFO: Record<string, RuleInfo> = {
   "Peace Pistol Blessing": { label: "+30% Off-Field Strength, 15 initial Energy", handled: [/ally squad gains 30% Off-Field/i] },
   "Cost of Expansion": { label: "team size +2, +4% Mitigation, double HP loss on defeat", handled: ALL },
   "Lifetime Employment": { label: "+5% HP and strength per node; deployed characters stay", handled: ALL },
-  "Faster-Than-Light Promotion": { label: "a 1-cost character fights at 4-star (+5% strength)", handled: ALL, approx: `4-star = 3-star × ${RULE_ASSUMED.fourStar}` },
+  "Faster-Than-Light Promotion": { label: "a 1-cost character fights at 4-star (+5% strength)", handled: ALL, approx: `missing 4-star Strength = 3-star × ${RULE_ASSUMED.fourStar}` },
   "Star Shifting": { label: "a 1-cost character fights at 3-star", handled: ALL },
   "Evolutionary Algorithm": { label: "+0.04% strength, +0.02% Mitigation per node (as the wiki prints it)", handled: ALL },
   "Talent Reserve": { label: "3 random 3-cost characters; 3-cost star-ups add SPD/DMG", handled: ALL },

@@ -61,6 +61,8 @@ export interface Hit {
   mult: number; target: Target; count: number; stat: Stat; raw: number;
   /** "ATK × (0.3 × Break Effect + 300%)": added per 100% of the attacker's Break Effect. */
   brk?: number;
+  /** Only fourth-star readings need to distinguish a listed value from an inherited one. */
+  fourthSource?: "page" | "ASSUMED third star";
 }
 export type MoveKind = "basic" | "skill" | "ultimate" | "followUp" | "counter" | "dot" | "extra" | "summon" | "memo" | "entry";
 export interface Move {
@@ -160,7 +162,8 @@ export function readHits(text: string, stars: number, res: Resources = {}): { hi
       const before = sen.slice(found[i - 1] ? (found[i - 1].index ?? 0) + found[i - 1][0].length : 0, start);
       const stat: Stat = /HP/i.test(m[2]) ? "HP" : /DEF/i.test(m[2]) ? "DEF" : "ATK";
       const raw = starPct(m[1], stars);
-      if (!(raw > 0)) return;
+      // A listed zero at four stars is still a move. Dropping it would substitute the typical attack.
+      if (!(raw > 0) && !(stars === 4 && raw === 0)) return;
       // Shields ("blocks DMG equal to …"), healing, and DMG re-triggered from other effects aren't hits of their own.
       if (/shield|blocks?\b|absorb|restores? HP|of their original DMG|of the DMG dealt/i.test(before.slice(-60) + m[0])) return;
       // "deals 4 instances of DMG, with each instance dealing …" / "6 additional instance(s) of damage, each dealing …".
@@ -180,9 +183,11 @@ export function readHits(text: string, stars: number, res: Resources = {}): { hi
       // "there is a 1% chance to directly trigger …": a stated fixed chance counts as written, otherwise a small share.
       const ch = /(\d+)% (?:fixed )?chance to (?:directly )?(?:trigger|launch|deal)/i.exec(before);
       if (ch) cond *= /For every|per /i.test(before) ? MOVES_ASSUMED.chanceShare : Number(ch[1]) / 100;
-      hits.push({ mult: raw * MOVES_ASSUMED.statRatio[stat] * cond, target, count: Math.max(1, count), stat, raw });
+      const hit: Hit = { mult: raw * MOVES_ASSUMED.statRatio[stat] * cond, target, count: Math.max(1, count), stat, raw };
+      if (stars === 4) hit.fourthSource = m[1].split(/\/+/).length === 3 ? "ASSUMED third star" : "page";
+      hits.push(hit);
       // "to one enemy and their adjacent targets": the same DMG to both.
-      if (target === "one" && /\band (?:its |their |the )?adjacent/i.test(after.slice(0, 70)) && !found[i + 1]) hits.push({ mult: raw * MOVES_ASSUMED.statRatio[stat] * cond, target: "adjacent", count: 1, stat, raw });
+      if (target === "one" && /\band (?:its |their |the )?adjacent/i.test(after.slice(0, 70)) && !found[i + 1]) hits.push({ ...hit, target: "adjacent", count: 1 });
     });
     if (!hits.length) continue;
     // An extra hit after one chosen ally's attacks behaves like a Follow-Up ATK tied to that ally.

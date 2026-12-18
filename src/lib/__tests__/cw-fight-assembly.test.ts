@@ -18,8 +18,8 @@ function squadContext(): SquadContext {
     placed: [{ u: { uid: 7, name: "Pilot", cost: 2, stars: 1, items: ["Gloves"] }, place: "on" }],
     touched: [], bondContext: { nodes: 1, storeLevel: 3, isBasic: (item) => item === "Gloves" },
     boss: false, av: 300, aha: null, ahaItems: [], elationSeed: "assembly",
-    store: { on: 0, off: 0, team: 0, spd: 0 },
-    express: { bonus: 0, collisions: 0, spd: 0, mult: 0, rail: 0 }, robot: null,
+    holders: new Set([7]), store: { on: 0, off: 0, dmg: 0, spd: 0, mit: 0, lucky: 0 },
+    express: () => ({ bonus: 0, collisions: 0, spd: 0, mult: 0, rail: 0 }), robot: null,
     whimsy: 0, advantage: {}, battlePrep: false, plotBondCategory: "Plot Armor", rollCall7: false,
   };
 }
@@ -40,8 +40,8 @@ describe("fight assembly from plain combat inputs", () => {
     // 100 Strength, 25% from equipment, 50% HP weighted at half for display.
     expect(squad.raw).toBe(156.25);
     expect(squad.per[0].stats.on).toBe(0.25);
-    const { input } = assembleFight(pack, {
-      placed: ctx.placed, squad, opposition: opposition(), holders: new Set([7]),
+    const { input } = assembleFight({
+      squad, opposition: opposition(),
       rank: 3, actionRecovery: false, idleItems: 2,
     }, () => 0);
     expect(input.allies).toHaveLength(1);
@@ -58,12 +58,13 @@ describe("fight assembly from plain combat inputs", () => {
       ...ctx,
       plotBonus: () => ({ strength: 0.25, spd: 0 }),
       resolveRules: (units) => {
-        expect(units[0]).toMatchObject({ uid: 7, power: 187.5 });
+        // Rule transfers use the 100 base with +25% equipment and +25% Plot Armor. HP is display-only.
+        expect(units[0]).toMatchObject({ uid: 7, power: 150 });
         return { squad: { spd: 0.25 }, per: new Map(), starUp: new Map(), enemyMult: 0.5, reviveCut: 5, notes: [] };
       },
     });
-    const { input } = assembleFight(pack, {
-      placed: ctx.placed, squad, holders: new Set([7]), opposition: { ...opposition(), trotterMult: 0.5 },
+    const { input } = assembleFight({
+      squad, opposition: { ...opposition(), trotterMult: 0.5 },
       rank: 1, actionRecovery: false, idleItems: 0,
     }, () => 0);
     expect(input.allies[0].hit).toBeCloseTo(1500);

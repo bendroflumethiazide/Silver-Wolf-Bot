@@ -100,8 +100,10 @@ export interface Profile {
   energyPerAction?: number;
 }
 
+export type CombatStar = 1 | 2 | 3 | 4;
+
 export interface FighterIn {
-  name: string; cost: number; stars: 1 | 2 | 3; place: "on" | "off";
+  name: string; cost: number; stars: CombatStar; place: "on" | "off";
   /** DMG of one ordinary action (strength units; every DMG bonus in, SPD and survivability out). */
   hit: number;
   /** SPD Amplification (0.44 = +44%). */
@@ -109,6 +111,8 @@ export interface FighterIn {
   maxHp: number; mit: number; lucky: number; luckyDmg: number;
   /** Starting Energy; Break Effect; healing/shield strength. */
   energy?: number; brk?: number; support?: number;
+  /** Page Strength values in points, separate from the generic support percentage. */
+  healingStrength?: number; shieldStrength?: number;
   /** Pieces of equipment worn (affixes). */
   items?: number;
   plotArmor?: boolean;
@@ -178,7 +182,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     const gap = gapOf(i, f);
     units.push({ id: `a${i}`, name: f.name, side: "ally", maxHp: Math.round(f.maxHp), cost: f.cost, stars: f.stars, place: f.place, idle: !!f.idle, summon: f.summon });
     // Energy starts half full (as in the main game) plus any initial Energy; the first turn comes at 10000 / SPD.
-    return { i, f, id: `a${i}`, hp: f.maxHp, shield: 0, energy: (f.profile?.ult ? f.profile.ult.cost * X.energy.start : 0) + (f.energy ?? 0), next: f.summon && !f.summon.spd ? 1 : gap * (input.flat ? 1 : 0.985 + rng() * 0.015), acts: 0, ramp: 0, fua: 0, fuLeft: f.profile?.moves?.followUp?.cap ?? Infinity, countered: -1, frozen: 0,
+    return { i, f, id: `a${i}`, hp: f.maxHp, shield: 0, energy: (f.profile?.ult ? f.profile.ult.cost * X.energy.start : 0) + (f.energy ?? 0), next: f.idle ? Infinity : f.summon && !f.summon.spd ? 1 : gap * (input.flat ? 1 : 0.985 + rng() * 0.015), acts: 0, ramp: 0, fua: 0, fuLeft: f.profile?.moves?.followUp?.cap ?? Infinity, countered: -1, frozen: 0,
       shut: (affix.has("Frontend Shutdown") && f.place === "on") || (affix.has("Backend Shutdown") && f.place === "off"), stalled: false, burn: [], gap };
   });
   const enemies: E[] = input.enemies.map((f, i) => {
@@ -199,7 +203,8 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     if (affix.has("Lead by Example")) m *= a === top ? 0.75 : 1.1;
     if (affix.has("Hog the Stage")) m *= a.f.plotArmor ? 1.05 : 0.8;
     if (affix.has("Enervation") && (a.f.items ?? 3) < 3) m *= 0.8;
-    if (affix.has("Differential Treatment")) m *= [0.8, 0.9, 1.05][a.f.stars - 1] ?? 1;
+    // ASSUMED: Differential Treatment has no fourth entry. Reuse the third-star multiplier.
+    if (affix.has("Differential Treatment")) m *= [0.8, 0.9, 1.05][Math.min(3, a.f.stars) - 1] ?? 1;
     return m;
   };
   const rust = clamp(input.idleItems ?? 0, 0, 10);

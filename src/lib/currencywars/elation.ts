@@ -122,7 +122,8 @@ export const AHA = {
   hits: 6, hit: [100, 125, 150, 200], aoe: [200, 250, 300, 400], punch: [10, 20, 40, 60], oreChance: 0.05,
 } as const;
 
-export const starOf = (v: Star4 | undefined, stars: number) => (v ? v[Math.min(v.length - 1, stars - 1)] ?? v[0] : 0) ?? 0;
+/** ASSUMED: use the third value only for missing fourth entries. A listed zero remains zero. */
+export const starOf = (v: Star4 | undefined, stars: number) => v?.[stars - 1] ?? v?.[2] ?? 0;
 
 export interface ElationUnit { uid: number; name: string; cost?: number; stars: number; place: "on" | "off"; power: number; spdAmp: number; lucky: number; luckyDmg: number; elation: number }
 export interface AhaState { star: number; strength: number; dmg: number; lucky: number; luckyDmg: number; spdAmp: number }
