@@ -1,7 +1,7 @@
 /** Translate a calculated squad and its opposition into the engine's fight input. */
 import { elationCartridge } from "../combat";
+import type { ElationIn } from "../elation";
 import { ENGINE_ASSUMED, profileFactor, type FighterIn, type FightIn } from "../engine";
-import type { TlKind } from "../timeline";
 import { buildOpposition, enemySpeed, type OppositionContext } from "./opposition";
 import type { ResolvedFighter, SquadPower } from "./squad";
 
@@ -24,7 +24,8 @@ export function assembleFight(ctx: AssemblyContext, rng: () => number) {
   const referenceLimit = opposition.countdown?.base ?? null;
   const boss = kind === "Boss";
   // DMG_SCALE only makes the numbers read like the game's (a 1-cost hits for about a thousand); it scales DMG and enemy HP alike.
-  const squadMult = (1 + tp.elation.repellency * 0.5) * ENGINE_ASSUMED.dmgScale;
+  // Nothing else is in it: 2.0.1 also multiplied every hit by a share of Pearl's Repellency, a defensive effect.
+  const squadMult = ENGINE_ASSUMED.dmgScale;
   const fighter = (p: ResolvedFighter): FighterIn => {
     const ks = p.measurement;
     // ASSUMED existing conversion: offensive Strength × damage scale / measured kit factor.
@@ -50,26 +51,35 @@ export function assembleFight(ctx: AssemblyContext, rng: () => number) {
   }
   if (tp.express.bonus > 0) allies.push({ ...helper("Astral Express", squadHit * tp.express.bonus, { emoji: "🚂", bond: "Trailblaze Silver Rail", spd: tp.express.spd, note: tp.express.spd ? `${tp.express.spd} SPD` : "crashes in at the start" }, 5), express: true });
   if (tp.robot) allies.push(helper("Belobog Robot", squadHit * tp.robot.bonus, { emoji: "🤖", bond: "Mr. Yang", spd: tp.robot.spd, note: `${tp.robot.mult}% base DMG` }, 4));
-  // Elation: Aha takes part as an attacker; Elation Skills, Punchline and Certified Banger happen at their own times.
-  const el = tp.elation;
-  let scripted: NonNullable<FightIn["scripted"]> = [];
-  let notes: NonNullable<FightIn["notes"]> = [];
-  if (el.active && kind !== "Reward") {
-    const ahaIndex = allies.length;
-    allies.push({ name: "Aha", cost: 5, stars: 1, place: "on", hit: 0, spd: 0, maxHp: 1, mit: 0, lucky: 0, luckyDmg: 0, summon: { emoji: "🎭", bond: "Elation", spd: Math.round(el.ahaSpd), note: `${el.instants} Aha Instant${el.instants === 1 ? "" : "s"}`, scripted: true } });
-    const idx = (uid?: number) => (uid === undefined ? ahaIndex : tp.per.findIndex((x) => x.uid === uid));
-    // Elation Cartridge: more Elation and Elation DMG Amplification for the whole squad's Elation DMG.
-    const cartridge = elationCartridge(tp.per.flatMap((x) => x.items));
-    scripted = el.events.filter((e) => (e.kind === "hit" || e.kind === "lucky") && (e.amount ?? 0) > 0).map((e) => ({ t: e.t, ally: idx(e.uid), amount: e.amount! * ENGINE_ASSUMED.dmgScale * cartridge, lucky: e.lucky, text: e.text.replace(/: [\d.]+(?=$| \()/, ""), all: /all enemies/i.test(e.text) })).filter((x) => x.ally >= 0);
-    notes = el.events.filter((e) => e.kind !== "hit" && e.kind !== "lucky").map((e) => ({ t: e.t, kind: e.kind as TlKind, text: e.text, punchline: e.punchline, turn: e.kind === "aha" ? ahaIndex : e.kind === "elation" ? idx(e.uid) : undefined }));
+  // Elation. One Aha actor joins the fight: the Aha Instant's clock, and the Elation Bond's attacker when the Bond is
+  // active. The Bond's contribution is named (`once`), so a second Aha claiming it would be rejected by the registry.
+  // Everything Elation does is played by the engine from this fight's own events (elation.ts); nothing is sized here
+  // except what a 100% Elation multiplier stands on:
+  // - a character: their own offensive Strength (`offense`: page Strength × offensive bonuses) × the display scale;
+  // - Aha, who has no Strength on the wiki: ASSUMED, the mean of the eligible fighters' offensive Strength.
+  // SPD, Lucky Strike, HP and mitigation are in neither.
+  let elation: ElationIn | undefined;
+  if (tp.elation.active && kind !== "Reward") {
+    const eligible = tp.per.filter((p) => p.eligible);
+    const mmr = Object.fromEntries(tp.per.flatMap((p, i) => (p.hiddenMmr?.length ? [[i, p.hiddenMmr]] : [])));
+    elation = {
+      aha: allies.length, bond: tp.elation.bond,
+      base: [...tp.per.map((p) => (p.eligible ? p.offense * ENGINE_ASSUMED.dmgScale : 0)), ...allies.slice(tp.per.length).map(() => 0)],
+      ahaBase: eligible.length ? (eligible.reduce((n, p) => n + p.offense, 0) / eligible.length) * ENGINE_ASSUMED.dmgScale : 0,
+      // Elation Cartridge: more Elation and Elation DMG Amplification for the whole squad's Elation DMG.
+      cartridge: elationCartridge(tp.per.flatMap((x) => x.items)),
+      ...(Object.keys(mmr).length ? { mmr } : {}),
+    };
+    allies.push({ name: "Aha", cost: 5, stars: 1, place: "on", hit: 0, spd: 0, maxHp: 1, mit: 0, lucky: 0, luckyDmg: 0,
+      summon: { emoji: "🎭", bond: "Elation", spd: Math.round(tp.elation.ahaSpd), note: tp.elation.bond ? `${tp.elation.bond.star}★ Aha: Interplay of Tragicomedy in every Aha Instant` : "Aha Instant on every turn", ...(tp.elation.bond ? { once: "bond:Elation" } : {}) } });
+    elation.base.push(0);
   }
   const { enemies, enemyNames, weak } = buildOpposition(opposition, rng, tp.rules?.enemyMult ?? 1);
   const input: FightIn = {
     allies, enemies, limit, boss,
     reviveCost: Math.max(0, (ctx.rank >= 3 ? 35 : 15) - (ctx.actionRecovery ? 10 : 0) - (tp.rules?.reviveCut ?? 0)),
-    affixes: active,
-    // Malevolent Smirk drains Punchline after enemy attacks: Elation DMG −20% (Punchline is simulated before the fight).
-    scripted: active.includes("Malevolent Smirk") ? scripted.map((x) => ({ ...x, amount: x.amount * 0.8 })) : scripted, notes, idleItems: ctx.idleItems, summoned: tp.kits.reduce((n, k) => n + k.kit.summons.length, 0),
+    affixes: active, idleItems: ctx.idleItems, summoned: tp.kits.reduce((n, k) => n + k.kit.summons.length, 0),
+    ...(elation ? { elation } : {}),
   };
   return { input, enemyNames, weak };
 }

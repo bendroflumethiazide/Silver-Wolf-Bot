@@ -111,7 +111,9 @@ const FIGHT_AFFIXES = [
   "Enemy Incoming", "Stalled on Repeat", "Carried by Inertia",
 ];
 
-/** A squad that uses every part of the engine: kits, wiki moves, helpers, scripted Elation hits and notes. */
+/** The Elation Bond's Aha at 2★, for hand-written fights. */
+const BOND2 = { star: 2, strength: 0.16, dmg: 0.08, lucky: 0.08, luckyDmg: 0.08, spdAmp: 0 };
+/** A squad that uses every part of the engine: kits, wiki moves, helpers, an Elation character and the Bond's Aha. */
 const fullSquad = (): FighterIn[] => [
   fa("Ace", 900, 0.3, { maxHp: 900, lucky: 0.3, luckyDmg: 0.5, profile: { ult: { cost: 120, aoe: true }, dot: { share: 0.4, turns: 2 }, hpCost: 0.1 } }),
   fa("Echo", 500, 0.1, { maxHp: 700, profile: { followUp: { every: 2, mult: 0.8 }, counter: { mult: 0.6 }, taunt: true } }),
@@ -121,12 +123,11 @@ const fullSquad = (): FighterIn[] => [
   fa("Idle", 0, 0, { idle: true }),
   fa("Drone", 250, 0, { summon: { emoji: "🤖", bond: "Test Bond", spd: 250 } }),
   { ...fa("Train", 600, 0, { summon: { emoji: "🚂", bond: "Trailblaze Silver Rail", spd: 0 } }), express: true },
-  fa("Aha", 0, 0, { summon: { emoji: "🎭", bond: "Elation", spd: 120, scripted: true } }),
+  fa("Aha", 0, 0, { summon: { emoji: "🎭", bond: "Elation", spd: 0, once: "bond:Elation" } }),
+  fa("Sparxie", 350, 0.1, { lucky: 0.2, luckyDmg: 0.3 }),
 ];
-const SCRIPT: Pick<FightIn, "scripted" | "notes"> = {
-  scripted: [{ t: 30, ally: 8, amount: 700, text: "Aha · hit" }, { t: 90, ally: 0, amount: 900, all: true, text: "Ace · all enemies" }, { t: 150, ally: 8, amount: 2000, lucky: true, text: "Aha · late hit" }],
-  notes: [{ t: 30, kind: "aha", text: "Aha acts", punchline: 4, turn: 8 }, { t: 31, kind: "punchline", text: "+4 Punchline (4)", punchline: 4 }, { t: 140, kind: "elation", text: "Ace's Elation Skill", turn: 0 }],
-};
+/** Elation played by the engine (2.0.1 and the first tasks of this stage injected scripted hits and notes here). */
+const SCRIPT: Pick<FightIn, "elation"> = { elation: { aha: 8, bond: BOND2, base: [0, 0, 0, 0, 0, 0, 0, 0, 0, 40000], ahaBase: 30000, cartridge: 1 } };
 const SHAPES: { name: string; input: (affixes: string[]) => FightIn }[] = [
   { name: "waves", input: (affixes) => ({ allies: fullSquad(), enemies: [...waves5(6000).map((e) => ({ ...e, atk: 260, spd: 130 })), fe("Elite", 9000, { elite: true, wave: 2, atk: 320, spd: 120 })], limit: 300, reviveCost: 15, boss: false, affixes, idleItems: 4, summoned: 2, ...SCRIPT }) },
   { name: "boss", input: (affixes) => ({ allies: fullSquad(), enemies: [fe("Tyrant", 70000, { boss: true, phases: 3, atk: 380, spd: 140 })], limit: 360, reviveCost: 35, boss: true, affixes, idleItems: 4, summoned: 2, ...SCRIPT }) },
@@ -247,25 +248,26 @@ describe("effect ownership (fight/effects.ts)", () => {
 
   it("attributes every damage path to a registered effect of its owner", () => {
     const squad: FighterIn[] = [
-      fa("Ace", 800, 0.2, { profile: { ult: { cost: 120, aoe: false }, dot: { share: 0.4, turns: 2 }, hpCost: 0.1 }, energy: 60 }),
+      // Sparxie is an Elation character: she owns an Elation effect on top of her kit's.
+      fa("Sparxie", 800, 0.2, { profile: { ult: { cost: 120, aoe: false }, dot: { share: 0.4, turns: 2 }, hpCost: 0.1 }, energy: 60 }),
       fa("Echo", 400, 0, { profile: { followUp: { every: 1, mult: 0.5 }, counter: { mult: 0.5 } } }),
       fa("Opener", 300, 0, { place: "off", profile: { moves: { entry: [hit(0.5, "all")] } } }),
       fa("Drone", 200, 0, { summon: { emoji: "🤖", bond: "Test Bond", spd: 200 } }),
       { ...fa("Train", 300, 0, { summon: { emoji: "🚂", bond: "Trailblaze Silver Rail", spd: 0 } }), express: true },
-      fa("Aha", 0, 0, { summon: { emoji: "🎭", bond: "Elation", spd: 120, scripted: true } }),
+      fa("Aha", 0, 0, { summon: { emoji: "🎭", bond: "Elation", spd: 0, once: "bond:Elation" } }),
     ];
-    const input: FightIn = { allies: squad, enemies: [fe("Small", 900, { atk: 150, spd: 160 }), fe("Big", 90000, { atk: 150, spd: 160 }), fe("Other", 90000, { atk: 150, spd: 160 })], limit: 300, reviveCost: 15, boss: false, affixes: ["Magma Bombardment"], scripted: [{ t: 20, ally: 5, amount: 300 }, { t: 60, ally: 0, amount: 500, all: true }] };
+    const input: FightIn = { allies: squad, enemies: [fe("Small", 900, { atk: 150, spd: 160 }), fe("Big", 90000, { atk: 150, spd: 160 }), fe("Other", 90000, { atk: 150, spd: 160 })], limit: 300, reviveCost: 15, boss: false, affixes: ["Magma Bombardment"], elation: { aha: 5, bond: BOND2, base: [8000, 0, 0, 0, 0, 0], ahaBase: 8000, cartridge: 1 } };
     const out = play(input, "paths");
     expectWellFormed(out, input, "paths");
     const effects = new Map(out.effects.map((e) => [e.id, e]));
     const seen = new Set(out.events.filter((e) => e.kind === "hit").map((e) => effects.get(e.effect!)!.path));
     const all: DamagePath[] = ["turn", "ultimate", "follow-up", "counter", "entry", "dot", "break", "overkill", "helper", "enemy", "burn", "self-cost", "elation", "express"];
     expect([...seen].sort()).toEqual([...all].sort());
-    // Several effects on one actor; helpers and the scripted Aha own theirs.
-    expect(out.effects.filter((e) => e.owner === "a0").map((e) => e.path)).toEqual(["elation", "turn", "ultimate", "self-cost", "dot", "break", "overkill"]);
+    // Several effects on one actor; helpers and Aha own theirs. Aha's is the Elation Bond's one contribution.
+    expect(out.effects.filter((e) => e.owner === "a0").map((e) => e.path)).toEqual(["turn", "ultimate", "self-cost", "dot", "break", "overkill", "elation"]);
     expect(effects.get("a3:helper")).toMatchObject({ owner: "a3", source: "Test Bond" });
     expect(effects.get("a4:express")).toMatchObject({ owner: "a4", source: "Trailblaze Silver Rail" });
-    expect(out.effects.filter((e) => e.owner === "a5").map((e) => e.path)).toEqual(["elation"]);
+    expect(out.effects.filter((e) => e.owner === "a5")).toEqual([{ id: "bond:Elation", owner: "a5", path: "elation", source: "Interplay of Tragicomedy" }]);
     expect(effects.get("e0:burn")).toMatchObject({ owner: "e0", source: "Magma Bombardment" });
     // Every damage event names its actor, the owner of its effect; 2.0.1 left burns and HP costs without one.
     const hits = out.events.filter((e) => e.kind === "hit");
@@ -282,10 +284,14 @@ describe("effect ownership (fight/effects.ts)", () => {
     expect(out.events.some((e) => e.kind === "hit" && e.effect === "a0:turn" && e.attack === cost.attack), "the HP cost belongs to that turn's attack").toBe(true);
     const tick = out.events.find((e) => e.kind === "hit" && e.effect === "a0:dot")!;
     expect(out.events.find((e) => e.kind === "hit" && e.attack === tick.attack && e.effect !== "a0:dot")!.t, "a DoT tick keeps the id of the attack that applied it").toBeLessThan(tick.t);
-    // An "all enemies" scripted hit is one attack.
-    const wide = out.events.filter((e) => e.kind === "hit" && e.effect === "a0:elation");
-    expect(wide.length).toBeGreaterThan(1);
-    expect(new Set(wide.map((e) => e.attack)).size).toBe(1);
+    // One use of an Elation Skill is one attack, however many hits it has ("all enemies" and 20 single hits).
+    const skill = out.events.findIndex((e) => e.kind === "elation" && e.from === "a0");
+    const used = out.events[skill + 1];
+    expect(used).toMatchObject({ kind: "hit", effect: "a0:elation" });
+    const wide = out.events.filter((e) => e.kind === "hit" && e.attack === used.attack);
+    expect(wide.length).toBeGreaterThan(20);
+    expect(new Set(wide.map((e) => e.effect))).toEqual(new Set(["a0:elation"]));
+    expect(new Set(wide.map((e) => e.t)).size).toBe(1);
   });
 
   it("records the damage a burn really dealt once 1 HP is left, so the viewer's HP is the fight's", () => {
@@ -662,15 +668,21 @@ describe("Ultimate Instant follows the clock, not the turn order", () => {
     expect(early.events[1]).toMatchObject({ t: 0, effect: "a0:entry", amount: 200 });
   });
 
-  it("is read when a note moves the clock, not only when someone acts", () => {
-    // 160 on the clock, the first action at 100. A note at 50 leaves 110; the note at 70 leaves 90.
-    const input: FightIn = { allies: [fa("A", 100, 0, { maxHp: 1e9 })], enemies: [fe("Boss", 1e9, { boss: true, phases: 1, atk: 1, spd: 20 })], limit: 160, reviveCost: 15, boss: true, flat: true, notes: [{ t: 50, kind: "punchline", text: "early note" }, { t: 70, kind: "aha", text: "late note" }] };
-    const out = play(input, "instant note");
-    expectWellFormed(out, input, "Ultimate Instant at a note");
-    // Before, the note at 70 was logged with 90 left and Ultimate Instant only at the action at 100.
-    expect(out.events.slice(0, 4).map((e) => [e.t, e.kind, e.text])).toEqual([[50, "punchline", "early note"], [70, "ultimate", "Ultimate Instant: the squad deals 200% DMG"], [70, "aha", "late note"], [100, "hit", undefined]]);
-    expect([avLeftAt(out, 50), avLeftAt(out, 70)]).toEqual([110, 90]);
-    expect(out.events[3]).toMatchObject({ effect: "a0:turn", amount: 200 });
+  it("is read when Aha's turn moves the clock, not only when a character acts", () => {
+    // 160 on the clock, the character's first action at 100. Aha (SPD 160: 80 × (1 + 100% SPD Amplification)) acts at
+    // 62.5, which leaves 97.5. This test used a scripted note at 70 until Elation moved onto the timeline; a note was
+    // once written with 90 left and Ultimate Instant only started at the action at 100.
+    const bond = { star: 1, strength: 0, dmg: 0, lucky: 0, luckyDmg: 0, spdAmp: 1 };
+    const input: FightIn = { allies: [fa("A", 100, 0, { maxHp: 1e9 }), fa("Aha", 0, 0, { summon: { emoji: "🎭", bond: "Elation", spd: 0, once: "bond:Elation" } })], enemies: [fe("Boss", 1e9, { boss: true, phases: 1, atk: 1, spd: 20 })], limit: 160, reviveCost: 15, boss: true, flat: true,
+      elation: { aha: 1, bond, base: [0, 0], ahaBase: 10000, cartridge: 1 } };
+    const out = play(input, "instant aha");
+    expectWellFormed(out, input, "Ultimate Instant at Aha's turn");
+    expect(out.events.slice(0, 5).map((e) => [e.t, e.kind])).toEqual([[0, "punchline"], [62.5, "ultimate"], [62.5, "aha"], [62.5, "elation"], [62.5, "hit"]]);
+    expect(out.events[1].text).toBe("Ultimate Instant: the squad deals 200% DMG");
+    expect([avLeftAt(out, 62), avLeftAt(out, 62.5)]).toEqual([98, 97.5]);
+    // Aha's first hit is already doubled: 100% × 10000 × the ASSUMED Elation scale (0.006) × 200%.
+    expect(out.events[4]).toMatchObject({ effect: "bond:Elation", from: "a1", amount: 120 });
+    expect(out.events.find((e) => e.effect === "a0:turn")).toMatchObject({ t: 100, amount: 200 });
     expect(out.events.filter((e) => /Ultimate Instant/.test(e.text ?? ""))).toHaveLength(1);
   });
 });

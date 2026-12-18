@@ -47,7 +47,8 @@ effect apply its existing share to each participating offensive contribution.
 For Top 500 and combat rules that compare or transfer Strength, the ASSUMED
 measure is the individual offensive contribution. Display weights for HP, SPD,
 mitigation and Lucky Strike cannot trigger the gold reward.
-Elation still uses ELATION_ASSUMED.damageScale and the temporary forecast.
+Elation uses ELATION_ASSUMED.damageScale on the same offensive Strength, and since
+task 5 it is played in the fight (see "Stage 1, task 5" below).
 
 Bond membership and combat participation
 
@@ -135,9 +136,10 @@ countdown, before Showdown Impending and Satisfying Brawl, and so is the referen
 that measures a kit (both sizes stay ASSUMED: ENEMY_ASSUMED.hpScale, and the conversion
 in fight/assemble.ts). In 2.0.1 a Boss under Showdown Impending had 330/360 of its HP.
 Still sized from the countdown after affixes, until their own tasks play them in the
-fight: the Bond effects that average over the countdown, the Elation forecast, the
-Belobog Robot's action count, the Express's collisions, countdown-averaged rules, and a
-one-strike helper's size.
+fight: the Bond effects that average over the countdown, the Belobog Robot's action
+count, the Express's collisions, countdown-averaged rules, and a one-strike helper's
+size. Elation no longer is (task 5): only the preparation screen's "Aha turns
+(estimate)" reads the countdown, and nothing is paid or sized from it.
 
 Identities carry no numbers. Every instance of damage names the effect that dealt it
 (owner, path, source) and the attack it belongs to. One attack is one use of a move:
@@ -147,8 +149,128 @@ its actor, the owner of the effect: a burn names the enemy that set it, an HP co
 character who paid it. A burn cannot defeat (as in 2.0.1), and its event records the HP
 really taken once 1 HP is left; 2.0.1 recorded the full 12% and the viewer then showed
 0 HP for a character the fight kept alive. That grouping is the
-simulator's bookkeeping, not wiki data. Elation and Express hits are tagged but their
-size and timing are still decided before the fight.
+simulator's bookkeeping, not wiki data. Express hits are tagged but their size and
+timing are still decided before the fight. Elation hits are dealt in the fight since
+task 5.
+
+Stage 1, task 5. Elation and Aha played in the fight (elation.ts, engine.ts)
+
+PLAYED from the fight's own events since this task. 2.0.1 ran a separate forecast of
+Elation before the fight, over the whole countdown, and copied its hits and notes in;
+its bonuses and its ore were paid whether or not the fight got that far. There is no
+forecast now. The fight holds the Elation state and advances it with what happens:
+- Aha is one actor. THEIR turn is an Aha Instant. THEIR SPD is the wiki formula over
+  the SPD the eligible Elation characters really act at in that fight (equipment, Bond,
+  Store, rules and Speed Alternation included).
+- A character's Basic ATK gains (Punchline, Certified Banger, the Certified Banger hit)
+  happen when their turn move is used. A frozen or skipped turn gives nothing.
+- "When an ally attacks" (Aventurine • Waveflair, Yao Guang's Great Boon) happens when a
+  character uses a turn move or an Ultimate.
+- Yao Guang's extra Aha turn and Sparkle's Punchline happen when they cast their
+  Ultimate. Pearl's Elation Skill hits when each On-Field ally next attacks.
+- Hidden MMR rises with each Punchline gain. Silver Wolf LV.999's DMG Amplification at
+  180 and Awesome Shades' tiers at 180/240/300 apply from the gain that reaches them.
+  2.0.1 gave them for the whole fight when its forecast ended above the threshold.
+- Malevolent Smirk takes 10 Punchline after each enemy attack, as the wiki says. 2.0.1
+  cut all Elation DMG by 20% instead. A Self-Defense strike back is an enemy attack of
+  its own and is followed by the cut like any other.
+- Aha's crystal ore is rolled after each use of THEIR Skill (5%, once per combat) and
+  paid only when that roll was played.
+- An Aha Instant dispels Frozen on Elation allies. Nothing of an Instant is played
+  after the fight ends: no further Skill, no Certified Banger, no ore roll.
+- A hit that cannot be played draws no random number. When a multi-hit Elation Skill or
+  "Let There Be Laughter" wins the fight or clears the wave part-way, its remaining hits
+  roll no Lucky Strike and no 50% try, so they cannot move the ore roll or anything the
+  same random numbers decide afterwards (settlement).
+- When an opening penalty (Caught in Recollection) has already used up the countdown,
+  the fight is over before Elation starts: no Punchline, no Certified Banger, no
+  Elation line in the report.
+The battle report's Elation line (Aha Instants, Punchline at the start and its peak,
+Lucky Strikes, who used an Elation Skill, Elation DMG and its share, Hidden MMR, the ore)
+is read back from the fight's events. A report saved by 2.0.1 keeps its forecast
+numbers and is shown as an estimate from an older version.
+
+VERIFIED, as before: Aha's SPD formula, the Participant ID order, Punchline and its
+multiplier, Certified Banger (20 at the start, a grant after each Instant, 2 turns per
+grant), Aha's "Interplay of Tragicomedy", the 5% Lucky Strike Rate of an Elation hit,
+and the numbers in ELATION_KITS. "X acts at 160%/200%/240% SPD" now has one source, the
+character's own page (it sets the SPD the character acts at, and Aha's SPD follows).
+2.0.1 kept a second copy in the Elation table for the forecast; it is removed. A pack
+whose page lacks that line has that character, and so Aha, at the plain SPD.
+
+ASSUMED (one place: the header of elation.ts and ELATION_ASSUMED).
+- The size of an Elation hit: its multiplier × the attacker's own offensive Strength
+  (page Strength × offensive bonuses) × ELATION_ASSUMED.damageScale × Elation ×
+  the Punchline multiplier. SPD, Lucky Strike, HP and DMG Mitigation are not in that
+  Strength. 2.0.1 used the squad estimate's Strength, which counted all four.
+- Aha has no Strength on the wiki. THEIR base is the mean offensive Strength of the
+  eligible fighters (fight/assemble.ts). 2.0.1 used the mean of the same estimate.
+- An "all enemies" hit deals its multiplier × aoeTargets, shared evenly by the enemies
+  alive. A single hit goes to the weakest enemy (the pages say "random").
+- Which event stands for a trigger: "Basic ATK" = the turn move was used; "an ally
+  attacks" = a turn move or an Ultimate was used; "the squad's next attack" after
+  Pearl's Elation Skill = each On-Field ally's next such attack.
+- Pearl's extra hit is spent by the attack that triggers it. When that attack left
+  nobody to hit (it cleared the wave and the next has not arrived), the hit is spent on
+  nothing, like a Follow-Up ATK that comes due on such an attack. It is not kept for a
+  later attack.
+- Repellency, when it applies and what it costs. Pearl's card says she "can use
+  Certified Banger to offset DMG". The 60% is the value ELATION_KITS has carried for
+  her since 2.0.1 (copied from her page then; not read against the page again in this
+  task). The page text in hand does not say when the offset applies or what it uses up.
+  The simulator's choice: it is on whenever Pearl holds any Certified Banger, on all DMG
+  an enemy deals her, and it uses no Certified Banger up. "All DMG an enemy deals her"
+  is three places in the engine: an enemy's attack (after DMG Mitigation, before
+  shields), a Self-Defense strike back (after DMG Mitigation) and each Magma
+  Bombardment burn (read when the burn is taken). The HP cost of a character's own
+  move is not an enemy's DMG and is not offset.
+- A Lucky Strike roll for an Elation hit that a Shutdown or Stalled on Repeat cuts to
+  1 DMG is still made (the hit is played) and its result is dropped: the event is not
+  flagged, its text does not announce a Lucky Strike, and the report does not count
+  one. An ordinary hit cut the same way makes no roll (as in 2.0.1).
+- A character whose Elation kit acts on their Ultimate, but whose page gives that
+  Ultimate no Energy cost, casts it at ENGINE_ASSUMED.energy.defaultCost (100). The
+  cast deals nothing of its own. This is the one stand-in for a missing engine event.
+- Toughness: Aha's "Interplay of Tragicomedy" is THEIR attack and reduces Toughness as
+  an area attack does (0.6 per enemy reached). Aha has no ordinary hit, so a Weakness
+  Break THEY cause deals no Break DMG. Elation Skills used by characters and "Let There
+  Be Laughter" reduce no Toughness (as in 2.0.1, where no Elation hit did).
+- Elation hits take the attacker's fight modifiers once: hit spread, Ultimate Instant,
+  the affixes on DMG dealt, Stalled on Repeat and the Shutdown affixes. Aeon ★ Aha's
+  True DMG is the stated share of the DMG the Instant has really dealt. Everything is
+  in that DMG already, so nothing is applied to the share again: not the attacker's
+  modifiers, not Rusting Treasury's cut on DMG dealt, not the 10% a Weakness Broken
+  enemy takes more. (Get Out of Jail Free Card's HP floor still holds against it.)
+- With nobody left to hit (a wave cleared, the next not yet arrived) an Elation Skill
+  is not used; the Instant still ends, grants Certified Banger and consumes Punchline.
+- Hidden MMR's DMG Amplification goes through the same ASSUMED conversion as the rest
+  of her offence (fight/squad.ts), as a multiplier on her hits from that moment.
+- The Elation Bond's Aha counts as one summon for rules that count summons (as in
+  2.0.1, where THEY were listed among the Bond's summons).
+- "Let There Be Laughter": 10 tries at 50%, laughterMult per hit (the wiki leaves the
+  multiplier blank).
+
+Defect 7. The Elation Bond added a generic helper named Aha that attacked with a share
+of the squad's Strength (2% per star), and the fight added a second Aha for the
+forecast's hits. The helper is removed. The one Aha registers the Bond's contribution
+under its own effect id; the registry rejects a second registration of any id.
+Aeon ★ Aha is a character with their own kit and is not affected.
+
+NOT PLAYED.
+- Repellency beyond Pearl's own incoming DMG. Played: 60% of the DMG an enemy deals
+  Pearl (attack, strike back, burn) is offset under the ASSUMED activation rule above. Not played: any cost in Certified
+  Banger for doing so, any limit on how much can be offset, and any effect on other
+  allies. 2.0.1 instead multiplied every hit of the squad by 1.09; that offensive bonus
+  is removed.
+- Yao Guang's Punchline from her own Ultimate (ultPunch in the table since 2.0.1).
+- "Let There Be Laughter"'s hits on allies (1 DMG and a little Energy).
+- Pearl's "Gains 30 Certified Banger" on her Ultimate; she gains 15 per Basic ATK up to
+  50 instead (as in 2.0.1).
+- The squad's Strength shown before a fight holds no Elation DMG at all. It is an
+  estimate for display; the preparation panel says so.
+- Speed Alternation in the preparation panel. Aha's SPD shown before a fight is worked
+  out from the squad's SPD without the affix and is labelled an estimate; the fight
+  uses the SPD the characters really act at, and the battle report shows that one.
 
 Contents: 1. Characters · 2. Investment Environments and Strategies · 3. Data check notes · 4.
 Readings of unclear wiki text · 5. Every assumed number · 6. Pictures · 7. Features not built or not
@@ -1185,7 +1307,6 @@ Bond summons.
 
     SUMMON_ASSUMED = {
       crimsonThornsSpd: 200, starskiffSpd: 100, svarogSpd: 90, chimeraSpd: 100, summonSpd: 110,
-          ahaSpd: 100,
       maxChimeras: 5,
       # A chimera's strength per star above 1 while the Beast Garden is below 7 (at 7 the wiki gives
       # +150% multiplier and +40 SPD per star).
@@ -1198,18 +1319,17 @@ ELATION_ASSUMED  (src/lib/currencywars/elation.ts)
 The Elation engine.
 
     ELATION_ASSUMED = {
-      baseSpd: 100,
-      # Strength units one 100% Elation multiplier is worth, as a share of the attacker's per-action
-      # strength.
+      # DMG of one 100% Elation multiplier, as a share of the attacker's own offensive Strength.
+      # Stage 3 revisits it.
       damageScale: 0.006,
       # "All enemies" hits count this many targets.
       aoeTargets: 2,
       laughterHits: 10,
       laughterMult: 20,
-      # Turns an Elation character takes over a fight is worked out from SPD; Basic ATK share of
-      # turns.
-      basicShare: 1,
     } as const;
+
+(Stage 1, task 5 removed baseSpd and basicShare: characters act at the engine's SPD, and their
+turns are the fight's own. SUMMON_ASSUMED.ahaSpd went with the Elation Bond's generic helper.)
 
 AFFIX_ASSUMED  (src/lib/currencywars/affixes.ts)
 ------------------------------------------------

@@ -1,6 +1,11 @@
 /**
  * Elation combat (Currency Wars, Version 4.7): Aha, Aha Instant, Punchline, Elation Skills,
- * Certified Banger and Lucky Strike, simulated event by event inside a fight.
+ * Certified Banger and Lucky Strike, played inside the fight.
+ *
+ * Nothing here is forecast. `createElation` holds the Elation state of one fight, and the battle engine (engine.ts)
+ * advances it with what really happens: Aha's own turns, a character's turn move, an ally's attack, an Ultimate, an
+ * enemy's attack. Every Elation hit is dealt by the engine's own `strike`, so it has an actor, an attack id and an
+ * effect like any other damage, and nothing is played or paid after the fight ends.
  *
  * VERIFIED (HSR Wiki: "Aha Instant", "Punchline", "Certified Banger", "Elation DMG", the 4.7 Elation
  * Bond's "Aha Mechanics", and each character's "(Voyage Into the Canvas)" page):
@@ -21,23 +26,44 @@
  *    get 60/70/80(/100)% of it.
  *  - Character numbers (Elation Skill multipliers, Punchline per Basic ATK, Certified Banger effects, Aha
  *    SPD bonuses, extra Aha turns) are copied from their 4.7 pages into ELATION_KITS.
- * PROVISIONAL (ELATION_ASSUMED): characters' base SPD (100 before SPD Amplification), how a 100% Elation
- * multiplier compares with a normal action in the simulator's strength units, the "all enemies" factor,
- * "Let There Be Laughter"'s per-hit multiplier (the wiki leaves it blank), and Elation Skill multipliers
- * the 4.7 pages don't list (Aventurine • Waveflair, Silver Wolf LV.999).
+ *  - "X acts at 160%/200%/240% SPD" is read from the page's own text (moves.ts → Profile.spdMult), so a character
+ *    really acts at that SPD and Aha's SPD follows the SPD they really act at.
+ *
+ * ASSUMED (ELATION_ASSUMED, and the choices below; all listed in docs/CURRENCY_WARS_MISSING_AND_ASSUMED.txt):
+ *  - The size of an Elation hit. One 100% Elation multiplier = the attacker's own offensive Strength (page Strength ×
+ *    offensive bonuses; no SPD, Lucky Strike, HP or mitigation in it) × `damageScale`. Aha has no Strength of their
+ *    own on the wiki: THEIR base is the mean offensive Strength of the eligible fighters (fight/assemble.ts builds
+ *    both numbers; this is the one place that says what they are).
+ *  - An "all enemies" hit deals its multiplier × `aoeTargets`, shared evenly by the enemies alive. A single hit
+ *    goes to the weakest enemy (the pages say "random").
+ *  - "Let There Be Laughter"'s per-hit multiplier (the wiki leaves it blank), and Elation Skill multipliers the 4.7
+ *    pages don't list (Aventurine • Waveflair, Silver Wolf LV.999).
+ *  - Which real event stands for a kit's trigger: "Basic ATK" = the character's turn move was used; "an ally attacks"
+ *    = a character used a turn move or an Ultimate (the same two moments the engine counts for Follow-Up ATKs);
+ *    "the squad's next attack" after Pearl's Elation Skill = each On-Field ally's next such attack.
+ *  - A character whose Elation kit acts on their Ultimate, but whose page gives that Ultimate no Energy cost, casts
+ *    it at ENGINE_ASSUMED.energy.defaultCost; it deals no damage of its own (the stand-in for a missing engine event).
+ *  - Pearl's extra hit is spent by the attack that triggers it, also when that attack left nobody to hit.
+ *  - Repellency's activation and cost: Pearl's card says she "can use Certified Banger to offset DMG". The 60% is the
+ *    kit table's value; that it is on whenever she holds any Certified Banger, on all DMG an enemy deals her (an
+ *    attack, a Self-Defense strike back, a Magma Bombardment burn), and uses none up, is the simulator's choice.
+ *  - No Lucky Strike or "Let There Be Laughter" roll is made for a hit that cannot be played (nobody left to hit).
+ *    A hit a Shutdown or Stalled on Repeat cuts to 1 DMG is played: its roll is made here and the engine discards the
+ *    result, so the event's flag and its text (written by the engine from the resolved result) say "no Lucky Strike".
+ *  - Toughness: Aha's "Interplay of Tragicomedy" is THEIR attack and reduces Toughness like any attack. Elation
+ *    Skills used by characters during the Instant and "Let There Be Laughter" do not (as in 2.0.1).
+ * NOT PLAYED: Yao Guang's Punchline from her own Ultimate (`ultPunch`, in the table since 2.0.1); "Let There Be
+ * Laughter"'s hits on allies; Repellency beyond Pearl's own incoming DMG.
  */
-import { createRng } from "../warp/simulator";
+import type { TlKind } from "./timeline";
 
 export const ELATION_ASSUMED = {
-  baseSpd: 100,
-  /** Strength units one 100% Elation multiplier is worth, as a share of the attacker's per-action strength. */
+  /** DMG of one 100% Elation multiplier, as a share of the attacker's own offensive Strength. Stage 3 revisits it. */
   damageScale: 0.006,
   /** "All enemies" hits count this many targets. */
   aoeTargets: 2,
   laughterHits: 10,
   laughterMult: 20,
-  /** Turns an Elation character takes over a fight is worked out from SPD; Basic ATK share of turns. */
-  basicShare: 1,
 } as const;
 
 export const PUNCHLINE = {
@@ -47,9 +73,11 @@ export const PUNCHLINE = {
   afterPerElation: 1,
   startBanger: 20,
   bangerTurns: 2,
+  /** Lucky Strike Rate every Elation hit rolls before bonuses. */
+  baseLucky: 0.05,
 } as const;
 
-type Star4 = [number, number, number, number?];
+type Star4 = readonly [number, number, number, number?];
 export interface ElationKit {
   pid: number;
   /** Elation Skill: hits on all enemies and random single hits, % by star. */
@@ -64,21 +92,19 @@ export interface ElationKit {
   bangerHit?: Star4;
   /** "Great Boon": extra Elation hit (%) after every ally attack while holding Certified Banger. */
   greatBoon?: Star4;
-  /** Elation stat for self / for the squad (%). */
-  elation?: Star4; squadElation?: Star4;
+  /** Elation stat for self / for the squad (%). `squadElationScales`: the squad's share grows with the character's own Elation (Yao Guang's Zone). */
+  elation?: Star4; squadElation?: Star4; squadElationScales?: boolean;
   /** Flat Aha SPD bonus; by Elation-character count for Aventurine • Waveflair. */
   ahaSpd?: Star4; ahaSpdByCount?: Record<number, number>;
-  /** Acts at this % SPD (from "acts at X% SPD"). */
-  actsAt?: Star4;
   /** Gets Aha's stats during Basic ATK (share by star). */
   basicGetsAha?: Star4;
-  /** Ultimate: Punchline gained, and an Aha extra turn with fixed Punchline that isn't consumed. */
+  /** Ultimate: Punchline gained (NOT PLAYED), and an Aha extra turn with fixed Punchline that isn't consumed. */
   ultPunch?: Star4; ultAhaTurn?: Star4;
   /** Pearl's Elation Skill: after the squad's next attack, extra Elation DMG % by Elation-character count (1/2/3/4+). */
-  pearlBuff?: [Star4, Star4, Star4, Star4];
+  pearlBuff?: readonly [Star4, Star4, Star4, Star4];
   /** Certified Banger points the character gets on its own actions (Pearl: 15 per Enhanced Basic ATK), cap. */
   bangerOnAction?: number; bangerCap?: number;
-  /** Pearl's Repellency: share of DMG offset while holding Certified Banger. */
+  /** Pearl's Repellency: share of DMG offset. ASSUMED: on whenever she holds any Certified Banger, at no cost in it (see `offset`). */
   repellency?: number;
   /** Aeon ★ Aha: True DMG = share of the Instant's other DMG; always last; values by cost (4/5/7). */
   trueShare?: number; last?: boolean;
@@ -95,14 +121,14 @@ export interface ElationKit {
 /** Elation characters and their Currency Wars kits (4.7 pages). */
 export const ELATION_KITS: Record<string, ElationKit> = {
   Pearl: {
-    pid: 104, canElationSkill: true, actsAt: [160, 200, 240, 280], bangerHit: [20, 25, 36, 56], bangerOnAction: 15, bangerCap: 50, repellency: 0.6,
+    pid: 104, canElationSkill: true, bangerHit: [20, 25, 36, 56], bangerOnAction: 15, bangerCap: 50, repellency: 0.6,
     pearlBuff: [[10, 12.5, 18, 28], [15, 18.8, 27, 42], [20, 25, 36, 56], [40, 50, 72, 112]],
   },
   "Yao Guang": {
-    pid: 116, canElationSkill: true, aoe: [120, 150, 216], hits: 5, hit: [30, 37, 54], punchOnAction: [3, 4, 6], actsAt: [160, 200, 240],
-    greatBoon: [20, 30, 40], elation: [100, 120.5, 150], squadElation: [20, 24, 28], ahaSpd: [10, 20, 30], ultPunch: [5, 7, 10], ultAhaTurn: [20, 30, 40],
+    pid: 116, canElationSkill: true, aoe: [120, 150, 216], hits: 5, hit: [30, 37, 54], punchOnAction: [3, 4, 6],
+    greatBoon: [20, 30, 40], elation: [100, 120.5, 150], squadElation: [20, 24, 28], squadElationScales: true, ahaSpd: [10, 20, 30], ultPunch: [5, 7, 10], ultAhaTurn: [20, 30, 40],
   },
-  Sparxie: { pid: 144, canElationSkill: true, aoe: [50, 62.5, 90, 140], hits: 20, hit: [25, 31.2, 45, 70], punchOnAction: [2, 4, 8, 12], bangerHit: [60, 75, 108, 168], basicGetsAha: [60, 70, 80, 100], actsAt: [160, 200, 240, 280] },
+  Sparxie: { pid: 144, canElationSkill: true, aoe: [50, 62.5, 90, 140], hits: 20, hit: [25, 31.2, 45, 70], punchOnAction: [2, 4, 8, 12], bangerHit: [60, 75, 108, 168], basicGetsAha: [60, 70, 80, 100] },
   "Aventurine • Waveflair": {
     pid: 156, canElationSkill: true, aoe: [100, 125, 180], elation: [80, 160, 240], squadElation: [20, 30, 40], bangerPerAllyAttack: [2, 3, 4], punchPerAllyAttack: [1, 1, 2],
     ahaSpdByCount: { 1: 100, 2: 50, 3: 20 }, assumed: "Elation Skill multiplier (100/125/180%) assumed: the 4.7 page doesn't list it.",
@@ -123,31 +149,10 @@ export const AHA = {
 } as const;
 
 /** ASSUMED: use the third value only for missing fourth entries. A listed zero remains zero. */
-export const starOf = (v: Star4 | undefined, stars: number) => v?.[stars - 1] ?? v?.[2] ?? 0;
+export const starOf = (v: readonly (number | undefined)[] | undefined, stars: number) => v?.[stars - 1] ?? v?.[2] ?? 0;
 
-export interface ElationUnit { uid: number; name: string; cost?: number; stars: number; place: "on" | "off"; power: number; spdAmp: number; lucky: number; luckyDmg: number; elation: number }
+/** The Elation Bond's Aha in a fight: THEIR star and what THEIR base stats and equipment add. */
 export interface AhaState { star: number; strength: number; dmg: number; lucky: number; luckyDmg: number; spdAmp: number }
-export type ElEventKind = "aha" | "dispel" | "elation" | "hit" | "punchline" | "banger" | "lucky" | "laughter" | "ore" | "boon" | "mmr";
-export interface ElEvent { t: number; kind: ElEventKind; who?: string; uid?: number; amount?: number; punchline?: number; text: string; lucky?: boolean }
-export interface ElationResult {
-  active: boolean;
-  ahaSpd: number;
-  turns: number[];
-  events: ElEvent[];
-  /** Elation DMG dealt, in strength units (comparable with a normal action's strength). */
-  damage: number;
-  byUnit: Map<number, number>;
-  ahaDamage: number;
-  punchlineStart: number;
-  punchlinePeak: number;
-  instants: number;
-  participants: string[];
-  luckyStrikes: number;
-  ore: boolean;
-  /** Share of incoming DMG Pearl's Repellency offsets (survival). */
-  repellency: number;
-  hiddenMmr?: number;
-}
 
 /** Aha's SPD from the Elation allies' SPD (wiki formula), bonuses and Aha's SPD Amplification. */
 export function ahaSpeed(elationSpd: number[], flatBonus: number, ahaSpdAmp: number): number {
@@ -156,168 +161,351 @@ export function ahaSpeed(elationSpd: number[], flatBonus: number, ahaSpdAmp: num
   return (base + flatBonus) * (1 + ahaSpdAmp);
 }
 
+/** One eligible character with an Elation kit, and the SPD they act at. */
+export interface ElationMember { name: string; stars: number; spd: number }
+
+const kitOf = (name: string): ElationKit | undefined => ELATION_KITS[name];
+/** Does this kit act on the character's Ultimate? */
+export const elationUsesUltimate = (k: ElationKit | undefined) => !!(k?.ultAhaTurn || k?.punchOnce);
+const byPid = (a: ElationKit, b: ElationKit) => (a.last ? 1e6 : a.pid) - (b.last ? 1e6 : b.pid);
+
+/** Aha's SPD for these members (those who can use an Elation Skill count; every member's Aha SPD bonus applies). */
+export function elationAhaSpd(members: readonly ElationMember[], bond: AhaState | null): number {
+  const path = members.filter((m) => kitOf(m.name)?.canElationSkill);
+  const flat = members.reduce((n, m) => n + starOf(kitOf(m.name)?.ahaSpd, m.stars) + (kitOf(m.name)?.ahaSpdByCount?.[Math.min(3, path.length)] ?? 0), 0);
+  return ahaSpeed(path.map((m) => m.spd), flat, bond?.spdAmp ?? 0);
+}
+
 /**
- * Run the Elation side of a fight. `units` are the deployed fighters; Elation characters are those with a
- * kit. `aha` is present when the Elation Bond is active.
+ * What is known about Elation before a fight. It is information for the preparation screen and nothing else: no
+ * damage, bonus, report or reward is taken from it. `turnsEstimate` assumes the fight lasts the whole countdown.
  */
-export function simulateElation(units: ElationUnit[], aha: AhaState | null, av: number, seed: string): ElationResult {
-  const rng = createRng(`${seed}:elation`);
-  const kitOf = (u: ElationUnit) => ELATION_KITS[u.name];
-  const elation = units.filter((u) => kitOf(u));
-  const empty: ElationResult = { active: false, ahaSpd: 0, turns: [], events: [], damage: 0, byUnit: new Map(), ahaDamage: 0, punchlineStart: 0, punchlinePeak: 0, instants: 0, participants: [], luckyStrikes: 0, ore: false, repellency: 0 };
-  const elationPath = elation.filter((u) => u.name !== "Sparkle");
-  if (!elation.length && !aha) return empty;
-  const events: ElEvent[] = [];
-  const byUnit = new Map<number, number>();
-  const avgPower = units.length ? units.reduce((n, u) => n + u.power, 0) / units.length : 1;
+export interface ElationPrep {
+  active: boolean;
+  /** ESTIMATE: Aha's SPD from the members' resolved SPD. The fight works it out again from the SPD they really act at, which an affix (Speed Alternation) can change. */
+  ahaSpd: number;
+  /** Who uses an Elation Skill in an Aha Instant, in Participant ID order (Aha is not in this list). */
+  participants: string[];
+  punchlineStart: number;
+  bond: AhaState | null;
+  /** Hidden MMR at the start of a fight, when someone has it. */
+  hiddenMmrStart?: number;
+  /** ESTIMATE: Aha's own turns if the fight lasts the whole countdown. */
+  turnsEstimate: number;
+}
+
+export function elationPrep(members: readonly ElationMember[], bond: AhaState | null, av: number): ElationPrep {
+  const kits = members.filter((m) => kitOf(m.name));
+  if (!kits.length && !bond) return { active: false, ahaSpd: 0, participants: [], punchlineStart: 0, bond: null, turnsEstimate: 0 };
+  const path = kits.filter((m) => kitOf(m.name)!.canElationSkill).sort((a, b) => byPid(kitOf(a.name)!, kitOf(b.name)!));
+  const ahaSpd = elationAhaSpd(kits, bond);
+  return {
+    active: true, ahaSpd, participants: path.map((m) => m.name), punchlineStart: path.length * PUNCHLINE.startPerElation, bond,
+    hiddenMmrStart: kits.map((m) => kitOf(m.name)!.hiddenMmrStart).find((x) => x !== undefined),
+    turnsEstimate: Math.max(0, Math.floor((av * ahaSpd) / 10000)),
+  };
+}
+
+// --------------------------------------------------------------------------------------------- in the fight
+
+/** A Hidden MMR threshold and the DMG multiplier its holder has from then on (cumulative, against the start of the fight). */
+export interface MmrTier { at: number; mult: number }
+
+/** The Elation part of a fight's input (FightIn.elation). Indices are positions in FightIn.allies. */
+export interface ElationIn {
+  /** The Aha actor: the Aha Instant's clock, and the Bond's attacker when `bond` is set. */
+  aha: number;
+  /** The Elation Bond's Aha; null when the Bond is not active (Aha still keeps time for the Elation characters). */
+  bond: AhaState | null;
+  /**
+   * Per ally: DMG of one 100% Elation multiplier before `damageScale` and Punchline, i.e. own offensive Strength ×
+   * the display scale and nothing else. 0 for an ally who deals no Elation DMG (helpers, idle units).
+   */
+  base: number[];
+  /** Aha's own base (ASSUMED: the mean of the eligible fighters' offensive Strength, same scale). */
+  ahaBase: number;
+  /** Elation Cartridges: a multiplier on all the squad's Elation DMG. */
+  cartridge: number;
+  /** Per ally with Hidden MMR: the DMG multipliers reached at its thresholds. */
+  mmr?: Record<number, MmrTier[]>;
+}
+
+/** What the engine tells the Elation state about one ally. */
+export interface ElationAlly { name: string; cost: number; stars: number; place: "on" | "off"; lucky: number; luckyDmg: number; idle?: boolean; helper?: boolean; hasUltimate?: boolean }
+
+/** One use of an Elation move, opened by the engine: its hits share an attack id. */
+export interface ElationAttack {
+  /** Deal `amount` to the weakest enemy, or share it evenly among all of them. `raw`: True DMG worked out from DMG already dealt, so no modifier of the attacker, the fight or the target is applied to it again. `text` as a function is given whether the hit was resolved as a Lucky Strike. Returns the DMG dealt. */
+  hit(amount: number, o: { all?: boolean; lucky?: boolean; text: string | ((lucky: boolean) => string); raw?: boolean }): number;
+  /** The use is over: `toughness` reduces the Toughness of every enemy it reached. */
+  end(o?: { toughness?: boolean }): void;
+}
+
+/** What the Elation state needs from the fight. The engine owns time, targets, damage and the event log. */
+export interface ElationHost {
+  rng: () => number;
+  /** A reference fight: no Lucky Strike is rolled. */
+  flat: boolean;
+  /** Lucky Strike Rate taken off every roll (Lost Luck). */
+  luckyCut: number;
+  /** Punchline an enemy attack removes (Malevolent Smirk); 0 without it. */
+  smirk: number;
+  /** False once the fight is over: nothing more may be played or written. */
+  live(): boolean;
+  /** Is there an enemy to hit right now? */
+  targets(): boolean;
+  /** Open one use of an Elation move by this ally (null when the fight is over or nobody is left to hit). */
+  attack(ally: number): ElationAttack | null;
+  note(e: { kind: TlKind; ally?: number; text: string; punchline?: number; mmr?: number }): void;
+  /** Mark this ally as acting now (the turn-order bar). */
+  turn(ally: number): void;
+  /** Remove Crowd Control from these allies; returns the ones it freed. */
+  dispel(allies: number[]): number[];
+  /** Set an ally's DMG multiplier from now on. */
+  amplify(ally: number, mult: number): void;
+}
+
+/** Who can deal Elation DMG in this fight, for the effect registry: one effect per actor. */
+export function elationActors(setup: ElationIn, allies: readonly ElationAlly[]): { ally: number; source: string }[] {
+  const members = allies.map((f, i) => ({ f, i })).filter(({ f }) => !f.idle && !f.helper && kitOf(f.name));
+  const skills = members.filter(({ f }) => kitOf(f.name)!.canElationSkill);
+  const out = new Map<number, string>();
+  for (const { i } of members) if (setup.base[i] > 0) out.set(i, "Elation");
+  // Pearl's Elation Skill makes each On-Field ally's next attack deal Elation DMG.
+  if (members.some(({ f }) => kitOf(f.name)!.pearlBuff)) allies.forEach((f, i) => { if (!f.idle && !f.helper && f.place === "on" && setup.base[i] > 0 && !out.has(i)) out.set(i, "Elation (after Pearl's Elation Skill)"); });
+  if (setup.bond) out.set(setup.aha, "Interplay of Tragicomedy");
+  else if (!skills.length) out.set(setup.aha, "Let There Be Laughter");
+  return [...out].map(([ally, source]) => ({ ally, source }));
+}
+
+/** The Energy cost of the stand-in Ultimate for an ally whose Elation kit acts on an Ultimate their page doesn't list (0 = none). ASSUMED. */
+export const elationUltCost = (f: ElationAlly, defaultCost: number) => (!f.idle && !f.helper && !f.hasUltimate && elationUsesUltimate(kitOf(f.name)) ? defaultCost : 0);
+
+interface Grant { points: number; left: number }
+interface Member { i: number; f: ElationAlly; k: ElationKit; grants: Grant[]; once: boolean; tier: number }
+const NONE = { strength: 0, dmg: 0, lucky: 0, luckyDmg: 0 };
+
+export interface Elation {
+  /** Aha's SPD in this fight. */
+  ahaSpd: number;
+  /** Battle start: Punchline and Certified Banger. Written once, before anyone acts. */
+  start(): void;
+  /** Aha's turn: an Aha Instant. `fixed` Punchline is counted instead of the squad's and is not consumed. */
+  instant(fixed?: number): void;
+  /** An ally used their turn move. */
+  acted(ally: number): void;
+  /** An ally attacked (a turn move or an Ultimate was used). */
+  attacked(ally: number): void;
+  /** An ally used their Ultimate. */
+  ultimate(ally: number): void;
+  /** An enemy attacked. */
+  enemyAttacked(): void;
+  /** Share of an incoming hit this ally offsets (Repellency). */
+  offset(ally: number): number;
+}
+
+/** The Elation state of one fight. `spdOf(i)` is the SPD ally `i` really acts at. */
+export function createElation(setup: ElationIn, allies: readonly ElationAlly[], spdOf: (ally: number) => number, host: ElationHost): Elation {
+  const members: Member[] = allies.flatMap((f, i) => { const k = kitOf(f.name); return k && !f.idle && !f.helper ? [{ i, f, k, grants: [], once: false, tier: -1 }] : []; });
+  const path = members.filter((m) => m.k.canElationSkill);
+  const count = path.length;
+  const bond = setup.bond;
+  const aha = setup.aha;
+  const ahaSpd = elationAhaSpd(members.map((m) => ({ name: m.f.name, stars: m.f.stars, spd: spdOf(m.i) })), bond);
   const scale = ELATION_ASSUMED.damageScale;
-  const count = elationPath.length;
-  const spdOf = (u: ElationUnit) => ELATION_ASSUMED.baseSpd * (1 + u.spdAmp) * (starOf(kitOf(u)?.actsAt, u.stars) ? starOf(kitOf(u)?.actsAt, u.stars) / 100 : 1);
   // Squad Elation (Yao Guang's Zone, Aventurine • Waveflair).
-  const squadElation = elation.reduce((n, u) => n + starOf(kitOf(u)?.squadElation, u.stars) / 100 * (u.name === "Yao Guang" ? 1 + starOf(kitOf(u)?.elation, u.stars) / 100 : 1), 0);
-  const elationOf = (u: ElationUnit) => 1 + u.elation + squadElation + starOf(kitOf(u)?.elation, u.stars) / 100;
-  const flat = elation.reduce((n, u) => n + starOf(kitOf(u)?.ahaSpd, u.stars) + (kitOf(u)?.ahaSpdByCount?.[Math.min(3, count)] ?? 0), 0);
-  const spd = ahaSpeed(elationPath.map(spdOf), flat, aha?.spdAmp ?? 0);
+  const squadElation = members.reduce((n, m) => n + (starOf(m.k.squadElation, m.f.stars) / 100) * (m.k.squadElationScales ? 1 + starOf(m.k.elation, m.f.stars) / 100 : 1), 0);
+  const elationOf = (i: number) => { const m = members.find((x) => x.i === i); return 1 + squadElation + (m ? starOf(m.k.elation, m.f.stars) / 100 : 0); };
+  const ahaBoost = bond ? { strength: bond.strength, dmg: bond.dmg, lucky: bond.lucky, luckyDmg: bond.luckyDmg } : NONE;
+  const participants = [...path].sort((a, b) => byPid(a.k, b.k));
+  const points = (m: Member) => m.grants.reduce((n, g) => n + g.points, 0);
+  /** After Pearl's Elation Skill: the extra hit each On-Field ally's next attack deals. */
+  const pending = new Map<number, { pct: number; points: number }>();
+
   let p = count * PUNCHLINE.startPerElation;
-  const punchlineStart = p;
-  let peak = p;
-  let damage = 0, ahaDamage = 0, lucky = 0, ore = false, instants = 0;
-  // Certified Banger: per character, grants with their own expiry (in that character's turns).
-  const banger = new Map<number, { points: number; left: number }[]>(elationPath.map((u) => [u.uid, [{ points: PUNCHLINE.startBanger, left: PUNCHLINE.bangerTurns }]]));
-  const bangerPoints = (uid: number) => (banger.get(uid) ?? []).reduce((n, g) => n + g.points, 0);
-  let mmr = elation.find((u) => u.name === "Silver Wolf LV.999") ? ELATION_KITS["Silver Wolf LV.999"].hiddenMmrStart ?? 0 : undefined;
-  const gainPunch = (n: number, t: number, who: string) => {
-    if (!n) return;
-    p += n; peak = Math.max(peak, p);
-    events.push({ t, kind: "punchline", who, amount: n, punchline: p, text: `${who}: +${n} Punchline (${p})` });
-    if (mmr !== undefined) { mmr += n; }
-  };
-  const roll = (u: ElationUnit | null, boost: { lucky: number; luckyDmg: number }) => {
-    const rate = 0.05 + (u?.lucky ?? 0) + boost.lucky;
-    if (rng() < rate) { lucky++; return 1 + 1 + (u?.luckyDmg ?? 0) + boost.luckyDmg; }
-    return 1;
-  };
-  const deal = (t: number, who: ElationUnit | null, name: string, pct: number, pointsForMult: number, boost: { strength: number; dmg: number; lucky: number; luckyDmg: number }, label: string, canLucky = true) => {
-    const basePower = who ? who.power : avgPower;
-    const l = canLucky ? roll(who, boost) : 1;
-    const amount = (pct / 100) * basePower * scale * (who ? elationOf(who) : 1 + squadElation) * PUNCHLINE.mult(pointsForMult) * (1 + boost.strength + boost.dmg) * l;
-    damage += amount;
-    if (who) byUnit.set(who.uid, (byUnit.get(who.uid) ?? 0) + amount); else ahaDamage += amount;
-    events.push({ t, kind: l > 1 ? "lucky" : "hit", who: name, uid: who?.uid, amount, punchline: pointsForMult, lucky: l > 1, text: `${name} · ${label}: ${Math.round(amount * 10) / 10}${l > 1 ? " (Lucky Strike!)" : ""}` });
-    return amount;
-  };
-  const ahaBoost = aha ? { strength: aha.strength, dmg: aha.dmg, lucky: aha.lucky, luckyDmg: aha.luckyDmg } : { strength: 0, dmg: 0, lucky: 0, luckyDmg: 0 };
-  const none = { strength: 0, dmg: 0, lucky: 0, luckyDmg: 0 };
+  let ore = false;
+  let mmr = members.map((m) => m.k.hiddenMmrStart).find((x) => x !== undefined);
 
-  // Each Elation character's own turns (Basic ATKs make Punchline; Certified Banger adds hits).
-  const actions: { t: number; u: ElationUnit }[] = [];
-  for (const u of elation) { const every = 10000 / spdOf(u); for (let t = every * (0.4 + rng() * 0.3); t < av; t += every) actions.push({ t, u }); }
-  // Allies' attacks in general (for Aventurine • Waveflair and Yao Guang's Great Boon), about one per 100 AV each.
-  const allyAttacks: number[] = [];
-  for (const u of units) { const every = 10000 / (ELATION_ASSUMED.baseSpd * (1 + u.spdAmp)); for (let t = every * (0.3 + rng() * 0.5); t < av; t += every) allyAttacks.push(t); }
-  allyAttacks.sort((a, b) => a - b);
-  const ahaTurns: number[] = [];
-  if (aha || elation.length) { const every = 10000 / spd; for (let t = every; t < av; t += every) ahaTurns.push(t); }
-  // Yao Guang's Ultimate: an extra Aha turn with fixed Punchline, at about half the fight.
-  const yg = elation.find((u) => u.name === "Yao Guang");
-  const extraTurns = yg ? [{ t: av * 0.5, fixed: starOf(ELATION_KITS["Yao Guang"].ultAhaTurn, yg.stars) }] : [];
-  const sparkle = elation.find((u) => u.name === "Sparkle");
-  const timeline = [
-    ...actions.map((a) => ({ t: a.t, kind: "act" as const, u: a.u })),
-    ...allyAttacks.map((t) => ({ t, kind: "ally" as const })),
-    ...ahaTurns.map((t) => ({ t, kind: "aha" as const, fixed: 0 })),
-    ...extraTurns.map((x) => ({ t: x.t, kind: "aha" as const, fixed: x.fixed })),
-    ...(sparkle ? [{ t: av * 0.4, kind: "sparkle" as const }] : []),
-  ].sort((a, b) => a.t - b.t);
-  if (elationPath.length) events.push({ t: 0, kind: "punchline", punchline: p, amount: p, text: `Battle start: ${p} Punchline (1 per Elation character), ${PUNCHLINE.startBanger} Certified Banger each.` });
-
-  const participants = [...elation.filter((u) => kitOf(u)!.canElationSkill)].sort((a, b) => (kitOf(a)!.last ? 1e6 : kitOf(a)!.pid) - (kitOf(b)!.last ? 1e6 : kitOf(b)!.pid));
-  for (const step of timeline) {
-    if (step.kind === "act") {
-      const u = step.u; const k = kitOf(u)!;
-      gainPunch(starOf(k.punchOnAction, u.stars), step.t, u.name);
-      if (k.bangerOnAction) { const list = banger.get(u.uid) ?? []; const have = bangerPoints(u.uid); if (have < (k.bangerCap ?? 999)) list.push({ points: Math.min(k.bangerOnAction, (k.bangerCap ?? 999) - have), left: PUNCHLINE.bangerTurns }); banger.set(u.uid, list); }
-      const pts = bangerPoints(u.uid);
-      if (pts > 0 && k.bangerHit) deal(step.t, u, u.name, starOf(k.bangerHit, u.stars), pts, k.basicGetsAha && aha ? { ...ahaBoost, strength: ahaBoost.strength * starOf(k.basicGetsAha, u.stars) / 100, dmg: ahaBoost.dmg * starOf(k.basicGetsAha, u.stars) / 100 } : none, "Certified Banger hit");
-      // Each grant lasts 2 of the character's own turns (Pearl's never expire).
-      if (!k.bangerCap) banger.set(u.uid, (banger.get(u.uid) ?? []).map((g) => ({ ...g, left: g.left - 1 })).filter((g) => g.left > 0));
-      continue;
+  const gain = (n: number, who: string, ally?: number) => {
+    if (!n || !host.live()) return;
+    p += n;
+    if (mmr !== undefined) mmr += n;
+    host.note({ kind: "punchline", ally, text: `${who}: +${n} Punchline (${p})`, punchline: p, mmr });
+    if (mmr === undefined) return;
+    // Hidden MMR rises with every Punchline gained; a threshold counts from the gain that reaches it.
+    for (const m of members) {
+      const tiers = setup.mmr?.[m.i];
+      if (!tiers) continue;
+      let k = m.tier;
+      while (k + 1 < tiers.length && mmr >= tiers[k + 1].at) k++;
+      if (k === m.tier) continue;
+      m.tier = k;
+      host.amplify(m.i, tiers[k].mult);
+      host.note({ kind: "mmr", ally: m.i, text: `${m.f.name}: Hidden MMR ${mmr} (≥${tiers[k].at}: DMG ×${Math.round(tiers[k].mult * 100) / 100})`, mmr });
     }
-    if (step.kind === "ally") {
-      for (const u of elation) {
-        const k = kitOf(u)!;
-        gainPunch(starOf(k.punchPerAllyAttack, u.stars), step.t, u.name);
-        if (k.bangerPerAllyAttack) banger.set(u.uid, [...(banger.get(u.uid) ?? []), { points: starOf(k.bangerPerAllyAttack, u.stars), left: PUNCHLINE.bangerTurns }]);
-        if (k.greatBoon && bangerPoints(u.uid) > 0) deal(step.t, u, u.name, starOf(k.greatBoon, u.stars), bangerPoints(u.uid), none, "Great Boon");
+  };
+
+  /** One Elation hit by ally `who`. The Lucky Strike is rolled here, once, and the hit carries its result. */
+  const deal = (at: ElationAttack, who: number, pct: number, pts: number, boost: typeof NONE, label: string, o: { all?: boolean; canLucky?: boolean } = {}) => {
+    // Nothing is rolled for a hit that cannot be played: the fight is over, or the wave was cleared part-way through
+    // the move. The fight's random numbers also decide what follows it (the ore, settlement), so an unplayed hit must
+    // not move them.
+    if (!host.live() || !host.targets()) return 0;
+    const f = allies[who];
+    let lucky = false, l = 1;
+    if (o.canLucky !== false && !host.flat) {
+      const rate = PUNCHLINE.baseLucky + f.lucky + boost.lucky - host.luckyCut;
+      if (host.rng() < rate) { lucky = true; l = 2 + f.luckyDmg + boost.luckyDmg; }
+    }
+    const base = who === aha ? setup.ahaBase : setup.base[who] ?? 0;
+    const elation = who === aha ? 1 + squadElation : elationOf(who);
+    const amount = (pct / 100) * (o.all ? ELATION_ASSUMED.aoeTargets : 1) * base * scale * elation * PUNCHLINE.mult(pts) * (1 + boost.strength + boost.dmg) * l * setup.cartridge;
+    // The engine resolves the hit (a Shutdown or Stalled on Repeat leaves 1 DMG and no Lucky Strike) and writes the
+    // text from what it resolved, so the feed, the event's flag and the summary's count cannot disagree.
+    return at.hit(amount, { all: o.all, lucky, text: (struck) => `${f.name} · ${label}${struck ? " (Lucky Strike!)" : ""}` });
+  };
+
+  const instant = (fixed = 0) => {
+    if (!host.live()) return;
+    const counted = () => fixed || p;
+    host.note({ kind: "aha", ally: aha, text: `Aha acts (SPD ${Math.round(ahaSpd)}): Aha Instant with ${counted()} Punchline${fixed ? " (fixed, an extra turn)" : ""}.`, punchline: counted() });
+    if (participants.length) {
+      const freed = host.dispel(members.map((m) => m.i));
+      host.note({ kind: "dispel", text: `Crowd Control on Elation allies dispelled${freed.length ? ` (${freed.map((i) => allies[i].name).join(", ")})` : ""}.` });
+    }
+    /** DMG this Instant has dealt so far (Aeon ★ Aha's True DMG is a share of it). */
+    let dealt = 0;
+    if (!participants.length && !bond) {
+      const at = host.attack(aha);
+      if (at) {
+        for (let i = 0; i < ELATION_ASSUMED.laughterHits; i++) {
+          // The rest of the tries are not made (and not rolled) once nobody is left to hit.
+          if (!host.live() || !host.targets()) break;
+          if (host.rng() < 0.5) dealt += deal(at, aha, ELATION_ASSUMED.laughterMult, counted(), NONE, "Let There Be Laughter", { canLucky: false });
+        }
+        at.end();
+        if (!host.live()) return;
+        host.note({ kind: "laughter", ally: aha, text: "No Elation Skills to use: Aha uses \"Let There Be Laughter\"." });
       }
-      continue;
     }
-    if (step.kind === "sparkle") { gainPunch(starOf(ELATION_KITS.Sparkle.punchOnce, sparkle!.stars), step.t, "Sparkle (Ultimate)"); continue; }
-    // Aha's turn: Aha Instant.
-    instants++;
-    const t0 = step.t;
-    const fixed = step.fixed;
-    const counted = () => (fixed ? fixed : p);
-    events.push({ t: t0, kind: "aha", punchline: counted(), text: `Aha acts (SPD ${Math.round(spd)}): Aha Instant with ${counted()} Punchline${fixed ? " (fixed, Yao Guang's extra turn)" : ""}.` });
-    if (participants.length) events.push({ t: t0 + 0.01, kind: "dispel", text: "Crowd Control on Elation allies dispelled." });
-    let tt = t0 + 0.02;
-    const before = damage;
-    if (!participants.length && !aha) {
-      for (let i = 0; i < ELATION_ASSUMED.laughterHits; i++) { if (rng() < 0.5) deal(tt += 0.01, null, "Aha", ELATION_ASSUMED.laughterMult, counted(), none, "Let There Be Laughter", false); }
-      events.push({ t: tt, kind: "laughter", text: "No Elation Skills to use: Aha uses \"Let There Be Laughter\" (hits on both sides; allies take 1 DMG and regain a little Energy)." });
-    }
-    const order: ({ u: ElationUnit } | { aha: true })[] = [...participants.filter((u) => !kitOf(u)!.last).map((u) => ({ u }))];
-    if (aha) { const i = order.findIndex((o) => "u" in o && kitOf(o.u)!.pid > AHA.pid); order.splice(i < 0 ? order.length : i, 0, { aha: true }); }
-    for (const u of participants.filter((x) => kitOf(x)!.last)) order.push({ u });
+    const order: (Member | "aha")[] = participants.filter((m) => !m.k.last);
+    if (bond) { const i = order.findIndex((o) => o !== "aha" && o.k.pid > AHA.pid); order.splice(i < 0 ? order.length : i, 0, "aha"); }
+    order.push(...participants.filter((m) => m.k.last));
     for (const o of order) {
-      tt += 0.05;
-      if ("aha" in o) {
-        const st = aha!.star;
-        events.push({ t: tt, kind: "elation", who: "Aha", text: "Aha: Interplay of Tragicomedy" });
-        for (let i = 0; i < AHA.hits; i++) deal(tt += 0.005, null, "Aha", starOf(AHA.hit as unknown as Star4, st), counted(), ahaBoost, "hit");
-        deal(tt += 0.005, null, "Aha", starOf(AHA.aoe as unknown as Star4, st) * ELATION_ASSUMED.aoeTargets, counted(), ahaBoost, "all enemies");
-        if (!fixed) gainPunch(starOf(AHA.punch as unknown as Star4, st), tt, "Aha");
-        if (!ore && rng() < AHA.oreChance) { ore = true; events.push({ t: tt, kind: "ore", text: "Aha dropped a crystal ore!" }); }
+      // The fight ended part-way through the Instant: the rest is not played. With nobody to hit, a Skill is not used.
+      if (!host.live()) return;
+      if (!host.targets()) continue;
+      if (o === "aha") {
+        const st = bond!.star;
+        const at = host.attack(aha);
+        if (!at) continue;
+        host.note({ kind: "elation", ally: aha, text: "Aha: Interplay of Tragicomedy" });
+        for (let i = 0; i < AHA.hits; i++) dealt += deal(at, aha, starOf(AHA.hit, st), counted(), ahaBoost, "hit");
+        dealt += deal(at, aha, starOf(AHA.aoe, st), counted(), ahaBoost, "all enemies", { all: true });
+        at.end({ toughness: true });
+        if (!host.live()) return;
+        if (!fixed) gain(starOf(AHA.punch, st), "Aha", aha);
+        if (!ore && host.rng() < AHA.oreChance) { ore = true; host.note({ kind: "ore", ally: aha, text: "Aha dropped a crystal ore!" }); }
         continue;
       }
-      const u = o.u; const k = kitOf(u)!;
-      events.push({ t: tt, kind: "elation", who: u.name, uid: u.uid, text: `${u.name}: Elation Skill` });
-      const boost = aha ? ahaBoost : none;
-      if (k.trueShare) {
-        const byCost = k.byCost?.[u.cost ?? 4] ?? k.byCost?.[4];
-        deal(tt += 0.005, u, u.name, starOf(byCost?.aoe ?? k.aoe, u.stars) * ELATION_ASSUMED.aoeTargets, counted(), boost, "all enemies");
-        const share = byCost ? starOf(byCost.trueShare, u.stars) / 100 : k.trueShare;
-        const tr = (damage - before) * share;
-        damage += tr; byUnit.set(u.uid, (byUnit.get(u.uid) ?? 0) + tr);
-        events.push({ t: tt += 0.005, kind: "hit", who: u.name, uid: u.uid, amount: tr, text: `${u.name} · True DMG (${Math.round(share * 100)}% of this Instant's DMG): ${Math.round(tr * 10) / 10}` });
-        continue;
-      }
+      const { k, f, i } = o;
       if (k.pearlBuff) {
-        const pct = starOf(k.pearlBuff[Math.min(3, Math.max(1, count) - 1)], u.stars);
-        // After the squad's next attack: an extra Elation hit per on-field ally.
-        for (const a of units.filter((x) => x.place === "on")) deal(tt += 0.005, a, a.name, pct, counted(), none, "Pearl's Elation Skill (next attack)");
+        // After the squad's next attack: an extra Elation hit from each On-Field ally, when that ally next attacks.
+        const pct = starOf(k.pearlBuff[Math.min(3, Math.max(1, count) - 1)], f.stars);
+        host.note({ kind: "elation", ally: i, text: `${f.name}: Elation Skill` });
+        host.turn(i);
+        allies.forEach((a, j) => { if (!a.idle && !a.helper && a.place === "on" && (setup.base[j] ?? 0) > 0) pending.set(j, { pct, points: counted() }); });
         continue;
       }
-      if (k.aoe) deal(tt += 0.005, u, u.name, starOf(k.aoe, u.stars) * ELATION_ASSUMED.aoeTargets, counted(), boost, "all enemies");
-      for (let i = 0; i < (k.hits ?? 0); i++) deal(tt += 0.002, u, u.name, starOf(k.hit, u.stars), counted(), boost, "hit");
+      const at = host.attack(i);
+      if (!at) continue;
+      host.note({ kind: "elation", ally: i, text: `${f.name}: Elation Skill` });
+      host.turn(i);
+      if (k.trueShare) {
+        const tier = k.byCost?.[f.cost] ?? k.byCost?.[4];
+        dealt += deal(at, i, starOf(tier?.aoe ?? k.aoe, f.stars), counted(), ahaBoost, "all enemies", { all: true });
+        const share = tier ? starOf(tier.trueShare, f.stars) / 100 : k.trueShare;
+        // A share of what the Instant has really dealt: no modifier is applied to it a second time.
+        dealt += at.hit(dealt * share, { raw: true, text: `${f.name} · True DMG (${Math.round(share * 100)}% of this Instant's DMG)` });
+      } else {
+        if (k.aoe) dealt += deal(at, i, starOf(k.aoe, f.stars), counted(), ahaBoost, "all enemies", { all: true });
+        for (let n = 0; n < (k.hits ?? 0); n++) dealt += deal(at, i, starOf(k.hit, f.stars), counted(), ahaBoost, "hit");
+      }
+      at.end();
     }
+    if (!host.live()) return;
     // End of the Instant: Certified Banger for participants, Punchline consumed (unless it was a fixed extra turn).
     const pts = counted();
-    for (const u of participants) banger.set(u.uid, [...(banger.get(u.uid) ?? []), { points: pts, left: PUNCHLINE.bangerTurns }]);
-    events.push({ t: tt + 0.01, kind: "banger", punchline: pts, text: `Certified Banger ${pts} → ${participants.map((u) => u.name).join(", ") || "no one"} (2 turns).` });
-    if (!fixed) {
-      events.push({ t: tt + 0.02, kind: "punchline", punchline: 0, amount: -p, text: `${p} Punchline consumed.` });
-      p = 0;
-      gainPunch(count * PUNCHLINE.afterPerElation, tt + 0.03, "Elation characters");
-    }
-  }
-  // Silver Wolf LV.999's Hidden MMR threshold.
-  const sw = elation.find((u) => u.name === "Silver Wolf LV.999");
-  if (sw && mmr !== undefined) events.push({ t: av, kind: "mmr", who: sw.name, text: `Hidden MMR ${mmr}${mmr >= 180 ? ` (≥180: +${starOf(ELATION_KITS["Silver Wolf LV.999"].mmrDmgAt180, sw.stars)}% DMG Amplification)` : ""}` });
-  const pearl = elation.find((u) => u.name === "Pearl");
+    for (const m of participants) m.grants.push({ points: pts, left: PUNCHLINE.bangerTurns });
+    host.note({ kind: "banger", text: `Certified Banger ${pts} → ${participants.map((m) => m.f.name).join(", ") || "no one"} (${PUNCHLINE.bangerTurns} turns).`, punchline: pts });
+    if (fixed) return;
+    host.note({ kind: "punchline", text: `${p} Punchline consumed.`, punchline: 0, mmr });
+    p = 0;
+    gain(count * PUNCHLINE.afterPerElation, "Elation characters");
+  };
+
   return {
-    active: true, ahaSpd: spd, turns: ahaTurns, events: events.sort((a, b) => a.t - b.t), damage, byUnit, ahaDamage,
-    punchlineStart, punchlinePeak: peak, instants, participants: participants.map((u) => u.name), luckyStrikes: lucky, ore,
-    repellency: pearl ? ELATION_KITS.Pearl.repellency! * 0.3 : 0, hiddenMmr: mmr,
+    ahaSpd,
+    start() {
+      for (const m of path) m.grants.push({ points: PUNCHLINE.startBanger, left: PUNCHLINE.bangerTurns });
+      host.note({ kind: "punchline", text: count ? `Battle start: ${p} Punchline (${PUNCHLINE.startPerElation} per Elation character), ${PUNCHLINE.startBanger} Certified Banger each.` : "Battle start: Aha is here, with no Elation Skill to use.", ally: aha, punchline: p, mmr });
+    },
+    instant,
+    acted(ally) {
+      const m = members.find((x) => x.i === ally);
+      if (!m || !host.live()) return;
+      const { k, f } = m;
+      gain(starOf(k.punchOnAction, f.stars), f.name, ally);
+      if (k.bangerOnAction) { const have = points(m); if (have < (k.bangerCap ?? 999)) m.grants.push({ points: Math.min(k.bangerOnAction, (k.bangerCap ?? 999) - have), left: PUNCHLINE.bangerTurns }); }
+      const pts = points(m);
+      if (pts > 0 && k.bangerHit && host.targets()) {
+        const share = k.basicGetsAha && bond ? starOf(k.basicGetsAha, f.stars) / 100 : 0;
+        const at = host.attack(ally);
+        if (at) { deal(at, ally, starOf(k.bangerHit, f.stars), pts, share ? { ...ahaBoost, strength: ahaBoost.strength * share, dmg: ahaBoost.dmg * share } : NONE, "Certified Banger hit"); at.end(); }
+      }
+      // Each grant lasts 2 of the character's own turns (Pearl's never expire).
+      if (!k.bangerCap) m.grants = m.grants.map((g) => ({ ...g, left: g.left - 1 })).filter((g) => g.left > 0);
+    },
+    attacked(ally) {
+      if (!host.live()) return;
+      const due = pending.get(ally);
+      if (due) {
+        // The grant belongs to this attack and is spent by it. ASSUMED: when the attack left nobody to hit (it cleared
+        // the wave), the extra hit is spent on nothing, like a Follow-Up ATK that comes due on such an attack.
+        pending.delete(ally);
+        const at = host.targets() ? host.attack(ally) : null;
+        if (at) { deal(at, ally, due.pct, due.points, NONE, "Pearl's Elation Skill (next attack)"); at.end(); }
+      }
+      for (const m of members) {
+        if (!host.live()) return;
+        const { k, f } = m;
+        gain(starOf(k.punchPerAllyAttack, f.stars), f.name, m.i);
+        if (k.bangerPerAllyAttack) m.grants.push({ points: starOf(k.bangerPerAllyAttack, f.stars), left: PUNCHLINE.bangerTurns });
+        if (k.greatBoon && points(m) > 0 && host.targets()) {
+          const at = host.attack(m.i);
+          if (at) { deal(at, m.i, starOf(k.greatBoon, f.stars), points(m), NONE, "Great Boon"); at.end(); }
+        }
+      }
+    },
+    ultimate(ally) {
+      const m = members.find((x) => x.i === ally);
+      if (!m || !host.live()) return;
+      if (m.k.punchOnce && !m.once) { m.once = true; gain(starOf(m.k.punchOnce, m.f.stars), `${m.f.name} (Ultimate)`, ally); }
+      if (m.k.ultAhaTurn) { host.turn(aha); instant(starOf(m.k.ultAhaTurn, m.f.stars)); }
+    },
+    enemyAttacked() {
+      if (!host.smirk || p <= 0 || !host.live()) return;
+      const cut = Math.min(p, host.smirk);
+      p -= cut;
+      host.note({ kind: "punchline", text: `Malevolent Smirk: −${cut} Punchline (${p})`, punchline: p, mmr });
+    },
+    // Repellency. The 60% is the kit table's value (in ELATION_KITS since 2.0.1). Pearl's card only says she "can use
+    // Certified Banger to offset DMG"; when it applies and what it costs are ASSUMED here: it is on whenever she
+    // holds any Certified Banger, for all DMG an enemy deals her, and it uses none up. The engine reads it at each
+    // place an enemy damages an ally (engine.ts `repel`: an attack, a Self-Defense strike back, a burn).
+    offset(ally) {
+      const m = members.find((x) => x.i === ally);
+      return m?.k.repellency && points(m) > 0 ? m.k.repellency : 0;
+    },
   };
 }
