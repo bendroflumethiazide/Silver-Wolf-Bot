@@ -1041,3 +1041,205 @@ First revision, run on 2026-12-18 on its final files: `tsc --noEmit` clean, `esl
 - **The unofficial site's Evey page** was not opened in this task. Its four supplied values are in `SUMMONS_ASSUMED.evey` as given in the stage's research notes, and are played only for a sentence Evernight's page lacks. No page in the snapshot lacks one, so on the snapshot nothing stands on them; the partial pages are test pages made from the offline roster's rows.
 - **`BattleView.tsx`** was exercised through its tests only. End-to-end tests were not run. The `dismiss` line and the summon list ending at it were not looked at in a browser.
 - **Balance.** Kit sizes moved for every owner above (for example Castorice Off-Field now measures 0.50). Nothing was retuned; stage 3 does that.
+
+## Task 5: team buffs and enemy debuffs with real timing and recipients (suggested task 7)
+
+Every claim below was read in the code or measured by a test run on 2026-12-18. Where something could not be checked, it says so.
+
+### What was wrong
+
+- **An average instead of an effect.** `kits.ts` turned a sentence like "Increases DMG taken by all enemies by 30%" or "DMG dealt by the ally squad increases by…" into a permanent stat for every character of the squad at an assumed share of the fight (`KIT_ASSUMED.uptime`, 0.6). Chance, duration, who has it and whose turns count were not read. Other sentences of the same kind were not read at all, because their wording missed the reader's patterns: Black Swan's Talent, Hysilens's Skill, Robin's "Aria", Mydei's Slot 1 bonus and Cipher's "Weaken" changed no fight.
+- **Invented damage for mechanics a fight does not have.** A DEF reduction or DEF ignore gave the whole squad DMG Amplification of half its amount at that uptime, while the coverage record said "Enemy DEF reduction is not simulated". The words "deal DMG to all enemies" in a sentence about spending Skill Points made the character's attacks hit every enemy. A sentence about stacks on an enemy gave its owner a ramp of their own damage (12% per attack up to 96%).
+- **A bonus with nothing to add to.** `fight/assemble.ts` passed a character's starting Strength and DMG Amplification (`FighterIn.initial`) only with the Astral Express, the Quintet Joint or a timed rule. In any other fight a "DMG dealt" bonus would have been applied to a character as if they had no DMG Amplification at all.
+
+### What changed
+
+| File | Change |
+| --- | --- |
+| `fight/teamEffects.ts` (new) | `readTeamEffects`: one shape per sentence form of the 4.7 pages, matched as a whole sentence, each an effect only when the page also says what applies it. `createTeamEffects`: the fight-local state (who has what, stacks, turns left) with three questions for the damage calculation: `dealt(attacker)`, `taken(enemy, dot)`, `weakened(enemy)`. `TEAM_ASSUMED`: every reading the pages leave open, each with its reason, named by the effects that lean on it. `describeTeamEffect`: the line on the character card. |
+| `engine.ts` | `Profile.effects`, `FighterIn.slot`. The state is created per fight with the fight's own generator. It is told when a fight starts, when a character enters combat, uses their turn move or Ultimate, hits enemies with either, when an ally loses HP and when a summon has used a row. It is read in three places: `earned` (an ally's DMG dealt, added to DMG Amplification), `strike` (an enemy's DMG received) and wherever an enemy damages an ally (`hurt`, burns, the Self-Defense strike back). States count down at the start of their holder's turn; an enemy takes that turn's DoT first. Each application and each end is a `boon` line of the feed, an event kind that already existed. |
+| `kits.ts` | A sentence the fight plays as a team effect goes to `profile.effects` and gives the squad no stat and no generic shape (`KitReach` "team"). `teamReading` is the one reader for the kit, the coverage record and the tests. The DEF conversion is removed. A sentence about Skill Points no longer makes attacks hit all enemies. |
+| `fight/assemble.ts` | Every character that fights gets `initial` (their starting Strength and DMG Amplification) and, On-Field, their `slot`. |
+| `fight/squad.ts`, `run.ts` | The On-Field place of each unit, from the board (empty places counted) or, without one, from the order of the On-Field entries. An effect its page replaces while a Bond is active is left out while that Bond is. |
+| `fight/kitSize.ts` | A kit is sized without its team effects, as it was sized without the squad stat they replace. |
+| `profiles.ts` | The character card lists each effect: trigger, base chance, stacks, turns, recipients and amount. |
+| `coverage.ts` | A sentence an effect was read from gets the effect's own status and reason (`claimId` "team-effect"); a sentence the reader knows and does not play gets its reason. A clause with a DEF reduction beside a change the kit reader still approximates says both. |
+
+### The effect system
+
+An effect (`TeamEffectDef`) is data: its owner, the triggers that apply it, the base chance, who has the state (its owner, every enemy standing, or each enemy hit), what it changes and for whom, the amount for its owner's star, an optional DoT-only part, stacks with the amount each further one adds, a number of turns, and the Bond that switches it off. Its status is "played" or "partly played", with the reason and the list of ASSUMED readings it stands on.
+
+It is a typed handler of its own, beside the dispatcher's timed modifiers (`fight/abilities.ts`), and the reason is what those modifiers cannot say: they always land, last a number of turns, sit on one unit and multiply the hit. These effects need a seeded base chance, stacks, a state with no end, a DoT-only part, "every enemy of every wave" and "Slot 1" as recipients, triggers such as a hit, an HP loss or a summon's row, and an ally's bonus that is added to DMG Amplification instead of multiplying on top of it. The dispatcher's modifiers are unchanged and still multiply separately.
+
+How the amounts enter a hit:
+
+- **An enemy's DMG received**: the hit is multiplied by 1 + the sum of the increases on that enemy (ASSUMED: different effects add up). Not for a True DMG share or a carried overkill: those amounts were worked out with it already (`raw`), so nothing is taken twice.
+- **An ally's DMG dealt or DMG Amplification**: added to the DMG Amplification the character starts the fight with and converted like it (`combat.ts` `damageFactor`, the soft cap), together with the Quintet Joint's and Delayed Returns'. A character with 50% from equipment who gets 50% more deals ×1.246, not ×1.5 (ASSUMED: one channel). A kit summon follows its owner. A Bond's helper has no DMG Amplification and gets nothing.
+- **An enemy's DMG dealt** (Weaken): what the enemy deals is multiplied by 1 − the sum, for its attacks, its burns and a Self-Defense strike back.
+- **A base chance under 100%** is one seeded draw from the fight's generator per enemy it could land on. At 100% or more nothing is drawn, so the fights recorded before this task replay with the same draws.
+
+### What each character plays
+
+Read from the dated local snapshot (HSR Wiki, Currency Wars 4.7, fetched 2026-12-18T18:19:33Z, 60 pages; not in the repository). A test lists exactly these effects and these unplayed sentences for the whole roster when `CW_PACK` names the snapshot. Amounts are by star.
+
+| Character | Effect | Trigger and timing | Recipients and amount | Status |
+| --- | --- | --- | --- | --- |
+| Black Swan (Off-Field) | Talent, "Loom of Fate's Caprice" | Always, from the start of the fight | Every enemy of every wave takes 20/25/30/35% more DMG | Played |
+| Cipher (Off-Field) | Talent, "The Hospitable Dolosian" | Always | Every enemy takes 30/40/50% more DMG | Played |
+| Cipher (Off-Field) | "Weaken" | Each use of her Skill ("Use during action"), 120% base chance, no draw | Every enemy standing deals 10/12/15% less and takes 20/25/30% more | Partly played. The page gives no duration: it stays for the rest of the fight (ASSUMED). An enemy of a later wave is Weakened from her next Skill. |
+| Hysilens (Off-Field) | Skill, "Overtone Hum: Chorus After Dark Tides" | Each use of her Skill, 100% base chance, three turns of each enemy | Every enemy standing takes 15/20/25/30% more | Partly played. Whose turns count is ASSUMED. Used again before it ends, the three turns start again and the amount is not doubled. |
+| Robin (On-Field) | "Aria" | From entering combat, three of Robin's turns, counted at the start of her turns as the page says | Every character of the squad deals 50/70/90/110% more | Partly played. Her Skill row does not say when she uses it, so no later "Aria" is played. Who "the ally squad" is and the conversion are ASSUMED. |
+| Mydei (Off-Field) | Talent, "Master is King" | Always | The character in On-Field Slot 1 has 15/30/45/60% more DMG Amplification; nobody else, and nobody when Slot 1 is empty | Partly played. Slot 1 is the first On-Field place of the board (ASSUMED). While the "Counter" Bond is active it is left out, as the page says; what the page gives "Counter King" instead is NOT PLAYED. |
+| Jiaoqiu (On-Field) | "Ashen Roast" | 100% base chance on each enemy her turn attack or Ultimate hits, after the hit; two turns of the enemy from the last stack | 12/15/18% more DMG received and a further 12/15/18% for DoT at one stack; 4/5/6% more of each per further stack; five stacks at most | Partly played. Her page lists no Basic ATK, Skill or Ultimate of her own, so the fight's turn attack and Ultimate stand for them (ASSUMED). What a new stack does to the duration is ASSUMED. |
+| Castorice (both positions) | "Desolation Across Palms" | A stack each time an ally loses HP (Off-Field: an On-Field ally only), three stacks at most, three of her turns | Castorice deals 20/30/40% more per stack; Netherwing follows her | Partly played. What counts as an HP loss is ASSUMED: an enemy's hit that takes HP after the Shield, a burn, the HP cost of a move. |
+| Sparkle (On-Field) | "Riddle" | Each Ultimate, three of her turns | Every enemy takes 6/12/18/24% more | Partly played. The further 6% × Height is NOT PLAYED: Height is not tracked. |
+| Evernight (Off-Field) | "Darkest Riddle" | From Evey's first use of "Dream, Dissolving, as Dew" to the end of the fight | Every enemy takes 10/20/30/40% more; Evernight and Evey deal 60/80/100/120% more | Partly played. Stacking with other increases and the conversion are ASSUMED. |
+
+Known to the reader and NOT PLAYED, each with its reason in the coverage record:
+
+- Evernight (On-Field), "When Evernight is in the "Darkest Riddle" state…": no row of that page puts her into the state.
+- Castorice (Off-Field), the 15/25/40% more DMG received after "Wings Sweep the Ruins": the fight never uses that row, because the page ties it to "Newbud", which is not kept. On the offline roster the row is typed as a Memosprite Skill and used every turn, so there the increase is played for two turns after each use.
+- Mydei's "instead" sentence, as above.
+- A sentence with an amount and no trigger on its page. The reader makes no effect from it, and the kit reader gives it no stat either.
+
+**Jiaoqiu's further stacks.** The task asked for her one-stack amounts without extrapolating growth. Her page on the snapshot states the growth and the cap itself ("each subsequent stack increases DMG received by 4.0%/5.0%/6.0%…", "capped at 5 stack(s) and lasts for 2 turn(s)"). Further stacks are played only when both sentences are on the page, at the page's own amounts. Without them one stack's amounts are all that is played however often it is inflicted (tested).
+
+### ASSUMED readings added (all in `TEAM_ASSUMED`, `fight/teamEffects.ts`, each with its reason)
+
+| Name | Reading |
+| --- | --- |
+| `resistance`, `roll` | Enemies have no Effect RES and nobody has Effect Hit Rate: an effect lands with its base chance as written. Under 100% it is one seeded draw per enemy (per use for a state its owner gains); at 100% or more nothing is drawn. |
+| `stacking` | Increases to the same thing from different effects add up. The same effect applied again starts its duration again and does not add, unless the page gives it stacks. |
+| `amplification` | An ally's "DMG dealt" or "DMG Amplification" increase is added to the DMG Amplification they start with and converted like it. |
+| `received` | An enemy's "DMG received" increase multiplies every hit that reaches it, except True DMG shares and carried overkill. An enemy's "DMG dealt" reduction multiplies what it deals. |
+| `countdown` | A duration counts down at the start of the turn of the unit that has the state; an enemy takes the DoT of that turn start first. Robin's page states this for "Aria"; the other pages give a number of turns only. |
+| `noDuration` | A state the page gives no duration stays for the rest of the fight (Cipher's "Weaken"). |
+| `ownerDown` | A knocked-down owner keeps their effects, and so do the enemies they put one on. A character who takes a killing blow revives at once in this engine. |
+| `squad` | "The ally squad" is every character of the squad, On-Field and Off-Field. |
+| `slot1` | "On-field Slot 1" is the first On-Field place of the board. |
+| `order` | An effect a Skill or an Ultimate applies is on before that move's own hits; one a hit inflicts, or a move gives "after use", is on after them. |
+| `stackRefresh` | A new stack starts the duration again for all stacks; at the cap a new one only does that. |
+| `hpLoss` | What counts as an ally's HP loss, as listed for Castorice. |
+| `standIn` | Jiaoqiu's page lists none of the moves that inflict her stack: the fight's turn attack and Ultimate stand for them. |
+
+### Averaged bonuses removed, and the ones that remain
+
+Measured on the snapshot, kit by kit, on the commit before this task and now (one star; the same sentences at three stars moved in proportion).
+
+| Character | Squad DMG stat before | Now | Why |
+| --- | --- | --- | --- |
+| Cipher | 0.18 | none | Her Talent's 30% at the assumed uptime. Now played from the start of the fight at 30%. |
+| Black Swan | 0.06 | none | DEF ignore, converted. Her 20% for all enemies was not read before and is now played. |
+| Ashveil | 0.09 | none | DEF reduction, converted. |
+| Welt (On-Field / Off-Field) | 0.096 / 0.156 | none / 0.06 | DEF reduction, converted. The 0.06 left is his "Weightless" sentence, still an approximation. |
+| Jingliu (Off-Field) | 0.435 | 0.36 | The DEF part. |
+| Mortenax Blade (Off-Field) | 0.957 | 0.867 | The DEF part of "Balefire Bind". |
+| The Dahlia (Off-Field) | 0.065 | 0.005 | The DEF part. |
+| Jiaoqiu, Castorice (On-Field) | a ramp of their own damage, 12% per attack up to 96% | none | The stack sentence is now the effect on the enemy, or on Castorice herself. |
+| Dan Heng • Imbibitor Lunae | his attacks counted as hitting all enemies | no | The wording came from a sentence about spending Skill Points. |
+
+Not given real timing, and so still the kit reader's ASSUMED share of the fight, said as such in the coverage record: the "DMG received" sentences of Fugue, Topaz & Numby ("Proof of Debt"), Evanescia (Master Fox), Robin • Summeretto, Mortenax Blade and King Pom-Pom, and the "DMG dealt by the ally squad" sentences of Welt, Bailu, Luocha, Hanya and Mortenax Blade. Each depends on a state, a Zone or a mark the fight does not keep. DEF reduction (Fugue, Black Swan and the others above) and Skill Points (Sparkle, Yao Guang, Hysilens, Imbibitor Lunae) are NOT PLAYED and nothing stands in for them. Height, Vibes and the Summon Bond rows stay listed as gaps: the reader skips every row of the Summon Bond, plays the stated part of Sparkle's "Riddle" without Height, and reads nothing that needs Vibes.
+
+**Displayed power.** A character's stats, offence and displayed power hold nothing of a team effect, neither the old average nor an estimate of the new timing (tested for Mydei, Black Swan, Cipher, Hysilens and Robin as partners). The fight plays the effect; the number on the board does not forecast it.
+
+### Tests
+
+`cw-fight-team-effects.test.ts` (new, 40 tests and 1 more with `CW_PACK`). Fights are flat, so each amount is worked out by hand in the comment beside it.
+
+| Group | What it checks |
+| --- | --- |
+| The reader (4) | Each priority effect from the offline pages with star, chance, stacks and end. No effect and no squad stat for a sentence without its trigger. No stat for a played sentence, a DEF reduction or a Skill Point move. A kit is sized the same with and without its effects. |
+| The state (3) | A draw of 0.5999 lands at 60% and 0.6 does not; no draw at 100% or 120%. Refresh without adding, different effects adding, each ending on its own count, stacks stopping at the cap. Recipients: holder, every enemy, the squad, Slot 1. |
+| Black Swan (4) | 100 → 120 with her; a carried overkill of 70, not 84; her own hit; enemies' hits unchanged; a later wave from its first hit; Break DMG and a broken enemy (66 and 132); a DoT tick and a helper's strike. |
+| Cipher (3) | 130 before the Skill and 150 after; the second wave at 130 until her next Skill; a Weakened enemy deals 90; without her every amount is plain; no draw at 120%; a Self-Defense strike back is Weakened. |
+| Hysilens (3) | On at 62.5, ended at the enemy's third turn (90), back at 125; refreshed before it ends with the amount not doubled; the next wave from the next use only. |
+| A base chance under 100% (2) | An invented page at 60%: both enemies, one of two, the other one, by the draws given; the same on the same seed and different between seeds. |
+| Robin (3) | ×1.4444 for a character with no DMG Amplification, ×1.2462 with 50% already, ×1.1616 for an Off-Field character with 100%; a helper unchanged; plain amounts from her third turn on; on for an entering-combat move. |
+| Mydei (2) | Slot 1 and nobody else, wherever he stands in the list; the two characters swapped; an empty Slot 1; ×1.0722 on 60% from equipment, not ×1.15. |
+| The squad and the assembler (4) | `initial` and `slot` for every fighter with no Express, Quintet or rule; no static bonus in stats or displayed power; the board's places; the "Counter" Bond leaving the bonus out. |
+| Jiaoqiu (5) | The stack after her hit and only on the enemy hit; 62, 66 and 70 for a DoT of 50 at one, two and three stacks; the end two enemy turns after the last stack; one stack only without the page's growth sentence; no ramp of her own. |
+| Castorice, Sparkle, Evernight (5) | A stack per HP loss of an On-Field ally, an HP cost included, three at most, ending after three of her turns; "Riddle" at 6% with each Ultimate, refreshed and ended; "Darkest Riddle" from the memosprite's skill for the rest of the fight; a row never used gives nothing. |
+| The coverage record (2) | Each sentence an effect was read from carries the effect's status and reason; Skill Points, Height, Summon Bond rows and a state with no way in stay NOT PLAYED. |
+| The snapshot (1, with `CW_PACK`) | The eleven effects and three unplayed sentences above, for the whole roster, and nothing else. |
+
+`cw-report-oracle.test.ts`, extended with one test and one reader of its own (`checkTimed`). From the feed and the turn list alone it restates the rule: an effect with a number of turns ends at the start of the turn of the unit that has it, the turn that brings that unit's turns since the last use to the stated number; a new use starts the count again; it ends once; "every enemy standing" is the wave's enemies not yet defeated. It holds for all 42 recorded fights: 100 uses on a unit, 8 ends, 5 feed lines where a base chance left an enemy out. Five damaged records are refused by name: an end removed, an end one turn early, an end twice, an enemy left out of the count, a use by an enemy. The count of memosprites in that file went from 13 to 14 for the one new fight that has one.
+
+`cw-golden-stage2.test.ts` asks the scenario list for the new subjects by word. `cw-docs.test.ts`: see "Offline roster" below.
+
+No existing test encoded the removed conversions, so none was corrected for them.
+
+### Offline roster
+
+The offline roster's pages for Cipher, Hysilens, Robin, Jiaoqiu and Mydei held one sentence each, the amount, with no word about when it applies. Without that the reader plays nothing. Eleven sentences of the same rows were added from the snapshot, labelled with their source in the fixture: the two "Use during action. … acts at …% SPD." lines, Cipher's Talent, Jiaoqiu's trigger, growth and cap sentences, Robin's countdown and entering-combat sentences, and Mydei's "instead" sentence. **These eleven sentences were not in the repository before.** The goal allows fixtures from text already in the repository; the human was asked about this on 2026-12-18 and had not answered when the task was handed in. Without them the five characters are NOT PLAYED in every offline test.
+
+`cw-docs.test.ts` compared the offline record with the starting identities one for one. It now requires every starting identity to be there still, in order, and the added sentences to be exactly these, by owner (Cipher 3, Hysilens 2, Jiaoqiu 3, Mydei 1, Robin 2). The frozen `coverage-before.json` is unchanged.
+
+The other forms (a 60% base chance, the HP-loss stacks, "Riddle", "Darkest Riddle") are invented pages in `STAGE2_SYNTHETIC` with invented owners. They are evidence for no character.
+
+### Working records
+
+`baseline-2.0.1.json` and `clear-rates-stage1.json` were not written and replay unchanged. No character of the stage 1 fixture packs has one of these effects or a removed conversion, so no clear rate and no fight odds moved: smart autoplay at A0-1 over seeds s0 to s39 is still 12 of 40 on the corrected countdown, and passive 0 of 40.
+
+`golden-fights.json` was rewritten with `CW_GOLDEN_UPDATE=1`. All 48 scenarios changed in their recorded input only: every fighter now carries `initial`, and On-Field fighters their `slot`. Reason: the assembler passes both in every fight. Compared field by field, nothing else differs in any scenario: units, events, amounts and outcomes are identical, and so are the recorded runs.
+
+`golden-stage2.json` was rewritten with `CW_GOLDEN_UPDATE=1`. It went from 31 fights to 42. Thirty are unchanged, one changed, eleven are new.
+
+| Scenario | What moved | Reason |
+| --- | --- | --- |
+| `s2-castorice-random-hits` | Castorice's profile gained one effect. Cleared 61.6% → 69.2%; damage by unit 1,391 / 3,546 / 12,313 → 1,696 / 3,305 / 14,363. | The fixture's Netherwing row ends "…and increasing DMG received by all enemies by 25%, lasting for 2 turn(s)", and the fixture's Netherwing uses that row every turn. The increase was not played before. |
+
+New, each with its `about` line in `scenarios-stage2.ts`: `s2-team-black-swan-all-enemies`, `s2-team-cipher-weaken`, `s2-team-hysilens-three-turns`, `s2-team-robin-aria`, `s2-team-mydei-slot-1`, `s2-team-jiaoqiu-ashen-roast`, `s2-team-debuffs-add-up`, `s2-team-base-chance`, `s2-team-hp-loss-stacks`, `s2-team-riddle-ultimate` and `s2-team-darkest-riddle`.
+
+### Coverage counts
+
+Sentences by status, at one star, on the commit before this task and now.
+
+| Pack | | Played | Partly played | NOT PLAYED | Description |
+| --- | --- | --- | --- | --- | --- |
+| Local snapshot (1,183 sentences) | before | 7 | 367 | 694 | 115 |
+| | after | 9 | 380 | 679 | 115 |
+| Offline roster | before (48 sentences) | 2 | 17 | 29 | 0 |
+| | after (59 sentences) | 4 | 29 | 24 | 2 |
+
+On the snapshot sixteen sentences changed status and five kept their status with a new reason.
+
+- NOT PLAYED to played (1): Black Swan's Talent.
+- Partly played to played (1): Cipher's Talent, which had been the average.
+- NOT PLAYED to partly played (14): Cipher's "Weaken"; Hysilens's Skill; Mydei's Slot 1 sentence; Robin's "Aria", its countdown and the entering-combat sentence; Jiaoqiu's one-stack, growth and cap sentences; Castorice's two Off-Field sentences; Sparkle's "Riddle"; Evernight's "Darkest Riddle" (Off-Field); and Mortenax Blade's "Balefire Bind" sentence. The last one is not a new effect: the record said NOT PLAYED for the whole clause because of its DEF reduction while the fight added the averaged "DMG received" part. The record now says what the fight does: the average is an ASSUMED approximation and the DEF reduction is NOT PLAYED.
+- Same status, new reason (5): Jiaoqiu's trigger sentence and Castorice's On-Field sentence (partly played, now the effect instead of the ramp), and three NOT PLAYED sentences that now say exactly why (Evernight On-Field, Mydei's "instead", Castorice's "Wings Sweep the Ruins").
+
+The removed DEF conversion moved no sentence: the record already listed those sentences as NOT PLAYED. It was the fight that disagreed with the record.
+
+The offline roster's counts are not comparable one for one, because it gained eleven sentences. Of its 48 starting identities, six changed status: Black Swan's Talent to played; Mydei's Slot 1 sentence, Robin's "Aria" and the first sentence of Jiaoqiu's row to partly played; and the first sentences of Hysilens's and Cipher's Skill rows to descriptions. An identity is a position in a row. In those last three rows a sentence now comes before the amount ("When Jiaoqiu hits an enemy…", "Use during action."), so the starting identity names that sentence and the amount sentence is one of the eleven added.
+
+### Verification
+
+Run on 2026-12-18 on the final files, through the coordinator's command: `tsc --noEmit` clean, `eslint src` clean, 47 test files, 738 tests passed, 3 skipped (the three that need the snapshot), none failed. With `CW_PACK` set to the local snapshot the 24 Currency Wars test files passed: 613 passed, 1 skipped.
+
+Seven changes were undone one at a time in a scratch copy of the tree, and the new tests were run against each. Every one was caught:
+
+| Undone | Tests that failed |
+| --- | --- |
+| The DEF conversion put back | 2: the reader's "no stat for DEF reduction", and the coverage record's NOT PLAYED list |
+| The protection of raw amounts removed | 1: Black Swan's carried overkill (84 instead of 70) |
+| `initial` passed only with the Astral Express | 1: the assembler's initial stats |
+| A played sentence also read by the generic kit reader | 5: the squad stat, displayed power, and three of Jiaoqiu's (the ramp is back) |
+| No countdown | 7: the oracle's timing rule, and the ends of Hysilens, Robin, Jiaoqiu, Castorice and Sparkle |
+| Weaken's reduction not read | 2: Cipher's two tests of what a Weakened enemy deals |
+| An ally's bonus multiplied instead of added to DMG Amplification | 10: Robin, Mydei, the assembler, Castorice and Evernight |
+
+The comparison with the commit before the task was made on the coverage record, the kit stats and the golden records, as reported above. The end-to-end tests were not run.
+
+### Not checked, and open points
+
+- **The snapshot is not in the repository.** The coordinator's run plays the offline roster and the invented pages. The table of real pages can be repeated only with the local copy.
+- **The eleven sentences added to the offline fixture** need the human's decision, as said above.
+- **Fights of real squads were not measured.** How much a real Cipher, Robin or Jiaoqiu squad gains or loses against the old average, and how the kit sizes of Jiaoqiu, Castorice and Imbibitor Lunae moved without their ramp or area flag, was not measured. Nothing was retuned; stage 3 does that.
+- **The board's power number is lower for squads with these characters** than before, because the average is gone and no forecast replaced it. The fight is where the effect shows.
+- **Robin's later "Aria".** After the three turns from entering combat she never has it again, because her Skill row does not say when it is used. If the game gives it on each of her turns, the fight underplays her.
+- **Cipher's "Weaken" has no end.** If the game gives it a duration the page does not state, the fight overplays it.
+- **Effect RES, Effect Hit Rate and debuff immunity** do not exist in the fight. A boss that resists or cleanses is not modelled.
+- **A knocked-down owner** keeps every effect, because a character revives at once in this engine. What the game removes at a knock-down is not on the pages.
+- **The effects of the Elation characters and the remaining damage sentences** are the next two tasks. This task left `elation.ts` and the move reader alone.
+- **The three generated documents** were not regenerated. The gaps file does not yet list `TEAM_ASSUMED`; this document and the code do. The last task of the stage regenerates them from the snapshot.
+- **`BattleView.tsx`** shows the new lines as ordinary `boon` lines. It was not looked at in a browser.
