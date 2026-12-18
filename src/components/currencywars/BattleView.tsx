@@ -136,10 +136,12 @@ export function BattleView({ timeline, title, onDone }: { timeline: Timeline; ti
   // Killing blows, Time Assassins and Caught in Recollection take Action Value off the countdown: the battle clock's own sum.
   const lostAv = penaltyAt(timeline, t);
   const avLeft = avLeftAt(timeline, t);
-  // Elation: live Punchline, the Aha Instant banner and who is using an Elation Skill.
-  const elationEvents = timeline.events.filter((e) => e.punchline !== undefined && e.t <= t);
+  // Elation, from the fight's own events: live Punchline, the Aha Instant banner and who is using an Elation Skill.
+  // Only a "punchline" event carries the squad's Punchline; an "aha" or "banger" event carries the Punchline counted,
+  // which is a fixed number on an extra turn. A fight that ends before Aha's first turn still shows its Punchline.
+  const elationEvents = timeline.events.filter((e) => e.kind === "punchline" && e.punchline !== undefined && e.t <= t);
   const punchline = elationEvents.length ? elationEvents[elationEvents.length - 1].punchline : undefined;
-  const hasElation = timeline.events.some((e) => e.kind === "aha" || e.kind === "elation");
+  const hasElation = timeline.events.some((e) => e.kind === "aha" || e.kind === "elation" || e.kind === "punchline");
   const instant = [...timeline.events].reverse().find((e) => e.kind === "aha" && e.t <= t && e.t > t - 4);
   const skill = [...timeline.events].reverse().find((e) => e.kind === "elation" && e.t <= t && e.t > t - 2);
 

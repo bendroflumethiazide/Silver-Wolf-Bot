@@ -1,4 +1,7 @@
-/** Squad calculations for a single node. The caller resolves run-specific choices and supplies the Elation seed. */
+/**
+ * Squad calculations for a single node. The caller resolves run-specific choices. Nothing here is random: the Elation
+ * part is preparation information only (who takes part, Aha's SPD), and the fight plays Elation itself (elation.ts).
+ */
 import { addStats, bondEffect, HIDDEN_MMR_TIERS, itemEffect, offenseMult, powerMult, statLine, zeroStats, type BondCtx, type Stats, type Summon } from "../combat";
 import { ELATION_KITS, elationPrep, starOf, type AhaState, type MmrTier } from "../elation";
 import { ENGINE_ASSUMED, type CombatStar } from "../engine";

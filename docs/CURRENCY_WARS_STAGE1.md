@@ -123,7 +123,7 @@ claimed.
 | `elation-bond5-boss-early-win` | A Boss won at 88 of 360 Action Value | 3 |
 | `express-warp`, `express-forward2-fuel-rail`, `express-forward4-spd`, `express-whistle`, `express-whistle-only`, `express-forward2-boss` | The Express at each level, Fuel, Light Rail, the Whistle | 12 |
 | `express-forward2-early-win` | Forward II on a fight that ends at 99 of 300 | 12 |
-| `engine-waves-win`, `engine-flat-loss`, `engine-boss-phases-instant`, `engine-scripted-helpers`, `engine-assassins-no-penalty`, `engine-delay-freeze-affixes` | The engine's own rules | |
+| `engine-waves-win`, `engine-flat-loss`, `engine-boss-phases-instant`, `engine-scripted-helpers` (replaced in task 5 by `engine-elation-helpers`), `engine-assassins-no-penalty`, `engine-delay-freeze-affixes` | The engine's own rules | |
 | `engine-penalty-past-limit` | Two falls at 35 with 120 on the clock | 4: the fight "ends" at 50, and its last event is at 63.4 |
 | `engine-adjacent-kill` | A main hit that kills, then the adjacent hit | 6 |
 | `engine-jail-multi-hit` | Get Out of Jail Free Card against four hits | 9 |
@@ -534,6 +534,161 @@ After the second review: typecheck, lint and 406 tests in 29 files pass. The coh
 baseline order (golden build first, then smart, then passive): smart 37/40 with the same three losses, passive
 0/40. `run-s3-smart` has three Boss fights whose fight hashes moved (below); every result in it is the same.
 
+## Task 5. Elation and Aha played through the fight's events (defects 3, 5, 7)
+
+### Checked first
+
+All three were in the code at `fc1eabf`:
+
+- **Defect 3.** `resolveSquad()` called `simulateElation()` with its own seed and its own schedule over the whole
+  countdown (character turns from SPD, "ally attacks" about once per 100 Action Value, Yao Guang's extra turn at
+  half the countdown, Sparkle's gain at 40%). `assembleFight()` copied the result into `FightIn.scripted` and
+  `FightIn.notes`, and the engine injected them by time. `battle()` paid Aha's ore from the forecast's `ore`, and
+  the report's Elation line and Silver Wolf LV.999's Hidden MMR bonus (with the Awesome Shades tiers) came from the
+  forecast's end state. None of it depended on how long the fight lasted.
+- **Defect 5.** Since task 3 the forecast took each character's offensive Strength, so SPD, Lucky Strike and HP
+  were already out of the hit size. Left: `squadMult = (1 + 0.5 × Repellency) × scale` on every ordinary hit
+  (Pearl's defensive share counted as damage: ×1.09), the same factor and the forecast's `elationPower` in the
+  squad's Strength, and Malevolent Smirk as a flat −20% on Elation DMG.
+- **Defect 7.** The Elation Bond listed a summon named Aha with a share of the squad's Strength (2% per star, SPD
+  100) and assembly added a second Aha for the forecast's hits. The golden boards showed both: `Aha` at SPD 100 and
+  `Aha` at SPD 225.
+
+### What changed
+
+- `elation.ts` is the Elation state of one fight (`createElation`). It has no clock, no schedule and no random
+  source of its own. The engine tells it what happened (`start`, `instant`, `acted`, `attacked`, `ultimate`,
+  `enemyAttacked`) and it asks the engine to deal damage through a small host interface. Every Elation hit goes
+  through the engine's own `strike`, so it has an actor, an attack id and an effect like any other damage.
+- Aha is one actor in the fight (`FightIn.elation.aha`). THEIR SPD is `ahaSpeed` over the SPD the eligible
+  Elation characters act at in that fight. THEIR turn is an Aha Instant.
+- `FightIn.scripted`, `FightIn.notes`, `simulateElation`, `ElationResult`, `SquadContext.elationSeed`,
+  `SquadPower.elationPower`, `ELATION_ASSUMED.baseSpd` / `basicShare`, `SUMMON_ASSUMED.ahaSpd` and the kit table's
+  `actsAt` are gone. "Acts at X% SPD" has one source: the character's page (`Profile.spdMult`).
+- `elationPrep()` is what is known before a fight: who takes part, Aha's SPD, Punchline at the start, Hidden MMR
+  at the start, and one estimate (Aha's turns if the fight lasts the whole countdown). `Elation.tsx` shows it and
+  labels the estimate. Nothing reads it for damage, bonuses, reports or rewards.
+- `timeline.elationSummary()` reads the result back from the events. `battle()` builds the report's Elation line
+  and pays the ore from it. `RunSim.tsx` shows a report saved by 2.0.1 as an estimate from an older version.
+- Hidden MMR: `fight/squad.ts` works out the DMG multiplier Silver Wolf LV.999 has at 180, 240 and 300 (her kit
+  and Awesome Shades, through the usual conversion). The fight applies each when a Punchline gain reaches it.
+- Malevolent Smirk: 10 Punchline after each enemy attack.
+- Repellency: 60% of a hit that reaches Pearl while she holds Certified Banger. It is in no offensive multiplier.
+- Defect 7: the Bond's summon is removed (`combat.ts`). The Aha actor registers "Interplay of Tragicomedy" under
+  the id `bond:Elation` (`FighterIn.summon.once`). `fight/effects.ts` rejects a second registration of any id; no
+  branch in the registry or the engine names Aha. Each use is one attack and reduces Toughness.
+- `BattleView.tsx` reads the live Punchline from `punchline` events only and shows the Elation bar for a fight
+  that ended before Aha's first turn.
+
+ASSUMED stand-ins and NOT PLAYED parts are listed in the classification document under "Stage 1, task 5".
+
+### Tests
+
+New, `cw-fight-elation.test.ts` (31 tests):
+
+- The state on its own, with a host that only records: hit size; Participant ID order with Punchline growing
+  during the Instant and Aeon ★ Aha's True DMG; fixed extra turns and Sparkle's one gain; Certified Banger grants
+  and expiry; Pearl's and Aventurine • Waveflair's grants; Pearl's pending hits; Lucky Strike rolls on both sides
+  of 5%, with equipment, Lost Luck, a guaranteed strike, Aha's rate and flat fights; Hidden MMR thresholds;
+  Malevolent Smirk; Repellency; "Let There Be Laughter" and idle units; stopping mid-Instant; the ore; the
+  preparation record.
+- Whole fights from hand-written inputs: Aha's turn times from the SPD characters really act at; exactly one
+  attacking Aha with one effect, one attack per use and a Weakness Break; more HP or DMG Mitigation leaves every
+  Elation hit unchanged; Ultimates that were really cast; Hidden MMR changing hits only after the threshold;
+  Malevolent Smirk and Repellency where they happen; a frozen ally freed by an Instant and a delayed one; a fight
+  that ends midway through an Instant; a fight that ends before Aha's first turn; an idle Elation character; and
+  192 seeded fights checked for one Punchline ledger, nothing after the end and a summary equal to the events.
+- Assembly and settlement of a run's fight: one Aha in the input; the hit base equal to resolved offence with
+  Tin Shield, Roller Skates, Lucky Clover and Store DMG Mitigation changing nothing in it; the page's "acts at"
+  line driving Aha's SPD; the Hidden MMR thresholds; and 112 settled fights whose report and ore are worked out
+  from the event list separately and compared.
+
+Replaced in `currencywars-run.test.ts`. These tested the forecast and now assert the same subjects on fights
+played by the engine:
+
+| Was | Now |
+| --- | --- |
+| Elation combat › nothing happens without Elation characters or Aha | Elation combat › played in the fight: nothing happens without Elation characters or Aha |
+| Elation combat › Aha Instant: Elation Skills in Participant ID order, Aha at 199, Aeon ★ Aha last; Punchline grows during it | Elation combat › played in the fight: Aha Instant with Elation Skills in Participant ID order, Aha at 199, Aeon ★ Aha last; Punchline grows during it |
+| Elation combat › after an Instant: Certified Banger for participants, Punchline consumed, then +1 per Elation character | Elation combat › played in the fight: after an Instant, Certified Banger for participants, Punchline consumed, then +1 per Elation character |
+| Elation combat › Lucky Strike is rolled per hit, separately from Punchline | Elation combat › played in the fight: Lucky Strike is rolled per hit, separately from Punchline |
+| Elation combat › Punchline with no Elation Skill users and no Aha: "Let There Be Laughter" | Elation combat › played in the fight: Punchline with no Elation Skill users and no Aha is "Let There Be Laughter" |
+| Elation in a run › Aha descends with 3 basic pieces when the Bond activates, takes equipment, and fights in Aha Instants | Elation in a run › played in the fight: Aha descends with 3 basic pieces when the Bond activates, takes equipment, and fights in Aha Instants |
+
+In the last one, `tp.elationPower > 0` (a forecast number) became the report's Elation DMG, which must equal the
+sum of the fight's Elation hits. "uses the wiki formulas" and "a squad without Elation characters is unchanged"
+are as they were.
+
+Changed for the removed fields: `cw-fight-assembly.test.ts` (no `elationSeed`) and `cw-fight-timeline.test.ts`
+(its squads carry an Aha actor and `elation` instead of scripted hits and notes; the "Ultimate Instant is read
+when a note moves the clock" test is now "…when Aha's turn moves the clock").
+
+**Existing assertions corrected** in `cw-fight-inputs.test.ts`:
+
+- The fourth-star Pearl test expected Aha's SPD to be `80 + 280 / 5`. The 280 came from the Elation table's own
+  copy of "acts at X% SPD", applied to every Pearl, on a test page that does not say so and in a fight where she
+  acted at 100. It now expects `80 + 100 / 5` and checks the played fight's Aha against it. Her fourth-star
+  Elation values are asserted in `cw-fight-elation.test.ts` (28% and 56%).
+- The HP test compared the forecast's `elation.damage` with and without HP. It now compares what the fight is
+  given to size Elation hits from (`input.elation`).
+
+On the downloaded 4.7 data the classification document lists "acts at 160% SPD" among what Yao Guang (Off-Field)
+and Pearl (Off-Field) play, so with real pages those characters act at that SPD and Aha's SPD follows it. That
+list does not show the line for Sparxie; this was not checked against her page.
+
+The new tests were not run against the code before this task: that code has none of the functions they call.
+The comments in them say what 2.0.1 did in each case.
+
+### Golden comparisons with task 4
+
+Every scenario lost `input.scripted` and `input.notes`, and its Strength record now holds the preparation record
+and the Hidden MMR thresholds instead of the forecast. For the 33 main and 7 Express boards that is all: their
+fights, reports and settled results are identical. `run-full47` is identical. Nine engine cases are identical.
+
+| Record | Task 4 | Now |
+| --- | --- | --- |
+| `elation-pearl` | won at 199.0; Aha SPD 120, 3 Instants | won at 199.4; Aha SPD 100, 2 Instants, 14 Elation DMG |
+| `elation-yao-guang` | lost, 60.8%; Aha SPD 150, 4 Instants, Hidden MMR 86 | lost, 60.8%; Aha SPD 130, 3 Instants, Hidden MMR 74 |
+| `elation-bond3-aha1` | lost, 95.5%, HP 89; two Ahas (100 and 166) | lost, 82.2%, HP 88; one Aha (144), 3 Instants |
+| `elation-bond5-aha2` | won at 178.4; 6 Instants, Hidden MMR 263, a Gold Crystal Ore | won at 178.4; 3 Instants, Hidden MMR 156, no ore |
+| `elation-silver-wolf-mmr` | won at 88.3; 6 Instants, Hidden MMR 338 | won at 89.2; 1 Instant, Hidden MMR 106 (the threshold is never reached) |
+| `elation-malevolent-smirk` | lost, 95.8%; chance 0.71 | lost, 93.6%; chance 0.21; a White Crystal Ore from a played drop |
+| `elation-sparkle-laughter` | lost, 74.9% | lost, 73.9% |
+| `elation-bond5-boss-early-win` | won at 88.6; 9 Instants, Hidden MMR 462 | won at 88.6; 1 Instant, Hidden MMR 96 |
+| `engine-scripted-helpers` | scripted hits and notes | removed; `engine-elation-helpers` plays the same squad with the Bond's Aha and Sparxie |
+| `run-s3-smart` (Pearl) | cleared, 14 fights won, HP 50 | cleared, 11 fights won, HP 19 |
+
+Why they moved:
+
+- Instants, Punchline, Hidden MMR and ore are now what the fight played. The forecast ran the whole countdown:
+  `elation-bond5-boss-early-win` reported 9 Instants and Hidden MMR 462 for a fight won at 88.6 of 360.
+- The second Aha is gone, with its 2% of the squad's Strength per star.
+- Every ordinary hit of a squad with Pearl loses the ×1.09 from Repellency. This is what moves `run-s3-smart`.
+- Aha is slower on these boards because the scenario pack's Yao Guang, Sparxie and Pearl pages do not carry the
+  "acts at X% SPD" line that the removed table copy supplied to the forecast. Those characters acted at plain SPD
+  in the fight before as well.
+- Pearl's Elation Skill hits when each On-Field ally next attacks, not at once for every On-Field unit.
+- The squad's Strength shown (`report.power`) no longer holds a forecast of Elation DMG, so it is lower on every
+  Elation board (2,791 → 1,958 on `elation-bond5-aha2`). It is display only.
+
+### Clear rates
+
+A0-1, baseline order (golden build, then smart, then passive), same seeds:
+
+| Policy | 2.0.1 to task 4 | Now |
+| --- | --- | --- |
+| smart | 37 of 40 (92.5%); lost `s4`, `s19`, `s34` | 33 of 40 (82.5%); lost `s14`, `s17`, `s19`, `s24`, `s30`, `s34`, `s37`, all on the Third Plane |
+| passive | 0 of 40 | 0 of 40 |
+
+The existing assertion (smart > 0.5, passive < 0.2) passes unchanged. Nothing was retuned. The small test pack
+has Pearl as a 1-cost character, the buying policy takes her, and her squads lose the 9% Repellency gave every hit
+and the forecast's Elation hits.
+
+### Verification
+
+Typecheck and lint pass. Vitest: 437 tests in 30 files pass, the golden comparison included. End-to-end tests
+could not run (no build, no desktop server, no Playwright browser), as before.
+
 ## Golden records moved on purpose
 
 Later tasks: one line per rewrite of `golden-fights.json`: the task, which records moved (family or names), and why.
@@ -546,3 +701,4 @@ Later tasks: one line per rewrite of `golden-fights.json`: the task, which recor
 | 4 | all (new fields); results of `engine-penalty-past-limit`, `main-revive35-falls` and the four `main-affix-showdown-*` / `main-affix-brawl-*` | Events carry `seq`, `effect` and `attack`; fights carry `penalties`, `avLeft` and `effects`. The two fights ended by a penalty now end at that blow instead of at `limit − penalty` (defect 4). Countdown affixes no longer change enemy HP or kit size (defect 14). Ten more records have the same events reordered or retimed by the removed offsets. See the comparisons above. |
 | 4 review | `main-lucky-items`, `main-natural-3star` | Nothing is played after the last kill: `main-lucky-items` loses the heal that followed its win (26 → 25 events). A turn move with no enemy left in the wave is not used, so it opens no attack id: `main-natural-3star` has the same events with attack ids one lower from event 19. Results, reports and both run digests are unchanged. |
 | 4 second review | `main-natural-3star`, `run-s3-smart` | A turn move that is not used is not counted. In `main-natural-3star` Welt's Ultimate clears wave 1 at 276.7 and his turn move has no target; it used to give Feixiao's "every 3 ally attacks" Follow-Up ATK its third count, which was spent on the empty wave. The third attack is now Natasha's at 299.4 and the Follow-Up ATK lands (465.5 on the fifth enemy): 25 → 26 events, cleared 80.5% → 83.1%, still lost, settled the same. `run-s3-smart`: the fight hashes of its three Boss fights (battles 6, 11 and 17, counted from 0) moved, and the final state hash with them, because Ultimate Instant is now read at a note; the run keeps hashes, not events, so the moved line was not read directly. Every other field of those battles and of the other 15 is identical (end, cleared, gold, HP). Checked by recording again without the note change: those hashes were the committed ones. No other scenario, no engine case and nothing in `run-full47` moved. |
+| 5 | all scenarios (fields); the 8 `elation-*` boards, `run-s3-smart`, `engine-scripted-helpers` → `engine-elation-helpers` | `input.scripted` and `input.notes` are gone and the Strength record holds the preparation record instead of the forecast; main and Express fights, reports and results are identical. Elation is played in the fight: Instants, Punchline, Hidden MMR and ore are the fight's own, there is one Aha, Repellency is no longer ×1.09 on every hit, and Malevolent Smirk takes Punchline. See "Golden comparisons with task 4" under Task 5. |

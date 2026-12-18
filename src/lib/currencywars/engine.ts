@@ -266,12 +266,14 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     amplify: (i, mult) => { allies[i].amp = mult; },
   }) : null;
   const allies: A[] = input.allies.map((f, i) => {
-    const gap = elation && i === el!.aha ? 10000 / Math.max(1, elation.ahaSpd) : gapOf(i, f);
+    // Aha acts on the SPD the Elation state worked out, whatever the input's helper entry says.
+    const isAha = !!elation && i === el!.aha;
+    const gap = isAha ? 10000 / Math.max(1, elation!.ahaSpd) : gapOf(i, f);
     // ASSUMED stand-in: an Elation kit that acts on an Ultimate the page gives no Energy cost for uses the default cost (elation.ts).
     const ultCost = f.profile?.ult?.cost ?? (el ? elationUltCost(elAllies[i], X.energy.defaultCost) : 0);
-    units.push({ id: allyId(i), name: f.name, side: "ally", maxHp: Math.round(f.maxHp), cost: f.cost, stars: f.stars, place: f.place, idle: !!f.idle, summon: f.summon && elation && i === el!.aha ? { ...f.summon, spd: Math.round(elation.ahaSpd) } : f.summon });
+    units.push({ id: allyId(i), name: f.name, side: "ally", maxHp: Math.round(f.maxHp), cost: f.cost, stars: f.stars, place: f.place, idle: !!f.idle, summon: f.summon && isAha ? { ...f.summon, spd: Math.round(elation!.ahaSpd) } : f.summon });
     // Energy starts half full (as in the main game) plus any initial Energy; the first turn comes at 10000 / SPD.
-    return { i, f, id: allyId(i), hp: f.maxHp, shield: 0, energy: (ultCost ? ultCost * X.energy.start : 0) + (f.energy ?? 0), ultCost, amp: 1, next: f.idle ? Infinity : f.summon && !f.summon.spd ? 1 : gap * (input.flat ? 1 : 0.985 + rng() * 0.015), acts: 0, ramp: 0, fua: 0, fuLeft: f.profile?.moves?.followUp?.cap ?? Infinity, countered: -1, frozen: 0,
+    return { i, f, id: allyId(i), hp: f.maxHp, shield: 0, energy: (ultCost ? ultCost * X.energy.start : 0) + (f.energy ?? 0), ultCost, amp: 1, next: f.idle ? Infinity : f.summon && !f.summon.spd && !isAha ? 1 : gap * (input.flat ? 1 : 0.985 + rng() * 0.015), acts: 0, ramp: 0, fua: 0, fuLeft: f.profile?.moves?.followUp?.cap ?? Infinity, countered: -1, frozen: 0,
       shut: (affix.has("Frontend Shutdown") && f.place === "on") || (affix.has("Backend Shutdown") && f.place === "off"), stalled: false, burn: [], gap };
   });
   const enemies: E[] = input.enemies.map((f, i) => {
