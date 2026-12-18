@@ -103,8 +103,10 @@ type Dyn = (ctx: ItemCtx) => { self?: Partial<Stats>; squad?: Partial<Stats>; no
 const R = (ctx: ItemCtx) => ctx.rating ?? 0;
 /** Elation Cartridges: "Elation +X% and Elation DMG Amplification +Y%" as a multiplier on the squad's Elation DMG. */
 export const elationCartridge = (items: readonly string[]) => (items.includes("Elation Cartridge+") ? (1 + 0.6 * COMPONENT_ASSUMED.elationWeight) * 1.3 : items.includes("Elation Cartridge") ? (1 + 0.4 * COMPONENT_ASSUMED.elationWeight) * 1.2 : 1);
+/** Hidden MMR thresholds (Silver Wolf LV.999's kit at the first; Awesome Shades at each). */
+export const HIDDEN_MMR_TIERS = [180, 240, 300] as const;
 /** Awesome Shades: DMG Amplification by the Hidden MMR reached (180 / 240 / 300). */
-const shades = (tiers: number[]) => (ctx: ItemCtx) => { const m = ctx.mmr ?? 0; const k = m >= 300 && tiers[2] ? 2 : m >= 240 ? 1 : m >= 180 ? 0 : -1; return k >= 0 ? { self: { dmg: tiers[Math.min(k, tiers.length - 1)] }, note: `Hidden MMR ${m}: +${Math.round(tiers[Math.min(k, tiers.length - 1)] * 100)}% DMG` } : {}; };
+const shades = (tiers: number[]) => (ctx: ItemCtx) => { const m = ctx.mmr ?? 0; const [t0, t1, t2] = HIDDEN_MMR_TIERS; const k = m >= t2 && tiers[2] ? 2 : m >= t1 ? 1 : m >= t0 ? 0 : -1; return k >= 0 ? { self: { dmg: tiers[Math.min(k, tiers.length - 1)] }, note: `Hidden MMR ${m}: +${Math.round(tiers[Math.min(k, tiers.length - 1)] * 100)}% DMG` } : {}; };
 /** Fight effects of Meal Components (The Grand Restaurant) and Hacking Components (Silver Wolf LV.999), from the wiki's Equipment page. */
 export const COMPONENTS: Record<string, Dyn> = {
   "Braised Meatballs": (c) => ({ self: { hp: COMPONENT_ASSUMED.meatballsHp * (c.meal4 ? 2 : 1), dmg: 0.08 * R(c) * 0.5 }, note: `Basic ATK/Skill DMG +${8 * R(c)}% (Restaurant Star Rating ${R(c)}); Max HP grows when hit` }),
@@ -230,7 +232,7 @@ export interface Summon {
 }
 
 export const SUMMON_ASSUMED = {
-  crimsonThornsSpd: 200, starskiffSpd: 100, svarogSpd: 90, chimeraSpd: 100, summonSpd: 110, ahaSpd: 100,
+  crimsonThornsSpd: 200, starskiffSpd: 100, svarogSpd: 90, chimeraSpd: 100, summonSpd: 110,
   maxChimeras: 5,
   /** A chimera's strength per star above 1 while the Beast Garden is below 7 (at 7 the wiki gives +150% multiplier and +40 SPD per star). */
   chimeraStarMult: 1.5,
@@ -332,7 +334,10 @@ export function bondEffect(pack: CwPack, b: BondState, ctx: BondCtx): BondEffect
     case "Elation": {
       const stars = lvl >= 8 ? 4 : lvl >= 6 ? 3 : lvl >= 5 ? 2 : 1;
       addTo(out.squad, { str: 0.03 * stars });
-      out.summons.push({ name: "Aha", bond: name, emoji: "🎭", spd: SUMMON_ASSUMED.ahaSpd, share: 0.02 * stars, note: `${stars}★ Aha with ${Math.min(4, stars + 1)} equipment slots buffs the squad` });
+      // Aha is not a generic summon: THEY are the one Aha actor the fight is assembled with (fight/assemble.ts), and
+      // what THEY deal is "Interplay of Tragicomedy", played in the Aha Instant (elation.ts). 2.0.1 also listed a
+      // helper here that attacked with a share of the squad's Strength: a second attacking Aha (defect 7).
+      out.notes.push(`${stars}★ Aha`);
       break;
     }
     case "Twin Dragons' Call": {

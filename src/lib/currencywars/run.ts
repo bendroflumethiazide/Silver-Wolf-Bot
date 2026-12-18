@@ -19,10 +19,10 @@ import { kitScale } from "./profiles";
 import { baseItem, combineResult, emblemBond, goldOreName, isOre, isPrivileged, itemKind, privileged, WISHPOWER_REWARDS, wishOreLevel, wishOreName, ORE_DROP_ODDS, ORE_REWARDS, ORE_TIERS, oreGold, oreName, oreTier, type OreTier } from "./items";
 import { membersOf } from "./bonds";
 import { boardBonds, bondVariants, copiesFor, rollShop, withVariants, type CwPack } from "./sim";
-import { avLeftAt, type Timeline } from "./timeline";
+import { avLeftAt, elationSummary, type Timeline } from "./timeline";
 import { GRADES, offerGrades, shiftGrade, startingRefreshes, type Grade, type GradeRules, type OfferMeta, type PendingSelection } from "./strategyGrades";
 import { advantageStats } from "./advantage";
-import { AHA, type AhaState, type ElationResult } from "./elation";
+import { AHA, type AhaState } from "./elation";
 import { addStats, itemEffect, zeroStats, type Stats } from "./combat";
 import { COMPONENT_BOND, MEAL_NAMES, specialItem } from "./specialItems";
 import { afterCombat, expressPower, nodeTp, storeStats, syncTsrLevel, TSR_BOND, tsrOf, type TsrState } from "./trailblazeStore";
@@ -170,7 +170,12 @@ export interface BattleReport {
   saved?: boolean;
   trotter?: boolean;
   express?: { collisions: number; bonus: number };
-  elation?: { instants: number; ahaSpd: number; punchlineStart: number; punchlinePeak: number; luckyStrikes: number; participants: string[]; share: number; hiddenMmr?: number };
+  /**
+   * What Elation did in this fight, read from the fight's own events (timeline.ts → elationSummary). `damage` is the
+   * Elation DMG dealt and `share` its part of all the squad's DMG. A report saved by 2.0.1 has no `damage`: its
+   * numbers were a forecast, and its `share` was a share of the squad's estimated Strength.
+   */
+  elation?: { instants: number; ahaSpd: number; punchlineStart: number; punchlinePeak: number; luckyStrikes: number; participants: string[]; share: number; hiddenMmr?: number; damage?: number; ore?: boolean };
 }
 
 export interface RunState {
@@ -2252,7 +2257,6 @@ export function teamPower(s: RunState, pack: CwPack) {
     },
     singularity: singularityStats(s.escapade?.singularity),
     aha: ahaStats(s, pack, aStar), ahaItems: s.aha?.items ?? [],
-    elationSeed: `${s.seed}:${s.tick}:${s.plane}-${s.node}`,
     store: storeStats(s), express: (whistles) => expressPower(s, av, whistles), robot: robotFor(s, kind),
     whimsy: ruleN(s, "whimsy"), advantage: advantageStats(s.advantage ?? []),
     battlePrep: !!s.advantage?.includes("battle-prep"),
@@ -2423,12 +2427,14 @@ export function battle(s0: RunState, pack: CwPack): RunState {
   const gold = { base: ASSUMED.baseIncome, streak: streakGold, interest, drops };
   const earned = gold.base + gold.streak + gold.interest + gold.drops;
   const enemies = setup.enemyNames;
-  const el: ElationResult = tp.elation;
-  if (el.active && kind !== "Reward" && el.ore) ores.push(randomOre(s.plane, rng));
+  // Elation is settled from what the fight played: the summary is read back from its events, never from a forecast.
+  const el = elationSummary(timeline);
+  // Aha's crystal ore: only when the fight really played the drop (at most one per fight).
+  if (el?.ore) ores.push(randomOre(s.plane, rng));
   if (s.oreOnKill) for (let k = 0; k < timeline.kills; k++) if (rng() < s.oreOnKill) ores.push(randomOre(s.plane, rng));
   if (trotter && won) ores.push(oreName("Blue"));
   const report: BattleReport = { kind, won, chance, power, enemy, cleared, hpLost, gold, xp: ASSUMED.xpPerBattle, opponent: s.nodeOpponent, enemies, item, ores, timeline, saved, trotter, express: tp.express.collisions ? { collisions: tp.express.collisions, bonus: tp.express.bonus } : undefined,
-    elation: el.active && kind !== "Reward" ? { instants: el.instants, ahaSpd: Math.round(el.ahaSpd), punchlineStart: el.punchlineStart, punchlinePeak: el.punchlinePeak, luckyStrikes: el.luckyStrikes, participants: el.participants, share: tp.power > 0 ? tp.elationPower / tp.power : 0, hiddenMmr: el.hiddenMmr } : undefined };
+    elation: el ? { instants: el.instants, ahaSpd: el.ahaSpd, punchlineStart: el.punchlineStart, punchlinePeak: el.punchlinePeak, luckyStrikes: el.luckyStrikes, participants: el.participants, share: el.share, hiddenMmr: el.hiddenMmr, damage: Math.round(el.damage), ore: el.ore } : undefined };
   s = {
     ...s, gold: s.gold + earned, hp: Math.max(0, s.hp - hpLost), streak, last: report, phase: "result",
     bag: [...s.bag, ...ores],

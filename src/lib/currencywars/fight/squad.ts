@@ -1,7 +1,7 @@
 /** Squad calculations for a single node. The caller resolves run-specific choices and supplies the Elation seed. */
-import { addStats, bondEffect, itemEffect, offenseMult, powerMult, statLine, zeroStats, type BondCtx, type Stats, type Summon } from "../combat";
-import { ELATION_KITS, simulateElation, starOf, type AhaState } from "../elation";
-import type { CombatStar } from "../engine";
+import { addStats, bondEffect, HIDDEN_MMR_TIERS, itemEffect, offenseMult, powerMult, statLine, zeroStats, type BondCtx, type Stats, type Summon } from "../combat";
+import { ELATION_KITS, elationPrep, starOf, type AhaState, type MmrTier } from "../elation";
+import { ENGINE_ASSUMED, type CombatStar } from "../engine";
 import { baseItem, isPrivileged, itemKind } from "../items";
 import { kitEffect } from "../kits";
 import { fieldOf, type CwCharInfo } from "../parse";
@@ -43,7 +43,6 @@ export interface SquadContext {
   singularity?: ItemContext["singularity"];
   aha: AhaState | null;
   ahaItems: string[];
-  elationSeed: string;
   store: Pick<Stats, "on" | "off" | "dmg" | "spd" | "mit" | "lucky">;
   express: (whistles: number) => { bonus: number; collisions: number; spd: number; mult: number; rail: number };
   holders: ReadonlySet<number>;
@@ -169,6 +168,27 @@ export function unitPower(u: SquadUnit, place: "on" | "off", pack: CwPack, ctx: 
   return base * powerMult(unitItems(u, place, pack, ctx).self, place);
 }
 
+/**
+ * Hidden MMR (Silver Wolf LV.999): the DMG multiplier she has once the fight's own Punchline gains bring it to each
+ * threshold: her kit's DMG Amplification at 180 and Awesome Shades' tiers. The bonus is DMG Amplification like any
+ * other, so it goes through the same conversion as the rest of her offence; the fight applies it from the gain that
+ * reaches the threshold, and not before (2.0.1 gave it for the whole fight when a forecast said she would get there).
+ */
+function hiddenMmrTiers(pack: CwPack, x: Base, stats: Stats, boss: boolean): MmrTier[] | undefined {
+  const kit = ELATION_KITS[x.u.name];
+  if (!x.eligible || kit?.hiddenMmrStart === undefined) return undefined;
+  const { u, place } = x;
+  const shades = u.items.find((i) => i.startsWith("Awesome Shades")) ?? "";
+  const before = offenseMult(stats, place);
+  const out: MmrTier[] = [];
+  for (const at of HIDDEN_MMR_TIERS) {
+    const up = starOf(kit.mmrDmgAt180, u.stars) / 100 + (itemEffect(pack, shades, { place, stars: u.stars, boss, mmr: at }).self.dmg ?? 0);
+    const mult = before > 0 ? offenseMult(addStats(stats, { dmg: up }), place) / before : 1;
+    if (mult !== (out[out.length - 1]?.mult ?? 1)) out.push({ at, mult });
+  }
+  return out;
+}
+
 // One final combat record. Keep power and noBonds for the existing estimates and UI only.
 function resolveFighter(pack: CwPack, x: Base, beforeSpeed: Stats, plot: number, noBonds: number, input: SquadContext) {
   const { u, eligible, place, info } = x;
@@ -186,6 +206,7 @@ function resolveFighter(pack: CwPack, x: Base, beforeSpeed: Stats, plot: number,
     items: eligible ? u.items : [], plotArmor: input.holders.has(u.uid),
     profile: eligible ? profileOf(info, u.name, u.stars, place, u.cost, typicalMoves(pack)) : undefined,
     measurement: eligible ? kitScale(pack, u.name, u.stars, place, u.cost, info) : undefined,
+    hiddenMmr: hiddenMmrTiers(pack, x, stats, input.boss),
     stats, plot, noBonds, power: x.display * powerMult(stats, place),
   };
 }
@@ -258,33 +279,21 @@ export function resolveSquad(pack: CwPack, input: SquadContext) {
       uid: x.u.uid, name: x.u.name, cost: x.u.cost, stars: x.u.stars, items: x.u.items, place: x.place,
       power: x.base * offenseMult(stats, x.place), lucky: stats.lucky, sharedBonds: shared(x.u.name),
     })),
-    teamBonds, kits.reduce((n, { k }) => n + k.summons.length, 0) + effects.reduce((n, e) => n + e.summons.length, 0), promotions,
+    // Summons on the field, for rules that count them. The Elation Bond's Aha is one of them (as in 2.0.1, ASSUMED).
+    teamBonds, kits.reduce((n, { k }) => n + k.summons.length, 0) + effects.reduce((n, e) => n + e.summons.length, 0) + (input.aha ? 1 : 0), promotions,
   ) ?? null;
   if (rules) for (const p of active) {
     p.stats = addStats(addStats(p.stats, rules.squad), rules.per.get(p.x.u.uid) ?? {});
-  }
-  // The temporary Elation forecast needs the same combat star and unweighted offensive input.
-  const elation = simulateElation(
-    active.map(({ x, stats }) => ({
-      uid: x.u.uid, name: x.u.name, cost: x.u.cost, stars: x.u.stars, place: x.place,
-      power: x.base * offenseMult(stats, x.place), spdAmp: x.spd + (stats.spd + store.spd),
-      lucky: stats.lucky, luckyDmg: stats.luckyDmg, elation: 0,
-    })),
-    input.aha, av ?? 150, input.elationSeed,
-  );
-  const sw = active.find(({ x }) => x.u.name === "Silver Wolf LV.999");
-  if (sw && elation.hiddenMmr !== undefined && elation.hiddenMmr >= 180) {
-    const { u, place } = sw.x;
-    const shades = itemEffect(pack, u.items.find((i) => i.startsWith("Awesome Shades")) ?? "",
-      { place, stars: u.stars, boss, mmr: elation.hiddenMmr }).self.dmg ?? 0;
-    const up = starOf(ELATION_KITS[u.name].mmrDmgAt180, u.stars) / 100 + shades;
-    sw.stats = addStats(sw.stats, { dmg: up });
   }
   const per = roster.map((x) => {
     const p = active.find((p) => p.x === x);
     return resolveFighter(pack, x, p?.stats ?? zeroStats(), p?.plot ?? 0, p?.noBonds ?? 0, input);
   });
-  const elationPower = elation.damage / Math.max(1, (av ?? 150) / 100);
+  // Elation before the fight: who takes part and how fast Aha is. Information only; the fight plays Elation itself.
+  const elation = elationPrep(
+    per.filter((p) => p.eligible).map((p) => ({ name: p.name, stars: p.combatStar, spd: ENGINE_ASSUMED.baseSpd * Math.max(0.2, 1 + p.spd) * (p.profile?.spdMult ?? 1) })),
+    input.aha, av ?? 150,
+  );
   const units = per.reduce((n, x) => n + x.power, 0);
   const bonus = units / Math.max(1, per.reduce((n, x) => n + x.noBonds, 0)) - 1;
   // Bond summons fight too (Crimson Thorns, Starskiff, Quintet Joint, Soul, Aha, chimeras, Svarog, Dan Heng • Permansor Terrae…).
@@ -312,8 +321,9 @@ export function resolveSquad(pack: CwPack, input: SquadContext) {
   });
   const summonPower = summons.reduce((n, m) => n + m.power, 0);
   const robotBonus = robot ? (robot.mult / 100) * Math.max(1, Math.floor(((av ?? 150) * robot.spd) / 10000)) * 0.01 : 0;
-  const power = (units + summonPower + elationPower) * (1 + express.bonus + robotBonus + elation.repellency * 0.5);
-  return { raw, bonus, power, bonds, idle, per, summons, effects, rules, kits: kits.map(({ x, k }) => ({ uid: x.u.uid, name: x.u.name, kit: k })), express, robot: robot ? { ...robot, bonus: robotBonus } : null, store, rollCall7, squadItems, elation, elationPower, ahaStar: aStar };
+  // Display only. It holds no Elation DMG: that is played in the fight and is not forecast.
+  const power = (units + summonPower) * (1 + express.bonus + robotBonus);
+  return { raw, bonus, power, bonds, idle, per, summons, effects, rules, kits: kits.map(({ x, k }) => ({ uid: x.u.uid, name: x.u.name, kit: k })), express, robot: robot ? { ...robot, bonus: robotBonus } : null, store, rollCall7, squadItems, elation, ahaStar: aStar };
 }
 
 export type SquadPower = ReturnType<typeof resolveSquad>;

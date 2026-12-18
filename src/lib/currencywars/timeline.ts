@@ -17,8 +17,8 @@ export interface TlUnit {
   elite?: boolean;
   phases?: number;
   wave?: number;
-  /** A Bond summon or helper (Crimson Thorns, Astral Express…): acts on its own SPD, isn't targeted. */
-  summon?: { emoji: string; bond: string; spd: number; note?: string; scripted?: boolean };
+  /** A Bond summon or helper (Crimson Thorns, Astral Express, Aha…): acts on its own SPD, isn't targeted. (2.0.1 also wrote `scripted` on Aha; nothing reads it.) */
+  summon?: { emoji: string; bond: string; spd: number; note?: string; once?: string };
 }
 export type TlKind = "hit" | "fall" | "revive" | "kill" | "phase" | "wave" | "ultimate" | "end" | "aha" | "elation" | "punchline" | "banger" | "dispel" | "laughter" | "ore" | "boon" | "mmr" | "heal" | "shield" | "break";
 /**
@@ -30,8 +30,11 @@ export type TlKind = "hit" | "fall" | "revive" | "kill" | "phase" | "wave" | "ul
  *   Every damage event then names its actor in `from`, the owner of that effect: a burn names the enemy that set it,
  *   and an HP cost names the character who paid it (`from` and `to` are the same). 2.0.1 left both without one.
  * - `cause`, `waived`: on a penalty, what it was for and the Action Value that was not charged (fight/clock.ts).
+ * - Elation events are written by the fight as they happen (2.0.1 copied them in from a forecast). `punchline` is the
+ *   squad's Punchline after the event (the Punchline counted, on an "aha" or "banger" event); `mmr` is Silver Wolf
+ *   LV.999's Hidden MMR after it; `from` names who gained, used an Elation Skill or acted.
  */
-export interface TlEvent { t: number; kind: TlKind; from?: string; to?: string; amount?: number; text?: string; lucky?: boolean; punchline?: number; av?: number; seq?: number; effect?: string; attack?: number; cause?: PenaltyCause; waived?: number }
+export interface TlEvent { t: number; kind: TlKind; from?: string; to?: string; amount?: number; text?: string; lucky?: boolean; punchline?: number; mmr?: number; av?: number; seq?: number; effect?: string; attack?: number; cause?: PenaltyCause; waived?: number }
 export interface Timeline {
   units: TlUnit[];
   events: TlEvent[];
@@ -89,4 +92,53 @@ export function turnOrder(tl: Timeline, t: number, count = 8): { current: { t: n
   const current = [...all].reverse().find((x) => x.t <= t && x.t > t - 6) ?? null;
   const next = all.filter((x) => x.t > t && x.t <= tl.end && (hp.get(x.id) ?? 1) > 0).slice(0, count).map((x) => ({ ...x, av: Math.max(0, Math.round(x.t - t)) }));
   return { current, next };
+}
+
+/** What Elation did in a fight, read back from the events that were played. Nothing in it is an estimate. */
+export interface ElationSummary {
+  /** Aha's SPD in the fight. */
+  ahaSpd: number;
+  /** Aha Instants that started (Aha's own turns and extra turns). */
+  instants: number;
+  punchlineStart: number;
+  punchlinePeak: number;
+  /** Elation hits that were Lucky Strikes. */
+  luckyStrikes: number;
+  /** Characters who used an Elation Skill, in the order they first did. */
+  participants: string[];
+  /** Aha dropped a crystal ore (at most one per fight). */
+  ore: boolean;
+  /** Hidden MMR when the fight ended, if anyone has it. */
+  hiddenMmr?: number;
+  /** Elation DMG dealt to enemies, and its share of all the DMG the squad dealt to them. */
+  damage: number;
+  share: number;
+}
+
+/**
+ * The Elation summary of a fight, worked out from its events alone (and the effect list, which says which hits were
+ * Elation DMG). Null for a fight with no Elation. Settlement and the battle report read this, not a forecast.
+ */
+export function elationSummary(tl: { units: TlUnit[]; events: TlEvent[]; effects?: readonly { id: string; path: string }[] }): ElationSummary | null {
+  const start = tl.events.find((e) => e.kind === "punchline" || e.kind === "aha" || e.kind === "elation");
+  if (!start) return null;
+  const unit = new Map(tl.units.map((u) => [u.id, u]));
+  const elation = new Set((tl.effects ?? []).filter((x) => x.path === "elation").map((x) => x.id));
+  const out: ElationSummary = { ahaSpd: 0, instants: 0, punchlineStart: start.kind === "punchline" ? start.punchline ?? 0 : 0, punchlinePeak: 0, luckyStrikes: 0, participants: [], ore: false, damage: 0, share: 0 };
+  let squad = 0;
+  for (const e of tl.events) {
+    const from = e.from ? unit.get(e.from) : undefined;
+    if (e.mmr !== undefined) out.hiddenMmr = e.mmr;
+    if (e.kind === "punchline") out.punchlinePeak = Math.max(out.punchlinePeak, e.punchline ?? 0);
+    else if (e.kind === "aha") { out.instants++; if (from?.summon) out.ahaSpd = from.summon.spd; }
+    else if (e.kind === "ore") out.ore = true;
+    else if (e.kind === "elation" && from && !from.summon && !out.participants.includes(from.name)) out.participants.push(from.name);
+    else if (e.kind === "hit" && from?.side === "ally" && e.to && unit.get(e.to)?.side === "enemy") {
+      squad += e.amount ?? 0;
+      if (e.effect !== undefined && elation.has(e.effect)) { out.damage += e.amount ?? 0; if (e.lucky) out.luckyStrikes++; }
+    }
+  }
+  if (!out.ahaSpd && start.from) out.ahaSpd = unit.get(start.from)?.summon?.spd ?? 0;
+  out.share = squad > 0 ? out.damage / squad : 0;
+  return out;
 }

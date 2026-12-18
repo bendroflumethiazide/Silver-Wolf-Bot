@@ -309,8 +309,10 @@ function strengthOf(tp: ReturnType<typeof teamPower>) {
     summons: tp.summons.map((m) => ({ name: m.name, bond: m.bond, spd: m.spd, share: m.share, power: m.power, character: m.character ?? null, fighter: m.fighter && fighter(m.fighter) })),
     express: tp.express, robot: tp.robot, store: tp.store,
     rules: tp.rules ? { enemyMult: tp.rules.enemyMult, reviveCut: tp.rules.reviveCut, starUp: tp.rules.starUp, notes: tp.rules.notes } : null,
-    elation: { active: el.active, ahaSpd: el.ahaSpd, instants: el.instants, damage: el.damage, ahaDamage: el.ahaDamage, punchlineStart: el.punchlineStart, punchlinePeak: el.punchlinePeak, luckyStrikes: el.luckyStrikes, participants: el.participants, ore: el.ore, repellency: el.repellency, hiddenMmr: el.hiddenMmr ?? null, events: el.events.length },
-    elationPower: tp.elationPower, ahaStar: tp.ahaStar,
+    // Preparation information only (ElationPrep). What Elation does is in the fight's own events and the report.
+    elation: { active: el.active, ahaSpd: el.ahaSpd, participants: el.participants, punchlineStart: el.punchlineStart, hiddenMmrStart: el.hiddenMmrStart ?? null, turnsEstimate: el.turnsEstimate, bond: el.bond },
+    hiddenMmr: tp.per.filter((p) => p.hiddenMmr).map((p) => ({ name: p.name, tiers: p.hiddenMmr })),
+    ahaStar: tp.ahaStar,
   };
 }
 
@@ -385,12 +387,11 @@ export const ENGINE_CASES: EngineCase[] = [
     input: { allies: [fa("Flurry", 900, 0, { profile: { moves: { turn: [hit(0.5, "one", 4)] } } })], enemies: waves5(1200), limit: 300, reviveCost: 15, boss: false, affixes: ["Get Out of Jail Free Card"] } },
   { name: "engine-overkill-lead-lucky", about: "overkill carried to the next enemy, with Lucky Strikes and Lead by Example", seed: "cw3:engine:overkill",
     input: { allies: [fa("Crusher", 6000, 0, { lucky: 0.4, luckyDmg: 0.5 }), fa("Second", 800)], enemies: waves5(1500), limit: 300, reviveCost: 15, boss: false, affixes: ["Lead by Example"] } },
-  { name: "engine-scripted-helpers", about: "scripted hits and notes, a helper that strikes once (SPD 0) and one that acts (SPD 300)", seed: "cw3:engine:helpers",
+  { name: "engine-elation-helpers", about: "the Elation Bond's Aha and an Elation character played by the engine, a helper that strikes once (SPD 0) and one that acts (SPD 300)", seed: "cw3:engine:helpers",
     input: {
-      allies: [fa("Front", 600), fa("Crash", 2500, 0, { summon: { emoji: "🚂", bond: "Test", spd: 0 } }), fa("Drone", 300, 0, { summon: { emoji: "🤖", bond: "Test", spd: 300 } }), fa("Aha", 0, 0, { summon: { emoji: "🎭", bond: "Elation", spd: 120, scripted: true } })],
+      allies: [fa("Sparxie", 600, 0, { lucky: 0.2, luckyDmg: 0.3 }), fa("Crash", 2500, 0, { summon: { emoji: "🚂", bond: "Test", spd: 0 } }), fa("Drone", 300, 0, { summon: { emoji: "🤖", bond: "Test", spd: 300 } }), fa("Aha", 0, 0, { summon: { emoji: "🎭", bond: "Elation", spd: 0, once: "bond:Elation" } })],
       enemies: waves5(1800), limit: 300, reviveCost: 15, boss: false,
-      scripted: [{ t: 40, ally: 3, amount: 900, text: "Aha · hit" }, { t: 80, ally: 0, amount: 700, all: true, text: "Front · all enemies" }, { t: 250, ally: 3, amount: 5000, lucky: true, text: "Aha · late hit" }],
-      notes: [{ t: 40, kind: "aha", text: "Aha acts", punchline: 5, turn: 3 }, { t: 41, kind: "punchline", text: "+5 Punchline (5)", punchline: 5 }],
+      elation: { aha: 3, bond: { star: 2, strength: 0.16, dmg: 0.08, lucky: 0.08, luckyDmg: 0.08, spdAmp: 0 }, base: [6000, 0, 0, 0], ahaBase: 6000, cartridge: 1 },
     } },
   { name: "engine-assassins-no-penalty", about: "Time and Squad Life Assassins, and a character whose falls cost no time", seed: "cw3:engine:assassins",
     input: { allies: [fa("Blade", 700, 0, { maxHp: 400, profile: { noPenalty: true } }), fa("Guard", 500, 0, { maxHp: 900 })], enemies: [...brutes(3, 2500, 600), fe("Time Assassin", 1500, { atk: 0, assassin: "time" }), fe("Squad Life Assassin", 1500, { atk: 0, assassin: "squad" })], limit: 300, reviveCost: 15, boss: false } },

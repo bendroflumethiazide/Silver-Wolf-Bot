@@ -74,8 +74,13 @@ describe("combat stars", () => {
     expect(ally.profile?.moves?.turn?.[0]).toMatchObject({
       raw: place === "on" ? 1.7 : 2.4, fourthSource: place === "on" ? "ASSUMED third star" : "page",
     });
-    // Pearl has fourth-star Elation values even when the position lacks a fourth Strength.
-    expect(squad.elation.ahaSpd).toBe(80 + 280 / 5);
+    // Aha's SPD follows the SPD Pearl really acts at: 100 here (this page lists 0% SPD at the fourth star and no
+    // "acts at X% SPD"). 2.0.1 expected 80 + 280 / 5: it read "acts at 280% SPD" from a table of its own for every
+    // Pearl, on a page that does not say so and in a fight where she acts at 100 (defect 3). Her fourth-star Elation
+    // values are checked where they are used, in cw-fight-elation.test.ts.
+    expect(squad.elation.ahaSpd).toBe(80 + 100 / 5);
+    const out = simulateFight(buildFight(board("Pearl", place, 1, [promotion]), promotionPack, squad, "Combat", () => 0.5).input, () => 0.5);
+    expect(out.units.find((u) => u.name === "Aha")?.summon?.spd).toBe(100);
   });
 
   it("shows a partial fourth page with the same per-field estimates as combat", () => {
@@ -215,8 +220,10 @@ describe("eligibility and offensive Strength", () => {
     expect(b.squad.power).toBeGreaterThan(a.squad.power);
     expect(a.squad.summons[0].power).toBeGreaterThan(0);
     expect(b.input.allies.map((x) => x.hit)).toEqual(a.input.allies.map((x) => x.hit));
-    expect(a.squad.elation.damage).toBeGreaterThan(0);
-    expect(b.squad.elation.damage).toBe(a.squad.elation.damage);
+    // What an Elation hit is sized from (defect 5): the same with and without the HP.
+    expect(a.input.elation!.base.some((x) => x > 0)).toBe(true);
+    expect(a.input.elation!.ahaBase).toBeGreaterThan(0);
+    expect(b.input.elation).toEqual(a.input.elation);
   });
 });
 
