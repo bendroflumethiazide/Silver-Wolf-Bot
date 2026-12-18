@@ -3,6 +3,7 @@
  * The original files remain a dated archive, including the Stage 1 narrative.
  */
 import { COUNT_RULE, countSentences, type CoverageRecord, type View } from "./coverage";
+import { KIT_ACTIONS } from "./kits";
 import type { CwPack } from "./sim";
 
 export const ROSTER = "CURRENCY_WARS_ROSTER_AUDIT.md";
@@ -60,6 +61,19 @@ function gaps(record: CoverageRecord): string {
     "Plane 1 Encounter at 1 and 50 (10:15), and Plane 2 Encounter at 1 and 25 (25:49). The marker moves from",
     "1 and 5 to 0 and 96 (16:12 to 16:38). The old doubling interpretation in the archive is superseded.",
     "ASSUMED for Plane 2 and 3 bosses, starts at or below 100 and above 200, including legacy saves. The 50 floor is ASSUMED.",
+    "", "Stage 2 base stats and Energy",
+    "Base Healing Strength, Shield Strength and DMG Amplification are NOT PLAYED, even when VERIFIED.",
+    `Generic healing and shielding use ASSUMED shares of recipient Max HP (${KIT_ACTIONS.heal * 100}% and ${KIT_ACTIONS.shield * 100}%). Equipment support still scales both.`,
+    "Earlier-season lead only (wiki.biligame.com/sr/货币战争/伤害乘区, edited 2 February 2026). Unconfirmed for 4.7.",
+    "It gives raw healing × Healing Strength / 100 and raw shield × Shield Strength / 100 with a node base HP cap,",
+    "Strength as base Strength × its increases, and DMG Amplification as (1 + amplification) × (1 + independent amplification).",
+    "These formulas are NOT PLAYED.",
+    `ASSUMED starting Energy · ${record.energy.start.source}`,
+    `ASSUMED ${record.energy.perAction.value} Energy per action · ${record.energy.perAction.source}`,
+    `ASSUMED ${record.energy.perHitTaken.value} Energy per hit taken · ${record.energy.perHitTaken.source}`,
+    "A listed gain of zero overrides the generic gain. A listed cost of zero has no confirmed casting rule.",
+    "Absent character data uses ASSUMED same-cost median Strengths or the built-in table if the cost has no pages.",
+    "On a readable page a missing ordinary Strength field counts as zero. Older packs lack download history.",
     "", "Index by character and position, in page order. In 3.2 P4, sentence 3, component 2 is partly played for reason 4. N means NOT PLAYED.",
     ...rows, "", "Reasons", ...[...reasons].map(([why, n]) => n + ". " + why),
     "", "Inspect the local pack using the app for the underlying text. The following historical notes preserve the original assumptions.",

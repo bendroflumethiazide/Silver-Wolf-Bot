@@ -18,6 +18,20 @@ Plane 1 Encounter at 1 and 50 (10:15), and Plane 2 Encounter at 1 and 25 (25:49)
 1 and 5 to 0 and 96 (16:12 to 16:38). The old doubling interpretation in the archive is superseded.
 ASSUMED for Plane 2 and 3 bosses, starts at or below 100 and above 200, including legacy saves. The 50 floor is ASSUMED.
 
+Stage 2 base stats and Energy
+Base Healing Strength, Shield Strength and DMG Amplification are NOT PLAYED, even when VERIFIED.
+Generic healing and shielding use ASSUMED shares of recipient Max HP (12% and 18%). Equipment support still scales both.
+Earlier-season lead only (wiki.biligame.com/sr/货币战争/伤害乘区, edited 2 February 2026). Unconfirmed for 4.7.
+It gives raw healing × Healing Strength / 100 and raw shield × Shield Strength / 100 with a node base HP cap,
+Strength as base Strength × its increases, and DMG Amplification as (1 + amplification) × (1 + independent amplification).
+These formulas are NOT PLAYED.
+ASSUMED starting Energy · Half the Ultimate cost. The only stated basis was a historical code comment comparing it with the main game.
+ASSUMED 30 Energy per action · No stated source for the gain per action.
+ASSUMED 10 Energy per hit taken · No stated source for the gain per hit taken.
+A listed gain of zero overrides the generic gain. A listed cost of zero has no confirmed casting rule.
+Absent character data uses ASSUMED same-cost median Strengths or the built-in table if the cost has no pages.
+On a readable page a missing ordinary Strength field counts as zero. Older packs lack download history.
+
 Index by character and position, in page order. In 3.2 P4, sentence 3, component 2 is partly played for reason 4. N means NOT PLAYED.
 Anaxa · On · 1-cost · 1.1 N1, 2.1 P2, 3.1 N1, 4.1 N1
 Black Swan · Off · 1-cost · 2.1 N1, 3.1 P2, 4.1 N3, 5.1 N1, 6.1 P4, 7.1 P5, 8.1 P5, 9.1 N1, 10.1 P2, 11.1 P6, 12.1 P7, 13.1 N3, 14.1 P2, 15.1 N1, 16.1 N1, 17.1 N1

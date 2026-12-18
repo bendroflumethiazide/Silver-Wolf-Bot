@@ -95,7 +95,10 @@ function checkRecord(label: string, tl: Timeline) {
  * - the enemies' classes and waves follow the node's type as the table above says, so an Encounter has no Boss enemy;
  * - a Boss enemy has phases (two, three on the Third Plane) and nobody else has any;
  * - the Assassins come to Combat nodes only (a Strategy node is one), one of each at most, and only for an affix the
- *   run has; Squad HP is hit in a fight only where a Squad Life Assassin stands;
+ *   run has; Squad HP is hit in a fight only by a Squad Life Assassin that stands there, and Action Value is taken by
+ *   an enemy only by a Time Assassin. That an Assassin STANDS in a fight and that it DID something are witnessed
+ *   under different names ("… stands here" / "Squad Life Assassin", "Time Assassin took Action Value"), so a run of
+ *   fights where the Assassins only stand around does not count as having seen them act;
  * - Ultimate Instant belongs to Boss nodes: no other node has it whatever the clock shows, a Boss node has it exactly
  *   when fewer than 100 Action Value were left before the fight ended, and it starts under 100.
  */
@@ -112,10 +115,14 @@ function checkOpposition(label: string, before: RunState, kind: string, tl: Time
   for (const name of ASSASSINS) {
     const n = foes.filter((u) => u.name === name).length;
     expect(n, `${label}: ${name} at this ${kind} node`).toBeLessThanOrEqual(combatNode && (before.affixes ?? []).includes(name) ? 1 : 0);
-    saw(name, n);
+    saw(`${name} stands here`, n);
   }
+  const idOf = (name: string) => foes.find((u) => u.name === name)?.id;
   const squadHits = tl.events.filter((e) => e.kind === "squadDamage");
-  if (squadHits.length) expect(foes.some((u) => u.name === "Squad Life Assassin"), `${label}: Squad HP was hit with no Squad Life Assassin there`).toBe(true);
+  for (const e of squadHits) expect(e.from !== undefined && e.from === idOf("Squad Life Assassin"), `${label}: Squad HP was hit by ${e.from ?? "nobody"}, not by a Squad Life Assassin standing there`).toBe(true);
+  const cuts = tl.events.filter((e) => (e.av ?? 0) > 0 && foes.some((u) => u.id === e.from));
+  for (const e of cuts) expect(e.from, `${label}: an enemy other than a Time Assassin took Action Value`).toBe(idOf("Time Assassin"));
+  saw("Time Assassin took Action Value", cuts.length);
   // Ultimate Instant. The Action Value left at an event is the limit, less the penalties so far, less the time.
   const instants: number[] = [];
   let penalty = 0, under = false;
@@ -478,7 +485,8 @@ describe("the report against an independent reading of the events", () => {
       "Elation Lucky Strike", "Punchline at the start", "Aha's SPD", "collision", "Express Fuel", "Light Rail", "Squad HP charged", "Uncleared node", "short of the minimum progress",
       "Store income", "Store income with Fuel", "Hacking Console", "Reward gold", "Encounter equipment", "ore for a kill", "a kill with no ore",
       // Stage 2 (defect 3): every kind of opposition, both Assassins, and a clock under 100 with and without Ultimate Instant.
-      "Encounter: ordinary waves", "Boss node: one Boss enemy", "Elite enemies", "Time Assassin", "Squad Life Assassin", "Ultimate Instant", "under 100 left outside a Boss node");
+      "Encounter: ordinary waves", "Boss node: one Boss enemy", "Elite enemies", "Time Assassin stands here", "Squad Life Assassin stands here", "Time Assassin took Action Value",
+      "Ultimate Instant", "under 100 left outside a Boss node");
     expect(t.elation).toBeGreaterThan(5);
     expect(t.express).toBeGreaterThan(5);
     expect(t.losses).toBeGreaterThan(5);
@@ -728,6 +736,17 @@ describe("the report against an independent reading of the events", () => {
     refuses("Ultimate Instant taken out of a Boss fight that came under 100", /Ultimate Instant at this Boss node, which came under 100/, scenario("main-boss-p3"), (_, r) => {
       r.timeline!.events.find((e) => e.kind === "ultimate" && !e.from)!.kind = "phase";
     });
-    expect(refused).toBe(37);
+    // What an Assassin does belongs to that Assassin: the same events under another enemy's name are refused.
+    const assassin = (r: BattleReport, name: string) => r.timeline!.units.find((u) => u.name === name)!.id;
+    refuses("a Squad HP hit written as another enemy's", /Squad HP was hit by e\d+, not by a Squad Life Assassin standing there/, scenario("main-affix-time-assassin"), (_, r) => {
+      // Written consistently, effect and all, so that only the rule about who may hit Squad HP can object.
+      const from = assassin(r, "Squad Life Assassin"), to = foe(r).id;
+      for (const e of r.timeline!.events) if (e.kind === "squadDamage" && e.from === from) e.from = to;
+      for (const x of (r.timeline!.effects ?? []) as readonly { owner?: string }[]) if (x.owner === from) x.owner = to;
+    });
+    refuses("a Time Assassin's Action Value written as another enemy's", /an enemy other than a Time Assassin took Action Value/, scenario("main-affix-time-assassin"), (_, r) => {
+      r.timeline!.events.find((e) => (e.av ?? 0) > 0 && e.from === assassin(r, "Time Assassin"))!.from = foe(r).id;
+    });
+    expect(refused).toBe(39);
   });
 });

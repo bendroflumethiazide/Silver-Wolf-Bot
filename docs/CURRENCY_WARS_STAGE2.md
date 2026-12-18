@@ -409,7 +409,8 @@ be merged again unnoticed.
   Time Assassin's roll, as before. The counts that used to be written there (4, 5, 5 + 1, the wave split) are now
   only in `enemyPlan`. It returns the `node` it built from. The wave is built once and the squad's reading of the
   plan draws nothing: the test counts the draws.
-- **`fight/squad.ts`**. `SquadContext.boss` is gone; `node: NodeContext` is required instead. Equipment gets the node
+- **`fight/squad.ts`**. `SquadContext` takes the node as `node: NodeContext`, or as the `boss` flag it had before (see
+  the table below; `squadNode()` turns either into one node context before anything is resolved). Equipment gets the node
   type, Bonds get `bossEnemy`, Hidden MMR and Onboarding Package read equipment with the node type.
 - **`run.ts`**. `nodeContextOf(s)` is the one place a run's node is described; `teamPower`, `ruleCtx` and
   `buildFight` use it. `ruleCtx` passes `boss: node.bossEnemy` and `waves: node.waves`. `ahaStats` reads Aha's
@@ -427,6 +428,10 @@ Fields that keep the name `boss`, each with its one meaning written on it:
 | `CombatCtx.boss` (`rules.ts`) | a Boss-class enemy fights here | Precise Demolition, Tactical Eyepiece |
 | `BondCtx.boss` (`combat.ts`) | a Boss-class enemy fights here | AoE ATK |
 | `ItemCtx.boss`, `ItemContext.boss` | the node is an Encounter or Boss node; ignored when `node` is given | equipment with the node clause |
+| `SquadContext.boss` (`fight/squad.ts`) | the older input, one flag for both questions: `true` is a Boss node against a Boss enemy, `false` a Combat node against ordinary waves; ignored when `node` is given | `squadNode()`, once, before resolution |
+
+A caller must give `SquadContext` one of the two (the type says so). `boss` gives equipment, Bonds and Hidden MMR
+what it gave them before stage 2. It cannot say "Encounter"; only `node` can, and the run passes `node`.
 
 `FightIn.boss` is in `fight/engine.ts`, which the kit task owns in this stage; its meaning is documented in
 `assemble.ts` where it is set, and the comment on the field itself was proposed to Codex.
@@ -453,7 +458,7 @@ nothing was downloaded again. Sentences that were not in that log are marked.
 | Precise Demolition | enemy class | "DMG up to 50% of Max HP can be dealt to the Boss Enemy." | VERIFIED reading. The other branch (one enemy in five) is ASSUMED, unchanged |
 | Tactical Eyepiece | enemy class | "When ally squad defeats Normal/Elite and Boss enemies, regenerates 25%/75% Energy." | VERIFIED reading. Amounts ASSUMED, unchanged (30, and 1.5 times that with a Boss enemy). The + and ++ sentences were not in hand: read the same way, ASSUMED |
 | Sucker Punch | waves | "At the start of each battle wave, deals 1000% base DMG to the enemy target with the highest Max HP…" | VERIFIED reading. It names neither a node nor a class |
-| AoE ATK, levels 4, 6 and 8 | enemy class | "Increases DMG taken by Boss Enemies by 50%." (the same sentence at each level) | VERIFIED reading. Played as squad DMG Amplification for the whole fight: ASSUMED, unchanged |
+| AoE ATK, levels 4, 6 and 8 | enemy class | "Increases DMG taken by Boss Enemies by 50%." (the same sentence at each level) | VERIFIED reading. Played as 0.5 squad DMG Amplification for the whole fight: an ASSUMED approximation, unchanged (see the open points) |
 
 Left as they are and not part of this defect: Trotter Virus and Mr. Yang's robot read the node type in
 `escapade.ts`; nothing in `gear.ts` or `affixes.ts` reads either flag wrongly, so neither file was edited.
@@ -468,21 +473,24 @@ rows. The numbers are from the test's A2-1 First Plane board.
 | Precise Demolition, enemy HP kept | 0.50 | 0.80 | both branches unchanged |
 | Sucker Punch, enemy HP kept | 0.98 (one wave) | 0.96 (two waves) | 1000% per wave, unchanged |
 | Tactical Eyepiece, squad Energy | 45 | 30 | 30 and ×1.5, unchanged |
-| AoE ATK at level 4 or more | +50% | nothing | 50%, unchanged |
+| AoE ATK at level 4 or more, squad DMG Amplification | +0.5 | nothing | 0.5, unchanged |
 | Aha's equipment with the node clause (20% + 12% in the fixture) | 0.20 | 0.32 | the item's own numbers |
-| AoE ATK against a Boss enemy at level 6 | +100% | +50% | 50%, unchanged |
-| AoE ATK against a Boss enemy at level 8 | +150% | +50% | 50%, unchanged |
+| AoE ATK against a Boss enemy at level 6, squad DMG Amplification | +1.0 | +0.5 | 0.5, unchanged |
+| AoE ATK against a Boss enemy at level 8, squad DMG Amplification | +1.5 | +0.5 | 0.5, unchanged |
 
 The last two rows are a second fault on the same line, found while checking the wording: stage 1 added 50% for each
-level reached, and no level says 100% or 150%. A Bond plays its highest active level, each level's text carries the
+level reached (1.0 and 1.5 of DMG Amplification), and no level says 100% or 150%. A Bond plays its highest active level, each level's text carries the
 sentence once, so it is 50%. The number is now the named constant `AOE_BOSS_DMG_TAKEN` in `combat.ts`. This is the
 one change here that touches a Boss node's numbers; it is a correction of how often a VERIFIED number is applied,
 not a new number.
 
 ### Tests
 
-`cw-fight-nodes.test.ts` is new (20 tests). The oracle gained `checkOpposition` and eight refusal cases (29 → 37).
-`cw-fight-assembly.test.ts` changed one line: its squad context passes `node` where it passed `boss: false`.
+`cw-fight-nodes.test.ts` is new (20 tests). The oracle gained `checkOpposition` and ten refusal cases (29 → 39).
+`cw-fight-assembly.test.ts` keeps its squad context as it was (`boss: false`, the older form) and gained one test,
+"takes the node as a legacy boss flag or as a node context, and the node context wins": the flag and the node
+context give the same squad for a Boss node and for a Combat node, only the node context gives an Encounter (the
+equipment's 20% + 12% and no Boss bonus), and with both given the node context is the one read.
 
 The new tests were run against stage 1's reading by putting the old flag back in the working tree
 (`ruleCtx` and the Bond context given "Encounter or Boss node", no wave count, AoE ATK added per level, Aha's
@@ -521,8 +529,12 @@ split is guarded in that direction too.
 
 The oracle (`cw-report-oracle.test.ts`) now also checks, for every fight it reads, from the events alone: the
 enemy classes and waves the node type allows, phases only on Boss enemies, Assassins only at Combat and Strategy
-nodes that have the affix, Squad HP hits only with a Squad Life Assassin, and Ultimate Instant only at a Boss node
-and exactly when under 100 was left.
+nodes that have the affix, Squad HP hit only by a Squad Life Assassin standing there, Action Value taken by an enemy
+only by a Time Assassin, and Ultimate Instant only at a Boss node and exactly when under 100 was left.
+
+That an Assassin stands in a fight and that it did something are witnessed under different names. The golden
+scenarios must show all of: "Time Assassin stands here", "Squad Life Assassin stands here", "Time Assassin took
+Action Value" and "Squad Life Assassin" (Squad HP actually lost, the witness the oracle had before this task).
 
 ### Working records
 
@@ -535,12 +547,33 @@ builder therefore shows as byte-identical records, which is what it should do.
 `baseline-2.0.1.json`, `saved-runs-2.0.1/` and `clear-rates-stage2-countdown.json` were not touched (`git diff` is
 empty for all three).
 
+### Corrections after review
+
+Codex reviewed the first version of this task and asked for two changes and two corrections of wording. All four
+were made. No record changed and nothing was re-recorded.
+
+- The oracle recorded "a Squad Life Assassin stands here" under the same name as "Squad HP was lost to one", so the
+  second could be satisfied by the first. They now have different names and both are required, and a Time Assassin's
+  Action Value has its own witness too. Checked by taking the damage witness out: "every golden scenario" then fails
+  although the Assassin still stands in the fight. Two refusal cases were added (a Squad HP hit, and a Time
+  Assassin's Action Value, written as another enemy's), which makes 39.
+- `SquadContext` had lost its `boss` field. It is back as a documented older input beside `node`, normalised once by
+  `squadNode()`, with `node` taking precedence; both forms and the precedence are tested (see Tests).
+- The comment on the AoE ATK Bond said squad DMG Amplification was "the same thing" as DMG taken while the Boss is
+  alone. It is not, because of the soft cap; the code and this document now call it an ASSUMED approximation and give
+  the size of the difference.
+- The equipment note for "an additional X in Encounter and Boss Nodes" said "doubled here". The second amount is its
+  own number (20% and 12% in the fixture). The note now reads "+12% more at this node" or "+12% more in Encounter
+  and Boss nodes", from the item's own text.
+
 ### Verification
 
 Run on 18 December 2026 on the finished task.
 
-- The coordinator's command (`tsc --noEmit`, `eslint src`, the whole Vitest suite): passes. 585 tests in 41 files,
-  584 passed and 1 skipped (the recorder of the frozen file).
+- The coordinator's command (`tsc --noEmit`, `eslint src`, the whole Vitest suite): passes. 605 tests in 43 files,
+  604 passed and 1 skipped (the recorder of the frozen file). That count includes the two test files of the
+  provenance task (defects 4, 7 and 8), which were in the working tree when the corrections after review were made;
+  the first version of this task ended on 585 tests in 41 files.
 - The golden comparison and the oracle ran in that suite without `CW_GOLDEN_UPDATE`.
 - **Not run:** the end-to-end tests and `next build`. No component and no page changed in this task.
 - **Not done:** the wording was not re-read from the snapshot file, which was not present; see above.
@@ -551,8 +584,11 @@ Run on 18 December 2026 on the finished task.
   are stage 1's ASSUMED numbers and were not changed here. The sentences of the + and ++ versions should be read
   when the snapshot is at hand.
 - Difficulty Modifier's sentence should be read from the snapshot; the reading is stage 1's.
-- AoE ATK's bonus is squad-wide DMG Amplification for the whole fight. That equals "DMG taken by Boss Enemies"
-  only while a Boss enemy is alone, which is how `enemyPlan` builds every Boss fight today. A Boss enemy with
-  followers would need the bonus on the enemy.
+- AoE ATK's bonus is played as 0.5 squad-wide DMG Amplification for the whole fight. This is an ASSUMED
+  approximation in two ways. It reaches the right hits only while a Boss enemy is alone, which is how `enemyPlan`
+  builds every Boss fight today; a Boss enemy with followers would need the bonus on the enemy. And it is not 50%
+  more damage: DMG Amplification goes through `damageFactor`'s soft cap, so 0.5 on a fighter with no other
+  amplification is about 44% more (0.5 / (1 + 0.5 / 4)), and less on a fighter who already has some. Playing it as
+  the wiki says needs a "DMG taken" multiplier on the enemy, which fights do not have.
 - The enemy counts per node type are the simulator's own since 2.0.1 (ASSUMED) and are now in one place,
   `enemyPlan`.

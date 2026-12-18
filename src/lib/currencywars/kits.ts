@@ -38,6 +38,8 @@ export const KIT_ACTIONS = {
   counter: { mult: 0.5 },
   ramp: { per: 0.12, max: 0.96 },
   breaker: 2,
+  // ASSUMED shares of the recipient's Max HP until 4.7 formulas are known.
+  // Equipment support scales both. Base Healing and Shield Strength are NOT PLAYED.
   heal: 0.12,
   shield: 0.18,
   energyGive: 10,

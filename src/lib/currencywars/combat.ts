@@ -193,8 +193,10 @@ export function itemEffect(pack: CwPack, name: string, ctx: ItemCtx): ItemEffect
     add("self", { spd: v(m) * k, dmg: v(m, 3) * k }); hit(`×${k} at ${ctx.stars}★`);
   } else if ((m = new RegExp(`DMG Amplification increases by ${NUM}, and they gain an additional ${NUM} in Encounter and Boss Nodes`, "i").exec(t))) {
     // The sentence names the node, so an Encounter counts even though it is fought as ordinary waves.
+    // The second amount is added to the first there; it is its own number on the page, not a doubling.
     const here = ctx.node ? encounterOrBossNode(ctx.node) : ctx.boss;
-    add("self", { dmg: v(m) + (here ? v(m, 3) : 0) }); hit(here ? "doubled here" : "doubles in Encounter/Boss nodes");
+    const more = `+${Math.round(v(m, 3) * 100)}% more`;
+    add("self", { dmg: v(m) + (here ? v(m, 3) : 0) }); hit(here ? `${more} at this node` : `${more} in Encounter and Boss nodes`);
   } else if ((m = new RegExp(`for every 10 SPD the wearer has, they gain ${NUM} On-Field Strength and ${NUM} Off-Field Strength`, "i").exec(t))) {
     add("self", { on: v(m) * 11, off: v(m, 3) * 11 }); hit("about 110 SPD assumed");
   } else if ((m = new RegExp(`if the wearer is (on|off)-field, increases their Lucky Strike DMG by ${NUM}`, "i").exec(t))) {
@@ -259,7 +261,10 @@ export const SUMMON_ASSUMED = {
   chimeraStarMult: 1.5,
 } as const;
 
-/** AoE ATK Bond, levels 4, 6 and 8: "Increases DMG taken by Boss Enemies by 50%" (VERIFIED). */
+/**
+ * AoE ATK Bond, levels 4, 6 and 8: "Increases DMG taken by Boss Enemies by 50%" (VERIFIED number).
+ * How it is played is an ASSUMED approximation (squad DMG Amplification, see the Bond below).
+ */
 export const AOE_BOSS_DMG_TAKEN = 0.5;
 
 export interface BondCtx {
@@ -358,8 +363,11 @@ export function bondEffect(pack: CwPack, b: BondState, ctx: BondCtx): BondEffect
       // It names the enemy's class, so it needs a Boss enemy and not a Boss node. A Bond plays its highest active
       // level only, so the amount is 50% at each of them (until stage 2 this added 50% per level reached: 100% at 6
       // and 150% at 8, which no level says).
-      // ASSUMED, as before: played as DMG Amplification for the whole squad for the whole fight. That is the same
-      // thing while the Boss is the only enemy, which is the only way the simulator builds one (enemyPlan).
+      // ASSUMED approximation, as before: played as DMG Amplification for the whole squad for the whole fight. It
+      // reaches the right hits while the Boss is the only enemy, which is the only way the simulator builds one
+      // (enemyPlan), but it is not the same amount as 50% more DMG taken: squad DMG Amplification goes through
+      // damageFactor's soft cap, so 0.5 on a fighter with no other amplification is about 44% more damage
+      // (0.5 / (1 + 0.5 / 4)), and less on one who already has some.
       if (ctx.boss && lvl >= 4) addTo(out.squad, { dmg: AOE_BOSS_DMG_TAKEN });
       if (lvl >= 6) out.summons.push({ name: "Soul", bond: name, emoji: "👻", spd: 300, share: lvl >= 8 ? 0.2 : 0.12, note: "records DMG taken by the highest-HP enemy and releases it as True DMG" });
       break;

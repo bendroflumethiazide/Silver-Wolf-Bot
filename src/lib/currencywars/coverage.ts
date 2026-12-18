@@ -10,6 +10,8 @@ import { effectCoverage, type EffectCoverage } from "./run";
 import { RULE_INFO } from "./rules";
 import { WIKI } from "../wiki/fandom";
 import type { CwPack } from "./sim";
+import { unusedBases } from "./stats";
+import { GENERIC_ENERGY } from "./fight/energy";
 
 export type Play = "played" | "partial" | "not-played" | "description";
 export type Position = "on" | "off";
@@ -195,7 +197,11 @@ export function coverageOf(pack: CwPack, stars = 1) {
     catch { parser = { status: "none", applied: [], missing: ["Unable to read plan"] }; }
     return { id: key(rarity, name), name, rarity, parser, approximation: RULE_INFO[name]?.approx };
   }).sort((a,b) => compare(a.id,b.id));
-  return { stars, characters, sentences, counts: countSentences(sentences), investments,
+  // Base stats are character-wide. Keep them outside the ability sentence totals.
+  const stats = characters.flatMap(({ owner, cost }) => unusedBases(pack, owner, stars).map(base => ({
+    id: key(owner, cost, stars, "base", base.key), owner, cost, stars, ...base,
+  })));
+  return { stars, characters, sentences, counts: countSentences(sentences), investments, stats, energy: GENERIC_ENERGY,
     inventory: {
       memoAndHelper: views.filter(v => v.memoHits && v.summons.length).map(v => v.id),
       others: sentences.filter(s => /other (?:enemy )?(?:targets?|enem\w*)|except (?:the )?(?:primary|main) target/i.test(s.text)).map(s => s.id),

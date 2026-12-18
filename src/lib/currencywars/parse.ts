@@ -349,6 +349,9 @@ export interface CwCharInfo {
   spd?: number[];
   healing?: number[];
   shield?: number[];
+  /** First three slots keep their legacy numeric zero for combat. Preserve
+   * which slots were actually blank or unreadable in the source table. */
+  missingStats?: string[];
   /** Hidden multipliers from the damage formula: base DMG Amplification, and per Eidolon level. */
   baseDmgAmp?: number;
   eidolonAmp?: number;
@@ -395,19 +398,28 @@ export function parseCharInfo(wikitext: string): CwCharInfo | null {
   const get = (k: string) => new RegExp(`^\\|\\s*${k}\\s*=\\s*([^\\n|]*)`, "m").exec(infobox)?.[1].trim() ?? "";
   const cost = Number(get("cost"));
   const fieldText = get("field").toLowerCase();
-  if (!cost || !fieldText) return null;
+  if (!Number.isFinite(cost) || cost <= 0 || !fieldText) return null;
   const field: CwField = fieldText.includes("/") ? "both" : fieldText.startsWith("off") ? "off" : "on";
   const details = template(wikitext, "Currency Wars Character Details") ?? wikitext;
   const dget = (k: string) => new RegExp(`^\\|\\s*${k}\\s*=\\s*([^\\n|]*)`, "m").exec(details)?.[1].trim() ?? "";
   // 1★–3★ always; a 4★ value only where the page has one.
-  const nums = (k: string) => { const v = [1, 2, 3, 4].map((i) => dget(`${k}${i}`)); return v.filter((x, i) => i < 3 || x !== "").map((x) => parseFloat(x) || 0); };
+  const missingStats: string[] = [];
+  const dmg = parseFloat(get("dmg"));
+  const nums = (k: string) => [1, 2, 3, 4].flatMap(i => {
+    const value = parseFloat(dget(k + i));
+    if (Number.isFinite(value)) return [value];
+    if (i === 4) return [];
+    missingStats.push(k + i);
+    return [0];
+  });
 
   const summaries: NonNullable<CwCharInfo["summaries"]> = [];
   for (let i = 1; i <= 6; i++) {
     const name = get(`ability${i}`);
     if (!name) continue;
     const types = [1, 2, 3, 4, 5, 6, 7, 8].map((k) => get(`ability${i}_type${k}`)).filter(Boolean);
-    const energy = Number(get(`energy${i}`)) || undefined;
+    const raw = get("energy" + i);
+    const energy = raw !== "" && Number.isFinite(Number(raw)) ? Number(raw) : undefined;
     summaries.push({ name, types, desc: cleanWikitext(param(infobox, `ability${i}_desc`)), energy });
   }
 
@@ -450,7 +462,9 @@ export function parseCharInfo(wikitext: string): CwCharInfo | null {
     bonds: ["bond1", "bond2", "bond3"].map(get).filter(Boolean),
     onField: nums("on_field"), offField: nums("off_field"), hp: nums("hp"),
     spd: nums("spd"), healing: nums("healing"), shield: nums("shield"),
-    baseDmgAmp: parseFloat(get("dmg")) || 0, eidolonAmp: parseFloat(get("eidolon")) || 0,
+    missingStats,
+    baseDmgAmp: Number.isFinite(dmg) ? dmg : undefined,
+    eidolonAmp: parseFloat(get("eidolon")) || 0,
     summaries, abilities, eidolons, lightCone, recommended, notes,
   };
 }

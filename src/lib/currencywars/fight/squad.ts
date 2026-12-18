@@ -3,7 +3,7 @@
  * part is preparation information only (who takes part, Aha's SPD), and the fight plays Elation itself (elation.ts).
  */
 import { resolveExpress, type ExpressSetup } from "./express";
-import { encounterOrBossNode, type NodeContext, type NodeKind } from "./nodeContext";
+import { describeNode, encounterOrBossNode, type NodeContext, type NodeKind } from "./nodeContext";
 import { addStats, bondEffect, HIDDEN_MMR_TIERS, itemEffect, offenseMult, powerMult, statLine, zeroStats, type BondCtx, type Stats, type Summon } from "../combat";
 import { ELATION_KITS, elationPrep, starOf, type AhaState, type MmrTier } from "../elation";
 import { ENGINE_ASSUMED, type CombatStar } from "../engine";
@@ -45,15 +45,30 @@ interface PlotMember {
   uid: number; name: string; cost: number; stars: number; place: "on" | "off"; bonds: string[];
 }
 
-export interface SquadContext {
+/**
+ * Where the squad fights. There are two ways to say it, and a caller must give one:
+ *
+ * - `node` (stage 2): the node's type and, separately, the enemy classes it is fought against (fight/nodeContext.ts).
+ *   This is the only form that can describe an Encounter, which is "an Encounter or Boss node" for equipment and has
+ *   no Boss enemy for Bonds and rules.
+ * - `boss` (the form every caller used until stage 2, kept so they keep working): one flag for both questions.
+ *   `true` is read as a Boss node fought against a Boss enemy, `false` as a Combat node fought against ordinary
+ *   waves. That is what the flag did for equipment, Bonds and Hidden MMR before; the node contexts it stands for are
+ *   built by `squadNode` below. (Stage 1's run also set it at Encounters, which was defect 3; the run now gives `node`.)
+ *
+ * `node` takes precedence: when it is given, `boss` is not read at all.
+ */
+export type SquadNodeInput = { node: NodeContext; boss?: boolean } | { node?: undefined; boss: boolean };
+
+/** The node context a squad input stands for: its `node`, or else the one its legacy `boss` flag means. */
+export function squadNode(input: SquadNodeInput): NodeContext {
+  return input.node ?? describeNode({ kind: input.boss ? "Boss" : "Combat", plane: 0, lastCombat: false });
+}
+
+export type SquadContext = SquadNodeInput & {
   placed: Placed[];
   touched: BondState[];
   bondContext: Omit<BondCtx, "placed" | "boss">;
-  /**
-   * The node the squad is resolved for: its type and, separately, the enemy classes it is fought against
-   * (fight/nodeContext.ts). Until stage 2 this was one `boss` flag that was also true at Encounter nodes.
-   */
-  node: NodeContext;
   av: number | null;
   singularity?: ItemContext["singularity"];
   aha: AhaState | null;
@@ -71,7 +86,7 @@ export interface SquadContext {
   // Both callbacks use offensive contributions. Display estimates never enter combat rules.
   plotBonus?: (member: PlotMember, all: PlotMember[], share: (member: PlotMember) => number) => { strength: number; spd: number };
   resolveRules?: (units: CombatUnit[], bonds: BondState[], summons: number, promotions: RuleCombat["starUp"]) => RuleCombat;
-}
+};
 
 export const SQUAD_WEIGHTS = {
   /** Extra for an advanced item the wiki lists as good on that character. */
@@ -205,7 +220,7 @@ function hiddenMmrTiers(pack: CwPack, x: Base, stats: Stats, node: NodeKind): Mm
 }
 
 // One final combat record. Keep power and noBonds for the existing estimates and UI only.
-function resolveFighter(pack: CwPack, x: Base, beforeSpeed: Stats, plot: number, noBonds: number, input: SquadContext) {
+function resolveFighter(pack: CwPack, x: Base, beforeSpeed: Stats, plot: number, noBonds: number, input: SquadContext, node: NodeContext) {
   const { u, eligible, place, info } = x;
   // Preserve the reference context exactly, without reversing a floating-point SPD addition.
   const referenceSpd = x.spd + beforeSpeed.spd;
@@ -225,7 +240,7 @@ function resolveFighter(pack: CwPack, x: Base, beforeSpeed: Stats, plot: number,
     profile: eligible ? profileOf(info, u.name, u.stars, place, u.cost, typicalMoves(pack)) : undefined,
     measurement: eligible ? kitScale(pack, u.name, u.stars, place, u.cost, info) : undefined,
     // Awesome Shades is read as equipment, so it gets the node's type like any other piece (none of its tiers names a node or an enemy).
-    hiddenMmr: hiddenMmrTiers(pack, x, stats, input.node.kind),
+    hiddenMmr: hiddenMmrTiers(pack, x, stats, node.kind),
     stats, plot, noBonds, power: x.display * powerMult(stats, place),
   };
 }
@@ -233,7 +248,9 @@ function resolveFighter(pack: CwPack, x: Base, beforeSpeed: Stats, plot: number,
 export type ResolvedFighter = ReturnType<typeof resolveFighter>;
 
 export function resolveSquad(pack: CwPack, input: SquadContext) {
-  const { placed, node, av, touched, store, rollCall7, robot } = input;
+  const { placed, av, touched, store, rollCall7, robot } = input;
+  // One description of the node from here on, whichever form the caller used (SquadNodeInput).
+  const node = squadNode(input);
   const characters = placed.filter((x) => !x.u.npc);
   const candidates = characters.filter(({ u, place }) => permits(infoOf(pack, u.name), place));
   const promotions = input.promotions?.(candidates.map((x) => x.u)) ?? new Map<number, { stars: 3 | 4 }>();
@@ -308,7 +325,7 @@ export function resolveSquad(pack: CwPack, input: SquadContext) {
   }
   const per = roster.map((x) => {
     const p = active.find((p) => p.x === x);
-    return resolveFighter(pack, x, p?.stats ?? zeroStats(), p?.plot ?? 0, p?.noBonds ?? 0, input);
+    return resolveFighter(pack, x, p?.stats ?? zeroStats(), p?.plot ?? 0, p?.noBonds ?? 0, input, node);
   });
   // Elation before the fight: who takes part and how fast Aha is. Information only; the fight plays Elation itself.
   const elation = elationPrep(
@@ -334,7 +351,7 @@ export function resolveSquad(pack: CwPack, input: SquadContext) {
       const stats = x.eligible
         ? addStats(addStats(unitItems(x.u, x.place, pack, ctx).self, squadItems), { ...store, spd: 0 })
         : zeroStats();
-      const fighter = resolveFighter(pack, x, stats, 0, 0, input);
+      const fighter = resolveFighter(pack, x, stats, 0, 0, input, node);
       return { ...m, fighter, power: fighter.offense };
     }
     // ASSUMED Bond shares apply to individual offensive contributions, never display Strength.
