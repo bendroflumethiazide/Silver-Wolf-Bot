@@ -1,8 +1,8 @@
 /**
  * Currency Wars 3.0, stage 1: who a hit reaches and how much of it lands (defects 6, 8, 9 and 10).
  *
- * Every fight here is played by simulateFight() with a random source the test controls: a flat fight must not ask
- * for a number at all, a "random" move gets a written list of picks, and a Lucky Strike roll gets one fixed value.
+ * Every fight here is played by simulateFight() with a random source the test controls. Flat fights skip spread
+ * and Lucky Strike rolls but can still draw targets. A "random" move gets a written list of picks.
  * Expected amounts are worked out by hand in the comments from the inputs; only ASSUMED constants are read from code.
  */
 import { describe, expect, it } from "vitest";
@@ -21,7 +21,7 @@ const hit = (mult: number, target: Hit["target"], count = 1): Hit => ({ mult, ta
 const QUIET = { atk: 0, spd: 20 } as const;
 const JAIL = "Get Out of Jail Free Card";
 
-/** A flat fight rolls nothing: any request for a random number fails the test. */
+/** For fights with no random choices left, including target picks. */
 const never = (): number => { throw new Error("a flat fight asked for a random number"); };
 /** A written list of rolls, in order; one more than written fails the test. */
 const rolls = (...list: number[]) => { let i = 0; return () => { if (i >= list.length) throw new Error(`roll ${i + 1} was not expected`); return list[i++]; }; };
@@ -285,6 +285,18 @@ describe("defect 9: Get Out of Jail Free Card holds for the whole attack that tr
     expect(out.events.filter((e) => e.kind === "boon")).toHaveLength(1);
   });
 
+  it("Execute from above 10% sets HP to exactly 10% on activation, so a separate attack can win", () => {
+    // 890 leaves 110, inside the 12% Execute range. Execute would kill, so the card sets 100.
+    // The old lower-bound check left 110 instead, and the next attack left 5 at timeout.
+    const hero = fa("Reaper", 890, 0, { profile: { execute: 0.12 } });
+    const out = simulateFight(fight([hero, fa("Closer", 105, -0.3)], guard(), { affixes: [JAIL] }), never);
+    expect(hpAt(out, 110).get("e0")).toBe(100);
+    expect(out.events.filter((e) => e.kind === "boon")).toHaveLength(1);
+    expect(out.events.filter((e) => e.kind === "hit").map((e) => [e.effect, e.amount]))
+      .toEqual([["a0:turn", 900], ["a1:turn", 100]]);
+    expect(out).toMatchObject({ won: true, kills: 1, dealt: [900, 100] });
+  });
+
   it("Break DMG of that attack is held too", () => {
     // 995 leaves 5 HP (0.5%): the card sets 100. The same attack breaks the enemy's Weakness (breaker ×3) and its
     // Break DMG on the broken enemy takes nothing (2.0.1: it defeated the enemy).
@@ -507,7 +519,7 @@ describe("defect 10: overkill carries what the hit really had left, once", () =>
     expect(attackOf(stalled, first)).toEqual(won);
     expect(stalled).toMatchObject({ won: true, end: 100, kills: 2 });
 
-    // The whole attack is never worth more than the 1 DMG the hit was cut to: 0.4, 0.4 and the 0.2 that is left.
+    // With no target modifiers the cut hit is worth 1 DMG in all. 0.4, 0.4 and the 0.2 that is left.
     const three = () => [fe("A", 0.4, QUIET), fe("B", 0.4, QUIET), fe("C", 5, QUIET)];
     const bounded = simulateFight(fight([fa("Hero", 1000)], three(), { affixes: ["Frontend Shutdown"], limit: 250 }), never);
     expect(attackOf(bounded, hits(bounded, "a0:turn")[0])).toEqual([["turn", "e0", 0.4], ["overkill", "e1", 0.4], ["overkill", "e2", 0.2]]);
@@ -517,6 +529,10 @@ describe("defect 10: overkill carries what the hit really had left, once", () =>
     const rust = simulateFight(fight([fa("Hero", 1000)], three(), { affixes: ["Frontend Shutdown", "Rusting Treasury"], idleItems: 10 }), never);
     expect(attackOf(rust, hits(rust, "a0:turn")[0])).toEqual([["turn", "e0", 0.4], ["overkill", "e1", 0.2]]);
     expectBounded(rust, 0.6);
+    // A broken target takes 10% extra once. The cut hit is worth 1.1 and carries just 0.6.
+    const breaker = fa("Breaker", 0, 0.3, { place: "off", profile: { breaker: 3 } });
+    const broken = simulateFight(fight([breaker, fa("Hero", 500)], [fe("A", 0.5, QUIET), fe("B", 2, QUIET)], { affixes: ["Frontend Shutdown"] }), never);
+    expect(attackOf(broken, hits(broken, "a1:turn")[0])).toEqual([["turn", "e0", 0.5], ["overkill", "e1", 0.6]]);
     // The Shutdown is used up by that attack: the next turn's hit is whole again.
     expect(kinds(bounded, 200)).toEqual(["a0:turn e2 4.8", "kill e2", "end"]);
   });
@@ -589,6 +605,7 @@ describe("damage attribution and totals agree, over many seeded fights", () => {
           const want = triggered(i) ? floor : Math.min(prev, floor);
           held++; if (e.effect!.endsWith(":dot")) heldTicks++;
           if (!triggered(i) && prev < floor - 1e-6) heldUnder++;
+          if (triggered(i) && Math.abs(set - floor) > 1e-6) throw new Error(`${label}: ${e.to} used its card but has ${set} HP instead of ${floor}`);
           if (set < want - 1e-6) throw new Error(`${label}: ${e.to} went under its card's floor (${set} for ${want}) during attack ${e.attack}`);
           if (!triggered(i) && set > prev + 1e-6) throw new Error(`${label}: ${e.to} was raised to ${set} by a later hit of attack ${e.attack}`);
         }

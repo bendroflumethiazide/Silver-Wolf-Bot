@@ -51,13 +51,14 @@
  *
  * A character's damage stays anchored to their wiki On/Off-Field Strength: their kit (Profile) decides HOW it is
  * delivered (Ultimates, AoE, DoT, follow-ups, counters, ramping), and `profileFactor` normalises each profile
- * against a plain attacker in two reference fights (a wave fight and a boss fight). So an AoE kit is better against
+ * against plain attackers in a reference fight (one wave or a boss). So an AoE kit is better against
  * waves and worse against a boss, a DoT kit better against fast enemies, a counter kit better when enemies attack a lot.
  */
 import { damageFactor } from "./combat";
 import { LIGHT_RAIL, type Express } from "./fight/express";
 import { createElation, elationActors, elationUltCost, type ElationAlly, type ElationIn } from "./elation";
 import { createClock, type Penalty } from "./fight/clock";
+import { createKitSizeCache } from "./fight/kitSize";
 import { allyId, createEffects, enemyId, type DamagePath, type DamageTag, type Effect } from "./fight/effects";
 import type { Hit } from "./moves";
 import type { Timeline, TlEvent, TlUnit } from "./timeline";
@@ -471,8 +472,12 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     // from lowering HP under 10%: when ANOTHER attack has taken the enemy under 10% in between, a later hit of the
     // held attack (a DoT tick, say) takes nothing and does not raise the enemy back to 10% (ASSUMED reading of
     // "won't drop below this value"; setting 10% again would be the card healing more than once).
-    if (held) { hpAfter = Math.max(hpAfter, triggers ? e.max * 0.1 : Math.min(before, e.max * 0.1)); amount = Math.max(0, before - hpAfter); }
-    else if (executes) { amount += hpAfter; hpAfter = 0; }
+    if (held) {
+      const floor = e.max * 0.1;
+      // Execute can trigger the card from ABOVE 10%. Its finishing blow still sets HP to exactly 10%.
+      hpAfter = triggers ? floor : Math.max(hpAfter, Math.min(before, floor));
+      amount = Math.max(0, before - hpAfter);
+    } else if (executes) { amount += hpAfter; hpAfter = 0; }
     // What this hit had left after the defeat, with every modifier in it (read by the overkill carry in `attack`).
     else if (hpAfter < 0) spare = amount - before;
     // The DMG really applied. The hit that triggers the card can also raise an enemy that was under 10%: that is
@@ -860,28 +865,5 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
   };
 }
 
-const factors = new Map<string, number>();
-/**
- * How much DMG a profile deals compared with a plain attacker of the same SPD, in a reference fight shaped like the
- * real one: the same countdown, a boss or two waves of three, enemies that attack at the real enemies' SPD but can't
- * knock anyone down, and three plain squadmates. A character's `hit` is their strength divided by this, so over a
- * fight that lasts the whole countdown every kit deals what its wiki Strength says, delivered its own way (an Ultimate
- * or ramping kit that never gets going in a short fight deals less; an AoE kit does better against waves than a boss).
- */
-export function profileFactor(profile: Profile | undefined, ctx: { limit: number | null; spd: number; boss: boolean; enemySpd?: number; energy?: number }): number {
-  if (!profile || !Object.keys(profile).length) return 1;
-  const limit = ctx.limit ?? 200;
-  const key = `${JSON.stringify(profile)}|${limit}|${Math.round(ctx.spd * 20)}|${ctx.boss ? 1 : 0}|${Math.round((ctx.enemySpd ?? 100) / 10)}|${Math.round((ctx.energy ?? 0) / 5)}`;
-  const hit = factors.get(key);
-  if (hit) return hit;
-  const ally = (name: string, p?: Profile): FighterIn => ({ name, cost: 3, stars: 1, place: "on", hit: 1, spd: ctx.spd, maxHp: 1e9, mit: 0, lucky: 0, luckyDmg: 0, profile: p, energy: p ? ctx.energy : 0 });
-  let s = 1;
-  const rng = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  const spd = ctx.enemySpd ?? 100;
-  const enemies: EnemyIn[] = ctx.boss ? [{ name: "boss", boss: true, hp: 1e9, atk: 1, spd, wave: 1, phases: 1 }] : [0, 1, 2].map((k) => ({ name: `e${k}`, hp: 1e9, atk: 1, spd, wave: 1 }));
-  const out = simulateFight({ allies: [ally("subject", profile), ally("p1"), ally("p2"), ally("p3")], enemies, limit, reviveCost: 0, boss: false, flat: true }, rng);
-  const plain = (out.dealt[1] + out.dealt[2] + out.dealt[3]) / 3;
-  const f = plain > 0 ? Math.max(0.25, out.dealt[0] / plain) : 1;
-  factors.set(key, f);
-  return f;
-}
+// Bind the simulator here so kitSize needs only engine types. Keep the existing profileFactor import path.
+export const { profileFactor, reset: resetKitSizeCache, size: kitSizeCacheSize } = createKitSizeCache(simulateFight);

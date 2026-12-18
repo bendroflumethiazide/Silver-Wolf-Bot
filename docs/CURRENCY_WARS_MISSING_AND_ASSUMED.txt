@@ -412,16 +412,18 @@ ASSUMED, because the pages do not settle it. The reasons are beside the code in 
   healing each time one of its hits lands.
 - Execute and the card. Execute takes an enemy from under the kit's share of HP to 0,
   which is under 1%, so it triggers the card like any defeat, and it cannot finish an
-  enemy the card is holding. In 2.0.1 Execute defeated the enemy without using the card.
+  enemy the card is holding. The triggering Execute leaves exactly 10% even when the
+  enemy had more than 10% left before Execute (task 8 review). In 2.0.1 Execute
+  defeated the enemy without using the card.
 - Carried overkill does not Execute. It is the rest of a hit that has landed already; an
   Execute would deal more than that hit had left. 2.0.1 let the carry Execute.
 - Carried overkill is dealt as it is. It does not gain the next enemy's Weakness Break
   vulnerability or anything the squad has earned since (Light Rail, Quintet), and an
   enemy's card stops it: nothing carries out of an enemy that was held.
 - A hit that Frontend Shutdown, Backend Shutdown or Stalled on Repeat cut to 1 DMG
-  carries like any other: what is left of that 1 DMG after the defeat goes on as it is.
-  The whole attack is never worth more than the cut hit (the pages give the 1 DMG and
-  say nothing about overkill).
+  carries what remains after the first enemy's damage taken modifiers and HP. Rusting
+  Treasury or Weakness Break can change that 1 DMG before the carry. The carry applies
+  neither again. The pages give the 1 DMG and say nothing about overkill.
 - Area actions carry nothing: an Express collision, the Robot, the Quintet Joint and an
   "all enemies" move are one hit per enemy.
 - ENGINE_ASSUMED.overkillCarry (1) is unchanged and stays ASSUMED: the whole leftover
@@ -430,6 +432,25 @@ ASSUMED, because the pages do not settle it. The reasons are beside the code in 
 Unchanged. Aventurine's "The Winner Takes It All" still does not read the Lucky Strike
 Rate (an ASSUMED 10% of his attacks, see 4). Faster, Luckier's Lucky Strike Rate is
 still an average over the countdown (stage 2).
+
+Stage 1, task 8. Repeatable kit measurements (fight/kitSize.ts, profiles.ts)
+
+ASSUMED as in 2.0.1. The simulator measures the kit against three plain allies with
+the same SPD. All four have hit size 1. One wave contains three enemies or a single
+boss with one phase. Ultimate Instant is off. Large HP and weak enemy attacks keep the
+comparison running. Flat removes spread and Lucky Strike rolls. A private fixed sequence
+still picks targets. Missing countdown, enemy SPD and extra Energy default to 200 AV,
+100 and 0. The factor is kit damage divided by mean plain damage with a minimum of 0.25,
+or 1 for an empty kit or no plain damage. The choice of reference, growth estimates and
+conversion of offensive Strength to ordinary hit size remain ASSUMED. Measurement uses
+its own fight and contributes no events, rolls or rewards to the player's battle.
+
+PLAYED. The cache uses the full profile, countdown, SPD, enemy SPD, extra Energy and
+boss flag after defaults, at the same precision as the measurement. In 2.0.1 calling
+one kit first could change another fight's damage. Both median tables now belong to
+the pack whose roster and pages they use. ASSUMED storage limit of 1,024 factors, with
+the oldest insertion evicted first, gives room for about 100 characters at four stars
+in both positions and further variations on the board. Eviction only costs a replay.
 
 Contents: 1. Characters · 2. Investment Environments and Strategies · 3. Data check notes · 4.
 Readings of unclear wiki text · 5. Every assumed number · 6. Pictures · 7. Features not built or not

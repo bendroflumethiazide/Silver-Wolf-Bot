@@ -158,8 +158,8 @@ damage per ally, report numbers, gold, HP, streak, bag, Trailblaze Power) differ
 fields that moved. Scenario names start with their family. It is empty now. It compares results, not hashes, so a
 task that only adds a field to the input or to events does not show up there.
 
-**Order.** `engine.profileFactor` keeps a cache for the life of the test worker (defect 13), so results can depend
-on what ran first. The golden build therefore always runs first in its worker (`beforeAll`), in one order:
+**Order.** Until task 8 the rounded key in `engine.profileFactor` let earlier fights change later results
+(defect 13). For comparison the golden build still runs first in its worker (`beforeAll`) in the original order,
 scenarios as listed, engine cases as listed, whole runs as listed. Add new scenarios at the end of their family's
 block.
 
@@ -890,7 +890,7 @@ and has no spread, but it still draws targets: the flat fights in which an enemy
   DMG and Ultimate Instant, with every carry ≤ the leftover before it and the events adding up to the hit; the
   spread and Rusting Treasury counted once; leftovers of exactly 1, of 0.5 and of 0, and a chain of twelve; no
   Execute on a carry; a hit cut to 1 DMG by Frontend Shutdown, Backend Shutdown and Stalled on Repeat carrying
-  what is left of it, with the whole attack worth 1 DMG at most (0.6 under Rusting Treasury).
+  what is left of it after target modifiers (0.6 under Rusting Treasury, 1.1 against a broken target).
 - The whole: 480 seeded fights (four squads, the third a slow DoT character and the fourth the same with a fast,
   weak second attacker; three line-ups, five affix sets). The events alone reproduce `dealt`, the viewer's HP never
   goes under 0, a `kill` is written exactly when the events have taken all the HP, no card is used twice, and
@@ -899,8 +899,8 @@ and has no spread, but it still draws targets: the flat fights in which an enemy
   enemy is healed only by the hit that triggers its card. The sweep checks that it meets held ticks, recorded
   rises and held hits on an enemy under 10%.
 
-Nineteen of the 22 fail on the task 6 code (run against it: the five source files swapped back, the tests as they
-are). The three that pass there pin behaviour this task had to keep, and say so: the engine rolling exactly the rate
+At the first review, nineteen of the then 22 failed on the task 6 code with the five source files swapped back.
+The three that passed there pin behaviour this task had to keep, including the engine rolling exactly the rate
 it is given, the flat fight, and overkill meeting the next enemy's card.
 
 ### Test corrections
@@ -1036,6 +1036,95 @@ for this task and once more for its first review, with `CW_GOLDEN_UPDATE=1`; the
 The clear-rate assertion in `currencywars-run.test.ts` passes as it was. End-to-end tests could not run (no build,
 no desktop server, no Playwright browser), as before.
 
+## Task 8. Repeatable reference measurements (defect 13)
+
+### Damage review
+
+Reviewed the merged task 7 code at `8c803d8` before changing the measurement. Line numbers below refer to that
+revision. The regressions are in `cw-fight-damage.test.ts`.
+
+| Code | Finding and coverage |
+| --- | --- |
+| `engine.ts:566-605` | Linked targets survive a killing main hit in waves of two and three. A defeated neighbour is skipped. Controlled random picks still follow the living on each hit. No defect found. |
+| `fight/squad.ts:210`, `engine.ts:268,437-444`, `elation.ts:363-365` | The base rate enters once. Rolls on either side of 5% and 25%, Lost Luck, forced results, flat fights and the Bond helper at 18% pass. No defect found. |
+| `engine.ts:451-487,783` | **Fixed here.** Execute can trigger the card when HP is still above 10%. At 1,000 HP an 890 hit left 110 before a 12% Execute. The card treated 100 as a minimum even on activation. It left 110 and the next 105 hit lost the fight with 5 HP remaining. Now the card sets 100, the events and totals read 900 and 100, and the second attack wins. Only later hits of the held id use a floor. The interleaved DoT test still prevents a second heal. |
+| `engine.ts:447,477,523-542` | Under Lead by Example, Lucky Strike and Ultimate Instant, 3,750 damage lands as 500, 600, 700 and 1,950. The carry uses no modifier twice. Added coverage for the author's open question about Shutdown against a broken target. Its 1 becomes 1.1 once, with 0.5 applied and 0.6 carried. No change to the carry. |
+
+The new Execute fight and the stricter 480-fight sweep both failed before the fix. The sweep now checks exact HP
+at activation as well as protection against later damage and repeat healing. No existing expectation was relaxed.
+
+### What was cached
+
+At `engine.ts:863-887` the unbounded map rounded three inputs only for the key. Whichever measurement ran first
+supplied both answers. These are independent measurements, rounded here for display.
+
+| Profile and countdown | Inputs sharing one old key | Factors in input order |
+| --- | --- | --- |
+| Counter ×1, 300 AV | Enemy SPD 96 and 104 | 2.529148 and 3.818182 |
+| Ultimate cost 100, 300 AV | SPD bonus −0.001 and +0.001 | 2.330935 and 1.628959 |
+| Same Ultimate, 110 AV | Extra Energy 49.99 and 50.01 | 0.821918 and 3.200000 |
+
+`fight/kitSize.ts` applies defaults once and serializes the profile and the exact reference inputs, including
+countdown and boss flag. It takes the simulator as an argument and imports only types from the engine.
+`engine.ts` binds the shared instance and keeps the existing `profileFactor` export for assembly, profiles and
+tests. Its `resetKitSizeCache` and `kitSizeCacheSize` expose test controls. The oldest insertion leaves before a
+miss would exceed 1,024 entries. This ASSUMED capacity covers about 100 characters × two positions × four stars
+with space for board variations. Reads leave the order alone.
+
+The actual reference always had **one** wave of three enemies or a single boss, despite the old comment about
+two waves. The same three plain allies, private target sequence, flat mode, growth, divisor and ASSUMED
+Strength conversion remain in place. Stage 3 can revisit the measurement.
+
+**Pack caches.** At `profiles.ts:24,93` both `TYP_MOVES` and `TYPICAL` used the page dictionary as the key
+even though both iterate the roster. Two packs sharing pages got whichever roster ran first. With the fixture
+pages, Kafka alone gives a third-star turn multiplier of 16 and typical growth of 9.1 for the missing test unit.
+Welt alone gives 1.8 and 3.411223. Both WeakMaps now use the pack snapshot. The medians still sort numerically
+and fall out of the cache with their pack. The regression checks both orders against independent packs.
+
+`cw-fight-kitsize.test.ts` covers the collisions, normalized defaults and reference shape, FIFO hits and eviction,
+the size bound through a second full turnover, reset and the shared-page packs. It rebuilds the real
+`main-combat-p1-elite` and `main-affix-lead-by-example` boards and compares the complete seeded `FightOut`
+and Feixiao's hit with independent cold measurements, in both orders and at capacity. The original three
+measurement tests failed before the change. A separate reverse replay of all 48 scenarios after resetting the
+factor cache matched every forward record.
+
+### Golden records and clear rates
+
+Nine scenarios moved. I traced the old keys in baseline order. At the 300 AV reference, `main-combat-p1`
+supplied Feixiao's factor and `main-combat-p1-elite` supplied Luocha's at enemy SPD 95.95. The nine boards at
+100.7 reused them. Feixiao's factor now goes from 2.34570 to 2.55849 and Luocha's from 0.82192 to 0.87736.
+Emulating the old rounded keys in memory reproduced all previous scenario, engine and run records.
+
+- `main-encounter-easy`, `main-encounter-hard`, `main-affix-showdown-encounter`, `main-affix-brawl-combat`,
+  `main-affix-jail`, `main-lucky-items`, `main-affix-lost-luck` and `main-affix-lead-by-example` have smaller
+  hits for Feixiao (1,365.45 to 1,251.89) and Luocha (2,204.31 to 2,065.02). Lead by Example wins at 182.04 AV
+  instead of 99.71. The other seven wins end at the same times.
+- `main-affix-time-assassin` changes Feixiao alone (639.47 to 586.28). It still loses at 271 AV, clearing
+  27.37% instead of 27.53%. No scenario changed outcome, kill count or settlement.
+
+A0-1 in baseline order after the golden build stayed at **34/40 smart (85%) and 0/40 passive**, unchanged from
+task 7. Smart losses were s3, s14, s17, s19, s34 and s39. The 2.0.1 baseline was 37/40 smart and 0/40 passive.
+The existing assertion and difficulty settings are unchanged.
+
+### Timing and verification
+
+Timed one `fightOdds(state, SP)` call at a time outside the simulator on Windows, Node v26.13.1, after loading
+the TypeScript modules. Used the level 10 Combat board `main-summons-dot-quintet` with Welt, Pearl, Natasha
+and Luocha added off-field at two stars without gear (uids 7 to 10). Each call includes team power and the
+default 30 replays. Each version ran in a fresh process, followed its first call with five warmups and timed
+31 more calls.
+
+| Time per call | Task 7 | Task 8 |
+| --- | --- | --- |
+| First | 36.03 ms | 38.18 ms |
+| Warm median | 2.27 ms | 2.60 ms |
+| Warm range | 2.06–4.18 ms | 2.08–4.61 ms |
+
+The first call took 2.15 ms longer and the warm median rose by 0.33 ms (about 15%) in this sample. The ranges
+overlap. Every call returned win and cleared 1, falls 0 and end 47.71642131935201. No precision or balance
+changes were made for speed. The coordinator passed typecheck, lint and all 508 tests in 33 files, including
+the golden comparison. Desktop end-to-end tests were outside that command and were not run.
+
 ## Golden records moved on purpose
 
 Later tasks: one line per rewrite of `golden-fights.json`: the task, which records moved (family or names), and why.
@@ -1052,3 +1141,4 @@ Later tasks: one line per rewrite of `golden-fights.json`: the task, which recor
 | 6 | all scenario Strength records, seven Express fights, both Quintet boards, `main-belobog-robot`, `main-boss-p3-rewards`, `engine-elation-helpers` | Played helper actions and stacks, Fuel from collisions, no minimum elapsed AV on entry wins. See task 6. |
 | 7 | all 48 scenario inputs; 43 scenario fights, 6 engine fights, both runs | The base 5% Lucky Strike Rate is in every character's resolved rate, so each ordinary hit draws one more random number (defect 8). Linked targets are fixed before a move's damage (defect 6), Get Out of Jail Free Card lasts the whole attack and its rise to 10% is recorded (defect 9), and overkill carries the real leftover once, without a roll (defect 10). See "Golden comparisons with task 6" under Task 7. |
 | 7 review | the 8 `elation-*` boards | The Bond's Aha is a helper without a character sheet: resolved Lucky Strike Rate 0 instead of 0.05 in all eight inputs, and in four fights Aha strikes less often (THEIR hits roll the Bond's rate alone). No result moved. See "Review of task 7" under Task 7. |
+| 8 | Nine main boards listed under task 8 | Feixiao and Luocha now use enemy SPD 100.7 for their reference instead of reusing 95.95. Only Feixiao changed on Time Assassin. All outcomes stayed the same. |
