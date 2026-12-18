@@ -10,10 +10,10 @@
  */
 import { simulateFight, type FightIn, type FightOut, type FighterIn, type Profile } from "../../../currencywars/engine";
 import type { Hit } from "../../../currencywars/moves";
-import { profileFor, profileSummary } from "../../../currencywars/profiles";
+import { profileFor, profileOf, profileSummary } from "../../../currencywars/profiles";
 import { createRng } from "../../../warp/simulator";
 import { fa, fe } from "./packs";
-import { STAGE2_PACK } from "./roster-stage2";
+import { STAGE2_PACK, STAGE2_SYNTHETIC } from "./roster-stage2";
 import { canon, plainFight, pretty, type Json } from "./scenarios";
 
 export interface Stage2Case { name: string; about: string; seed: string; input: FightIn }
@@ -23,6 +23,11 @@ const hit = (mult: number, target: Hit["target"], count = 1): Hit => ({ mult, ta
 export const kit = (name: string, stars: 1 | 2 | 3, place: "on" | "off", hitSize: number, extra: Partial<FighterIn> = {}): FighterIn => {
   const cost = STAGE2_PACK.characters.find((c) => c.name === name)!.cost;
   return fa(name, hitSize, 0, { cost, stars, place, profile: profileFor(STAGE2_PACK, name, stars, place, cost), ...extra });
+};
+/** An invented page of roster-stage2.ts (STAGE2_SYNTHETIC), read like any character's. */
+const synthetic = (name: string, stars: 1 | 2 | 3, place: "on" | "off", hitSize: number, extra: Partial<FighterIn> = {}): FighterIn => {
+  const info = STAGE2_SYNTHETIC[name];
+  return fa(name, hitSize, 0, { cost: info.cost, stars, place, profile: profileOf(info, name, stars, place, info.cost), ...extra });
 };
 const own = (name: string, hitSize: number, profile: Profile, extra: Partial<FighterIn> = {}): FighterIn => fa(name, hitSize, 0, { profile, ...extra });
 const line = (n: number, hp: number, extra: Parameters<typeof fe>[2] = {}, wave = 1) => Array.from({ length: n }, (_, i) => fe(`Foe ${wave}.${i + 1}`, hp, { atk: 120, wave, ...extra }));
@@ -80,7 +85,20 @@ export const STAGE2_CASES: Stage2Case[] = [
       own("Edge", 300, { hpCost: 0.2, execute: 0.1 }, { maxHp: 4000, lucky: 0.3, luckyDmg: 0.5 }),
       own("Keeper", 120, { heal: 0.12, shield: 0.18, energyGive: 10, advance: 0.2 }, { place: "off", support: 0.25 }),
     ], [...line(3, 6000, { spd: 150, atk: 420 }), ...line(2, 9000, { spd: 150, atk: 420 }, 2)]) },
+  // Added with the review of task 3. The thirteen fights above are all lost at the limit: none of them ends on a kill.
+  { name: "s2-won-with-support", seed: "cw3:s2:won",
+    about: "a fight that is won over two waves, by a squad with an HP cost, a Counter, a heal, a shield, Energy for allies and an advance: nothing of them follows the last kill",
+    input: fight([
+      own("Edge", 300, { hpCost: 0.2, counter: { mult: 0.5 } }, { maxHp: 4000 }),
+      own("Keeper", 120, { heal: 0.12, shield: 0.18, energyGive: 10, advance: 0.2 }, { place: "off", support: 0.25 }),
+    ], [...line(2, 800, { spd: 150, atk: 420 }), ...line(2, 800, { spd: 150, atk: 420 }, 2)]) },
+  { name: "s2-double-entry", seed: "cw3:s2:double-entry",
+    about: "an invented page with two separately named entering-combat rows: each row is an ability of its own, with its own effect and attack, against a row of three",
+    input: fight([synthetic("Double Entry", 2, "on", 300, { maxHp: 5000 })], line(3, 6000, { spd: 110 })) },
 ];
+
+/** Whether CW_GOLDEN_UPDATE asks for the record to be written: only the documented value "1" does. */
+export const recordsGolden = (value: string | undefined): boolean => value === "1";
 
 export interface Stage2Record { name: string; about: string; seed: string; kits: { name: string; place: string; summary: string[] }[]; input: FightIn; fight: FightOut }
 export const recordStage2 = (c: Stage2Case): Stage2Record => ({

@@ -112,12 +112,22 @@ function checkRecord(label: string, tl: Timeline) {
     expect(attacks.get(e.attack!) ?? e.from, `${where}: attack ${e.attack} is shared by two actors`).toBe(e.from);
     attacks.set(e.attack!, e.from!);
     expect(e.amount! >= 0 && Number.isFinite(e.amount), `${where} has no amount`).toBe(true);
+    // The HP an ability costs is paid by its owner and by nobody else (stage 2: every ability with a cost has its own effect).
+    if (effect!.path === "self-cost") expect(e.to, `${where}: an HP cost is paid by someone other than its owner`).toBe(e.from);
     if (e.kind === "hit" && units.get(e.from!)?.side === "enemy" && units.get(e.to!)?.side === "ally" && effect!.path === "enemy") enemyAttacks.set(e.attack!, e.from!);
     if (e.kind === "hit" && effect!.path === "counter") {
       const opened = counters.get(e.attack!);
       expect(opened?.from, `${where}: a Counter hit with no Counter opened for it`).toBe(e.from);
       if (opened!.hits++ === 0) expect(e.to, `${where}: the Counter's first hit misses the enemy it answers`).toBe(opened!.to);
     }
+  }
+  // Nothing an ability does follows the kill that wins a fight (stage 2, review of task 3). Read from the events
+  // alone: after the last kill of a won fight nobody deals or pays damage, no Counter answers, nobody is shielded and
+  // no ally heals.
+  const lastKill = tl.events.map((e) => e.kind).lastIndexOf("kill");
+  if (tl.won && lastKill >= 0) for (const e of tl.events.slice(lastKill + 1)) {
+    const acts = e.kind === "hit" || e.kind === "counter" || e.kind === "shield" || (e.kind === "heal" && units.get(e.from ?? "")?.side === "ally");
+    expect(acts, `${label}: ${e.kind} at seq ${e.seq} follows the kill that won the fight`).toBe(false);
   }
 }
 
@@ -536,6 +546,24 @@ describe("Counters against an independent reading of the events (stage 2)", () =
     expect(() => checkRecord("never opened", unopened)).toThrow(/no Counter opened/);
     const ally = copy("s2-two-counters-area"); first(ally).effect = first(ally).from === "a0" ? "a1:counter" : "a0:counter";
     expect(() => checkRecord("someone else's effect", ally)).toThrow(/belongs to someone else/);
+  });
+
+  it("refuses a heal, a shield or a hit after the kill that won, and an HP cost paid by someone else", () => {
+    const won = fights.filter((r) => r.fight.won);
+    expect(won.length).toBeGreaterThan(0);
+    for (const kind of ["heal", "shield", "hit"] as const) {
+      const tl = structuredClone(won[0].fight) as Timeline;
+      const end = tl.events.at(-1)!, model = tl.events.find((e) => e.kind === "hit" && e.from!.startsWith("a") && e.to!.startsWith("e"))!;
+      // Put in after everything else and before the end, as the first version of the dispatcher wrote it.
+      tl.events.splice(-1, 1, kind === "hit" ? { ...model, t: end.t, seq: end.seq } : { t: end.t, seq: end.seq, kind, from: "a0", to: "a0", amount: 5 }, { ...end, seq: end.seq! + 1 });
+      expect(() => checkRecord(`${kind} after the win`, tl), kind).toThrow(/follows the kill that won the fight/);
+    }
+    // The fight with an HP cost: the same record with the cost landing on a squadmate is not one the engine writes.
+    const costs = copy("s2-opening-and-support");
+    const cost = costs.events.find((e) => e.kind === "hit" && costs.effects!.find((x) => x.id === e.effect)!.path === "self-cost")!;
+    expect(cost.to).toBe(cost.from);
+    cost.to = cost.from === "a0" ? "a1" : "a0";
+    expect(() => checkRecord("a cost paid by a squadmate", costs)).toThrow(/an HP cost is paid by someone other than its owner/);
   });
 });
 

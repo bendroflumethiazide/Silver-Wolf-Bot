@@ -9,6 +9,7 @@
  */
 import { abilityCard } from "./abilities";
 import { ENERGY_ASSUMED } from "./fight/energy";
+import { namesOthers } from "./fight/targets";
 import { profileFactor, type Profile } from "./engine";
 import { kitEffect } from "./kits";
 import { describeCounter, describeHits, hasNumbers, hitsTotal, moveSet, MOVES_ASSUMED, type Hit } from "./moves";
@@ -52,7 +53,7 @@ export function profileOf(info: CwCharInfo | null | undefined, name: string, sta
   // The card ability: cast when Energy is full (numbers outside 40–400 on the wiki are charges, not Energy).
   const energy = card?.energy;
   if (energy === 0) p.zeroEnergyCost = true;
-  else if (energy !== undefined && energy >= 40 && energy <= ENERGY_ASSUMED.max) p.ult = { cost: energy, aoe: !!kit.ultAoe || /all enem|all targets/i.test(card?.desc ?? "") };
+  else if (energy !== undefined && energy >= 40 && energy <= ENERGY_ASSUMED.max) p.ult = { cost: energy, aoe: !!kit.ultAoe || (/all enem|all targets/i.test(card?.desc ?? "") && !namesOthers(card?.desc ?? "")) };
   // Blade: "When Blade is knocked down, action value is not deducted".
   if (/action value is not deducted/i.test(card?.desc ?? "")) p.noPenalty = true;
   // Moves with the wiki's own numbers replace the matching generic pieces.
@@ -60,7 +61,7 @@ export function profileOf(info: CwCharInfo | null | undefined, name: string, sta
   if (mv.spdMult && mv.spdMult > 0) p.spdMult = mv.spdMult;
   if (mv.energy !== undefined) p.energyPerAction = mv.energy;
   if (hasNumbers(mv)) {
-    p.moves = { turn: mv.turn, ult: p.ult ? mv.ult : undefined, followUp: mv.followUp, counter: mv.counter, ...(mv.counter && mv.counterRule && { counterRule: mv.counterRule }), dot: mv.dot, entry: mv.entry, brokenHit: mv.brokenHit };
+    p.moves = { turn: mv.turn, ult: p.ult ? mv.ult : undefined, followUp: mv.followUp, counter: mv.counter, ...(mv.counter && mv.counterRule && { counterRule: mv.counterRule }), dot: mv.dot, entry: mv.entry, ...(mv.entryRows && { entryRows: mv.entryRows }), brokenHit: mv.brokenHit };
     if (mv.turn) delete p.aoe;
     if (mv.followUp) delete p.followUp;
     if (mv.counter) delete p.counter;
@@ -167,7 +168,8 @@ export function profileSummary(p: Profile): string[] {
   if (mv?.followUp) out.push(`Follow-Up ATK (${mv.followUp.ownEvery ? `every ${mv.followUp.ownEvery} turns of their own` : mv.followUp.ownTurn ? "with each action" : mv.followUp.cap ? `up to ${mv.followUp.cap} between own turns` : `every ${mv.followUp.every} ally attacks`}): ${describeHits(mv.followUp.hits)}`);
   if (mv?.counter) out.push(`Counter (${describeCounter(mv.counterRule)}): ${describeHits(mv.counter)}`);
   if (mv?.dot) out.push(`DoT ${Math.round(mv.dot.mult * 100)}% for ${mv.dot.turns} turns`);
-  if (mv?.entry) out.push(`entering combat: ${describeHits(mv.entry)}`);
+  if (mv?.entryRows && mv.entryRows.length > 1) for (const r of mv.entryRows) out.push(`entering combat (${r.name}): ${describeHits(r.hits)}`);
+  else if (mv?.entry) out.push(`entering combat: ${describeHits(mv.entry)}`);
   if (p.dot) out.push("DoT");
   if (p.followUp) out.push("Follow-Up ATK");
   if (p.counter) out.push(`Counter (${describeCounter(p.counter.rule)})`);

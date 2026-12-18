@@ -7,14 +7,14 @@
  */
 import { describe, expect, it } from "vitest";
 import { kitSizeCacheSize, profileFactor, resetKitSizeCache, simulateFight, type FightIn, type FightOut, type Profile } from "../currencywars/engine";
-import { ABILITY_ASSUMED, abilityEffectId, compileAbilities, createAbilities, DEFAULT_COUNTER } from "../currencywars/fight/abilities";
+import { ABILITY_ASSUMED, abilityCostId, abilityEffectId, compileAbilities, createAbilities, DEFAULT_COUNTER } from "../currencywars/fight/abilities";
 import type { AbilityCause, AbilityDef } from "../currencywars/fight/abilityTypes";
 import { neighbours, reach, reached, targetOf, TARGET_WORDS } from "../currencywars/fight/targets";
 import { counterRuleOf, describeCounter, describeHits, hitsTotal, MOVES_ASSUMED, readHits, settleRiders, type Hit } from "../currencywars/moves";
-import { profileFor, profileSummary } from "../currencywars/profiles";
+import { profileFor, profileOf, profileSummary } from "../currencywars/profiles";
 import { createRng } from "../warp/simulator";
 import { fa, fe } from "./fixtures/cw/packs";
-import { STAGE2_PACK } from "./fixtures/cw/roster-stage2";
+import { STAGE2_PACK, STAGE2_SYNTHETIC } from "./fixtures/cw/roster-stage2";
 import { stable } from "./fixtures/cw/scenarios";
 
 const DAN = "Dan Heng • Imbibitor Lunae";
@@ -379,7 +379,7 @@ describe("abilities as data: ids, effects and hooks", () => {
     const ab = createAbilities([
       { id: "a0", place: "on", abilities: [def("fu", "ally-attack", "others", 2, { caps: { betweenOwnTurns: 1 } }), def("guard", "attacked", "self", 2), def("open", "fight-start", "self", 1, { once: true })] },
       { id: "a1", place: "on", abilities: [def("watch", "attacked", "squad", 1), def("back", "attacked", "self", 1)] },
-    ], { play: (owner, d, cause, counted) => log.push(`${owner}:${d.id}<${cause.actor}#${counted}`), holds: () => true });
+    ], { play: (owner, d, cause, counted) => log.push(`${owner}:${d.id}<${cause.actor}#${counted}`), holds: () => true, ended: () => false });
     ab.on("attacked", (n) => log.push(`heard attacked ${n.actor}>${n.victim}@${n.attack}`));
     ab.on("heal", (n) => log.push(`heard heal ${n.to} ${n.amount}`));
     ab.emit({ on: "fight-start", actor: "a0" }); ab.emit({ on: "fight-start", actor: "a0" });
@@ -403,8 +403,8 @@ describe("abilities as data: ids, effects and hooks", () => {
     ab.signal({ event: "heal", actor: "a1", to: "a0", amount: 12 });
     ab.signal({ event: "summon", actor: "a2" });
     expect(log.splice(0)).toEqual(["heard heal a0 12"]);
-    expect(() => createAbilities([{ id: "a0", place: "on", abilities: [def("x", "attacked", "self", 0)] }], { play: () => {}, holds: () => true })).toThrow(/at least 1/);
-    expect(() => createAbilities([{ id: "a0", place: "on", abilities: [def("x", "attacked", "self", 1), def("x", "entry", "self", 1)] }], { play: () => {}, holds: () => true })).toThrow(/defined twice/);
+    expect(() => createAbilities([{ id: "a0", place: "on", abilities: [def("x", "attacked", "self", 0)] }], { play: () => {}, holds: () => true, ended: () => false })).toThrow(/at least 1/);
+    expect(() => createAbilities([{ id: "a0", place: "on", abilities: [def("x", "attacked", "self", 1), def("x", "entry", "self", 1)] }], { play: () => {}, holds: () => true, ended: () => false })).toThrow(/defined twice/);
   });
 
   it("plays the opening shield and the turn-end support in the stage 1 order", () => {
@@ -413,6 +413,165 @@ describe("abilities as data: ids, effects and hooks", () => {
     expect(support[0]).toMatchObject({ t: 0, kind: "shield", from: "a1" });
     expect(support.slice(1).every((e) => e.kind === "heal" && e.from === "a1" && e.to === "a0")).toBe(true);
     expect(support.length).toBeGreaterThan(1);
+  });
+});
+
+describe("after review: the end of the fight, one attack per activation, costs and entering-combat rows", () => {
+  const weak = { main: "weakest", fallback: "weakest" } as const;
+  /** Everything a fight wrote after its last kill. */
+  const afterLastKill = (out: FightOut) => out.events.slice(out.events.map((e) => e.kind).lastIndexOf("kill") + 1).map((e) => e.kind);
+  /** Heals, shields and boons in order: time, kind, giver and the amount (a heal's; the other two carry none). */
+  const support = (out: FightOut) => out.events.filter((e) => e.kind === "heal" || e.kind === "shield" || e.kind === "boon").map((e) => [e.t, e.kind, e.from, Math.round(e.amount ?? 0)]);
+  // Support after the character's own move: a heal, a shield, Energy and a timed modifier.
+  const mend: AbilityDef = { id: "mend", source: "Mend", trigger: { on: "own-move", scope: "self", count: 1 }, duration: 2, effects: [{ kind: "heal", share: 0.5 }, { kind: "shield", share: 0.2 }, { kind: "energy", amount: 10 }, { kind: "modifier", stat: "dmg-dealt", value: 0.5, to: "squad" }] };
+
+  it("nothing follows the hit that wins the fight: not an own-move ability, not the rest of the ability that won", () => {
+    // The turn move costs 30% of 1000 HP and deals 160: the only enemy falls. The first version then played Mend,
+    // which healed the 300 HP back, shielded and marked the squad before the fight's end was written.
+    const edge = (abilities: AbilityDef[], more: Profile = {}) => [fa("Edge", 100, 0, { maxHp: 1000, profile: { hpCost: 0.3, abilities, ...more } })];
+    const won = play(flat(edge([mend]), [fe("Last", 120, { atk: 0, spd: 1 })], 300));
+    expect(won.won).toBe(true);
+    expect(won.events.filter((e) => e.kind === "hit").map((e) => [e.effect, Math.round(e.amount!)])).toEqual([["a0:self-cost", 300], ["a0:turn", 120]]);
+    expect(afterLastKill(won)).toEqual(["end"]);
+    expect(support(won)).toEqual([]);
+    // The same squad with a second wave still to come: the fight is not decided, so Mend is played (the test above is not empty).
+    const more = play(flat(edge([mend]), [fe("First", 120, { atk: 0, spd: 1 }), fe("Second", 1e9, { atk: 0, spd: 1, wave: 2, elite: true })], 150));
+    expect(support(more)).toEqual([[100, "heal", "a0", 300], [100, "shield", "a0", 0], [100, "boon", "a0", 0]]);
+    // An ability that wins with its first effect: the heal and the shield listed after the hits are not played.
+    const finisher: AbilityDef = { id: "finisher", source: "Finisher", path: "follow-up", trigger: { on: "own-move", scope: "self", count: 1 }, target: weak, effects: [{ kind: "hits", hits: [hit(5, "one")] }, { kind: "heal", share: 0.5 }, { kind: "shield", share: 0.2 }] };
+    const last = play(flat(edge([finisher], { moves: { turn: [hit(0.1, "one")] } }), [fe("Last", 400, { atk: 0, spd: 1, elite: true })], 300));
+    expect(last.won).toBe(true);
+    expect(last.events.filter((e) => e.kind === "hit").map((e) => [e.effect, Math.round(e.amount!)])).toEqual([["a0:self-cost", 300], ["a0:turn", 10], ["a0:finisher", 390]]);
+    expect(afterLastKill(last)).toEqual(["end"]);
+    expect(support(last)).toEqual([]);
+    // Against an enemy that survives it, the same ability goes on to its heal and its shield.
+    const on = play(flat(edge([finisher], { moves: { turn: [hit(0.1, "one")] } }), [fe("Wall", 1e9, { atk: 0, spd: 1, elite: true })], 150));
+    expect(support(on)).toEqual([[100, "heal", "a0", 300], [100, "shield", "a0", 0]]);
+  });
+
+  it("nothing follows a winning Counter or a winning entering-combat move: reactive and opening abilities stop too", () => {
+    // Reactive: the Counter to the first attack defeats the only enemy. Balm (a heal after every attack on the
+    // character) is listed after the Counter and was played after the kill.
+    const balm: AbilityDef = { id: "balm", source: "Balm", trigger: { on: "attacked", scope: "self", count: 1 }, effects: [{ kind: "heal", share: 0.5 }] };
+    const guard = (hp: number) => play(flat([still("Guard", { counter: { mult: 10 }, abilities: [balm] }, { maxHp: 1000 }), still("Friend", { counter: { mult: 10 } }, { place: "off" })], [fe("Biter", hp, { atk: 100, spd: 250, elite: true })], 60));
+    const won = guard(500);
+    expect(won.won).toBe(true);
+    expect(counters(won).map((c) => c.from)).toEqual(["a0"]);
+    expect(afterLastKill(won)).toEqual(["end"]);
+    expect(support(won)).toEqual([]);
+    // The enemy survives: Balm heals what the attack took, and the squadmate's Counter answers as well.
+    const lived = guard(1e9);
+    expect(counters(lived).map((c) => c.from)).toEqual(["a0", "a1"]);
+    expect(support(lived)).toEqual([[40, "heal", "a0", 100]]);
+    // Opening: the entering-combat hit defeats the only enemy. Ward (a shield on entering combat) and the second
+    // character's entering-combat hit were played after it.
+    const ward: AbilityDef = { id: "ward", source: "Ward", trigger: { on: "entry", scope: "self", count: 1 }, once: true, effects: [{ kind: "shield", share: 0.2 }] };
+    const opener = (hp: number) => play(flat([still("Opener", { moves: { turn: [hit(1, "one")], entry: [hit(5, "all")] }, abilities: [ward] }), still("Second", { moves: { turn: [hit(1, "one")], entry: [hit(1, "all")] } })], [fe("Sentry", hp, { atk: 0, spd: 1, elite: true })], 60));
+    const opened = opener(400);
+    expect(opened.won).toBe(true);
+    expect(opened.events.filter((e) => e.kind === "hit").map((e) => e.effect)).toEqual(["a0:entry"]);
+    expect(afterLastKill(opened)).toEqual(["end"]);
+    expect(support(opened)).toEqual([]);
+    const stood = opener(1e9);
+    expect(stood.events.filter((e) => e.kind === "hit").map((e) => e.effect)).toEqual(["a0:entry", "a1:entry"]);
+    expect(support(stood).map((x) => x[1])).toEqual(["shield"]);
+    // The dispatcher itself: once the host says the fight is decided it counts nothing and plays nothing, and an
+    // ability that decides it is the last one played for that event. The listeners still hear the event.
+    let ended = false;
+    const log: string[] = [];
+    const def = (id: string): AbilityDef => ({ id, source: id, trigger: { on: "own-move", scope: "self", count: 1 }, effects: [] });
+    const ab = createAbilities([{ id: "a0", place: "on", abilities: [def("first"), def("winner"), def("after")] }], { play: (_o, d) => { log.push(d.id); if (d.id === "winner") ended = true; }, holds: () => true, ended: () => ended });
+    ab.on("own-move", () => log.push("heard"));
+    ab.emit({ on: "own-move", actor: "a0" });
+    expect(log.splice(0)).toEqual(["first", "winner", "heard"]);
+    expect(ab.state("a0", "after")).toMatchObject({ count: 0, uses: 0 });
+    ab.emit({ on: "own-move", actor: "a0" });
+    expect(log.splice(0)).toEqual(["heard"]);
+    expect(ab.state("a0", "first")).toMatchObject({ count: 0, uses: 1 });
+  });
+
+  it("one activation of a damaging ability is one attack, with the HP it costs, whatever its path or trigger", () => {
+    const hitsAt = (out: FightOut, t: number) => out.events.filter((e) => e.kind === "hit" && e.t === t).map((e) => [e.effect, e.from, e.to, Math.round(e.amount!), e.attack]);
+    // A Follow-Up ATK written out in full: 10% of current HP, then 200% and 50% to one enemy. The first version
+    // opened an attack only for the turn move and for Counters: the cost was skipped and each hit had its own attack.
+    const chase: AbilityDef = { id: "chase", source: "Chase", path: "follow-up", trigger: { on: "own-move", scope: "self", count: 1 }, target: weak, effects: [{ kind: "hp-cost", share: 0.1 }, { kind: "hits", hits: [hit(2, "one")] }, { kind: "attack", mult: 0.5, aoe: false }] };
+    const chaser: Profile = { moves: { turn: [hit(1, "one")] }, abilities: [chase] };
+    const out = play(flat([fa("Chaser", 100, 0, { maxHp: 1000, profile: chaser })], [fe("Wall", 1e9, { atk: 0, spd: 1, elite: true })], 150));
+    expect(out.effects.filter((e) => e.owner === "a0").map((e) => [e.id, e.path, e.source])).toEqual([["a0:turn", "turn", "turn move"], ["a0:chase", "follow-up", "Chase"], ["a0:chase:self-cost", "self-cost", "HP cost of Chase"], ["a0:break", "break", "Weakness Break"], ["a0:overkill", "overkill", "overkill carried to the next enemy"]]);
+    const first = hitsAt(out, 100);
+    const [turnAt, chaseAt] = [first[0][4], first[1][4]];
+    expect(first).toEqual([["a0:turn", "a0", "e0", 100, turnAt], ["a0:chase:self-cost", "a0", "a0", 100, chaseAt], ["a0:chase", "a0", "e0", 200, chaseAt], ["a0:chase", "a0", "e0", 50, chaseAt]]);
+    expect(chaseAt).not.toBe(turnAt);
+    expect(abilityCostId("a0", chase)).toBe("a0:chase:self-cost");
+    expect(abilityCostId("a0", { id: "turn" })).toBe("a0:self-cost");
+    // With no enemy standing in the wave a damaging ability is not used, so nothing is paid for it: the turn move
+    // clears the first wave, and Chase waits for the next turn.
+    const waves = play(flat([fa("Chaser", 100, 0, { maxHp: 1000, profile: chaser })], [fe("Small", 50, { atk: 0, spd: 1 }), fe("Wall", 1e9, { atk: 0, spd: 1, wave: 2, elite: true })], 250));
+    expect(hitsAt(waves, 100).map((h) => h[0])).toEqual(["a0:turn"]);
+    expect(ABILITY_ASSUMED.use.emptyWave).toBe("not used");
+    expect(hitsAt(waves, 200).map((h) => [h[0], h[3]])).toEqual([["a0:turn", 100], ["a0:chase:self-cost", 100], ["a0:chase", 200], ["a0:chase", 50]]);
+    // A second ability on the character's own turn with a cost of its own. The first version recorded every cost
+    // under "<actor>:self-cost", which is only registered for a kit with `hpCost`: this fight threw.
+    const rite: AbilityDef = { id: "rite", source: "Rite", path: "turn", trigger: { on: "own-turn", scope: "self", count: 1 }, target: weak, effects: [{ kind: "hp-cost", share: 0.2 }, { kind: "hits", hits: [hit(3, "one")] }] };
+    const ritual = play(flat([fa("Ritual", 100, 0, { maxHp: 1000, profile: { moves: { turn: [hit(1, "one")] }, abilities: [rite] } })], [fe("Wall", 1e9, { atk: 0, spd: 1, elite: true })], 150));
+    const second = hitsAt(ritual, 100);
+    expect(second.map((h) => h.slice(0, 4))).toEqual([["a0:turn", "a0", "e0", 100], ["a0:rite:self-cost", "a0", "a0", 200], ["a0:rite", "a0", "e0", 300]]);
+    expect(second[1][4]).toBe(second[2][4]);
+    expect(second[1][4]).not.toBe(second[0][4]);
+    expect(ritual.effects.some((e) => e.id === "a0:self-cost")).toBe(false);
+    // The turn move's own cost keeps the stage 1 effect beside another ability's, and a cost on an ability that
+    // deals no damage is an attack of its own under the cost's effect.
+    const pact: AbilityDef = { id: "pact", source: "Pact", trigger: { on: "turn-end", scope: "self", count: 1 }, effects: [{ kind: "hp-cost", share: 0.5 }, { kind: "shield", share: 0.2 }] };
+    const both = play(flat([fa("Pledged", 100, 0, { maxHp: 1000, profile: { hpCost: 0.2, abilities: [pact] } })], [fe("Wall", 1e9, { atk: 0, spd: 1, elite: true })], 150));
+    expect(both.effects.filter((e) => e.path === "self-cost").map((e) => [e.id, e.source])).toEqual([["a0:self-cost", "HP cost of the turn move"], ["a0:pact:self-cost", "HP cost of Pact"]]);
+    const third = hitsAt(both, 100);
+    expect(third.map((h) => h.slice(0, 4))).toEqual([["a0:self-cost", "a0", "a0", 200], ["a0:turn", "a0", "e0", 140], ["a0:pact:self-cost", "a0", "a0", 400]]);
+    expect(third[0][4]).toBe(third[1][4]);
+    expect(third[2][4]).not.toBe(third[1][4]);
+    expect(both.events.filter((e) => e.kind === "shield").map((e) => [e.t, e.from])).toEqual([[100, "a0"]]);
+  });
+
+  it("two entering-combat rows of a page are two abilities: their own sources, effects and attacks", () => {
+    const name = "Double Entry";
+    const info = STAGE2_SYNTHETIC[name];
+    const p = profileOf(info, name, 1, "on", 2);
+    // The page's rows keep their names and their own hits. The first version put them in one list: both rows dealt
+    // through "a0:entry", as one attack.
+    expect(p.moves!.entryRows!.map((r) => [r.name, r.hits.map((h) => [h.mult, h.target, h.count])])).toEqual([["Overture", [[0.6, "all", 1]]], ["Prelude", [[1.5, "one", 1]]]]);
+    expect(p.moves!.entry!.map((h) => [h.mult, h.target])).toEqual([[0.6, "all"], [1.5, "one"]]);
+    const defs = compileAbilities(p, { ultMult: 3 }).filter((d) => d.path === "entry");
+    expect(defs.map((d) => [d.id, d.source, d.once, d.trigger.on])).toEqual([["entry", "entering combat: Overture", true, "entry"], ["entry:2", "entering combat: Prelude", true, "entry"]]);
+    expect(profileSummary(p).filter((s) => s.startsWith("entering combat"))).toEqual(["entering combat (Overture): 60% to all enemies", "entering combat (Prelude): 150% to one enemy"]);
+    const fight = (profile: Profile) => play(flat([still(name, profile)], [fe("Big", 1e9, { atk: 0, spd: 1, elite: true }), fe("Small", 1e8, { atk: 0, spd: 1, elite: true })], 60));
+    const out = fight(p);
+    expect(out.effects.filter((e) => e.path === "entry").map((e) => [e.id, e.owner, e.source])).toEqual([["a0:entry", "a0", "entering combat: Overture"], ["a0:entry:2", "a0", "entering combat: Prelude"]]);
+    const opening = out.events.filter((e) => e.kind === "hit" && e.t === 0);
+    const [one, two] = [opening[0].attack, opening[2].attack];
+    expect(opening.map((e) => [e.effect, e.to, Math.round(e.amount!), e.attack])).toEqual([["a0:entry", "e0", 60, one], ["a0:entry", "e1", 60, one], ["a0:entry:2", "e1", 150, two]]);
+    expect(two).not.toBe(one);
+    // Each is used once: nothing else of either follows in the fight.
+    expect(out.events.filter((e) => e.kind === "hit" && (e.effect === "a0:entry" || e.effect === "a0:entry:2"))).toHaveLength(3);
+    // A page with one such row is the one stage 1 ability, under the id and the source it always had.
+    const single = profileOf({ ...info, abilities: info.abilities!.map((g) => ({ ...g, list: g.list.filter((r) => r.name !== "Prelude") })) }, name, 1, "on", 2);
+    expect(single.moves!.entryRows).toBeUndefined();
+    expect(single.moves!.entry!.map((h) => [h.mult, h.target])).toEqual([[0.6, "all"]]);
+    expect(fight(single).effects.filter((e) => e.path === "entry").map((e) => [e.id, e.source])).toEqual([["a0:entry", "entering combat"]]);
+    expect(profileSummary(single).filter((s) => s.startsWith("entering combat"))).toEqual(["entering combat: 60% to all enemies"]);
+  });
+
+  it("an Ultimate card that names every enemy except the primary target is not an all-enemy Ultimate", () => {
+    // profiles.ts read the card's description with /all enem|all targets/ alone. Feixiao's fixture sentence stands in
+    // for a card here: the real card description was not available to check.
+    const base = STAGE2_PACK.info!.Feixiao;
+    const card = (desc: string) => profileOf({ ...base, summaries: base.summaries!.map((s) => ({ ...s, desc })) }, "Feixiao", 1, "on", 3);
+    const others = card('When Feixiao promotes to "Cloud Marshal," each hit of the Ultimate evolves to deal additional Wind DMG equal to 60%/66%/72% of her ATK to all enemy targets except the primary target.');
+    expect(others.ult).toMatchObject({ cost: 100, aoe: false });
+    expect(profileSummary(others).some((s) => /all enemies/.test(s))).toBe(false);
+    expect(card("Deals Wind DMG to all other enemy targets.").ult).toMatchObject({ aoe: false });
+    // A card that does name every enemy still is one.
+    const all = card("Deals Wind DMG to all enemies.");
+    expect(all.ult).toMatchObject({ cost: 100, aoe: true });
+    expect(profileSummary(all).some((s) => /\(all enemies\)/.test(s))).toBe(true);
   });
 });
 

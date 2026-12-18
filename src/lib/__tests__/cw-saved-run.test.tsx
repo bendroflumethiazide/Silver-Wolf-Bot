@@ -204,6 +204,20 @@ describe("restoring Currency Wars runs", () => {
       const events = flatFight.events.map((e, i) => (i === at ? { ...e, ...bad } : e));
       expect(loadSavedRun({ ...result, last: { ...result.last, timeline: { ...flatFight, events } } }).run, JSON.stringify(bad)).toBeNull();
     }
+    // A Counter event says who answers whom, through which effect, with which attack, which attack it answers and
+    // after how many: each is required, and the three numbers are whole and above zero. The first version of the
+    // schema left them all optional, so an event with only its kind and its time loaded.
+    const withCounter = (change: (e: Record<string, unknown>) => Record<string, unknown>) =>
+      loadSavedRun({ ...result, last: { ...result.last, timeline: { ...flatFight, events: flatFight.events.map((e, i) => (i === at ? change({ ...e }) : e)) } } }).run;
+    expect(withCounter((e) => e)).not.toBeNull();
+    expect(withCounter((e) => ({ kind: "counter", t: e.t })), "only kind and t").toBeNull();
+    for (const field of ["from", "to", "effect", "attack", "answers", "stacks"]) expect(withCounter((e) => { delete e[field]; return e; }), `without ${field}`).toBeNull();
+    for (const bad of [{ attack: 0 }, { attack: 1.5 }, { answers: 0 }, { answers: -3 }, { stacks: 0 }, { stacks: 2.5 }, { effect: "" }, { from: "" }, { to: "" }])
+      expect(withCounter((e) => ({ ...e, ...bad })), JSON.stringify(bad)).toBeNull();
+    // The requirement is the Counter event's alone: another event keeps its optional fields, and a timeline with no
+    // Counter event (every fight saved before stage 2) loads as it did.
+    const noCounters = { ...flatFight, events: flatFight.events.filter((e) => e.kind !== "counter") };
+    expect(loadSavedRun({ ...result, last: { ...result.last, timeline: noCounters } }).run?.last?.timeline).toEqual(noCounters);
     // The viewer plays the stored events back: the Counter is announced in the feed at its moment.
     const timeline = loadSavedRun({ ...result, last: { ...result.last, timeline: flatFight } }).run!.last!.timeline!;
     const counter = timeline.events.find((e) => e.kind === "counter")!;

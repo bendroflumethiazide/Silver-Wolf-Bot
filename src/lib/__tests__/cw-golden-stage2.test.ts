@@ -14,10 +14,11 @@ import { describe, expect, it } from "vitest";
 import { resetKitSizeCache, simulateFight } from "../currencywars/engine";
 import { createRng } from "../warp/simulator";
 import { firstDiff, plainFight, stable, type Json } from "./fixtures/cw/scenarios";
-import { buildStage2, STAGE2_CASES, stage2Text } from "./fixtures/cw/scenarios-stage2";
+import { buildStage2, recordsGolden, STAGE2_CASES, stage2Text } from "./fixtures/cw/scenarios-stage2";
 
 const FILE = join(fileURLToPath(new URL("./fixtures/cw/", import.meta.url)), "golden-stage2.json");
-const UPDATE = !!process.env.CW_GOLDEN_UPDATE && process.env.CW_GOLDEN_UPDATE !== "0";
+// Only the documented value records: "true", "yes" or any other text leaves the file alone and compares.
+const UPDATE = recordsGolden(process.env.CW_GOLDEN_UPDATE);
 
 describe("Currency Wars stage 2 golden fights", () => {
   it("plays every stage 2 character fight exactly as recorded", () => {
@@ -46,9 +47,17 @@ describe("Currency Wars stage 2 golden fights", () => {
     for (const r of first) expect(stable(again.find((x) => x.name === r.name)!.fight), r.name).toBe(stable(r.fight));
   });
 
+  it("records only for CW_GOLDEN_UPDATE=1, never for another value of the variable", () => {
+    expect(recordsGolden("1")).toBe(true);
+    // The first version of this guard recorded for every text but "0": "false" overwrote the file.
+    for (const value of [undefined, "", "0", "false", "true", "no", "yes", "01", " 1", "1 ", "2"]) expect(recordsGolden(value), String(value)).toBe(false);
+  });
+
   it("has a fight for each rule this stage changes or must keep", () => {
     const text = STAGE2_CASES.map((c) => `${c.name}: ${c.about}`).join("\n");
-    for (const word of ["Counter", "other enemy targets", "except the primary target", "adjacent", "random", "Follow-Up ATK", "entering-combat", "shield", "heal"]) expect(text, word).toContain(word);
+    for (const word of ["Counter", "other enemy targets", "except the primary target", "adjacent", "random", "Follow-Up ATK", "entering-combat", "shield", "heal", "is won", "two separately named entering-combat rows"]) expect(text, word).toContain(word);
+    // A fight that ends on a kill is in the record: the end-of-fight rules are replayed too.
+    expect(buildStage2().filter((r) => r.fight.won).map((r) => r.name)).toEqual(["s2-won-with-support"]);
     for (const c of STAGE2_CASES) expect(c.name.startsWith("s2-"), c.name).toBe(true);
   });
 });

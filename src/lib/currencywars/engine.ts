@@ -66,7 +66,7 @@ import { LIGHT_RAIL, type Express } from "./fight/express";
 import { createElation, elationActors, elationUltCost, type ElationAlly, type ElationIn } from "./elation";
 import { createClock, type Penalty } from "./fight/clock";
 import { createKitSizeCache } from "./fight/kitSize";
-import { abilityEffectId, compileAbilities, createAbilities, type Abilities } from "./fight/abilities";
+import { abilityCostId, abilityEffectId, compileAbilities, createAbilities, type Abilities } from "./fight/abilities";
 import type { AbilityCause, AbilityCondition, AbilityDef } from "./fight/abilityTypes";
 import { allyId, createEffects, enemyId, type DamagePath, type DamageTag, type Effect } from "./fight/effects";
 import { neighbours, reached, weakest } from "./fight/targets";
@@ -147,6 +147,11 @@ export interface Profile {
     /** When `counter` answers and what it does with no attacker left (moves.ts reads it from the page). */
     counterRule?: CounterRule;
     dot?: { mult: number; turns: number }; entry?: Hit[];
+    /**
+     * The same hits as `entry`, kept apart per "When entering combat" row of the page when it has two or more: each
+     * row is then an ability of its own (its own effect and attack). Absent for one row and for a hand-written `entry`.
+     */
+    entryRows?: { name: string; hits: Hit[] }[];
     /** Extra Break DMG when the turn move reaches an enemy that is already Weakness Broken, as a multiple of a normal Break. */
     brokenHit?: number;
     /** Parts filled with the typical move because the wiki page doesn't list them. */
@@ -373,7 +378,9 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     if (a.f.summon) own(a, a.f.express ? "express" : "helper", a.f.summon.bond);
     else {
       for (const def of kits.get(a.id) ?? []) if (def.path) fx.register(a.id, def.path, def.source, abilityEffectId(a.id, def));
-      if (p.hpCost) fx.register(a.id, "self-cost", "HP cost of the turn move");
+      // The HP an ability costs is an effect of its own, registered from the definitions: one per ability that lists
+      // a cost (the turn move's keeps the stage 1 id and place in the list).
+      for (const def of kits.get(a.id) ?? []) if (def.effects.some((x) => x.kind === "hp-cost")) fx.register(a.id, "self-cost", def.id === "turn" ? "HP cost of the turn move" : `HP cost of ${def.source}`, abilityCostId(a.id, def));
     }
     if (p.dot || p.moves?.dot) fx.register(a.id, "dot", "DoT");
     fx.register(a.id, "break", "Weakness Break");
@@ -846,31 +853,49 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     e.next = affix.has("Carried by Inertia") && e.acts === 1 ? t + 0.5 : t + e.gap;
   };
 
-  /** Carries out an ability the dispatcher found due. The order of its effects is the order they are listed in. */
+  /**
+   * Carries out an ability the dispatcher found due. The order of its effects is the order they are listed in.
+   *
+   * - One activation of a damaging ability is one attack: every damage effect in its list, the Break DMG and
+   *   overkill they cause and the HP the ability costs share one attack id, whatever the ability's path and trigger.
+   * - A damaging ability with no enemy standing in the wave is not used: nothing is paid and nothing else of it
+   *   happens (ASSUMED, ABILITY_ASSUMED.use.emptyWave: the turn move was never used on an empty wave in stage 1).
+   * - Nothing follows the end of the fight: an effect that wins it (or uses up the countdown) is the ability's last.
+   */
   const playAbility = (owner: string, def: AbilityDef, cause: AbilityCause, counted: number) => {
+    if (stop()) return;
     const a = allies.find((x) => x.id === owner)!;
     const effect = def.path ? (def.id === def.path ? effectOf(a, def.path) : abilityEffectId(a.id, def)) : undefined;
-    let main: E | undefined, at: number | undefined;
+    const damaging = effect !== undefined && def.effects.some((x) => x.kind === "hits" || x.kind === "attack");
+    if (damaging && !alive().length) return;
+    let main: E | undefined, at: number | undefined, lost = false;
     if (def.target?.main === "attacker") {
       const pool = alive();
-      if (over() || !pool.length) return;
+      if (!pool.length) return;
       // The attacker, while it stands. Without it: nothing (ASSUMED, ABILITY_ASSUMED.counter.defeatedAttacker), or
       // what the page says instead (a random enemy of the wave: the only draw a Counter can make).
       const foe = enemies.find((e) => e.id === cause.actor);
-      const lost = !foe || foe.hp <= 0 || !pool.includes(foe);
+      lost = !foe || foe.hp <= 0 || !pool.includes(foe);
       main = !lost ? foe : def.target.fallback === "random" ? pool[Math.floor(rng() * pool.length) % pool.length] : def.target.fallback === "weakest" ? weakest(pool) : undefined;
       if (!main) return;
-      if (effect && def.path === "counter") {
-        at = fx.open(effect);
-        const n = def.trigger.count;
-        log({ kind: "counter", from: a.id, to: main.id, effect, attack: at, answers: cause.attack, stacks: counted,
-          text: `${a.f.name} answers ${lost ? `with no attacker left: ${main.f.name}` : main.f.name}${n > 1 ? ` after ${n} attacks` : ""}` });
-      }
-    } else if (def.path === "turn" && effect) at = fx.open(effect);
+    }
+    // The activation's attack id, opened where stage 1 opened it: once it is known that the ability is used.
+    if (damaging) at = fx.open(effect);
+    if (damaging && main && def.path === "counter") {
+      const n = def.trigger.count;
+      log({ kind: "counter", from: a.id, to: main.id, effect, attack: at, answers: cause.attack, stacks: counted,
+        text: `${a.f.name} answers ${lost ? `with no attacker left: ${main.f.name}` : main.f.name}${n > 1 ? ` after ${n} attacks` : ""}` });
+    }
     for (const x of def.effects) {
-      if (x.kind === "hits") { if (def.path) strikeHits(a, x.hits, def.path, { at, main, effect }); }
-      else if (x.kind === "attack") { if (def.path) attack(a, x.mult, x.aoe, def.path, { at, main, effect }); }
-      else if (x.kind === "hp-cost") { if (at !== undefined && a.hp > a.f.maxHp * 0.1) { const c = a.hp * x.share; a.hp -= c; log({ kind: "hit", from: a.id, to: a.id, amount: c, effect: effectOf(a, "self-cost"), attack: at }); } }
+      // An effect before this one decided the fight: the rest of the list is not played.
+      if (stop()) break;
+      if (x.kind === "hits") { if (damaging) strikeHits(a, x.hits, def.path!, { at, main, effect }); }
+      else if (x.kind === "attack") { if (damaging) attack(a, x.mult, x.aoe, def.path!, { at, main, effect }); }
+      else if (x.kind === "hp-cost") {
+        // A share of the HP the owner has now, never below a tenth of their Max HP (ASSUMED, ABILITY_ASSUMED.use.hpCost).
+        // The cost of an ability that deals no damage is an attack of its own under the cost's effect.
+        if (a.hp > a.f.maxHp * 0.1) { const cost = abilityCostId(a.id, def); at ??= fx.open(cost); const c = a.hp * x.share; a.hp -= c; log({ kind: "hit", from: a.id, to: a.id, amount: c, effect: cost, attack: at }); }
+      }
       else if (x.kind === "shield") shieldAll(a, x.share);
       else if (x.kind === "energy") { for (const o of fighters) if (o !== a) energize(o, x.amount); }
       else if (x.kind === "heal") {
@@ -883,7 +908,6 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       }
       else if (x.kind === "advance") { const ally = fighters.filter((o) => o !== a && !o.f.summon).sort((y, z) => z.f.hit - y.f.hit)[0]; if (ally) ally.next = Math.max(clock.now + 0.01, ally.next - ally.gap * x.share); }
       else if (x.kind === "modifier") {
-        if (over()) continue;
         const holders = x.to === "self" ? [a.id] : x.to === "squad" ? fighters.filter((o) => !o.f.summon).map((o) => o.id) : alive().map((e) => e.id);
         for (const holder of holders) ab.modifiers.add({ id: abilityEffectId(a.id, def), holder, stat: x.stat, value: x.value, turns: def.duration ?? 1 });
         if (holders.length) log({ kind: "boon", from: a.id, text: `${a.f.name}: ${def.source}` });
@@ -895,7 +919,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     return c.kind === "own-action" ? a.acts % c.every === c.at : a.hp > a.f.maxHp * c.share;
   };
   // The fight's one dispatcher (fight/abilities.ts): owners in board order, each with their kit's abilities.
-  const ab: Abilities = createAbilities(fighters.map((a) => ({ id: a.id, place: a.f.place, abilities: kits.get(a.id) ?? [] })), { play: playAbility, holds });
+  const ab: Abilities = createAbilities(fighters.map((a) => ({ id: a.id, place: a.f.place, abilities: kits.get(a.id) ?? [] })), { play: playAbility, holds, ended: () => stop() });
   // Elation listens to the fight through the dispatcher's hooks, in the order stage 1 called it.
   if (elation) {
     const at = (id?: string) => allies.find((x) => x.id === id)!.i;

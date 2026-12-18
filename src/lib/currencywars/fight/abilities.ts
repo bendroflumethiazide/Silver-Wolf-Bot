@@ -9,6 +9,8 @@
  *   attack, which enemy attack reached whom. It keeps one state per owner and ability (count, uses left, used once,
  *   last attack counted), finds the abilities that are due in board order, and has the engine play them. It draws no
  *   random number and writes no event: the order of everything it starts is the order of its owners and their lists.
+ *   Once the fight is decided (`host.ended()`) it counts nothing and starts nothing: no opening, reactive or
+ *   end-of-turn ability follows the last kill or the end of the countdown, whichever ability brought it about.
  * - Hooks: `on(event, …)` is told after the abilities of an event were played, and `signal` tells listeners of things
  *   that are not triggers of this file (a heal, a resource gain, a helper's arrival, an Ultimate cast, an enemy's
  *   attack ending). Elation listens through them; later kits can.
@@ -53,6 +55,19 @@ export const ABILITY_ASSUMED = {
     offFieldSelf: "squad" as "squad" | "never",
     /** A Self-Defense strike back and a Squad Life Assassin's hit on Squad HP reach no ally as an attack: not counted (as in stage 1). */
     strikeBackCounts: false,
+  },
+  use: {
+    /**
+     * A damaging ability that comes due with no enemy standing in the wave is not used: nothing is paid for it and
+     * none of its other effects happen. Stage 1 had this rule for the turn move ("the move is not used, so nothing
+     * is paid"); it holds for every damaging ability, whatever its trigger.
+     */
+    emptyWave: "not used",
+    /**
+     * The HP an ability costs is a share of the HP its owner has at that moment, and is not paid at or under a tenth
+     * of their Max HP. Stage 1's convention for the turn move's cost, applied to every ability that lists a cost.
+     */
+    hpCost: "share of current HP, not paid at 10% of Max HP or less",
   },
   modifier: {
     /** "Lasting for N turn(s)": N of the holder's own turns, counted down as each of them starts. */
@@ -103,7 +118,14 @@ export function compileAbilities(p: Profile | undefined, o: { ultMult: number; h
       trigger: { on: "attacked", scope: rule.victim === "self" ? "self" : "squad", count: rule.every }, target: { main: "attacker", fallback: rule.fallback },
       effects: [mv?.counter ? { kind: "hits", hits: mv.counter } : { kind: "attack", mult: p.counter!.mult, aoe: false }],
     });
-    if (mv?.entry) out.push({ id: "entry", source: "entering combat", path: "entry", trigger: { on: "entry", scope: "self", count: 1 }, once: true, target: { main: "weakest", fallback: "weakest" }, effects: [{ kind: "hits", hits: mv.entry }] });
+    // "When entering combat…": each row of the page that says so is an ability of its own, with its own effect and
+    // its own attack (`entryRows`, two rows or more). One row, or a list written out by hand, is the one stage 1
+    // ability "entry". The first row keeps that id; the others are numbered in the page's order.
+    const rows = mv?.entryRows && mv.entryRows.length > 1 ? mv.entryRows : mv?.entry ? [{ name: "", hits: mv.entry }] : [];
+    rows.forEach((r, i) => out.push({
+      id: i ? `entry:${i + 1}` : "entry", source: r.name ? `entering combat: ${r.name}` : "entering combat", path: "entry",
+      trigger: { on: "entry", scope: "self", count: 1 }, once: true, target: { main: "weakest", fallback: "weakest" }, effects: [{ kind: "hits", hits: r.hits }],
+    }));
     // Further abilities written out in full (a kit with more than the stage 1 parts): each keeps its own id.
     for (const extra of p.abilities ?? []) out.push(extra);
   }
@@ -123,6 +145,8 @@ export interface AbilityHost {
   play(owner: string, def: AbilityDef, cause: AbilityCause, counted: number): void;
   /** Whether a condition holds for the owner now. */
   holds(owner: string, condition: AbilityCondition): boolean;
+  /** Whether the fight is decided (won, or the countdown used up). Nothing is counted or played from then on. */
+  ended(): boolean;
 }
 /** Something that happened which is not a trigger of this file. */
 export type AbilitySignal = "heal" | "resource" | "summon" | "modifier" | "ultimate-cast" | "enemy-attack";
@@ -130,6 +154,11 @@ export interface AbilityNote { event: AbilityTrigger | AbilitySignal; actor?: st
 export interface TimedModifier { id: string; holder: string; stat: ModifierStat; value: number; turns: number }
 
 export const abilityEffectId = (owner: string, def: Pick<AbilityDef, "id">) => `${owner}:${def.id}`;
+/**
+ * The effect the HP cost of an ability is recorded under (an `hp-cost` effect in its list). The turn move's is the
+ * stage 1 id `<owner>:self-cost`; any other ability's cost is its own effect, `<owner>:<ability id>:self-cost`.
+ */
+export const abilityCostId = (owner: string, def: Pick<AbilityDef, "id">) => (def.id === "turn" ? `${owner}:self-cost` : `${owner}:${def.id}:self-cost`);
 
 export function createAbilities(owners: readonly AbilityOwner[], host: AbilityHost) {
   const states = new Map<string, AbilityState>();
@@ -161,7 +190,10 @@ export function createAbilities(owners: readonly AbilityOwner[], host: AbilityHo
   return {
     /** Tell the fight's abilities what happened. Due ones are played in board order, then the listeners are told. */
     emit(c: AbilityCause) {
-      for (const o of owners) for (const def of o.abilities) {
+      // A decided fight counts and plays nothing (asked again after each ability: it may be the one that decided it).
+      // The listeners are still told, as in stage 1: what they do after the end is theirs to refuse.
+      let ended = host.ended();
+      if (!ended) each: for (const o of owners) for (const def of o.abilities) {
         if (def.trigger.on !== c.on || !counts(o, def, c)) continue;
         const st = states.get(abilityEffectId(o.id, def))!;
         if (st.done) continue;
@@ -175,6 +207,8 @@ export function createAbilities(owners: readonly AbilityOwner[], host: AbilityHo
         st.count = 0; st.left--; st.uses++;
         if (def.once) st.done = true;
         host.play(o.id, def, c, counted);
+        ended = host.ended();
+        if (ended) break each;
       }
       tell({ event: c.on, actor: c.actor, victim: c.victim, attack: c.attack });
     },

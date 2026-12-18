@@ -4,7 +4,7 @@
 import { groupFor } from "./abilities";
 import { ELATION_KITS } from "./elation";
 import { kitEffect, type KitLine } from "./kits";
-import { hasNumbers, moveSet, readHits, type MoveSet } from "./moves";
+import { COUNTER_FALLBACK, hasNumbers, moveSet, readHits, type MoveSet } from "./moves";
 import { fieldOf, type CwAbility } from "./parse";
 import { effectCoverage, type EffectCoverage } from "./run";
 import { RULE_INFO } from "./rules";
@@ -112,7 +112,12 @@ function assess(c: Context): Assessment {
       && moves.moves.filter(m => m.kind === "basic" || m.kind === "skill").length === 1) {
     return { status: "played", reason: "One turn hit at the listed ATK multiplier per selected target.", claimId: adjacent ? "turn-adjacent-atk" : "turn-one-atk" };
   }
-  if (moves.counter && (/\bCounter\b/.test(text) || (/^(?:Starting )?from the .* hit/i.test(text) && hits.length))) {
+  // The Counter that is played is the first one on the page (moves.ts). The claim belongs to that row: the sentence
+  // the Counter was read from, the sentences whose hits continue it ("Starting from the 4th hit…", "Finally…") and
+  // the one that says what it does with no attacker left, when that is played. A "From the Nth hit" rider of another
+  // move (a Basic ATK's) is part of that move, and a sentence that only mentions Counters is not the Counter.
+  const counter = moves.counter && moves.moves.find(m => m.kind === "counter");
+  if (counter && counter.name === row.name && (text === counter.text || counter.more?.includes(text) || (moves.counterRule?.fallback === "random" && COUNTER_FALLBACK.test(text)))) {
     const rule = moves.counterRule;
     // The count, the victim, the attacker as the target and the hit order are played and tested (cw-fight-abilities).
     // It stays partial: the listed amount is used as the total of the hits (ASSUMED, total versus per hit is unknown),

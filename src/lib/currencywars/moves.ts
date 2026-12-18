@@ -96,6 +96,8 @@ export interface CounterRule {
   /** With no attacker left standing: nothing, or a random enemy when the page says so ("If there is no target to Counter…"). */
   fallback: "none" | "random";
 }
+/** "If there is no target to Counter, Counters a random enemy target": what a Counter does with no attacker left, when the page says. */
+export const COUNTER_FALLBACK = /no target to Counter[^.]*random|Counters? (?:against )?(?:a|one) random/i;
 /** The Counter rule of one sentence; `row` is the whole ability text it stands in (a fallback may be a sentence of its own). */
 export function counterRuleOf(sentence: string, row = sentence): CounterRule {
   const n = /attacked (?:for )?(?:a total of )?(\d+) time/i.exec(sentence);
@@ -104,7 +106,7 @@ export function counterRuleOf(sentence: string, row = sentence): CounterRule {
   return {
     every: n ? Math.max(1, Number(n[1])) : 1,
     victim: self ? "self" : "ally", victimFrom: ally || self ? "page" : "ASSUMED",
-    fallback: /no target to Counter[^.]*random|Counters? (?:against )?(?:a|one) random/i.test(row) ? "random" : "none",
+    fallback: COUNTER_FALLBACK.test(row) ? "random" : "none",
   };
 }
 export type MoveKind = "basic" | "skill" | "ultimate" | "followUp" | "counter" | "dot" | "extra" | "summon" | "memo" | "entry";
@@ -112,6 +114,8 @@ export interface Move {
   kind: MoveKind; name: string; hits: Hit[]; text: string; turns?: number; every?: number; cap?: number; ownTurn?: boolean; ownEvery?: number;
   /** A Counter's own rule: how many attacks it takes, on whom, and what it does with no attacker left. */
   counter?: CounterRule;
+  /** The sentences that continue this Follow-Up ATK or Counter ("Starting from the 4th hit…", "Finally…"), whose hits were added to it. */
+  more?: string[];
   /** A move spread over the turns that build it up ("for each point consumed"): added to the turn move, not an alternative to it. */
   averaged?: boolean;
   /** An extra that belongs to the Ultimate's hits or state, so it doesn't ride on the turn move. */
@@ -128,8 +132,10 @@ export interface MoveSet {
   counter?: Hit[];
   /** When that Counter answers and whom (fight/abilities.ts plays it). Absent with no Counter. */
   counterRule?: CounterRule;
-  /** Once, when the fight starts ("When entering combat…"). */
+  /** Once, when the fight starts ("When entering combat…"): the hits of every such row together. */
   entry?: Hit[];
+  /** The same hits per row, when two or more rows of the page say it: each row is an ability of its own in a fight. */
+  entryRows?: { name: string; hits: Hit[] }[];
   dot?: { mult: number; turns: number };
   /** "Acts at X% SPD" (1.6 = 160%). */
   spdMult?: number;
@@ -364,7 +370,7 @@ function compile(info: CwCharInfo, stars: number, place: "on" | "off", cost?: nu
       const kind: MoveKind = rowKind === "memo" ? "memo" : r.kindHint && r.kindHint !== "extra" ? r.kindHint : rowKind === "extra" ? (r.kindHint ?? "extra") : rowKind;
       if (kind === "dot") { const h = r.hits[0]; const cur = out.dot; const mult = hitsTotal(r.hits.filter((x) => x.target !== "adjacent" && x.target !== "others")) || h.mult; if (!cur || mult > cur.mult) out.dot = { mult, turns: r.turns ?? MOVES_ASSUMED.dotTurns }; out.moves.push({ kind, name: a.name, hits: r.hits, text: r.sentence, turns: r.turns }); continue; }
       if (kind === "followUp" || kind === "counter" || kind === "summon") { const mv: Move = { kind, name: a.name, hits: settleRiders(r.hits), text: r.sentence, every: r.every, cap: r.cap, ownTurn: r.ownTurn, ownEvery: r.ownEvery, ...(kind === "counter" && { counter: r.counter ?? counterRuleOf(r.sentence, a.effect) }) }; out.moves.push(mv); if (kind !== "summon") last = mv; continue; }
-      if (last && /^(?:Finally|Then|Afterwards?|(?:Starting )?[Ff]rom the \d+\w* hit)\b/i.test(r.sentence)) { last.hits = settleRiders([...last.hits, ...r.hits]); used.add(r.sentence); continue; }
+      if (last && /^(?:Finally|Then|Afterwards?|(?:Starting )?[Ff]rom the \d+\w* hit)\b/i.test(r.sentence)) { last.hits = settleRiders([...last.hits, ...r.hits]); last.more = [...(last.more ?? []), r.sentence]; used.add(r.sentence); continue; }
       // Alternatives of one move ("Intuit: Slash" / "Intuit: Cull" with the same numbers) count once.
       const label = JSON.stringify(r.hits.map((h) => [h.raw, h.target, h.count]));
       if (/^[“"][^"”]+[”"]:/.test(r.sentence) && seenLabels.has(label)) { used.add(r.sentence); continue; }
@@ -447,8 +453,12 @@ function compile(info: CwCharInfo, stars: number, place: "on" | "off", cost?: nu
     out.followUp = { hits: best.hits, every: best.every ?? MOVES_ASSUMED.followUpEvery, ownTurn: !!best.ownTurn, cap: best.cap, ownEvery: best.ownEvery };
     out.from.followUp = true;
   }
-  const entries = out.moves.filter((x) => x.kind === "entry").flatMap((x) => x.hits);
+  // Every entering-combat row keeps its name and its own hits: stage 1 put them in one list, so two abilities of a
+  // page dealt through one effect and one attack.
+  const entryRows = out.moves.filter((x) => x.kind === "entry");
+  const entries = entryRows.flatMap((x) => x.hits);
   if (entries.length) out.entry = entries;
+  if (entryRows.length > 1) out.entryRows = entryRows.map((x) => ({ name: x.name, hits: x.hits }));
   const counter = out.moves.filter((x) => x.kind === "counter");
   if (counter.length) { out.counter = counter[0].hits; out.counterRule = counter[0].counter ?? counterRuleOf(counter[0].text); }
   // Damage sentences nothing above plays, with the reason.

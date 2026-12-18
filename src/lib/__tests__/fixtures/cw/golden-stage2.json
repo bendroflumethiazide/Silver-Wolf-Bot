@@ -14,7 +14,9 @@
   "s2-typical-counter-kit | lost | cleared 17.4% | end 400 of 400 | kills 0 | falls 0 | events 75 | a0:break ×6 = 951, a0:counter ×17 = 2393, a0:turn ×4 = 1158, a1:break ×1 = 164, a1:turn ×4 = 1251",
   "s2-two-counters-area | lost | cleared 21.7% | end 450 of 450 | kills 0 | falls 0 | events 120 | a0:break ×1 = 131, a0:counter ×14 = 2244, a0:turn ×4 = 1423, a1:break ×6 = 1408, a1:counter ×14 = 8076, a1:turn ×4 = 1460",
   "s2-follow-up-rules | lost | cleared 19.6% | end 400 of 400 | kills 0 | falls 0 | events 48 | a0:break ×2 = 250, a0:follow-up ×8 = 1697, a0:turn ×4 = 988, a1:follow-up ×2 = 2194, a1:turn ×5 = 1292, a2:break ×1 = 136, a2:follow-up ×3 = 606, a2:turn ×4 = 1077",
-  "s2-opening-and-support | lost | cleared 20.4% | end 400 of 400 | kills 0 | falls 0 | events 64 | a0:dot ×4 = 585, a0:entry ×1 = 469, a0:turn ×4 = 1405, a0:ultimate ×2 = 2507, a1:self-cost ×4 = 2152, a1:turn ×4 = 1672, a2:break ×3 = 201, a2:turn ×4 = 504"
+  "s2-opening-and-support | lost | cleared 20.4% | end 400 of 400 | kills 0 | falls 0 | events 64 | a0:dot ×4 = 585, a0:entry ×1 = 469, a0:turn ×4 = 1405, a0:ultimate ×2 = 2507, a1:self-cost ×4 = 2152, a1:turn ×4 = 1672, a2:break ×3 = 201, a2:turn ×4 = 504",
+  "s2-won-with-support | won | cleared 100% | end 398.9 of 400 | kills 4 | falls 0 | events 49 | a0:break ×2 = 223, a0:counter ×6 = 890, a0:self-cost ×4 = 2517, a0:turn ×4 = 1459, a1:break ×2 = 140, a1:turn ×4 = 487",
+  "s2-double-entry | lost | cleared 16.5% | end 400 of 400 | kills 0 | falls 0 | events 23 | a0:break ×1 = 166, a0:entry ×1 = 657, a0:entry:2 ×1 = 535, a0:turn ×4 = 1604"
  ],
  "fights": [
   {
@@ -2474,6 +2476,246 @@
    ],
    "name": "s2-opening-and-support",
    "seed": "cw3:s2:opening"
+  },
+  {
+   "about": "a fight that is won over two waves, by a squad with an HP cost, a Counter, a heal, a shield, Energy for allies and an advance: nothing of them follows the last kill",
+   "fight": {
+    "avLeft": 1.1018812458589764,
+    "breaks": 4,
+    "cleared": 1,
+    "dealt": [
+     2572.472452739626,
+     627.5275472603738
+    ],
+    "effects": [
+     {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
+     {"id":"a0:counter","owner":"a0","path":"counter","source":"Counter"},
+     {"id":"a0:self-cost","owner":"a0","path":"self-cost","source":"HP cost of the turn move"},
+     {"id":"a0:break","owner":"a0","path":"break","source":"Weakness Break"},
+     {"id":"a0:overkill","owner":"a0","path":"overkill","source":"overkill carried to the next enemy"},
+     {"id":"a1:turn","owner":"a1","path":"turn","source":"turn move"},
+     {"id":"a1:break","owner":"a1","path":"break","source":"Weakness Break"},
+     {"id":"a1:overkill","owner":"a1","path":"overkill","source":"overkill carried to the next enemy"},
+     {"id":"e0:enemy","owner":"e0","path":"enemy","source":"attack"},
+     {"id":"e1:enemy","owner":"e1","path":"enemy","source":"attack"},
+     {"id":"e2:enemy","owner":"e2","path":"enemy","source":"attack"},
+     {"id":"e3:enemy","owner":"e3","path":"enemy","source":"attack"}
+    ],
+    "end": 398.898118754141,
+    "events": [
+     {"from":"a1","kind":"shield","seq":0,"t":0,"text":"Keeper shields the squad"},
+     {"amount":0,"attack":1,"effect":"e1:enemy","from":"e1","kind":"hit","seq":1,"t":69.16037318607171,"to":"a0"},
+     {"answers":1,"attack":2,"effect":"a0:counter","from":"a0","kind":"counter","seq":2,"stacks":1,"t":69.16037318607171,"text":"Edge answers Foe 1.2","to":"e1"},
+     {"amount":148.0733555671759,"attack":2,"effect":"a0:counter","from":"a0","kind":"hit","lucky":false,"seq":3,"t":69.16037318607171,"text":"Edge: Counter","to":"e1"},
+     {"amount":0,"attack":3,"effect":"e0:enemy","from":"e0","kind":"hit","seq":4,"t":72.34075496904552,"to":"a0"},
+     {"answers":3,"attack":4,"effect":"a0:counter","from":"a0","kind":"counter","seq":5,"stacks":1,"t":72.34075496904552,"text":"Edge answers Foe 1.1","to":"e0"},
+     {"amount":144.06527914339676,"attack":4,"effect":"a0:counter","from":"a0","kind":"hit","lucky":false,"seq":6,"t":72.34075496904552,"text":"Edge: Counter","to":"e0"},
+     {"amount":110.07427520491183,"attack":5,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":7,"t":98.88811875414103,"to":"e1"},
+     {"amount":800,"attack":6,"effect":"a0:self-cost","from":"a0","kind":"hit","seq":8,"t":98.89811875414104,"to":"a0"},
+     {"amount":388.1245905607939,"attack":6,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":9,"t":98.89811875414104,"to":"e1"},
+     {"attack":6,"from":"a0","kind":"break","seq":10,"t":98.89811875414104,"text":"Edge breaks Foe 1.2's Weakness","to":"e1"},
+     {"amount":153.7277786671184,"attack":6,"effect":"a0:break","from":"a0","kind":"hit","lucky":false,"seq":11,"t":98.89811875414104,"to":"e1"},
+     {"kind":"kill","seq":12,"t":98.89811875414104,"text":"Foe 1.2 defeated","to":"e1"},
+     {"amount":386.3785266308115,"attack":7,"effect":"e0:enemy","from":"e0","kind":"hit","seq":13,"t":139.0074216357122,"to":"a0"},
+     {"answers":7,"attack":8,"effect":"a0:counter","from":"a0","kind":"counter","seq":14,"stacks":1,"t":139.0074216357122,"text":"Edge answers Foe 1.1","to":"e0"},
+     {"amount":160.19047677749768,"attack":8,"effect":"a0:counter","from":"a0","kind":"hit","lucky":false,"seq":15,"t":139.0074216357122,"text":"Edge: Counter","to":"e0"},
+     {"amount":130.00156090781093,"attack":9,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":16,"t":198.88811875414103,"to":"e0"},
+     {"attack":9,"from":"a1","kind":"break","seq":17,"t":198.88811875414103,"text":"Keeper breaks Foe 1.1's Weakness","to":"e0"},
+     {"amount":71.1977379988879,"attack":9,"effect":"a1:break","from":"a1","kind":"hit","lucky":false,"seq":18,"t":198.88811875414103,"to":"e0"},
+     {"amount":600,"from":"a1","kind":"heal","seq":19,"t":198.88811875414103,"text":"Keeper heals Edge","to":"a0"},
+     {"amount":682.7242946738378,"attack":10,"effect":"a0:self-cost","from":"a0","kind":"hit","seq":20,"t":198.89811875414102,"to":"a0"},
+     {"amount":294.54494517240676,"attack":10,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":21,"t":198.89811875414102,"to":"e0"},
+     {"kind":"kill","seq":22,"t":198.89811875414102,"text":"Foe 1.1 defeated","to":"e0"},
+     {"kind":"wave","seq":23,"t":198.89811875414102,"text":"Wave 2"},
+     {"amount":397.70274063013494,"attack":11,"effect":"e2:enemy","from":"e2","kind":"hit","seq":24,"t":261.6691871588801,"to":"a0"},
+     {"answers":11,"attack":12,"effect":"a0:counter","from":"a0","kind":"counter","seq":25,"stacks":1,"t":261.6691871588801,"text":"Edge answers Foe 2.1","to":"e2"},
+     {"amount":164.8473666398786,"attack":12,"effect":"a0:counter","from":"a0","kind":"hit","lucky":false,"seq":26,"t":261.6691871588801,"text":"Edge: Counter","to":"e2"},
+     {"amount":393.1872788351029,"attack":13,"effect":"e3:enemy","from":"e3","kind":"hit","seq":27,"t":266.1017360394572,"to":"a0"},
+     {"answers":13,"attack":14,"effect":"a0:counter","from":"a0","kind":"counter","seq":28,"stacks":1,"t":266.1017360394572,"text":"Edge answers Foe 2.2","to":"e3"},
+     {"amount":135.29429405461997,"attack":14,"effect":"a0:counter","from":"a0","kind":"hit","lucky":false,"seq":29,"t":266.1017360394572,"text":"Edge: Counter","to":"e3"},
+     {"amount":116.36127457022667,"attack":15,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":30,"t":298.88811875414103,"to":"e2"},
+     {"amount":600,"from":"a1","kind":"heal","seq":31,"t":298.88811875414103,"text":"Keeper heals Edge","to":"a0"},
+     {"from":"a1","kind":"shield","seq":32,"t":298.88811875414103,"text":"Keeper shields the squad"},
+     {"amount":508.00143184602257,"attack":16,"effect":"a0:self-cost","from":"a0","kind":"hit","seq":33,"t":298.898118754141,"to":"a0"},
+     {"amount":449.3084989814088,"attack":16,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":34,"t":298.898118754141,"to":"e2"},
+     {"attack":16,"from":"a0","kind":"break","seq":35,"t":298.898118754141,"text":"Edge breaks Foe 2.1's Weakness","to":"e2"},
+     {"amount":69.48285980848595,"attack":16,"effect":"a0:break","from":"a0","kind":"hit","lucky":false,"seq":36,"t":298.898118754141,"to":"e2"},
+     {"kind":"kill","seq":37,"t":298.898118754141,"text":"Foe 2.1 defeated","to":"e2"},
+     {"amount":0,"attack":17,"effect":"e3:enemy","from":"e3","kind":"hit","seq":38,"t":332.7684027061239,"to":"a0"},
+     {"answers":17,"attack":18,"effect":"a0:counter","from":"a0","kind":"counter","seq":39,"stacks":1,"t":332.7684027061239,"text":"Edge answers Foe 2.2","to":"e3"},
+     {"amount":137.89432228077203,"attack":18,"effect":"a0:counter","from":"a0","kind":"hit","lucky":false,"seq":40,"t":332.7684027061239,"text":"Edge: Counter","to":"e3"},
+     {"amount":131.03814847581089,"attack":19,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":41,"t":398.88811875414103,"to":"e3"},
+     {"attack":19,"from":"a1","kind":"break","seq":42,"t":398.88811875414103,"text":"Keeper breaks Foe 2.2's Weakness","to":"e3"},
+     {"amount":68.85455010272563,"attack":19,"effect":"a1:break","from":"a1","kind":"hit","lucky":false,"seq":43,"t":398.88811875414103,"to":"e3"},
+     {"amount":600,"from":"a1","kind":"heal","seq":44,"t":398.88811875414103,"text":"Keeper heals Edge","to":"a0"},
+     {"amount":526.4011454768181,"attack":20,"effect":"a0:self-cost","from":"a0","kind":"hit","seq":45,"t":398.898118754141,"to":"a0"},
+     {"amount":326.9186850860715,"attack":20,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":46,"t":398.898118754141,"to":"e3"},
+     {"kind":"kill","seq":47,"t":398.898118754141,"text":"Foe 2.2 defeated","to":"e3"},
+     {"kind":"end","seq":48,"t":398.898118754141,"text":"All enemies defeated"}
+    ],
+    "falls": 0,
+    "kills": 4,
+    "limit": 400,
+    "penalties": [],
+    "penalty": 0,
+    "squadHpHits": 0,
+    "turns": [
+     {"id":"e1","t":69.16037318607171},
+     {"id":"e0","t":72.34075496904552},
+     {"id":"a1","t":98.88811875414103},
+     {"id":"a0","t":98.89811875414104},
+     {"id":"e0","t":139.0074216357122},
+     {"id":"a1","t":198.88811875414103},
+     {"id":"a0","t":198.89811875414102},
+     {"id":"e2","t":261.6691871588801},
+     {"id":"e3","t":266.1017360394572},
+     {"id":"a1","t":298.88811875414103},
+     {"id":"a0","t":298.898118754141},
+     {"id":"e3","t":332.7684027061239},
+     {"id":"a1","t":398.88811875414103},
+     {"id":"a0","t":398.898118754141}
+    ],
+    "ultimates": 0,
+    "units": [
+     {"cost":3,"id":"a0","idle":false,"maxHp":4000,"name":"Edge","place":"on","side":"ally","stars":2},
+     {"cost":3,"id":"a1","idle":false,"maxHp":1500,"name":"Keeper","place":"off","side":"ally","stars":2},
+     {"id":"e0","maxHp":800,"name":"Foe 1.1","side":"enemy","wave":1},
+     {"id":"e1","maxHp":800,"name":"Foe 1.2","side":"enemy","wave":1},
+     {"id":"e2","maxHp":800,"name":"Foe 2.1","side":"enemy","wave":2},
+     {"id":"e3","maxHp":800,"name":"Foe 2.2","side":"enemy","wave":2}
+    ],
+    "won": true
+   },
+   "input": {
+    "allies": [
+     {"cost":3,"hit":300,"lucky":0,"luckyDmg":0,"maxHp":4000,"mit":0,"name":"Edge","place":"on","profile":{"counter":{"mult":0.5},"hpCost":0.2},"spd":0,"stars":2},
+     {"cost":3,"hit":120,"lucky":0,"luckyDmg":0,"maxHp":1500,"mit":0,"name":"Keeper","place":"off","profile":{"advance":0.2,"energyGive":10,"heal":0.12,"shield":0.18},"spd":0,"stars":2,"support":0.25}
+    ],
+    "boss": false,
+    "enemies": [
+     {"atk":420,"hp":800,"name":"Foe 1.1","spd":150,"wave":1},
+     {"atk":420,"hp":800,"name":"Foe 1.2","spd":150,"wave":1},
+     {"atk":420,"hp":800,"name":"Foe 2.1","spd":150,"wave":2},
+     {"atk":420,"hp":800,"name":"Foe 2.2","spd":150,"wave":2}
+    ],
+    "limit": 400,
+    "reviveCost": 15
+   },
+   "kits": [
+    {
+     "name": "Edge",
+     "place": "on",
+     "summary": ["Counter (after each attack on an ally, at the attacker)","spends HP for DMG"]
+    },
+    {
+     "name": "Keeper",
+     "place": "off",
+     "summary": ["heals","shields","Energy for allies","advances allies"]
+    }
+   ],
+   "name": "s2-won-with-support",
+   "seed": "cw3:s2:won"
+  },
+  {
+   "about": "an invented page with two separately named entering-combat rows: each row is an ability of its own, with its own effect and attack, against a row of three",
+   "fight": {
+    "avLeft": 0,
+    "breaks": 1,
+    "cleared": 0.16458317153545796,
+    "dealt": [
+     2962.497087638243
+    ],
+    "effects": [
+     {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
+     {"id":"a0:entry","owner":"a0","path":"entry","source":"entering combat: Overture"},
+     {"id":"a0:entry:2","owner":"a0","path":"entry","source":"entering combat: Prelude"},
+     {"id":"a0:break","owner":"a0","path":"break","source":"Weakness Break"},
+     {"id":"a0:overkill","owner":"a0","path":"overkill","source":"overkill carried to the next enemy"},
+     {"id":"e0:enemy","owner":"e0","path":"enemy","source":"attack"},
+     {"id":"e1:enemy","owner":"e1","path":"enemy","source":"attack"},
+     {"id":"e2:enemy","owner":"e2","path":"enemy","source":"attack"}
+    ],
+    "end": 400,
+    "events": [
+     {"amount":217.6166098716203,"attack":1,"effect":"a0:entry","from":"a0","kind":"hit","lucky":false,"seq":0,"t":0,"text":"Double Entry: enters combat","to":"e0"},
+     {"amount":232.0709904783871,"attack":1,"effect":"a0:entry","from":"a0","kind":"hit","lucky":false,"seq":1,"t":0,"to":"e1"},
+     {"amount":207.47248469037004,"attack":1,"effect":"a0:entry","from":"a0","kind":"hit","lucky":false,"seq":2,"t":0,"to":"e2"},
+     {"amount":534.9381338730454,"attack":2,"effect":"a0:entry:2","from":"a0","kind":"hit","lucky":false,"seq":3,"t":0,"text":"Double Entry: enters combat","to":"e1"},
+     {"amount":115.58843194507062,"attack":3,"effect":"e2:enemy","from":"e2","kind":"hit","seq":4,"t":91.66684432632545,"to":"a0"},
+     {"amount":120.61731633357704,"attack":4,"effect":"e0:enemy","from":"e0","kind":"hit","seq":5,"t":91.92964764396575,"to":"a0"},
+     {"amount":111.89391106925906,"attack":5,"effect":"e1:enemy","from":"e1","kind":"hit","seq":6,"t":95.74070853943175,"to":"a0"},
+     {"amount":400.74228726443835,"attack":6,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":7,"t":99.587818639935,"to":"e1"},
+     {"amount":128.61717117391527,"attack":7,"effect":"e2:enemy","from":"e2","kind":"hit","seq":8,"t":182.57593523541635,"to":"a0"},
+     {"amount":114.94102422706784,"attack":8,"effect":"e0:enemy","from":"e0","kind":"hit","seq":9,"t":182.83873855305666,"to":"a0"},
+     {"amount":120.76058379001915,"attack":9,"effect":"e1:enemy","from":"e1","kind":"hit","seq":10,"t":186.64979944852266,"to":"a0"},
+     {"amount":403.30517969559884,"attack":10,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":11,"t":199.587818639935,"to":"e1"},
+     {"attack":10,"from":"a0","kind":"break","seq":12,"t":199.587818639935,"text":"Double Entry breaks Foe 1.2's Weakness","to":"e1"},
+     {"amount":165.94659889256582,"attack":10,"effect":"a0:break","from":"a0","kind":"hit","lucky":false,"seq":13,"t":199.587818639935,"to":"e1"},
+     {"amount":121.4614677261561,"attack":11,"effect":"e2:enemy","from":"e2","kind":"hit","seq":14,"t":273.4850261445073,"to":"a0"},
+     {"amount":116.66270833276212,"attack":12,"effect":"e0:enemy","from":"e0","kind":"hit","seq":15,"t":273.7478294621476,"to":"a0"},
+     {"amount":430.7693346688758,"attack":13,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":16,"t":299.587818639935,"to":"e1"},
+     {"amount":108.26334711536765,"attack":14,"effect":"e1:enemy","from":"e1","kind":"hit","seq":17,"t":300.2861630848863,"to":"a0"},
+     {"amount":128.46522733569145,"attack":15,"effect":"e2:enemy","from":"e2","kind":"hit","seq":18,"t":364.39411705359817,"to":"a0"},
+     {"amount":110.70424215495588,"attack":16,"effect":"e0:enemy","from":"e0","kind":"hit","seq":19,"t":364.65692037123847,"to":"a0"},
+     {"amount":113.13467211462557,"attack":17,"effect":"e1:enemy","from":"e1","kind":"hit","seq":20,"t":391.1952539939772,"to":"a0"},
+     {"amount":369.6354682033416,"attack":18,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":21,"t":399.587818639935,"to":"e1"},
+     {"kind":"end","seq":22,"t":400,"text":"Out of Action Value"}
+    ],
+    "falls": 0,
+    "kills": 0,
+    "limit": 400,
+    "penalties": [],
+    "penalty": 0,
+    "squadHpHits": 0,
+    "turns": [
+     {"id":"e2","t":91.66684432632545},
+     {"id":"e0","t":91.92964764396575},
+     {"id":"e1","t":95.74070853943175},
+     {"id":"a0","t":99.587818639935},
+     {"id":"e2","t":182.57593523541635},
+     {"id":"e0","t":182.83873855305666},
+     {"id":"e1","t":186.64979944852266},
+     {"id":"a0","t":199.587818639935},
+     {"id":"e2","t":273.4850261445073},
+     {"id":"e0","t":273.7478294621476},
+     {"id":"a0","t":299.587818639935},
+     {"id":"e1","t":300.2861630848863},
+     {"id":"e2","t":364.39411705359817},
+     {"id":"e0","t":364.65692037123847},
+     {"id":"e1","t":391.1952539939772},
+     {"id":"a0","t":399.587818639935}
+    ],
+    "ultimates": 0,
+    "units": [
+     {"cost":2,"id":"a0","idle":false,"maxHp":5000,"name":"Double Entry","place":"on","side":"ally","stars":2},
+     {"id":"e0","maxHp":6000,"name":"Foe 1.1","side":"enemy","wave":1},
+     {"id":"e1","maxHp":6000,"name":"Foe 1.2","side":"enemy","wave":1},
+     {"id":"e2","maxHp":6000,"name":"Foe 1.3","side":"enemy","wave":1}
+    ],
+    "won": false
+   },
+   "input": {
+    "allies": [
+     {"cost":2,"hit":300,"lucky":0,"luckyDmg":0,"maxHp":5000,"mit":0,"name":"Double Entry","place":"on","profile":{"moves":{"entry":[{"count":1,"mult":0.75,"raw":0.75,"stat":"ATK","target":"all"},{"count":1,"mult":1.8,"raw":1.8,"stat":"ATK","target":"one"}],"entryRows":[{"hits":[{"count":1,"mult":0.75,"raw":0.75,"stat":"ATK","target":"all"}],"name":"Overture"},{"hits":[{"count":1,"mult":1.8,"raw":1.8,"stat":"ATK","target":"one"}],"name":"Prelude"}],"turn":[{"count":1,"mult":1.25,"raw":1.25,"stat":"ATK","target":"one"}]}},"spd":0,"stars":2}
+    ],
+    "boss": false,
+    "enemies": [
+     {"atk":120,"hp":6000,"name":"Foe 1.1","spd":110,"wave":1},
+     {"atk":120,"hp":6000,"name":"Foe 1.2","spd":110,"wave":1},
+     {"atk":120,"hp":6000,"name":"Foe 1.3","spd":110,"wave":1}
+    ],
+    "limit": 400,
+    "reviveCost": 15
+   },
+   "kits": [
+    {
+     "name": "Double Entry",
+     "place": "on",
+     "summary": ["each turn: 125% to one enemy","entering combat (Overture): 75% to all enemies","entering combat (Prelude): 180% to one enemy"]
+    }
+   ],
+   "name": "s2-double-entry",
+   "seed": "cw3:s2:double-entry"
   }
  ]
 }

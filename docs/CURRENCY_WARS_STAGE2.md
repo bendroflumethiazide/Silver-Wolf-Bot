@@ -705,7 +705,7 @@ The coverage inventory (`coverageOf().inventory.others`) still lists the fixture
 
 ### Tests
 
-New file `cw-fight-abilities.test.ts` (25 tests). Three mutations were run to confirm the tests fail on the old behaviour (threshold ignored: 10 tests fail; aiming at the weakest enemy: 6; "others" read as adjacent: 7), and the files were restored.
+New file `cw-fight-abilities.test.ts` (25 tests in the first version, 30 after the review). Three mutations were run to confirm the tests fail on the old behaviour (threshold ignored: 10 tests fail; aiming at the weakest enemy: 6; "others" read as adjacent: 7), and the files were restored.
 
 | Required | Test |
 | --- | --- |
@@ -728,7 +728,7 @@ Existing tests corrected because they encoded a defect, each with a comment sayi
 - `currencywars-run.test.ts`, Clara's typical Counter: it now also carries the rule read from "After being attacked".
 - `cw-fight-timeline.test.ts`, two event sequences now include the `counter` event. Nothing was loosened.
 
-The oracle (`cw-report-oracle.test.ts`) is extended, not weakened: for every fight it now checks from the events alone that each Counter opens a new attack of an ally through that ally's Counter effect, answers an attack an enemy made, answers it once, aims at that attacker, and that every Counter hit belongs to an opened Counter whose first hit lands on the enemy named. Five altered records are refused. It also plays the thirteen stage 2 fights.
+The oracle (`cw-report-oracle.test.ts`) is extended, not weakened: for every fight it now checks from the events alone that each Counter opens a new attack of an ally through that ally's Counter effect, answers an attack an enemy made, answers it once, aims at that attacker, and that every Counter hit belongs to an opened Counter whose first hit lands on the enemy named. Five altered records are refused. It also plays the stage 2 fights (thirteen in the first version, fifteen after the review).
 
 ### Working records
 
@@ -746,11 +746,40 @@ The oracle (`cw-report-oracle.test.ts`) is extended, not weakened: for every fig
 
 `golden-fights.json`, `clear-rates-stage1.json`, `baseline-2.0.1.json`, `saved-runs-2.0.1/`, `clear-rates-stage2-countdown.json` and `coverage-before.json` were not written.
 
+### Corrections after review
+
+The first version of this task was reviewed and seven points were raised. All seven were right and are fixed; each fix has a test that fails on the first version (run against the committed source of that version: seven tests failed, then the source was restored).
+
+| Point | What was wrong | What changed | Test |
+| --- | --- | --- | --- |
+| Abilities went on after the last kill | `emit` played every due ability and `playAbility` every effect in the list, whatever the fight's state. A turn that paid 300 HP and defeated the last enemy was followed by an own-move heal of those 300 HP, a shield and a modifier before the end event. Only the turn-end support was held back, by the engine's own `stop()` check. | The dispatcher asks its host whether the fight is decided (`AbilityHost.ended`, the engine's `stop()`): before an event's abilities and again after each one played. A decided fight counts nothing and plays nothing, for opening, own-turn, reactive and end-of-turn abilities alike. `playAbility` checks `stop()` before each effect, so the effect that wins is the ability's last. Listeners (Elation) are still told the event, as in stage 1; what they do after the end is refused by their own checks, as before. | `cw-fight-abilities.test.ts`: "nothing follows the hit that wins the fight…" and "nothing follows a winning Counter or a winning entering-combat move…". Each has the same squad against an enemy that survives, where the support is played. |
+| Attack id and cost only for the turn move and Counters | `playAbility` opened an attack id for the `turn` path and for attacker-aimed Counters only. In any other damaging ability each damage effect opened its own id and an `hp-cost` effect was skipped. A second own-turn ability with a cost threw, because every cost was recorded under `<actor>:self-cost`, which was registered only for a kit with `hpCost`. | One activation of a damaging ability is one attack: `playAbility` opens one id, at the point stage 1 opened it, and every `hits` and `attack` effect and the cost share it. Costs are registered from the compiled definitions: each ability with an `hp-cost` effect has its own effect of path `self-cost`. The turn move's keeps `<actor>:self-cost`; another ability's is `<actor>:<ability id>:self-cost` (`abilityCostId`), source "HP cost of <ability>". The cost of an ability that deals no damage is an attack of its own under that effect. | "one activation of a damaging ability is one attack, with the HP it costs, whatever its path or trigger": a Follow-Up ATK with a cost and two damage effects, an own-turn ability with a cost, a turn-end ability with a cost. |
+| Entering-combat rows flattened | `moveSet` joined the hits of every "When entering combat…" row into one list, so two separately named rows dealt through `a0:entry` as one attack. | `MoveSet.entryRows` and `Profile.moves.entryRows` keep each row's name and hits when the page has two or more. `compileAbilities` makes one ability per row: `entry` and `entry:2`, `entry:3`… in the page's order, with the source "entering combat: <row name>". A page with one such row, and a hand-written `entry` list, are the one stage 1 ability with the id and source it always had. `entry` still holds every row's hits (the card total and the kit size read it); the card lists the rows one by one when there are several. | "two entering-combat rows of a page are two abilities…", through `profileOf` and `simulateFight` on the invented page "Double Entry"; fight `s2-double-entry`. |
+| Coverage gave every rider to the Counter | `assess` gave the Counter's claim to every sentence mentioning a Counter and to every "from the Nth hit" sentence of a character with a Counter. A Basic ATK's rider, correctly compiled into the turn move, was reported as "answers attack N on its owner". | The claim is tied to the Counter that is played: the row of the first Counter move, and in it the sentence the Counter was read from, the sentences whose hits continue it (`Move.more`, recorded where the reader joins them) and its fallback sentence when a random fallback is played. Anything else falls through to the checks below it. | `cw-coverage.test.ts`: "gives the Counter claim to the Counter's own row…", on the invented page "Twin Riders" (a Basic ATK rider, a Counter rider and a sentence that only mentions Counters). |
+| Card description read as all-enemy | `profiles.ts` set `ult.aoe` from `/all enem|all targets/` on the card's description alone, so "all enemy targets except the primary target" made an all-enemy Ultimate. | The same exclusion as in `kits.ts`: `namesOthers(description)` rules it out. | "an Ultimate card that names every enemy except the primary target is not an all-enemy Ultimate". Feixiao's fixture sentence stands in for a card; **the real card description was not available**, so whether any real card is worded this way is NOT VERIFIED. |
+| Counter fields optional in saved runs | The saved-run schema accepted a `counter` event with only `kind` and `t`. | A `counter` event must name `from`, `to` and `effect` (non-empty) and carry `attack`, `answers` and `stacks` as whole numbers above zero. Other event kinds are unchanged, and a timeline with no Counter event loads as before. | `cw-saved-run.test.tsx`, same test: the bare event, each field missing in turn, nine damaged values, and the same fight without its Counter events. |
+| The recorder's guard | `cw-golden-stage2.test.ts` recorded for any value of `CW_GOLDEN_UPDATE` but `"0"`, so `false` overwrote the record. | `recordsGolden(value)` is true for `"1"` alone. | "records only for CW_GOLDEN_UPDATE=1, never for another value of the variable". |
+
+Two conventions the fixes rest on are **ASSUMED** and written down in `ABILITY_ASSUMED.use`. A damaging ability that comes due with no enemy standing in the wave is not used, so nothing is paid for it and none of its other effects happen: stage 1 had this rule for the turn move, and it now holds for every damaging ability. The HP an ability costs is a share of the owner's current HP and is not paid at a tenth of Max HP or less: stage 1's convention for the turn move's cost, now for every cost. No page in hand states either.
+
+Records. `golden-fights.json` and `clear-rates-stage1.json` replay byte for byte after the fixes, and so do all thirteen stage 2 fights recorded by the first version (compared record by record with the committed file). `golden-stage2.json` was rewritten once with `CW_GOLDEN_UPDATE=1` to add two fights; nothing else in it moved:
+
+| Fight | Why it was added |
+| --- | --- |
+| `s2-won-with-support` | The thirteen fights are all lost at the limit, so none ended on a kill. This one is won over two waves by a squad with an HP cost, a Counter, a heal, a shield, Energy for allies and an advance; its record ends `kill`, `end`. |
+| `s2-double-entry` | The invented page with two entering-combat rows: `a0:entry` and `a0:entry:2`, one attack each. |
+
+The oracle is extended again: read from the events alone, nothing that acts follows the last kill of a won fight (no hit, no Counter, no shield, no heal by an ally), and an HP cost is paid by the owner of its effect. Both rules hold for every golden scenario, the whole runs and the extra seeds the oracle plays, and four more altered records are refused (a heal, a shield and a hit after the win; a cost paid by a squadmate). The refusal count of the settlement test (39) and `RUN_WITNESSES` are unchanged.
+
+Also changed: `warp-simulator.test.ts` (not part of Currency Wars) has an explicit 30 s limit on its 300,000-pull test, which failed whole runs of the suite on the runner's 5 s default under load. Its assertions are as they were.
+
+Not checked after these corrections: the real roster (no snapshot in this worktree), so how many real sentences lose the Counter claim because they only mention a Counter is not known; and no real page with two entering-combat rows was read, so whether the game treats such rows as separate attacks is ASSUMED from the rows being separate abilities on the page.
+
 ### Verification
 
-Run on 2026-12-18 with the coordinator's command (`tsc --noEmit`, `eslint src`, vitest): exit code 0, 45 test files, 637 tests passed, 1 skipped (604 and 1 before this task). Both golden files replay without the update flag.
+Run on 2026-12-18 with the coordinator's command (`tsc --noEmit`, `eslint src`, vitest), after the corrections: exit code 0, 45 test files, 645 tests passed, 1 skipped (637 and 1 after the first version, 604 and 1 before this task). Both golden files replay without the update flag.
 
-One of three full runs failed on time alone, on a busy machine: `warp-simulator.test.ts` (not touched by this task) and the many-seeds test of `cw-fight-timeline.test.ts` each passed the default 5 s limit. Both took 2.9 to 4.9 s in full runs logged before this task and about 2 s alone now. The timeline test was given an explicit 30 s limit; its assertions are unchanged. `warp-simulator.test.ts` was left as it is and can still time out under load.
+One of three full runs of the first version failed on time alone, on a busy machine: `warp-simulator.test.ts` and the many-seeds test of `cw-fight-timeline.test.ts` each passed the default 5 s limit. Both took 2.9 to 4.9 s in full runs logged before this task and about 2 s alone. The timeline test was given an explicit 30 s limit then; `warp-simulator.test.ts` failed the same way in the first full run after the review and was given one too (see above). No assertion of either changed.
 
 ### Not checked, and open points
 

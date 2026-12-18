@@ -93,6 +93,25 @@ const info: Record<string, CwCharInfo> = {
   "Topaz & Numby": page(1, { on: [row("Debt Collection", "Ultimate", "Its attacks also deal Fire DMG equal to 37%/46%/67%/105% of Topaz's ATK to adjacent targets.")] }),
 };
 
+/**
+ * Invented pages for rules no page of the roster above shows together. They are kept out of STAGE2_PACK, so no count
+ * of that roster moves. The names, rows and amounts are scaffolding and evidence for no character.
+ */
+export const STAGE2_SYNTHETIC: Record<string, CwCharInfo> = {
+  // A Basic ATK with a "from the Nth hit" rider beside a Counter with one, and a sentence that only mentions Counters.
+  "Twin Riders": page(3, { on: [
+    row("Cascade", "Basic ATK", "Uses a 5-hit attack that deals Ice DMG equal to 200%/250%/300% of Twin's ATK to one designated enemy. Starting from the 3rd hit, simultaneously deals Ice DMG equal to 90%/110%/130% of Twin's ATK to adjacent targets.", test),
+    row("Riposte", "Talent", '"Counter": After "Twin" is attacked for a total of 2 times, uses a 4-hit attack that deals Ice DMG equal to 400%/500%/600% of Twin\'s ATK to the attacker. Starting from the 2nd hit, simultaneously deals Ice DMG equal to 120%/150%/180% of Twin\'s ATK to all other targets.', test),
+    row("Poise", "Talent", "After using a Counter, Twin takes 10%/15%/20% less DMG for 2 turn(s).", test),
+  ] }),
+  // Two separately named rows that each act when the fight starts.
+  "Double Entry": page(2, { on: [
+    row("Strike", "Basic ATK", "Deals Fire DMG equal to 100%/125%/150% of Double's ATK to one designated enemy.", test),
+    row("Overture", "Talent", "When entering combat, deals Fire DMG equal to 60%/75%/90% of Double's ATK to all enemies.", test),
+    row("Prelude", "Technique", "When entering combat, deals Fire DMG equal to 150%/180%/210% of Double's ATK to one designated enemy.", test),
+  ] }),
+};
+
 export const STAGE2_PACK: CwPack = {
   ...PACK, info, characters: Object.entries(info).map(([name, c]) => ({ name, cost: c.cost })),
   source: "Offline stage 2 fixtures", fetchedAt: "fixture", environments: [],
