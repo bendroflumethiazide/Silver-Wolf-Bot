@@ -3,6 +3,7 @@ import { helperShare } from "./express";
 import { elationCartridge } from "../combat";
 import type { ElationIn } from "../elation";
 import { ENGINE_ASSUMED, profileFactor, type FighterIn, type FightIn } from "../engine";
+import { describeNode } from "./nodeContext";
 import { buildOpposition, enemySpeed, type OppositionContext } from "./opposition";
 import type { ResolvedFighter, SquadPower } from "./squad";
 
@@ -16,14 +17,23 @@ export interface AssemblyContext {
 
 export function assembleFight(ctx: AssemblyContext, rng: () => number) {
   const { squad: tp, opposition } = ctx;
-  const { kind, active } = opposition;
+  const { active } = opposition;
+  // The node, described once from the opposition: its type, and the enemy classes it is fought against. The squad
+  // (resolveSquad) was resolved against the same description, and buildOpposition below builds the same plan.
+  const node = describeNode(opposition);
   // The fight runs on the effective countdown (base + affixes).
   const limit = opposition.countdown?.limit ?? null;
   // Defect 14: a countdown affix changes the clock and nothing else. Like enemy HP, the kit's reference fight is
   // measured over the node's own countdown, so Showdown Impending and Satisfying Brawl cannot resize anyone's hits
   // (2.0.1 measured over the changed limit: +20 Action Value at an Encounter made a kit with an Ultimate hit 8% lighter).
   const referenceLimit = opposition.countdown?.base ?? null;
-  const boss = kind === "Boss";
+  // Two different questions that 2.0.1 answered with one `boss` flag (defect 3):
+  // - `bossEnemy`: is the squad fighting a Boss-class enemy? The kit's reference fight is shaped by that (one Boss, or
+  //   a wave), with that class's SPD.
+  // - `bossNode`: is this a Boss node? FightIn.boss is that and nothing else: the engine reads it only for Ultimate
+  //   Instant, which the wiki gives to Boss nodes ("in boss fights, with less than one cycle left"). Each enemy's own
+  //   class is EnemyIn.boss / EnemyIn.elite, which is what phases, Execute and Blazing Vengeance read.
+  const { bossEnemy, bossNode } = node;
   // DMG_SCALE only makes the numbers read like the game's (a 1-cost hits for about a thousand); it scales DMG and enemy HP alike.
   // Nothing else is in it: 2.0.1 also multiplied every hit by a share of Pearl's Repellency, a defensive effect.
   const squadMult = ENGINE_ASSUMED.dmgScale;
@@ -33,7 +43,7 @@ export function assembleFight(ctx: AssemblyContext, rng: () => number) {
     // ASSUMED existing conversion: offensive Strength × damage scale / measured kit factor.
     // The reference fight keeps its own clock. Purchased SPD and countdown affixes affect only the played turns.
     const factor = !ks ? 1 : ks.wiki ? ks.power / ks.scale : profileFactor(p.profile, {
-      limit: referenceLimit, spd: p.referenceSpd, boss, enemySpd: enemySpeed(opposition, boss ? "boss" : "normal"), energy: p.energy,
+      limit: referenceLimit, spd: p.referenceSpd, boss: bossEnemy, enemySpd: enemySpeed(opposition, bossEnemy ? "boss" : "normal"), energy: p.energy,
     }) / ks.scale;
     return {
       name: p.name, cost: p.cost, stars: p.combatStar, place: p.place, hit: (p.offense * squadMult) / factor, spd: p.spd,
@@ -77,7 +87,7 @@ export function assembleFight(ctx: AssemblyContext, rng: () => number) {
   // - Aha, who has no Strength on the wiki: ASSUMED, the mean of the eligible fighters' offensive Strength.
   // SPD, Lucky Strike, HP and mitigation are in neither.
   let elation: ElationIn | undefined;
-  if (tp.elation.active && kind !== "Reward") {
+  if (tp.elation.active && !node.rewardNode) {
     const eligible = tp.per.filter((p) => p.eligible);
     const mmr = Object.fromEntries(tp.per.flatMap((p, i) => (p.hiddenMmr?.length ? [[i, p.hiddenMmr]] : [])));
     elation = {
@@ -98,12 +108,12 @@ export function assembleFight(ctx: AssemblyContext, rng: () => number) {
   }
   const { enemies, enemyNames, weak } = buildOpposition(opposition, rng, tp.rules?.enemyMult ?? 1);
   const input: FightIn = {
-    allies, enemies, limit, boss,
+    allies, enemies, limit, boss: bossNode,
     reviveCost: Math.max(0, (ctx.rank >= 3 ? 35 : 15) - (ctx.actionRecovery ? 10 : 0) - (tp.rules?.reviveCut ?? 0)),
     affixes: active, idleItems: ctx.idleItems, summoned: tp.kits.reduce((n, k) => n + k.kit.summons.length, 0),
     ...(tp.rules?.earlyPush ? { earlyPush: true } : {}),
     ...(tp.rules?.delayedReturns ? { delayedReturns: true } : {}),
     ...(elation ? { elation } : {}),
   };
-  return { input, enemyNames, weak };
+  return { input, enemyNames, weak, node };
 }

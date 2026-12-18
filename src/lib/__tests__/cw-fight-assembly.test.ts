@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { profileFactor } from "../currencywars/engine";
 import { assembleFight } from "../currencywars/fight/assemble";
+import { describeNode } from "../currencywars/fight/nodeContext";
 import { buildOpposition, countdown, enemySpeed, type OppositionContext } from "../currencywars/fight/opposition";
 import { resolveSquad, type SquadContext } from "../currencywars/fight/squad";
 import type { CwPack } from "../currencywars/sim";
@@ -18,7 +19,7 @@ function squadContext(): SquadContext {
   return {
     placed: [{ u: { uid: 7, name: "Pilot", cost: 2, stars: 1, items: ["Gloves"] }, place: "on" }],
     touched: [], bondContext: { nodes: 1, storeLevel: 3, isBasic: (item) => item === "Gloves" },
-    boss: false, av: 300, aha: null, ahaItems: [],
+    node: describeNode({ kind: "Combat", plane: 0, lastCombat: false }), av: 300, aha: null, ahaItems: [],
     holders: new Set([7]), store: { on: 0, off: 0, dmg: 0, spd: 0, mit: 0, lucky: 0 },
     express: { express: 0, consumed: 0, enh: { fuel: 0, rail: 0, spd: 0 } }, robot: null,
     whimsy: 0, advantage: {}, battlePrep: false, plotBondCategory: "Plot Armor", rollCall7: false,
