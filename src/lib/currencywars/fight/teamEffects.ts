@@ -31,7 +31,7 @@ export const TEAM_ASSUMED = {
   amplification: "an ally's \"DMG dealt\" or \"DMG Amplification\" increase is added to the DMG Amplification they start the fight with and converted like it (the soft cap of combat.ts), not multiplied on top",
   /** What an enemy-side change multiplies. */
   received: "an enemy's \"DMG received\" increase multiplies every hit that reaches it by 1 + the sum, except True DMG shares and carried overkill, which are amounts already worked out; an enemy's \"DMG dealt\" reduction multiplies what it deals by 1 − the sum",
-  /** Robin's page says it for "Aria" ("decreases by 1 at the start of Robin's every turn"). The other pages give a number of turns only. */
+  /** Robin's page states this for "Aria" (one less at the start of each of her turns). The other pages give a number of turns only. */
   countdown: "a duration counts down at the start of the turn of the unit that has the state; an enemy takes the DoT of that turn start first",
   /** Cipher's "Weaken" has no duration on the page. */
   noDuration: "a state the page gives no duration stays on the unit that has it for the rest of the fight",
@@ -41,11 +41,13 @@ export const TEAM_ASSUMED = {
   squad: "\"the ally squad\" is every character of the squad, On-Field and Off-Field; what a character's own summon or memosprite deals follows its owner; a Bond's helper has no DMG Amplification and gets nothing",
   /** The board's On-Field places are a row of four; the wiki does not number them. */
   slot1: "\"on-field Slot 1\" is the first On-Field place of the board",
+  /** "When entering combat" is one moment for the whole squad. The pages do not order what happens in it. */
+  entry: "what a character gains \"when entering combat\" is on before any entering-combat attack of the squad is dealt, whatever the order of the board",
   /** A move an effect belongs to lists the effect before or beside its damage. */
   order: "an effect a Skill or an Ultimate applies is on before that move's own hits; one a hit inflicts, or a move gives \"after use\", is on after them",
   /** Jiaoqiu's and Castorice's pages give a cap and a duration, not what a new stack does to the duration. */
   stackRefresh: "a new stack starts the duration again for all stacks; at the cap a new one only does that",
-  /** "When an on-field ally target suffers HP loss". */
+  /** Castorice's stacks: each time an ally loses HP (Off-Field: an On-Field ally). The pages do not say what counts as a loss. */
   hpLoss: "an ally loses HP when an enemy's hit takes HP after the Shield, when a burn takes HP and when the HP cost of a move is paid; each is one stack",
   /** Jiaoqiu's On-Field page lists no Basic ATK, Skill or Ultimate of her own. */
   standIn: "the page lists none of the moves that inflict it: the turn attack and the Ultimate the fight gives the character stand for them, one stack per enemy a use hits",
@@ -154,7 +156,7 @@ const SHAPES = {
   hpLossOff: re(String.raw`When an on-field ally target suffers HP loss, DMG dealt by (.+?) and (.+?) increases by ${NUMS}\.`),
   hpLossOffStacks: re(String.raw`This effect can stack up to (\d+) time\(s\), lasting for (\d+) turn\(s\)\.`),
   hpLossOn: re(String.raw`When allies lose HP, the DMG dealt by (.+?) and (.+?) increases by ${NUMS}, stacking up to (\d+) time\(s\) and lasting for (\d+) turn\(s\)\.`),
-  /** Sparkle (Ultimate): 'Additionally, grants Sparkle "Riddle," increasing DMG taken by all enemies by (6%/… + 6% × Height), lasting for 3 turn(s).' */
+  /** Sparkle (Ultimate): a named state for its owner, DMG taken by all enemies by a stated amount plus a multiple of Height, for a number of turns. */
   heightTaken: re(String.raw`Additionally, grants (.+?) "([^"]+?),?" increasing DMG taken by all enemies by \(${NUMS} \+ (\d[\d.]*)% × Height\), lasting for (\d+) turn\(s\)\.`),
   /** Evernight, Off-Field (in the memosprite's skill): the state "throughout this combat". */
   stateForFight: re(String.raw`Moreover, (.+?) will remain in the "([^"]+)" state throughout this combat, during which the DMG received by all enemies increases by ${NUMS}, and the DMG dealt by both (.+?) and (.+?) increases by ${NUMS}\.`),
@@ -218,7 +220,7 @@ export function readTeamEffects(rows: readonly Row[], stars: number, owner: stri
         const triggers: TeamTrigger[] = [...(entry ? [{ on: "entry" as const }] : []), ...(onTurn ? [{ on: "turn-move" as const }] : [])];
         if (!triggers.length) { unplayed.set(sen, `No sentence of the page gives its owner "${state}" at a moment the fight has: ${noUse}`); continue; }
         push({ name: state, source: row.name, sentences: [sen, ...(entry ? [entry] : []), ...(count ? [count] : [])], triggers, holder: "owner", changes: [{ stat: "dmg-dealt", who: "squad", amount }], turns, status: "partial",
-          assumed: ["amplification", "squad", ...(count ? [] : ["countdown" as const])],
+          assumed: ["amplification", "squad", ...(entry ? ["entry" as const] : []), ...(count ? [] : ["countdown" as const])],
           says: `Its owner has "${state}" ${entry ? "from entering combat" : "from each use of the Skill"}: the squad's characters deal ${pct(amount)} more DMG for ${turns} turns`
             + (count ? ", counted down at the start of each of its owner's turns as the page says." : ".")
             + (onTurn ? "" : ` After those turns it ends: the page does not say when ${owner} uses the Skill again, so no later "${state}" is played.`) });
@@ -243,6 +245,9 @@ export function readTeamEffects(rows: readonly Row[], stars: number, owner: stri
         // Further stacks only as the page states them: the amount each adds and the cap. Without both, one stack's
         // amounts are all that is played, however often it is inflicted again.
         const grows = !!more && !!cap;
+        // The growth sentence without the cap is known and NOT PLAYED: it is no stack of the effect, and the kit
+        // reader must not take it for a ramp of its owner's own damage either (kits.ts skips every `unplayed` sentence).
+        if (more && !cap) unplayed.set(more[0], `NOT PLAYED: the page states what each further stack of "${state}" adds and not how many stacks there can be (no '"${state}" is capped at …' sentence), so no stack after the first is counted and nothing stands in for this amount.`);
         const stacks = grows ? Number(cap![2]) : undefined;
         const turns = cap ? Number(cap[3]) : undefined;
         push({ name: state, source: row.name, sentences: [sen, hit[0], ...(grows ? [more![0]] : []), ...(cap ? [cap[0]] : [])], triggers: [{ on: "hit" }], chance: Number(hit[2]) / 100, holder: "enemy-hit",
@@ -252,7 +257,9 @@ export function readTeamEffects(rows: readonly Row[], stars: number, owner: stri
           ], ...(stacks && { stacks }), ...(turns && { turns }), status: "partial",
           assumed: ["standIn", "resistance", "countdown", "stackRefresh", "stacking", ...(turns ? [] : ["noDuration" as const])],
           says: `An enemy its owner's turn attack or Ultimate hits gets 1 stack of "${state}": it takes ${pct(all1)} more DMG, and DoT a further ${pct(dot1)}`
-            + (grows ? `; each further stack adds ${pct(teamAmount(more![1], stars))} and ${pct(teamAmount(more![2], stars))}, up to the stated ${stacks} stacks` : "; the page states no amount for further stacks, so one stack's amounts are all that is played")
+            + (grows ? `; each further stack adds ${pct(teamAmount(more![1], stars))} and ${pct(teamAmount(more![2], stars))}, up to the stated ${stacks} stacks`
+              : more ? "; the page states an amount for further stacks and no cap on them, so one stack's amounts are all that is played"
+              : "; the page states no amount for further stacks, so one stack's amounts are all that is played")
             + (turns ? `, for ${turns} of the enemy's turns.` : ".") });
       } else if ((m = SHAPES.hpLossOff.exec(sen)) || (m = SHAPES.hpLossOn.exec(sen))) {
         const onField = SHAPES.hpLossOff.test(sen);
@@ -287,18 +294,31 @@ export function readTeamEffects(rows: readonly Row[], stars: number, owner: stri
           says: `After each use of "${row.name}", every enemy standing takes ${pct(amount)} more DMG for ${turns} of its own turns. The hits of the sentence are the memosprite's own and are claimed apart.` });
       }
     }
+    // The other sentences of a stack the row states no amount for at one stack: how it is inflicted, what further
+    // stacks add, its cap. Known, and NOT PLAYED: without the amount no effect was made, and none of them is a shape
+    // of its owner's own damage ("1 stack of …" beside "Basic ATK" read as a ramp by the generic kit reader).
+    if (talent && !list.some((s) => SHAPES.stackOne.test(s))) {
+      const state = list.map((s) => SHAPES.stackHit.exec(s)).find(Boolean)?.[3];
+      for (const sen of list) {
+        const cap = SHAPES.stackCap.exec(sen);
+        if (SHAPES.stackHit.test(sen) || SHAPES.stackMore.test(sen) || (cap && cap[1] === state))
+          unplayed.set(sen, `NOT PLAYED: the page gives no amount for one stack${state ? ` of "${state}"` : ""} (no "At 1 stack, …" sentence), so a stack would change nothing and none is put on.`);
+      }
+    }
   }
   return { effects, unplayed };
 }
 
-/** One effect in words, for the character card ("Aria (entering combat, 3 turns): the squad: 50% more DMG dealt"). */
+/** One effect in words, for the character card ("<state> (entering combat, 3 turns): the squad: 40% more DMG dealt"). */
 export function describeTeamEffect(d: TeamEffectDef): string {
   const what = d.changes.map((c) => {
     const amount = `${pct(c.amount)}${c.perStack ? ` (+${pct(c.perStack)} per further stack)` : ""}`;
     const who = c.who === "enemies" ? "all enemies" : c.who === "squad" ? "the squad" : c.who === "slot-1" ? "On-Field Slot 1" : d.holder === "owner" ? "its owner" : d.holder === "enemies" ? "all enemies standing" : "each enemy hit";
     return c.stat === "dmg-dealt" ? `${who}: ${amount} more DMG dealt` : c.stat === "enemy-dmg-dealt" ? `${who}: ${amount} less DMG dealt` : `${who}: ${amount} more ${c.damage === "dot" ? "DoT" : "DMG"} received`;
   }).join(" · ");
-  const when = d.triggers.map((t) => (t.on === "always" ? "always" : t.on === "entry" ? "entering combat" : t.on === "turn-move" ? "each turn move" : t.on === "ultimate" ? "each Ultimate" : t.on === "hit" ? "on hit" : t.on === "hp-loss" ? "when an ally loses HP" : `after "${t.name}"`)).join(" and ");
+  // The condition as it is played: a Bond that switches the effect off and an On-Field restriction are part of it.
+  const when = d.triggers.map((t) => (t.on === "always" ? (d.unless ? `always, except while the "${d.unless.bond}" Bond is active` : "always") : t.on === "entry" ? "entering combat" : t.on === "turn-move" ? "each turn move" : t.on === "ultimate" ? "each Ultimate" : t.on === "hit" ? "on hit"
+    : t.on === "hp-loss" ? (t.onField ? "when an On-Field ally loses HP" : "when an ally loses HP") : `after "${t.name}"`)).join(" and ");
   return `${d.name} (${when}${d.chance !== undefined ? `, ${Math.round(d.chance * 100)}% base chance` : ""}${d.stacks ? `, up to ${d.stacks} stacks` : ""}${d.turns ? `, ${d.turns} turns` : ""}): ${what}`;
 }
 

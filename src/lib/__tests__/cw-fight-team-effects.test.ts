@@ -19,14 +19,14 @@ import { assembleFight } from "../currencywars/fight/assemble";
 import type { OppositionContext } from "../currencywars/fight/opposition";
 import { resolveSquad, type SquadContext } from "../currencywars/fight/squad";
 import { createTeamEffects, describeTeamEffect, readTeamEffects, TEAM_ASSUMED, teamAmount, type TeamEffectDef } from "../currencywars/fight/teamEffects";
-import { KIT_ASSUMED, kitEffect, teamReading } from "../currencywars/kits";
+import { heightOnly, KIT_ACTIONS, KIT_ASSUMED, kitEffect, teamReading } from "../currencywars/kits";
 import type { CwAbility, CwCharInfo } from "../currencywars/parse";
 import { profileFor, profileOf, profileSummary } from "../currencywars/profiles";
 import type { CwPack } from "../currencywars/sim";
 import { createRng } from "../warp/simulator";
 import { readPack } from "../../../scripts/cw-coverage-input";
 import { fa, fe } from "./fixtures/cw/packs";
-import { STAGE2_PACK } from "./fixtures/cw/roster-stage2";
+import { STAGE2_PACK, STAGE2_SYNTHETIC } from "./fixtures/cw/roster-stage2";
 
 const flat = (allies: FightIn["allies"], enemies: FightIn["enemies"], limit: number, more: Partial<FightIn> = {}): FightIn => ({ allies, enemies, limit, reviveCost: 15, boss: false, flat: true, ...more });
 const play = (input: FightIn, seed = "team") => simulateFight(input, createRng(seed));
@@ -40,6 +40,18 @@ const kit = (name: string, stars: 1 | 2 | 3, place: "on" | "off", hit: number, e
   const cost = STAGE2_PACK.characters.find((c) => c.name === name)!.cost;
   return fa(name, hit, 0, { cost, stars, place, maxHp: 1e9, brk: -1, profile: profileFor(STAGE2_PACK, name, stars, place, cost), ...extra });
 };
+/**
+ * An invented page of the fixtures (STAGE2_SYNTHETIC), read like any character's. The pages of the offline roster for
+ * the characters this task is about are one sentence each and state no trigger, so nothing is played for them; the
+ * sentence forms with a trigger, stacks and a duration are exercised on invented owners, states and amounts. The real
+ * pages are read from a local snapshot only (the last test of this file, CW_PACK).
+ */
+const made = (name: string, stars: 1 | 2 | 3, hit: number, extra: Partial<FighterIn> = {}): FighterIn => {
+  const info = STAGE2_SYNTHETIC[name];
+  const place = info.field === "off" ? "off" : "on";
+  return fa(name, hit, 0, { cost: info.cost, stars, place, maxHp: 1e9, brk: -1, profile: profileOf(info, name, stars, place, info.cost), ...extra });
+};
+const madeReading = (name: string, stars: number) => { const info = STAGE2_SYNTHETIC[name]; return teamReading(info, name, stars, info.field === "off" ? "off" : "on", info.cost); };
 /** A page written out here: one ability group for one position. */
 const row = (name: string, type: string, effect: string): CwAbility => ({ name, types: [type], effect });
 const page = (place: "on" | "off", list: CwAbility[], cost = 2, energy = 100): CwCharInfo => ({
@@ -61,37 +73,52 @@ const plain = (name: string, hit: number, spd: number, extra: Partial<FighterIn>
 const dummy = (name: string, hp = 1e9, wave = 1) => fe(name, hp, { atk: 1, spd: 20, wave });
 
 describe("the reader: an effect needs the page's own trigger", () => {
-  it("reads each priority effect from the offline pages, with its owner's star, chance, stacks and end", () => {
+  it("reads each sentence form with its owner's star, chance, stacks and end", () => {
     const of = (name: string, stars: number, place: "on" | "off") => teamReading(STAGE2_PACK.info![name], name, stars, place, STAGE2_PACK.characters.find((c) => c.name === name)!.cost);
     expect(of("Black Swan", 1, "off").effects).toMatchObject([{ name: "Loom of Fate's Caprice", triggers: [{ on: "always" }], holder: "owner", changes: [{ stat: "dmg-taken", who: "enemies", amount: 0.2 }], status: "played", assumed: [] }]);
     expect(of("Black Swan", 3, "off").effects[0].changes[0].amount).toBe(0.3);
-    const cipher = of("Cipher", 2, "off").effects;
-    expect(cipher.map((e) => e.name)).toEqual(["Weaken", "The Hospitable Dolosian"]);
-    expect(cipher[0]).toMatchObject({ triggers: [{ on: "turn-move" }], chance: 1.2, holder: "enemies", status: "partial",
-      changes: [{ stat: "enemy-dmg-dealt", who: "holder", amount: 0.12 }, { stat: "dmg-taken", who: "holder", amount: 0.25 }] });
-    expect(cipher[0].turns).toBeUndefined();
-    expect(cipher[1]).toMatchObject({ triggers: [{ on: "always" }], changes: [{ stat: "dmg-taken", who: "enemies", amount: 0.4 }], status: "played" });
-    expect(of("Hysilens", 3, "off").effects).toMatchObject([{ triggers: [{ on: "turn-move" }], chance: 1, holder: "enemies", turns: 3, changes: [{ stat: "dmg-taken", who: "holder", amount: 0.25 }] }]);
-    const aria = of("Robin", 2, "on").effects;
-    expect(aria).toMatchObject([{ name: "Aria", triggers: [{ on: "entry" }], holder: "owner", turns: 3, changes: [{ stat: "dmg-dealt", who: "squad", amount: 0.7 }], status: "partial" }]);
-    // The countdown is the page's own sentence, so it is not among the ASSUMED readings of this effect.
-    expect(aria[0].assumed).toEqual(["amplification", "squad"]);
-    expect(aria[0].sentences).toHaveLength(3);
-    expect(aria[0].reason).toContain('the page does not say when Robin uses the Skill again, so no later "Aria" is played');
-    expect(of("Mydei", 3, "off").effects).toMatchObject([{ triggers: [{ on: "always" }], changes: [{ stat: "dmg-dealt", who: "slot-1", amount: 0.45 }], unless: { bond: "Counter" } }]);
-    const roast = of("Jiaoqiu", 2, "on").effects;
-    expect(roast).toMatchObject([{ name: "Ashen Roast", triggers: [{ on: "hit" }], chance: 1, holder: "enemy-hit", stacks: 5, turns: 2,
-      changes: [{ stat: "dmg-taken", who: "holder", amount: 0.15, perStack: 0.05 }, { stat: "dmg-taken", who: "holder", amount: 0.15, perStack: 0.05, damage: "dot" }] }]);
-    expect(roast[0].sentences).toHaveLength(4);
+    const thief = madeReading("Coin Thief", 2).effects;
+    expect(thief.map((e) => e.name)).toEqual(["Weaken", "Open House"]);
+    expect(thief[0]).toMatchObject({ triggers: [{ on: "turn-move" }], chance: 1.2, holder: "enemies", status: "partial",
+      changes: [{ stat: "enemy-dmg-dealt", who: "holder", amount: 0.24 }, { stat: "dmg-taken", who: "holder", amount: 0.15 }] });
+    expect(thief[0].turns).toBeUndefined();
+    expect(thief[1]).toMatchObject({ triggers: [{ on: "always" }], changes: [{ stat: "dmg-taken", who: "enemies", amount: 0.5 }], status: "played" });
+    expect(madeReading("Brine Singer", 3).effects).toMatchObject([{ triggers: [{ on: "turn-move" }], chance: 1, holder: "enemies", turns: 3, changes: [{ stat: "dmg-taken", who: "holder", amount: 0.18 }] }]);
+    const encore = madeReading("Hall Diva", 2).effects;
+    expect(encore).toMatchObject([{ name: "Encore", triggers: [{ on: "entry" }], holder: "owner", turns: 3, changes: [{ stat: "dmg-dealt", who: "squad", amount: 0.6 }], status: "partial" }]);
+    // The countdown is the page's own sentence, so it is not among the ASSUMED readings of this effect. That the state
+    // is on before the squad's entering-combat attacks is one (TEAM_ASSUMED.entry).
+    expect(encore[0].assumed).toEqual(["amplification", "squad", "entry"]);
+    expect(encore[0].reason).toContain(TEAM_ASSUMED.entry);
+    expect(encore[0].sentences).toHaveLength(3);
+    expect(encore[0].reason).toContain('the page does not say when Hall Diva uses the Skill again, so no later "Encore" is played');
+    expect(madeReading("Pit King", 3).effects).toMatchObject([{ triggers: [{ on: "always" }], changes: [{ stat: "dmg-dealt", who: "slot-1", amount: 0.5 }], unless: { bond: "Counter" } }]);
+    const scald = madeReading("Ember Cook", 2).effects;
+    expect(scald).toMatchObject([{ name: "Scald", triggers: [{ on: "hit" }], chance: 1, holder: "enemy-hit", stacks: 4, turns: 2,
+      changes: [{ stat: "dmg-taken", who: "holder", amount: 0.14, perStack: 0.06 }, { stat: "dmg-taken", who: "holder", amount: 0.14, perStack: 0.06, damage: "dot" }] }]);
+    expect(scald[0].sentences).toHaveLength(4);
     // A star the list does not reach keeps its last value; a card line says what is played.
     expect(teamAmount("15%/20%/25%/30%", 4)).toBe(0.3);
     expect(teamAmount("12.0%/15.0%/18.0%", 4)).toBe(0.18);
-    expect(describeTeamEffect(cipher[0])).toBe("Weaken (each turn move, 120% base chance): all enemies standing: 12% less DMG dealt · all enemies standing: 25% more DMG received");
-    expect(profileSummary(profileFor(STAGE2_PACK, "Robin", 1, "on", 2))).toContain("Aria (entering combat, 3 turns): the squad: 50% more DMG dealt");
+    expect(describeTeamEffect(thief[0])).toBe("Weaken (each turn move, 120% base chance): all enemies standing: 24% less DMG dealt · all enemies standing: 15% more DMG received");
+    expect(profileSummary(profileOf(STAGE2_SYNTHETIC["Hall Diva"], "Hall Diva", 1, "on", 2))).toContain("Encore (entering combat, 3 turns): the squad: 40% more DMG dealt");
+  });
+
+  it("the card line names what restricts an effect: the Bond that switches it off, and whose HP loss counts", () => {
+    // Until the review the Slot 1 increase read "always" although the squad leaves it out while the "Counter" Bond is
+    // active, and an effect only an On-Field ally's HP loss applies read "when an ally loses HP".
+    expect(describeTeamEffect(madeReading("Pit King", 1).effects[0])).toBe('Crown (always, except while the "Counter" Bond is active): On-Field Slot 1: 20% more DMG dealt');
+    expect(describeTeamEffect(madeReading("Griever Vale", 1).effects[0])).toBe("Palms (when an On-Field ally loses HP, up to 3 stacks, 3 turns): its owner: 10% (+10% per further stack) more DMG dealt");
+    // The one-sentence row of the offline roster has no "instead" sentence: no exception to name. The other wording of
+    // the HP loss ("When allies lose HP") is anybody's.
+    expect(describeTeamEffect(teamReading(STAGE2_PACK.info!.Mydei, "Mydei", 1, "off", 2).effects[0])).toBe("Master is King (always): On-Field Slot 1: 15% more DMG dealt");
+    const any = readTeamEffects([row("Palms", "Talent", "When allies lose HP, the DMG dealt by Griever and Wyrm increases by 10%/20%/30%, stacking up to 3 time(s) and lasting for 3 turn(s).")], 1, "Griever").effects[0];
+    expect(describeTeamEffect(any)).toBe("Palms (when an ally loses HP, up to 3 stacks, 3 turns): its owner: 10% (+10% per further stack) more DMG dealt");
+    expect(profileSummary(profileOf(STAGE2_SYNTHETIC["Pit King"], "Pit King", 1, "off", 2)).join("\n")).toContain('except while the "Counter" Bond is active');
   });
 
   it("plays nothing for a sentence whose trigger the page does not give, and says why", () => {
-    // The one-sentence rows the offline roster had before: an amount, and no word about when.
+    // The one-sentence rows of the offline roster: an amount, and no word about when.
     const read = (type: string, effect: string) => readTeamEffects([row("Row", type, effect)], 1, "Someone");
     const skill = read("Skill", "Has a 100% base chance to increase the DMG received by all enemies by 15%/20%/25%/30%, lasting for 3 turn(s).");
     expect(skill.effects).toEqual([]);
@@ -118,43 +145,53 @@ describe("the reader: an effect needs the page's own trigger", () => {
       const k = kitEffect(page("off", [row("Row", type, effect)]), "Someone", 1, "off", 2);
       expect([k.squad, k.self, k.lines.map((l) => l.status)], effect).toEqual([{}, {}, ["other"]]);
     }
+    // The roster's pages themselves: nothing for four of them, and the two unconditional Talent sentences are effects.
+    for (const [name, place] of [["Cipher", "off"], ["Hysilens", "off"], ["Robin", "on"], ["Jiaoqiu", "on"]] as const) {
+      const cost = STAGE2_PACK.characters.find((c) => c.name === name)!.cost;
+      const t = teamReading(STAGE2_PACK.info![name], name, 1, place, cost);
+      expect([t.effects.length, t.unplayed.size], name).toEqual([0, 1]);
+      expect(profileFor(STAGE2_PACK, name, 1, place, cost).effects, name).toBeUndefined();
+      expect(kitEffect(STAGE2_PACK.info![name], name, 1, place, cost).squad, name).toEqual({});
+    }
+    expect(teamReading(STAGE2_PACK.info!.Mydei, "Mydei", 1, "off", 2).effects).toMatchObject([{ triggers: [{ on: "always" }], changes: [{ stat: "dmg-dealt", who: "slot-1", amount: 0.15 }], status: "partial" }]);
     // With the trigger: "Use when taking action" is one too.
     expect(readTeamEffects([row("Row", "Skill", "Use when taking action.\nHas a 100% base chance to increase the DMG received by all enemies by 15%/20%/25%/30%, lasting for 3 turn(s).")], 4, "Someone").effects)
       .toMatchObject([{ triggers: [{ on: "turn-move" }], turns: 3, changes: [{ amount: 0.3 }] }]);
   });
 
   it("gives the squad no stat for a sentence it plays, and none for DEF reduction or a Skill Point move", () => {
-    for (const [name, place] of [["Black Swan", "off"], ["Cipher", "off"], ["Hysilens", "off"], ["Robin", "on"], ["Mydei", "off"], ["Jiaoqiu", "on"]] as const) {
-      const cost = STAGE2_PACK.characters.find((c) => c.name === name)!.cost;
+    for (const name of ["Black Swan", "Coin Thief", "Brine Singer", "Hall Diva", "Pit King", "Ember Cook"]) {
+      const info = STAGE2_SYNTHETIC[name] ?? STAGE2_PACK.info![name];
+      const place = info.field === "off" ? "off" : "on";
       for (const stars of [1, 2, 3]) {
-        const k = kitEffect(STAGE2_PACK.info![name], name, stars, place, cost);
+        const k = kitEffect(info, name, stars, place, info.cost);
         expect(k.squad, `${name} ${stars}★`).toEqual({});
         // Its sentences are the team reader's ("team"), and the generic shapes are not read from them (no "stacks build up").
         expect(k.lines.filter((l) => l.parts?.some((p) => p.reach === "team")).length, name).toBeGreaterThan(0);
         expect(k.profile.ramp, name).toBeUndefined();
       }
     }
-    // Before stage 2: 30% × the assumed uptime as DMG Amplification for everyone, all fight long.
-    const old = page("off", [row("Hospitable", "Talent", "Increases DMG taken by all enemies by 30%/40%/50%.")]);
+    // Before stage 2: 40% × the assumed uptime as DMG Amplification for everyone, all fight long.
+    const old = page("off", [row("Open House", "Talent", "Increases DMG taken by all enemies by 40%/50%/60%.")]);
     expect(kitEffect(old, "Thief", 1, "off", 2).squad.dmg).toBeUndefined();
-    expect(0.3 * KIT_ASSUMED.uptime).toBeCloseTo(0.18, 12);
+    expect(0.4 * KIT_ASSUMED.uptime).toBeCloseTo(0.24, 12);
     // DEF reduction and DEF ignore: recognised by nothing, worth nothing (they were half their amount × the uptime).
     const def = page("off", [
-      row("Decay", "Skill", "Use during action.\nDeals Wind DMG equal to 100%/125%/180% of Decay's ATK to one designated enemy. At the same time, there is a 100% base chance of reducing the DEF of the enemy target and the adjacent targets by 16.0%/20.0%/24.0%, lasting for 3 turn(s)."),
-      row("Loom", "Talent", 'DMG from "Arcana" ignores 20% of the target\'s DEF.'),
-      row("Wilt", "Talent", 'Enemy targets in the "Wilt" state have their DEF reduced by 20.0%/27.0%/34.0%.'),
+      row("Decay", "Skill", "Use during action. Deals Wind DMG equal to 90%/110%/130% of Decay's ATK to one designated enemy. There is a 100% base chance of reducing the DEF of the enemy target by 10%/14%/18%, lasting for 3 turn(s)."),
+      row("Loom", "Talent", `DMG from "Rot" ignores 15% of the target's DEF.`),
+      row("Wither", "Talent", `Enemy targets in the "Wither" state have their DEF reduced by 12%/16%/20%.`),
     ]);
     const k = kitEffect(def, "Decay", 1, "off", 2);
     expect(k.squad).toEqual({});
     expect(k.lines.filter((l) => /DEF/.test(l.text)).map((l) => l.effect ?? "")).toEqual(["", "", ""]);
-    // "…when using more than 3 points, the Enhanced Basic ATK will deal DMG to all enemies": no Skill Points, so no attacks on all enemies.
-    const sp = page("on", [row("Leap", "Talent", "(3-Star only) Dan can use additional Skill Points to enhance his Basic ATK, and when using more than 3 points, the Enhanced Basic ATK will deal DMG to all enemies.")]);
+    // A move that reaches all enemies only by spending Skill Points: no Skill Points, so no attacks on all enemies.
+    const sp = page("on", [row("Leap", "Talent", "By spending 2 more Skill Points, Dan's Basic ATK will deal DMG to all enemies.")]);
     expect(kitEffect(sp, "Dan", 1, "on", 2).profile.aoe).toBeUndefined();
     expect(profileOf(sp, "Dan", 1, "on", 2).aoe).toBeUndefined();
   });
 
   it("sizes a kit without its team effects: the owner's own hits are not made smaller by what the effect adds", () => {
-    const withEffects = profileFor(STAGE2_PACK, "Cipher", 1, "off", 3);
+    const withEffects = profileOf(STAGE2_SYNTHETIC["Coin Thief"], "Coin Thief", 1, "off", 3);
     const without: Profile = { ...withEffects };
     delete without.effects;
     expect(withEffects.effects).toHaveLength(2);
@@ -309,66 +346,67 @@ describe("Black Swan: every enemy takes more DMG, all fight long", () => {
   });
 });
 
-describe("Cipher: Weaken at 120% and both of its changes", () => {
-  // 1★. Talent: all enemies take 30% more. Skill ("Use during action", 160% SPD: turns at 62.5, 125, 187.5): Weaken,
-  // −10% DMG dealt and +20% DMG received. Quick attacks every 20; the enemies every 40 and every 20.
+describe("Weaken at 120% and both of its changes", () => {
+  // Coin Thief (invented), 1★. Talent: all enemies take 40% more. Skill ("Use during action", 160% SPD: turns at 62.5,
+  // 125, 187.5): Weaken, −20% DMG dealt and +10% DMG received. Quick attacks every 20; the enemies every 40 and every 20.
   const quick = () => plain("Quick", 100, 4);
-  const foes = () => [fe("First", 550, { atk: 100, spd: 250 }), fe("Second", 1e6, { atk: 100, spd: 500, wave: 2 })];
-  const fight = (withCipher: boolean) => flat([quick(), ...(withCipher ? [kit("Cipher", 1, "off", 0)] : [])], foes(), 150);
+  const thief = () => made("Coin Thief", 1, 0);
+  const foes = () => [fe("First", 600, { atk: 100, spd: 250 }), fe("Second", 1e6, { atk: 100, spd: 500, wave: 2 })];
+  const fight = (withThief: boolean) => flat([quick(), ...(withThief ? [thief()] : [])], foes(), 150);
 
   it("before and after the Skill, on a new wave, and what the Weakened enemy deals", () => {
     const out = play(fight(true));
     expect(hits(out, "a0", "e0")).toEqual([
-      [20, 130], [40, 130], [60, 130],   // the Talent alone: 100 × 1.3
-      [80, 150],                         // Weakened at 62.5: 100 × (1 + 0.3 + 0.2)
-      [100, 10],                         // 150 on the 10 HP left
+      [20, 140], [40, 140], [60, 140],   // the Talent alone: 100 × 1.4
+      [80, 150],                         // Weakened at 62.5: 100 × (1 + 0.4 + 0.1)
+      [100, 30],                         // 150 on the 30 HP left
     ]);
-    // Second arrives at 100, not Weakened: the Talent alone, until Cipher's Skill at 125.
-    expect(hits(out, "a0", "e1")).toEqual([[120, 130], [140, 150]]);
-    // First attacks at 40 (100) and, Weakened, at 80 (100 × 0.9). Second at 120 (100) and, Weakened, at 140 (90).
-    expect(hits(out, "e0", "a0")).toEqual([[40, 100], [80, 90]]);
-    expect(hits(out, "e1", "a0")).toEqual([[120, 100], [140, 90]]);
-    expect(feed(out, /Weaken|Dolosian/)).toEqual(["0 Cipher: The Hospitable Dolosian", "62.5 Cipher: Weaken on 1 enemy", "125 Cipher: Weaken on 1 enemy"]);
+    // Second arrives at 100, not Weakened: the Talent alone, until the Skill at 125.
+    expect(hits(out, "a0", "e1")).toEqual([[120, 140], [140, 150]]);
+    // First attacks at 40 (100) and, Weakened, at 80 (100 × 0.8). Second at 120 (100) and, Weakened, at 140 (80).
+    expect(hits(out, "e0", "a0")).toEqual([[40, 100], [80, 80]]);
+    expect(hits(out, "e1", "a0")).toEqual([[120, 100], [140, 80]]);
+    expect(feed(out, /Weaken|Open House/)).toEqual(["0 Coin Thief: Open House", "62.5 Coin Thief: Weaken on 1 enemy", "125 Coin Thief: Weaken on 1 enemy"]);
   });
 
-  it("without Cipher every amount is the plain one, and 120% draws nothing", () => {
+  it("without its owner every amount is the plain one, and 120% draws nothing", () => {
     const base = play(fight(false));
-    expect(hits(base, "a0", "e0")).toEqual([[20, 100], [40, 100], [60, 100], [80, 100], [100, 100], [120, 50]]);
+    expect(hits(base, "a0", "e0")).toEqual([[20, 100], [40, 100], [60, 100], [80, 100], [100, 100], [120, 100]]);
     // First is defeated at 120 by Quick, who acts before it: its attacks are those at 40 and 80.
     expect(hits(base, "e0", "a0")).toEqual([[40, 100], [80, 100]]);
     // The same fight on two seeds is the same fight: nothing of Weaken is rolled (one On-Field target, flat).
     const a = play(fight(true), "one"), b = play(fight(true), "two");
     expect(a.events).toEqual(b.events);
     let draws = 0;
-    simulateFight(flat([plain("Quick", 100, 4), kit("Cipher", 1, "off", 0)], [dummy("Still")], 150), () => { draws++; return 0.5; });
+    simulateFight(flat([plain("Quick", 100, 4), thief()], [dummy("Still")], 150), () => { draws++; return 0.5; });
     expect(draws).toBe(0);
   });
 
   it("a knocked-down ally changes nothing of it, and a Self-Defense strike back is Weakened too", () => {
     // Self-Defense: an enemy hit by an On-Field character strikes back for 100% of its ATK.
-    const squad = () => [plain("Quick", 100, 4, { maxHp: 1e6 }), kit("Cipher", 1, "off", 0)];
+    const squad = () => [plain("Quick", 100, 4, { maxHp: 1e6 }), thief()];
     const out = play(flat(squad(), [fe("Guard", 1e6, { atk: 100, spd: 20 })], 90, { affixes: ["Self-Defense"] }));
-    expect(hits(out, "e0", "a0").map(([t, n]) => [t, n])).toEqual([[20, 100], [40, 100], [60, 100], [80, 90]]);
+    expect(hits(out, "e0", "a0").map(([t, n]) => [t, n])).toEqual([[20, 100], [40, 100], [60, 100], [80, 80]]);
   });
 });
 
-describe("Hysilens: 100% base chance, three turns", () => {
-  // 1★: +15% DMG received for 3 turns, from her Skill at 62.5, 125, 187.5.
-  const squad = (withHer: boolean) => [plain("Quick", 100, 4), ...(withHer ? [kit("Hysilens", 1, "off", 0)] : [])];
+describe("a 100% base chance, three turns", () => {
+  // Brine Singer (invented), 1★: +10% DMG received for 3 turns, from the Skill at 62.5, 125, 187.5.
+  const squad = (withHer: boolean) => [plain("Quick", 100, 4), ...(withHer ? [made("Brine Singer", 1, 0)] : [])];
 
   it("ends after three of the enemy's turns and comes back with the next Skill", () => {
     // The enemy has a turn every 10: 70, 80 and 90 after the Skill at 62.5; 130, 140 and 150 after the one at 125.
     const out = play(flat(squad(true), [fe("Fast", 1e6, { atk: 1, spd: 1000 })], 170));
     expect(hits(out, "a0", "e0")).toEqual([
       [20, 100], [40, 100], [60, 100],
-      [80, 115],             // on: 100 × 1.15 (Quick acts before the enemy's turn at 80)
+      [80, 110],             // on: 100 × 1.1 (Quick acts before the enemy's turn at 80)
       [100, 100], [120, 100], // it ended at 90
-      [140, 115],            // on again from 125
+      [140, 110],            // on again from 125
       [160, 100],            // ended at 150
     ]);
-    expect(feed(out, /Overtone/)).toEqual([
-      "62.5 Hysilens: Overtone Hum: Chorus After Dark Tides on 1 enemy (3 turns)", "90 Fast: Overtone Hum: Chorus After Dark Tides ends",
-      "125 Hysilens: Overtone Hum: Chorus After Dark Tides on 1 enemy (3 turns)", "150 Fast: Overtone Hum: Chorus After Dark Tides ends",
+    expect(feed(out, /Undertow/)).toEqual([
+      "62.5 Brine Singer: Undertow on 1 enemy (3 turns)", "90 Fast: Undertow ends",
+      "125 Brine Singer: Undertow on 1 enemy (3 turns)", "150 Fast: Undertow ends",
     ]);
     expect(hits(play(flat(squad(false), [fe("Fast", 1e6, { atk: 1, spd: 1000 })], 170)), "a0", "e0").map(([, n]) => n)).toEqual([100, 100, 100, 100, 100, 100, 100, 100]);
   });
@@ -377,14 +415,14 @@ describe("Hysilens: 100% base chance, three turns", () => {
     // The enemy has a turn every 40. From 62.5: turns at 80 and 120 leave one; the Skill at 125 makes it three again,
     // so it is still on at 180 (without the refresh it would have ended at 160).
     const out = play(flat(squad(true), [fe("Slow", 1e6, { atk: 1, spd: 250 })], 190));
-    expect(hits(out, "a0", "e0")).toEqual([[20, 100], [40, 100], [60, 100], [80, 115], [100, 115], [120, 115], [140, 115], [160, 115], [180, 115]]);
+    expect(hits(out, "a0", "e0")).toEqual([[20, 100], [40, 100], [60, 100], [80, 110], [100, 110], [120, 110], [140, 110], [160, 110], [180, 110]]);
     expect(feed(out, /ends/)).toEqual([]);
   });
 
   it("an enemy of the next wave has it from the next use only", () => {
     const out = play(flat(squad(true), [fe("First", 300, { atk: 1, spd: 20 }), dummy("Second", 1e6, 2)], 150));
     // First: 100, 100, 100 → defeated at 60, before the first Skill. Second: plain until the Skill at 62.5.
-    expect(hits(out, "a0")).toEqual([[20, 100], [40, 100], [60, 100], [80, 115], [100, 115], [120, 115], [140, 115]]);
+    expect(hits(out, "a0")).toEqual([[20, 100], [40, 100], [60, 100], [80, 110], [100, 110], [120, 110], [140, 110]]);
   });
 });
 
@@ -417,86 +455,104 @@ describe("a base chance under 100%, in a fight", () => {
   });
 });
 
-describe("Robin: Aria for the squad, three of her turns", () => {
-  // 1★: +50% DMG dealt by the ally squad. Robin's turns are at 100, 200, 300; Aria ends at the start of the third.
-  const robin = () => kit("Robin", 1, "on", 0);
+describe("a state for the squad from entering combat, three of its owner's turns", () => {
+  // Hall Diva (invented), 1★: "Encore", +40% DMG dealt by the ally squad. Her turns are at 100, 200, 300; it ends at
+  // the start of the third.
+  const diva = () => made("Hall Diva", 1, 0);
   const drone = (): FighterIn => ({ ...plain("Drone", 30, 0), summon: { emoji: "x", bond: "Test", spd: 100 } });
 
   it("adds to the DMG Amplification a character already has, for On-Field and Off-Field characters, and ends", () => {
-    const squad = (withRobin: boolean) => [
-      ...(withRobin ? [robin()] : []),
+    const squad = (withHer: boolean) => [
+      ...(withHer ? [diva()] : []),
       plain("Bare", 100, 0),                                              // no DMG Amplification of their own
       plain("Geared", 100, 0, { initial: { strength: 1, dmg: 0.5 } }),    // +50% from equipment, already in the 100
       plain("Back", 100, 0, { place: "off", initial: { strength: 1.4, dmg: 1 } }),
       drone(),
     ];
     const out = play(flat(squad(true), [dummy("Wall")], 330));
-    // damageFactor(0.5) = 1 + 0.5 / 1.125 = 1.4444…: a character with none gets that, not ×1.5.
-    const bare = r6(100 * damageFactor(0.5));
-    // With 50% already: damageFactor(1) / damageFactor(0.5) = 1.8 / 1.4444… = 1.246153…, not ×1.5 on top.
-    const geared = r6(100 * damageFactor(1) / damageFactor(0.5));
-    const back = r6(100 * damageFactor(1.5) / damageFactor(1));
-    expect([bare, geared, back]).toEqual([144.444444, 124.615385, 116.161616]);
+    // damageFactor(0.4) = 1 + 0.4 / 1.1 = 1.3636…: a character with none gets that, not ×1.4.
+    const bare = r6(100 * damageFactor(0.4));
+    // With 50% already: damageFactor(0.9) / damageFactor(0.5) = 1.7346… / 1.4444… = 1.2009…, not ×1.4 on top.
+    const geared = r6(100 * damageFactor(0.9) / damageFactor(0.5));
+    const back = r6(100 * damageFactor(1.4) / damageFactor(1));
+    expect([bare, geared, back]).toEqual([136.363636, 120.094192, 113.168724]);
     expect(hits(out, "a1")).toEqual([[100, bare], [200, bare], [300, 100]]);
     expect(hits(out, "a2")).toEqual([[100, geared], [200, geared], [300, 100]]);
     expect(hits(out, "a3")).toEqual([[100, back], [200, back], [300, 100]]);
     // A Bond's helper has no DMG Amplification to add to: unchanged.
     expect(hits(out, "a4")).toEqual([[100, 30], [200, 30], [300, 30]]);
-    expect(feed(out, /Aria/)).toEqual(["0 Robin: Aria (3 turns)", "300 Robin: Aria ends"]);
-    // Owner removal: without Robin every hit is the plain one, from the first to the last.
+    expect(feed(out, /Encore/)).toEqual(["0 Hall Diva: Encore (3 turns)", "300 Hall Diva: Encore ends"]);
+    // Owner removal: without her every hit is the plain one, from the first to the last.
     const base = play(flat(squad(false), [dummy("Wall")], 330));
     for (const id of ["a0", "a1", "a2"]) expect(hits(base, id).map(([, n]) => n)).toEqual([100, 100, 100]);
   });
 
   it("no static bonus remains: after the third turn the squad deals what it deals without her", () => {
-    const out = play(flat([robin(), plain("Bare", 100, 4)], [dummy("Wall")], 420));
+    const out = play(flat([diva(), plain("Bare", 100, 4)], [dummy("Wall")], 420));
     const amounts = hits(out, "a1");
-    // Bare attacks every 20. Robin's third turn is at 300 and she stands before Bare: from 300 on it is 100.
-    expect(amounts.filter(([t]) => t < 300).every(([, n]) => n === 144.444444)).toBe(true);
+    // Bare attacks every 20. Her third turn is at 300 and she stands before Bare: from 300 on it is 100.
+    expect(amounts.filter(([t]) => t < 300).every(([, n]) => n === 136.363636)).toBe(true);
     expect(amounts.filter(([t]) => t >= 300).map(([, n]) => n)).toEqual([100, 100, 100, 100, 100, 100, 100]);
-    // The old conversion was a stat for the whole fight: 50% × the assumed uptime of 0.6 for everyone. No such stat is left.
-    expect(kitEffect(STAGE2_PACK.info!.Robin, "Robin", 1, "on", 2).squad).toEqual({});
+    // The old conversion was a stat for the whole fight: 40% × the assumed uptime of 0.6 for everyone. No such stat is left.
+    expect(kitEffect(STAGE2_SYNTHETIC["Hall Diva"], "Hall Diva", 1, "on", 2).squad).toEqual({});
   });
 
-  it("is on for the entering-combat moves of the squad, and a summon follows its owner", () => {
+  it("is on for the entering-combat attacks of the squad, whoever is listed first", () => {
     const opener: Profile = { moves: { turn: [{ mult: 1, target: "one", count: 1, stat: "ATK", raw: 1 }], entry: [{ mult: 0.5, target: "one", count: 1, stat: "ATK", raw: 0.5 }] } };
-    const out = play(flat([robin(), plain("Opener", 100, 0, { profile: opener })], [dummy("Wall")], 50));
-    expect(hits(out, "a1")).toEqual([[0, r6(50 * damageFactor(0.5))]]);
+    const open = (allies: FighterIn[]) => { const out = play(flat(allies, [dummy("Wall")], 50)); return out.events.filter((e) => e.kind === "hit" && out.units.find((u) => u.id === e.from)?.name?.startsWith("Opener")).map((e) => [out.units.find((u) => u.id === e.from)!.name, e.t, r6(e.amount!)]); };
+    const up = r6(50 * damageFactor(0.4));
+    expect(up).toBe(68.181818);
+    // Listed after her: the state is on when the entry attack is dealt.
+    expect(open([diva(), plain("Opener", 100, 0, { profile: opener })])).toEqual([["Opener", 0, up]]);
+    // Listed before her: the same. Until the review each character's entry state and entry attack were played
+    // together in board order, so this attack was dealt before "Encore" was on (50, and 68.18 with the two swapped).
+    expect(open([plain("Opener", 100, 0, { profile: opener }), diva()])).toEqual([["Opener", 0, up]]);
+    // On both sides of her, with identical stats: identical opening hits.
+    expect(open([plain("Opener A", 100, 0, { profile: opener }), diva(), plain("Opener B", 100, 0, { profile: opener })])).toEqual([["Opener A", 0, up], ["Opener B", 0, up]]);
+    // Without her: the plain 50, in either place.
+    expect(open([plain("Opener", 100, 0, { profile: opener }), plain("Other", 100, 0)])).toEqual([["Opener", 0, 50]]);
+    // The feed tells the state before the first entry attack.
+    const out = play(flat([plain("Opener", 100, 0, { profile: opener }), diva()], [dummy("Wall")], 50));
+    const told = out.events.findIndex((e) => e.kind === "boon" && /Encore/.test(e.text ?? "")), dealt = out.events.findIndex((e) => e.kind === "hit");
+    expect(told).toBeGreaterThanOrEqual(0);
+    expect(told).toBeLessThan(dealt);
+    expect(TEAM_ASSUMED.entry).toContain("before any entering-combat attack");
   });
 });
 
-describe("Mydei: the on-field Slot 1's DMG Amplification", () => {
-  // 1★: +15%. damageFactor(0.15) = 1 + 0.15 / 1.0375 = 1.144578…
-  const mydei = () => kit("Mydei", 1, "off", 0);
-  const up = r6(100 * damageFactor(0.15));
+describe("the on-field Slot 1's DMG Amplification", () => {
+  // Pit King (invented), 1★: +20%. damageFactor(0.2) = 1 + 0.2 / 1.05 = 1.190476…
+  const king = () => made("Pit King", 1, 0);
+  const up = r6(100 * damageFactor(0.2));
   const amounts = (allies: FighterIn[]) => { const out = play(flat(allies, [dummy("Wall")], 110)); return allies.map((_, i) => hits(out, `a${i}`).map(([, n]) => n)); };
 
-  it("goes to the character in Slot 1 and to nobody else, wherever Mydei stands in the list", () => {
-    expect(up).toBe(114.457831);
-    expect(amounts([plain("One", 100, 0, { slot: 1 }), plain("Two", 100, 0, { slot: 2 }), plain("Rear", 100, 0, { place: "off" }), mydei()])).toEqual([[up], [100], [100], [0]]);
+  it("goes to the character in Slot 1 and to nobody else, wherever its owner stands in the list", () => {
+    expect(up).toBe(119.047619);
+    expect(amounts([plain("One", 100, 0, { slot: 1 }), plain("Two", 100, 0, { slot: 2 }), plain("Rear", 100, 0, { place: "off" }), king()])).toEqual([[up], [100], [100], [0]]);
     // Slot changes: the same two characters the other way round.
-    expect(amounts([plain("One", 100, 0, { slot: 2 }), plain("Two", 100, 0, { slot: 1 }), mydei()])).toEqual([[100], [up], [0]]);
+    expect(amounts([plain("One", 100, 0, { slot: 2 }), plain("Two", 100, 0, { slot: 1 }), king()])).toEqual([[100], [up], [0]]);
     // An empty Slot 1 gives it to nobody.
-    expect(amounts([plain("One", 100, 0, { slot: 2 }), plain("Two", 100, 0, { slot: 3 }), mydei()])).toEqual([[100], [100], [0]]);
+    expect(amounts([plain("One", 100, 0, { slot: 2 }), plain("Two", 100, 0, { slot: 3 }), king()])).toEqual([[100], [100], [0]]);
     // An input that names no place: its first On-Field character.
-    expect(amounts([mydei(), plain("Rear", 100, 0, { place: "off" }), plain("One", 100, 0), plain("Two", 100, 0)])).toEqual([[0], [100], [up], [100]]);
-    // Without Mydei: plain.
+    expect(amounts([king(), plain("Rear", 100, 0, { place: "off" }), plain("One", 100, 0), plain("Two", 100, 0)])).toEqual([[0], [100], [up], [100]]);
+    // Without its owner: plain.
     expect(amounts([plain("One", 100, 0, { slot: 1 }), plain("Two", 100, 0, { slot: 2 })])).toEqual([[100], [100]]);
   });
 
   it("combines with the equipment of the character in Slot 1 as one more piece would", () => {
-    // 60% DMG Amplification from equipment is in the 100 already: damageFactor(0.75) / damageFactor(0.6), not × 1.15.
-    const geared = r6(100 * damageFactor(0.75) / damageFactor(0.6));
-    expect(geared).toBe(107.218045);
-    expect(amounts([plain("One", 100, 0, { slot: 1, initial: { strength: 1.25, dmg: 0.6 } }), mydei()])[0]).toEqual([geared]);
+    // 60% DMG Amplification from equipment is in the 100 already: damageFactor(0.8) / damageFactor(0.6), not × 1.2.
+    const geared = r6(100 * damageFactor(0.8) / damageFactor(0.6));
+    expect(geared).toBe(109.52381);
+    expect(amounts([plain("One", 100, 0, { slot: 1, initial: { strength: 1.25, dmg: 0.6 } }), king()])[0]).toEqual([geared]);
   });
 });
 
 describe("the squad and the assembler: places, initial stats, the Counter Bond", () => {
+  const INVENTED = ["Pit King", "Coin Thief", "Brine Singer", "Hall Diva", "Spire Seer", "Tempo Keeper"];
   const pack: CwPack = {
     ...STAGE2_PACK,
-    characters: [...STAGE2_PACK.characters, { name: "Pilot", cost: 2 }, { name: "Wing", cost: 2 }],
-    info: { ...STAGE2_PACK.info, Pilot: { cost: 2, field: "both", roles: [], bonds: [], onField: [100], offField: [80], hp: [0] }, Wing: { cost: 2, field: "both", roles: [], bonds: [], onField: [100], offField: [80], hp: [0] } },
+    characters: [...STAGE2_PACK.characters, { name: "Pilot", cost: 2 }, { name: "Wing", cost: 2 }, ...INVENTED.map((name) => ({ name, cost: STAGE2_SYNTHETIC[name].cost }))],
+    info: { ...STAGE2_PACK.info, ...Object.fromEntries(INVENTED.map((name) => [name, STAGE2_SYNTHETIC[name]])), Pilot: { cost: 2, field: "both", roles: [], bonds: [], onField: [100], offField: [80], hp: [0] }, Wing: { cost: 2, field: "both", roles: [], bonds: [], onField: [100], offField: [80], hp: [0] } },
     equipment: { basic: [{ name: "Lens", tags: [], stats: "DMG Amplification 60%" }], advanced: [] },
   };
   const unit = (uid: number, name: string, items: string[] = []) => ({ uid, name, cost: pack.characters.find((c) => c.name === name)!.cost, stars: 1 as const, items });
@@ -516,17 +572,17 @@ describe("the squad and the assembler: places, initial stats, the Counter Bond",
   const assemble = (ctx: SquadContext) => { const squad = resolveSquad(pack, ctx); return { squad, input: assembleFight({ squad, opposition: opposition(), rank: 1, actionRecovery: false, idleItems: 0 }, () => 0).input }; };
 
   it("every character that fights gets their initial Strength and DMG Amplification, with no Express, Quintet or timed rule", () => {
-    const { squad, input } = assemble(context([{ u: unit(1, "Pilot", ["Lens"]), place: "on" }, { u: unit(2, "Wing"), place: "on" }, { u: unit(3, "Mydei"), place: "off" }]));
+    const { squad, input } = assemble(context([{ u: unit(1, "Pilot", ["Lens"]), place: "on" }, { u: unit(2, "Wing"), place: "on" }, { u: unit(3, "Pit King"), place: "off" }]));
     expect(squad.express).toBeNull();
     expect(squad.rules).toBeNull();
     expect(input.allies.map((a) => [a.name, a.initial, a.slot])).toEqual([
-      ["Pilot", { strength: 1, dmg: 0.6 }, 1], ["Wing", { strength: 1, dmg: 0 }, 2], ["Mydei", { strength: 1, dmg: 0 }, undefined],
+      ["Pilot", { strength: 1, dmg: 0.6 }, 1], ["Wing", { strength: 1, dmg: 0 }, 2], ["Pit King", { strength: 1, dmg: 0 }, undefined],
     ]);
-    // Until stage 2 `initial` was passed only with the Astral Express, the Quintet Joint or a timed rule: Mydei's 15%
-    // would then have been applied to a Pilot with no DMG Amplification at all (× 1.1446 instead of × 1.0721).
+    // Until stage 2 `initial` was passed only with the Astral Express, the Quintet Joint or a timed rule: the 20% for
+    // Slot 1 would then have been applied to a Pilot with no DMG Amplification at all (× 1.1905 instead of × 1.0952).
     const base = { ...input, allies: input.allies.slice(0, 2) };
-    expect(firstHit(input, "a0") / firstHit(base, "a0")).toBeCloseTo(damageFactor(0.75) / damageFactor(0.6), 12);
-    expect(firstHit(input, "a0") / firstHit(base, "a0")).not.toBeCloseTo(damageFactor(0.15), 3);
+    expect(firstHit(input, "a0") / firstHit(base, "a0")).toBeCloseTo(damageFactor(0.8) / damageFactor(0.6), 12);
+    expect(firstHit(input, "a0") / firstHit(base, "a0")).not.toBeCloseTo(damageFactor(0.2), 3);
     // Wing, in Slot 2, is not changed.
     expect(firstHit(input, "a1")).toBe(firstHit(base, "a1"));
   });
@@ -534,14 +590,67 @@ describe("the squad and the assembler: places, initial stats, the Counter Bond",
   it("no static bonus is left in a character's stats or displayed power", () => {
     const stat = (placed: SquadContext["placed"]) => resolveSquad(pack, context(placed)).per.find((p) => p.name === "Pilot")!;
     const alone = stat([{ u: unit(1, "Pilot", ["Lens"]), place: "on" }]);
-    for (const partner of ["Mydei", "Black Swan", "Cipher", "Hysilens"]) {
+    for (const partner of ["Pit King", "Mydei", "Black Swan", "Coin Thief", "Brine Singer"]) {
       const withThem = stat([{ u: unit(1, "Pilot", ["Lens"]), place: "on" }, { u: unit(3, partner), place: "off" }]);
       expect(withThem.stats, partner).toEqual(alone.stats);
       expect(withThem.power, partner).toBe(alone.power);
       expect(withThem.offense, partner).toBe(alone.offense);
     }
-    const robin = stat([{ u: unit(1, "Pilot", ["Lens"]), place: "on" }, { u: unit(3, "Robin"), place: "on" }]);
-    expect([robin.stats, robin.power]).toEqual([alone.stats, alone.power]);
+    const diva = stat([{ u: unit(1, "Pilot", ["Lens"]), place: "on" }, { u: unit(3, "Hall Diva"), place: "on" }]);
+    expect([diva.stats, diva.power]).toEqual([alone.stats, alone.power]);
+  });
+
+  it("Height: the stated amount beside it is the kit reader's ASSUMED stat and the record says so; Height alone gives nothing", () => {
+    // Spire Seer (invented), 1★. "Foresight": DMG dealt by the ally squad increases by 20% + Height × 5%. "Vantage":
+    // the ally squad's DMG dealt by 4% × Height. One page for each, to tell what each gives the squad.
+    const rows = STAGE2_SYNTHETIC["Spire Seer"].abilities![0].list;
+    const only = (name: string) => page("off", rows.filter((r) => r.name === name), 3);
+    const seers: CwPack = { ...pack, characters: [...pack.characters, { name: "Seer A", cost: 3 }, { name: "Seer B", cost: 3 }], info: { ...pack.info, "Seer A": only("Foresight"), "Seer B": only("Vantage") } };
+    const stat = (partner?: string) => resolveSquad(seers, context([{ u: unit(1, "Pilot", ["Lens"]), place: "on" }, ...(partner ? [{ u: { uid: 3, name: partner, cost: 3, stars: 1 as const, items: [] }, place: "off" as const }] : [])])).per.find((p) => p.name === "Pilot")!;
+    const alone = stat();
+    // The assembled stats: the stated 20% at the assumed uptime, and nothing for the 5% a point of Height.
+    expect(stat("Seer A").stats.dmg - alone.stats.dmg).toBeCloseTo(0.2 * KIT_ASSUMED.uptime, 12);
+    expect(kitEffect(seers.info!["Seer A"], "Seer A", 1, "off", 3).squad).toEqual({ dmg: 0.2 * KIT_ASSUMED.uptime });
+    expect(kitEffect(seers.info!["Seer A"], "Seer A", 3, "off", 3).squad).toEqual({ dmg: 0.4 * KIT_ASSUMED.uptime });
+    // Height alone: until the review the 4% beside "× Height" was read as a stated amount (0.024 for the squad).
+    expect(stat("Seer B").stats).toEqual(alone.stats);
+    expect(stat("Seer B").power).toBe(alone.power);
+    expect(kitEffect(seers.info!["Seer B"], "Seer B", 1, "off", 3).squad).toEqual({});
+    expect([heightOnly(rows[0].effect), heightOnly(rows[1].effect), heightOnly("For every 1 point of Height, each stack adds 3% DMG.")]).toEqual([false, true, true]);
+    // A ramp of the character's own damage is not read from a sentence that is Height alone either.
+    expect(kitEffect(page("off", [row("Tall", "Talent", "For every 1 point of Height, each stack adds 3% DMG.")]), "Someone", 1, "off", 2).profile.ramp).toBeUndefined();
+    // The record: partly played with the base named, and NOT PLAYED, each as the assembled stats above are.
+    const rec = coverageOf({ ...seers, characters: [{ name: "Seer A", cost: 3 }, { name: "Seer B", cost: 3 }] });
+    const a = rec.sentences.find((x) => x.owner === "Seer A")!, b = rec.sentences.find((x) => x.owner === "Seer B")!;
+    expect(a.effects.map((e) => [e.status, e.claimId])).toEqual([["partial", "kit-approximation"]]);
+    expect(a.effects[0].reason).toBe("ASSUMED kit approximation · squad DMG, from the amount the sentence states without Height, at the assumed uptime of 60%. NOT PLAYED: the part that grows with Height (Height is not tracked, so it counts as 0), and anything else in the sentence.");
+    expect(b.effects.map((e) => [e.status, e.reason])).toEqual([["not-played", "Height is not tracked."]]);
+  });
+
+  it("Vibes: healing or a Shield in a sentence's condition is nobody's heal or Shield, and the record names Vibes", () => {
+    // Tempo Keeper (invented): "When an ally provides healing or a Shield, Keeper gains 2 Vibes, capped at 40."
+    const info = STAGE2_SYNTHETIC["Tempo Keeper"];
+    const k = kitEffect(info, "Tempo Keeper", 1, "off", 2);
+    expect([k.profile.shield, k.profile.heal, k.squad, k.self]).toEqual([undefined, undefined, {}, {}]);
+    expect(k.lines.map((l) => l.parts ?? [])).toEqual([[], []]);
+    // Until the review the words alone gave the squad an ASSUMED Shield and heal from this sentence.
+    expect([KIT_ACTIONS.shield, KIT_ACTIONS.heal]).toEqual([0.18, 0.12]);
+    // A sentence that does give them still does: the condition is what is left out, not the reader.
+    const giver = kitEffect(page("off", [row("Care", "Talent", "When an ally provides healing, Carer grants all allies a Shield and restores HP for all allies.")]), "Carer", 1, "off", 2);
+    expect([giver.profile.shield, giver.profile.heal]).toEqual([KIT_ACTIONS.shield, KIT_ACTIONS.heal]);
+    const plainGiver = kitEffect(page("off", [row("Care", "Talent", "Provides all allies with a Shield.")]), "Carer", 1, "off", 2);
+    expect(plainGiver.profile.shield).toBe(KIT_ACTIONS.shield);
+    // In an assembled fight: nobody is shielded or healed by her, and the attacked ally takes the hit in full.
+    const assembled = assemble(context([{ u: unit(1, "Pilot"), place: "on" }, { u: unit(3, "Tempo Keeper"), place: "off" }])).input;
+    expect(assembled.allies.find((a) => a.name === "Tempo Keeper")!.profile).toMatchObject({});
+    expect([assembled.allies.find((a) => a.name === "Tempo Keeper")!.profile?.shield, assembled.allies.find((a) => a.name === "Tempo Keeper")!.profile?.heal]).toEqual([undefined, undefined]);
+    const out = simulateFight({ ...assembled, enemies: [fe("Biter", 1e9, { atk: 50, spd: 200 })], flat: true, limit: 210 }, createRng("vibes"));
+    expect(out.events.filter((e) => e.kind === "heal" || e.kind === "shield")).toEqual([]);
+    const rec = coverageOf({ ...pack, characters: [{ name: "Tempo Keeper", cost: 2 }] });
+    expect(rec.sentences.map((x) => [x.status, x.effects[0].claimId, x.effects[0].reason])).toEqual([
+      ["not-played", undefined, "Vibes is not counted: the fight keeps no such count, so nothing that gives it, spends it, is set off by it or grows with it is played."],
+      ["not-played", undefined, "Vibes is not counted: the fight keeps no such count, so nothing that gives it, spends it, is set off by it or grows with it is played."],
+    ]);
   });
 
   it("the place on the board decides Slot 1: the caller's place, an empty first place, a swap", () => {
@@ -552,186 +661,241 @@ describe("the squad and the assembler: places, initial stats, the Counter Bond",
     expect(slots([{ u: unit(2, "Wing"), place: "on", slot: 2 }, { u: unit(1, "Pilot"), place: "on", slot: 4 }, { u: unit(3, "Mydei"), place: "off" }])).toEqual([["Wing", 2], ["Pilot", 4], ["Mydei", undefined]]);
     const amount = (placed: SquadContext["placed"], id: string) => firstHit(assemble(context(placed)).input, id);
     const plainHit = amount([{ u: unit(2, "Wing"), place: "on", slot: 1 }], "a0");
+    expect(amount([{ u: unit(2, "Wing"), place: "on", slot: 1 }, { u: unit(3, "Pit King"), place: "off" }], "a0") / plainHit).toBeCloseTo(damageFactor(0.2), 12);
+    expect(amount([{ u: unit(2, "Wing"), place: "on", slot: 2 }, { u: unit(3, "Pit King"), place: "off" }], "a0")).toBe(plainHit);
+    // The roster's own one-sentence row (Mydei, 15%) is the same effect, without the Bond exception its page adds.
     expect(amount([{ u: unit(2, "Wing"), place: "on", slot: 1 }, { u: unit(3, "Mydei"), place: "off" }], "a0") / plainHit).toBeCloseTo(damageFactor(0.15), 12);
-    expect(amount([{ u: unit(2, "Wing"), place: "on", slot: 2 }, { u: unit(3, "Mydei"), place: "off" }], "a0")).toBe(plainHit);
   });
 
   it('while the "Counter" Bond is active the Slot 1 bonus is left out, as the page says', () => {
     const level = { count: 2, effect: "Counter King joins the fight.", tier: "silver" } as const;
-    const counter = { name: "Counter", category: "School", members: ["Mydei", "Wing"], summary: "", levels: [level] } as CwPack["bonds"][number];
-    const placed: SquadContext["placed"] = [{ u: unit(2, "Wing"), place: "on" }, { u: unit(3, "Mydei"), place: "off" }];
-    const off = assemble(context(placed)).input.allies.find((a) => a.name === "Mydei")!;
-    expect(off.profile!.effects!.map((e) => e.name)).toEqual(["Master is King"]);
-    const on = assemble(context(placed, [{ bond: counter, count: 2, active: level, next: null, tier: "silver" }])).input.allies.find((a) => a.name === "Mydei")!;
+    const counter = { name: "Counter", category: "School", members: ["Pit King", "Wing"], summary: "", levels: [level] } as CwPack["bonds"][number];
+    const placed: SquadContext["placed"] = [{ u: unit(2, "Wing"), place: "on" }, { u: unit(3, "Pit King"), place: "off" }];
+    const off = assemble(context(placed)).input.allies.find((a) => a.name === "Pit King")!;
+    expect(off.profile!.effects!.map((e) => e.name)).toEqual(["Crown"]);
+    const on = assemble(context(placed, [{ bond: counter, count: 2, active: level, next: null, tier: "silver" }])).input.allies.find((a) => a.name === "Pit King")!;
     expect(on.profile!.effects).toBeUndefined();
     // A Bond that is only touched (no tier) is not active.
-    const touched = assemble(context(placed, [{ bond: counter, count: 1, active: null, next: level, tier: null }])).input.allies.find((a) => a.name === "Mydei")!;
+    const touched = assemble(context(placed, [{ bond: counter, count: 1, active: null, next: level, tier: null }])).input.allies.find((a) => a.name === "Pit King")!;
     expect(touched.profile!.effects).toHaveLength(1);
   });
 });
 
-describe("Jiaoqiu: Ashen Roast, one stack and the stacks the page states", () => {
-  // 1★: 12% DMG received and a further 12% for DoT at one stack; each further stack 4% and 4%; five at most; 2 turns.
-  // Jiaoqiu's turns are at 100, 200, 300…; her page lists no move, so her turn attack is the fight's own (100 here).
-  const jiaoqiu = () => kit("Jiaoqiu", 1, "on", 100);
+describe("a stack on each enemy hit: one stack and the stacks the page states", () => {
+  // Ember Cook (invented), 1★: "Scald", 10% DMG received and a further 10% for DoT at one stack; each further stack 5%
+  // and 5%; four at most; 2 turns. Her turns are at 100, 200, 300…; her page lists no move, so her turn attack is the
+  // fight's own (100 here).
+  const cook = (extra: Partial<FighterIn> = {}) => made("Ember Cook", 1, 100, extra);
+  const rowOf = (...keep: RegExp[]) => { const r = STAGE2_SYNTHETIC["Ember Cook"].abilities![0].list[0]; return page("on", [{ ...r, effect: r.effect.split(/(?<=[.!])\s+|\n/).filter((x) => keep.some((k) => k.test(x))).join(" ") }], 3); };
+  const HIT = /^When Cook hits/, ONE = /^At 1 stack/, MORE = /^Then, each subsequent stack/, CAP = /is capped at/;
 
   it("puts a stack on the enemy she hits, after the hit; other enemies and the hit itself take nothing", () => {
     // Quick attacks every 20. The enemy never acts, so the stack does not count down.
-    const out = play(flat([jiaoqiu(), plain("Quick", 100, 4)], [dummy("Main", 1e6), dummy("Other", 2e6)], 330));
-    // Her own hit that inflicts the stack is dealt before it: 100, then 100 × 1.12, then × 1.16.
-    expect(hits(out, "a0", "e0")).toEqual([[100, 100], [200, 112], [300, 116]]);
+    const out = play(flat([cook(), plain("Quick", 100, 4)], [dummy("Main", 1e6), dummy("Other", 2e6)], 330));
+    // Her own hit that inflicts the stack is dealt before it: 100, then 100 × 1.1, then × 1.15.
+    expect(hits(out, "a0", "e0")).toEqual([[100, 100], [200, 110], [300, 115]]);
     const quick = hits(out, "a1", "e0");
     expect(quick.filter(([t]) => t < 100).every(([, n]) => n === 100)).toBe(true);
-    // Jiaoqiu stands first: at 100 her hit lands, then the stack, then Quick's hit at the same moment.
-    expect(quick.filter(([t]) => t >= 100 && t < 200).map(([, n]) => n)).toEqual([112, 112, 112, 112, 112]);
-    expect(quick.filter(([t]) => t >= 200 && t < 300).map(([, n]) => n)).toEqual([116, 116, 116, 116, 116]);
+    // She stands first: at 100 her hit lands, then the stack, then Quick's hit at the same moment.
+    expect(quick.filter(([t]) => t >= 100 && t < 200).map(([, n]) => n)).toEqual([110, 110, 110, 110, 110]);
+    expect(quick.filter(([t]) => t >= 200 && t < 300).map(([, n]) => n)).toEqual([115, 115, 115, 115, 115]);
     expect(quick.filter(([t]) => t >= 300).map(([, n]) => n)).toEqual([120, 120]);
     expect(hits(out, "a1", "e1")).toEqual([]);
-    expect(feed(out, /Ashen/)).toEqual(["100 Jiaoqiu: Ashen Roast ×1 on Main (2 turns)", "200 Jiaoqiu: Ashen Roast ×2 on Main (2 turns)", "300 Jiaoqiu: Ashen Roast ×3 on Main (2 turns)"]);
-    expect(out.events.filter((e) => e.kind === "boon" && /Ashen/.test(e.text ?? "")).map((e) => [e.to, e.stacks])).toEqual([["e0", 1], ["e0", 2], ["e0", 3]]);
+    expect(feed(out, /Scald/)).toEqual(["100 Ember Cook: Scald ×1 on Main (2 turns)", "200 Ember Cook: Scald ×2 on Main (2 turns)", "300 Ember Cook: Scald ×3 on Main (2 turns)"]);
+    expect(out.events.filter((e) => e.kind === "boon" && /Scald/.test(e.text ?? "")).map((e) => [e.to, e.stacks])).toEqual([["e0", 1], ["e0", 2], ["e0", 3]]);
+  });
+
+  it("stops at the stated cap of four", () => {
+    // 100, then one more stack with each of her hits: 10%, 15%, 20%, 25%, and 25% from then on.
+    const out = play(flat([cook()], [dummy("Main", 1e6)], 730));
+    expect(hits(out, "a0", "e0").map(([, n]) => n)).toEqual([100, 110, 115, 120, 125, 125, 125]);
   });
 
   it("a DoT tick takes the additional part as well, and the stack ends after two of the enemy's turns", () => {
     const burner: Profile = { moves: { turn: [{ mult: 1, target: "one", count: 1, stat: "ATK", raw: 1 }], dot: { mult: 0.5, turns: 2 } } };
     // The enemy has a turn every 80 (80, 160, 240, 320). Burner (every 100) leaves a DoT of 50 a tick for 2 turns.
-    const out = play(flat([jiaoqiu(), plain("Burner", 100, 0, { profile: burner })], [fe("Main", 1e6, { atk: 1, spd: 125 })], 330));
+    const out = play(flat([cook(), plain("Burner", 100, 0, { profile: burner })], [fe("Main", 1e6, { atk: 1, spd: 125 })], 330));
     // Stack at 100 (2 turns): the enemy's turns at 160 and 240 count it down; it ends at 240, after that turn's DoT.
     // Stack again at 200: a second stack, and two turns again: 240 and 320.
     expect(hits(out, "a1", "e0", "a1:dot")).toEqual([
-      [160, 62],             // 50 × (1 + 0.12 + 0.12)
-      [240, 66], [240, 66],  // two DoTs (from 100 and 200), two stacks: 50 × (1 + 0.16 + 0.16)
+      [160, 60],             // 50 × (1 + 0.1 + 0.1)
+      [240, 65], [240, 65],  // two DoTs (from 100 and 200), two stacks: 50 × (1 + 0.15 + 0.15)
       [320, 70], [320, 70],  // the DoTs from 200 and 300; three stacks from 300: 50 × (1 + 0.2 + 0.2)
     ]);
-    expect(hits(out, "a1", "e0", "a1:turn")).toEqual([[100, 112], [200, 116], [300, 120]]);
+    expect(hits(out, "a1", "e0", "a1:turn")).toEqual([[100, 110], [200, 115], [300, 120]]);
   });
 
   it("ends when she stops hitting: two of the enemy's turns after the last stack", () => {
     // The enemy has a turn every 125: one turn (125) after the stack at 100 leaves one more.
-    const out = play(flat([jiaoqiu(), plain("Quick", 100, 4)], [fe("Main", 1e6, { atk: 1, spd: 80 })], 190));
-    // Stack at 100. The enemy's turn at 125 leaves one turn. Quick: 112 from 100 on.
-    expect(hits(out, "a1", "e0").filter(([t]) => t >= 100).every(([, n]) => n === 112)).toBe(true);
-    const long = play(flat([kit("Jiaoqiu", 1, "on", 100, { spd: -0.75 }), plain("Quick", 100, 4)], [fe("Main", 1e6, { atk: 1, spd: 250 })], 590));
+    const out = play(flat([cook(), plain("Quick", 100, 4)], [fe("Main", 1e6, { atk: 1, spd: 80 })], 190));
+    // Stack at 100. The enemy's turn at 125 leaves one turn. Quick: 110 from 100 on.
+    expect(hits(out, "a1", "e0").filter(([t]) => t >= 100).every(([, n]) => n === 110)).toBe(true);
+    const long = play(flat([cook({ spd: -0.75 }), plain("Quick", 100, 4)], [fe("Main", 1e6, { atk: 1, spd: 250 })], 590));
     // Slowed to a turn every 400: stack at 400. The enemy has a turn every 40: the one at 400 comes after her hit at
-    // the same moment and counts, and the one at 440 ends it. Quick (before the enemy at 440): 112 at 400, 420 and 440.
+    // the same moment and counts, and the one at 440 ends it. Quick (before the enemy at 440): 110 at 400, 420 and 440.
     const q = hits(long, "a1", "e0");
     expect(q.filter(([t]) => t < 400).every(([, n]) => n === 100)).toBe(true);
-    expect(q.filter(([t]) => t >= 400 && t <= 440).map(([, n]) => n)).toEqual([112, 112, 112]);
+    expect(q.filter(([t]) => t >= 400 && t <= 440).map(([, n]) => n)).toEqual([110, 110, 110]);
     expect(q.filter(([t]) => t > 440).map(([, n]) => n)).toEqual([100, 100, 100, 100, 100, 100, 100]);
-    expect(feed(long, /Ashen/)).toEqual(["400 Jiaoqiu: Ashen Roast ×1 on Main (2 turns)", "440 Main: Ashen Roast ends"]);
+    expect(feed(long, /Scald/)).toEqual(["400 Ember Cook: Scald ×1 on Main (2 turns)", "440 Main: Scald ends"]);
   });
 
   it("without the page's sentence for further stacks, one stack's amounts are all that is played", () => {
-    const one = page("on", [row("Finesse", "Talent", 'When Cook hits an enemy with Basic ATK, Skill or Ultimate, there is a 100% base chance to inflict 1 stack of "Roast" on them. At 1 stack, increases DMG received by the enemy by 12.0%/15.0%/18.0% and DoT received by an additional 12.0%/15.0%/18.0%.\n"Roast" is capped at 5 stack(s) and lasts for 2 turn(s).')], 3);
-    const read = teamReading(one, "Cook", 1, "on", 3).effects[0];
-    expect(read.stacks).toBeUndefined();
-    expect(read.changes.map((c) => c.perStack)).toEqual([undefined, undefined]);
-    expect(read.reason).toContain("the page states no amount for further stacks, so one stack's amounts are all that is played");
+    const one = rowOf(HIT, ONE, CAP);
+    const read = teamReading(one, "Cook", 1, "on", 3);
+    expect(read.effects[0].stacks).toBeUndefined();
+    expect(read.effects[0].turns).toBe(2);
+    expect(read.effects[0].changes.map((c) => c.perStack)).toEqual([undefined, undefined]);
+    expect(read.effects[0].reason).toContain("the page states no amount for further stacks, so one stack's amounts are all that is played");
+    expect(read.unplayed.size).toBe(0);
     const out = play(flat([paged("Cook", one, 1, 100), plain("Quick", 100, 4)], [dummy("Main")], 330));
-    expect(hits(out, "a0", "e0")).toEqual([[100, 100], [200, 112], [300, 112]]);
-    expect(hits(out, "a1", "e0").filter(([t]) => t >= 100).every(([, n]) => n === 112)).toBe(true);
+    expect(hits(out, "a0", "e0")).toEqual([[100, 100], [200, 110], [300, 110]]);
+    expect(hits(out, "a1", "e0").filter(([t]) => t >= 100).every(([, n]) => n === 110)).toBe(true);
+  });
+
+  it("with the growth sentence and no cap: one stack still, the growth is NOT PLAYED and is no ramp of her own damage", () => {
+    // The partial page of the review: how a stack is inflicted, one stack's amounts and what each further stack adds,
+    // without the sentence that caps the stacks and gives the duration.
+    const info = rowOf(HIT, ONE, MORE);
+    const growth = STAGE2_SYNTHETIC["Ember Cook"].abilities![0].list[0].effect.split(/(?<=[.!])\s+|\n/).find((x) => MORE.test(x))!;
+    const read = teamReading(info, "Cook", 1, "on", 3);
+    expect(read.effects).toMatchObject([{ name: "Scald", triggers: [{ on: "hit" }], holder: "enemy-hit", status: "partial" }]);
+    expect([read.effects[0].stacks, read.effects[0].turns, read.effects[0].changes.map((c) => c.perStack)]).toEqual([undefined, undefined, [undefined, undefined]]);
+    expect(read.effects[0].sentences).not.toContain(growth);
+    expect(read.effects[0].reason).toContain("the page states an amount for further stacks and no cap on them, so one stack's amounts are all that is played");
+    expect(read.effects[0].assumed).toContain("noDuration");
+    expect(read.unplayed.get(growth)).toBe(`NOT PLAYED: the page states what each further stack of "Scald" adds and not how many stacks there can be (no '"Scald" is capped at …' sentence), so no stack after the first is counted and nothing stands in for this amount.`);
+    // The kit: the growth sentence shapes nothing. Until the review it fell through to the generic reader, which took
+    // "stack increases DMG" for a ramp of the character's own damage (+12% a turn: 100, 125.44 and 138.88 on this page's
+    // model, where 100, 110 and 110 are stated).
+    const k = kitEffect(info, "Cook", 1, "on", 3);
+    expect(k.profile.ramp).toBeUndefined();
+    expect([k.lines.find((l) => l.text === growth)!.parts, k.lines.find((l) => l.text === growth)!.effect]).toEqual([undefined, undefined]);
+    expect(profileOf(info, "Cook", 1, "on", 3).ramp).toBeUndefined();
+    const out = play(flat([paged("Cook", info, 1, 100), plain("Quick", 100, 4)], [dummy("Main")], 330));
+    expect(hits(out, "a0", "e0")).toEqual([[100, 100], [200, 110], [300, 110]]);
+    expect(hits(out, "a1", "e0").filter(([t]) => t >= 100).every(([, n]) => n === 110)).toBe(true);
+    // The record says the same: the growth sentence NOT PLAYED for the missing cap, the other two partly played.
+    const rec = coverageOf({ ...STAGE2_PACK, characters: [{ name: "Cook", cost: 3 }], info: { Cook: info } });
+    expect(rec.sentences.map((x) => x.status)).toEqual(["partial", "partial", "not-played"]);
+    expect(rec.sentences[2].effects.every((e) => e.status === "not-played" && /not how many stacks there can be/.test(e.reason))).toBe(true);
+    expect(rec.sentences.flatMap((x) => x.effects).filter((e) => e.claimId === "kit-approximation")).toEqual([]);
+  });
+
+  it("without the amount for one stack nothing is played, and no sentence about the stack is a ramp", () => {
+    for (const keep of [[HIT], [HIT, MORE], [HIT, MORE, CAP], [MORE]]) {
+      const info = rowOf(...keep);
+      const read = teamReading(info, "Cook", 1, "on", 3);
+      expect(read.effects, String(keep)).toEqual([]);
+      expect(read.unplayed.size, String(keep)).toBe(keep.length);
+      expect([...read.unplayed.values()].every((why) => why.includes("gives no amount for one stack")), String(keep)).toBe(true);
+      const k = kitEffect(info, "Cook", 1, "on", 3);
+      expect([k.profile.ramp, k.squad], String(keep)).toEqual([undefined, {}]);
+      expect(k.lines.every((l) => !l.parts), String(keep)).toBe(true);
+    }
   });
 
   it("is not also a ramp of her own damage, and a fight without her is plain", () => {
-    expect(profileFor(STAGE2_PACK, "Jiaoqiu", 1, "on", 3).ramp).toBeUndefined();
+    expect(profileOf(STAGE2_SYNTHETIC["Ember Cook"], "Ember Cook", 1, "on", 3).ramp).toBeUndefined();
     const base = play(flat([plain("Quick", 100, 4)], [dummy("Main")], 130));
     expect(hits(base, "a0").every(([, n]) => n === 100)).toBe(true);
   });
 });
 
-describe("Castorice, Sparkle and Evernight: the clauses the same parts play", () => {
-  // The wiki's sentences for the rows that hold them (HSR Wiki, read 2026-12-18); names and the moves around them are scaffolding.
-  const griever = page("off", [
-    row("Palms", "Talent", "When an on-field ally target suffers HP loss, DMG dealt by Griever and Wyrm increases by 20%/30%/40%. This effect can stack up to 3 time(s), lasting for 3 turn(s)."),
-  ], 3);
-  const jester = page("on", [
-    row("Faces", "Ultimate", 'Then, grants all allies "Cipher" for 3 turn(s). Additionally, grants Jester "Riddle," increasing DMG taken by all enemies by (6%/12%/18%/24% + 6% × Height), lasting for 3 turn(s).'),
-  ]);
-  const maiden = page("off", [
-    row("With Me", "Talent", 'When entering combat, summons memosprite Shade, who initially has 200% of Maiden\'s SPD, and Max HP equal to 50% of Maiden\'s. At the end of the memosprite Shade\'s turn, Maiden is granted 8 "Memoria." When Maiden has 16 or more "Memoria," immediately grants memosprite Shade an extra turn and uses "Dew."'),
-    row("Rain", "Memosprite Skill", "Use when memosprite takes action.\nDeals Ice DMG equal to 50%/62%/90% of Shade's Max HP to one enemy target."),
-    row("Dew", "Memosprite Skill", 'Consumes all "Memoria" to launch an attack. For each point of "Memoria" consumed, deals Ice DMG equal to 12.0%/15.0%/21.6% of Shade\'s Max HP to the primary target. After use, Maiden\'s and Shade\'s HP are restored to Max HP. Moreover, Maiden will remain in the "Darkest Riddle" state throughout this combat, during which the DMG received by all enemies increases by 10%/20%/30%/40%, and the DMG dealt by both Maiden and Shade increases by 60%/80%/100%/120%.'),
-  ], 1);
+describe("HP-loss stacks, a state from the Ultimate, a state for the rest of the fight", () => {
+  // Invented pages in the sentence forms of three more clauses the same parts play (owners, states and amounts are
+  // scaffolding; the rows around them are the fixtures' own).
+  const griever = page("off", [STAGE2_SYNTHETIC["Griever Vale"].abilities![0].list.find((r) => r.name === "Palms")!], 3);
+  const jester = page("on", [STAGE2_SYNTHETIC["Jester Mask"].abilities![0].list.find((r) => r.name === "Faces")!]);
+  const maiden = page("off", STAGE2_SYNTHETIC["Maiden Night"].abilities![0].list.map((r) => (r.name === "With Me" ? { ...r, effect: r.effect.replace("160%/200%/240% of", "200% of") } : r)), 1);
 
-  it("Castorice: a stack for each HP loss of an On-Field ally, three at most, for three of her turns", () => {
-    expect(teamReading(griever, "Griever", 2, "off", 3).effects).toMatchObject([{ triggers: [{ on: "hp-loss", onField: true }], holder: "owner", stacks: 3, turns: 3, changes: [{ stat: "dmg-dealt", who: "holder", amount: 0.3, perStack: 0.3 }] }]);
-    // Griever (1★, 20% a stack) has a turn every 100. The enemy hits the Front every 40: at 40, 80, 120, 160.
+  it("a stack for each HP loss of an On-Field ally, three at most, for three of its owner's turns", () => {
+    expect(teamReading(griever, "Griever", 2, "off", 3).effects).toMatchObject([{ triggers: [{ on: "hp-loss", onField: true }], holder: "owner", stacks: 3, turns: 3, changes: [{ stat: "dmg-dealt", who: "holder", amount: 0.2, perStack: 0.2 }] }]);
+    // Griever (1★, 10% a stack) has a turn every 100. The enemy hits the Front every 40: at 40, 80, 120, 160.
     const out = play(flat([plain("Front", 100, 0, { maxHp: 1e9 }), paged("Griever", griever, 1, 100, { initial: { strength: 1, dmg: 0.4 } })], [fe("Main", 1e6, { atk: 10, spd: 250 })], 170));
-    // At 100: two stacks (40, 80) → +40% on the 40% she has: damageFactor(0.8) / damageFactor(0.4).
-    expect(hits(out, "a1", "e0")).toEqual([[100, r6(100 * damageFactor(0.8) / damageFactor(0.4))]]);
+    // At 100: two stacks (40, 80) → +20% on the 40% she has: damageFactor(0.6) / damageFactor(0.4).
+    expect(hits(out, "a1", "e0")).toEqual([[100, r6(100 * damageFactor(0.6) / damageFactor(0.4))]]);
+    expect(r6(100 * damageFactor(0.6) / damageFactor(0.4))).toBe(111.594203);
     // The Front, who loses the HP, deals what they always deal.
     expect(hits(out, "a0", "e0")).toEqual([[100, 100]]);
     expect(feed(out, /Palms/)).toEqual(["40 Griever: Palms ×1 (3 turns)", "80 Griever: Palms ×2 (3 turns)", "120 Griever: Palms ×3 (3 turns)", "160 Griever: Palms ×3 (3 turns)"]);
     const quiet = play(flat([plain("Front", 100, 0, { maxHp: 1e9, profile: { hpCost: 0.5 } }), paged("Griever", griever, 1, 100)], [dummy("Main")], 100));
     // An HP cost paid by an On-Field ally is a loss too: the Front pays at 100, before Griever's turn at the same moment.
     expect(feed(quiet, /Palms/)).toEqual(["100 Griever: Palms ×1 (3 turns)"]);
-    expect(hits(quiet, "a1", "e0")).toEqual([[100, r6(100 * damageFactor(0.2))]]);
+    expect(hits(quiet, "a1", "e0")).toEqual([[100, r6(100 * damageFactor(0.1))]]);
+    // An Off-Field ally's HP cost is no loss of "an on-field ally target": no stack.
+    const rear = play(flat([plain("Front", 100, 0, { maxHp: 1e9 }), plain("Rear", 100, 0, { place: "off", maxHp: 1e9, profile: { hpCost: 0.5 } }), paged("Griever", griever, 1, 100)], [dummy("Main")], 100));
+    expect(feed(rear, /Palms/)).toEqual([]);
+    expect(hits(rear, "a2", "e0")).toEqual([[100, 100]]);
   });
 
-  it("Castorice: the stacks end after three of her turns without a new loss", () => {
+  it("the stacks end after three of its owner's turns without a new loss", () => {
     // One enemy attack at 50 (SPD 200), then the enemy is defeated by the Front's big hit at 100; a second wave never attacks.
     const out = play(flat([plain("Front", 500, 0, { maxHp: 1e9 }), paged("Griever", griever, 1, 100)], [fe("Biter", 500, { atk: 10, spd: 200 }), dummy("Wall", 1e9, 2)], 430));
     // Stack at 50. Her turns at 100, 200 and 300 count it down: on for her hits at 100 and 200, off from 300.
-    // damageFactor(0.2) = 1 + 0.2 / 1.05 = 1.190476…
-    expect(hits(out, "a1", "e1")).toEqual([[100, 119.047619], [200, 119.047619], [300, 100], [400, 100]]);
+    // damageFactor(0.1) = 1 + 0.1 / 1.025 = 1.097560…
+    expect(hits(out, "a1", "e1")).toEqual([[100, 109.756098], [200, 109.756098], [300, 100], [400, 100]]);
     expect(feed(out, /Palms/)).toEqual(["50 Griever: Palms ×1 (3 turns)", "300 Griever: Palms ends"]);
   });
 
-  it("Sparkle: Riddle with each Ultimate for three of her turns, at the stated amount without Height", () => {
+  it("a state with each Ultimate for three of its owner's turns, at the stated amount without Height", () => {
     const read = teamReading(jester, "Jester", 2, "on", 2).effects;
-    expect(read).toMatchObject([{ name: "Riddle", triggers: [{ on: "ultimate" }], holder: "owner", turns: 3, changes: [{ stat: "dmg-taken", who: "enemies", amount: 0.12 }], status: "partial" }]);
-    expect(read[0].reason).toContain("NOT PLAYED: the further 6% × Height");
-    // 1★: 6%. With her Energy full at the start the Ultimate is cast on her first turn (100).
+    expect(read).toMatchObject([{ name: "Enigma", triggers: [{ on: "ultimate" }], holder: "owner", turns: 3, changes: [{ stat: "dmg-taken", who: "enemies", amount: 0.1 }], status: "partial" }]);
+    expect(read[0].reason).toContain("NOT PLAYED: the further 5% × Height");
+    // 1★: 5%. With her Energy full at the start the Ultimate is cast on her first turn (100).
     const out = play(flat([paged("Jester", jester, 1, 0, { energy: 100 }), plain("Quick", 100, 4)], [dummy("Wall")], 430));
     const q = hits(out, "a1", "e0");
     expect(q.filter(([t]) => t < 100).every(([, n]) => n === 100)).toBe(true);
-    // Her turns at 200 and 300 count it down to one; the next Ultimate at 300 makes it three again, and 6% it stays.
-    expect(q.filter(([t]) => t >= 100).every(([, n]) => n === 106)).toBe(true);
-    expect(feed(out, /Riddle/)).toEqual(["100 Jester: Riddle (3 turns)", "300 Jester: Riddle (3 turns)"]);
+    // Her turns at 200 and 300 count it down to one; the next Ultimate at 300 makes it three again, and 5% it stays.
+    expect(q.filter(([t]) => t >= 100).every(([, n]) => n === 105)).toBe(true);
+    expect(feed(out, /Enigma/)).toEqual(["100 Jester: Enigma (3 turns)", "300 Jester: Enigma (3 turns)"]);
     // With an Ultimate of 400 Energy (half of it at the start, the other half given here; 30 a turn after that) she
     // casts once in this time: her turns at 200, 300 and 400 count it down, and it ends.
     const dear = page("on", jester.abilities![0].list, 2, 400);
     const once = play(flat([paged("Jester", dear, 1, 0, { energy: 200 }), plain("Quick", 100, 4)], [dummy("Wall")], 450));
-    expect(feed(once, /Riddle/)).toEqual(["100 Jester: Riddle (3 turns)", "400 Jester: Riddle ends"]);
+    expect(feed(once, /Enigma/)).toEqual(["100 Jester: Enigma (3 turns)", "400 Jester: Enigma ends"]);
     const late = hits(once, "a1", "e0");
-    expect(late.filter(([t]) => t >= 100 && t < 400).every(([, n]) => n === 106)).toBe(true);
+    expect(late.filter(([t]) => t >= 100 && t < 400).every(([, n]) => n === 105)).toBe(true);
     expect(late.filter(([t]) => t < 100 || t >= 400).every(([, n]) => n === 100)).toBe(true);
   });
 
-  it("Evernight: from the memosprite's skill to the end of the fight, for every enemy, herself and her memosprite", () => {
+  it("from the memosprite's skill to the end of the fight, for every enemy, its owner and the memosprite", () => {
     const read = teamReading(maiden, "Maiden", 1, "off", 1);
-    expect(read.effects).toMatchObject([{ name: "Darkest Riddle", triggers: [{ on: "ability", name: "Dew" }], holder: "owner", changes: [{ stat: "dmg-taken", who: "enemies", amount: 0.1 }, { stat: "dmg-dealt", who: "holder", amount: 0.6 }] }]);
+    expect(read.effects).toMatchObject([{ name: "Deep Dusk", triggers: [{ on: "ability", name: "Dew" }], holder: "owner", changes: [{ stat: "dmg-taken", who: "enemies", amount: 0.08 }, { stat: "dmg-dealt", who: "holder", amount: 0.5 }] }]);
     expect(read.effects[0].turns).toBeUndefined();
     const squad = () => [plain("Other", 100, 4), paged("Maiden", maiden, 1, 100, { summons: { base: 0, mult: 1, hp: 1e9 } })];
     // A boss's Toughness (10) outlasts the memosprite's hits here, so no Weakness Break comes into the amounts.
     const out = play(flat(squad(), [fe("Wall", 1e9, { atk: 1, spd: 20, boss: true })], 260));
-    const at = out.events.findIndex((e) => e.kind === "boon" && /Darkest Riddle/.test(e.text ?? ""));
-    expect(out.events[at].text).toBe("Maiden: Darkest Riddle");
+    const at = out.events.findIndex((e) => e.kind === "boon" && /Deep Dusk/.test(e.text ?? ""));
+    expect(out.events[at].text).toBe("Maiden: Deep Dusk");
     const amounts = (id: string, list: FightOut["events"]) => list.filter((e) => e.kind === "hit" && e.from === id).map((e) => r6(e.amount!));
     const before = (id: string) => amounts(id, out.events.slice(0, at));
     const after = (id: string) => amounts(id, out.events.slice(at + 1));
-    // Another character: plain before, 10% more received after.
+    // Another character: plain before, 8% more received after.
     expect(new Set(before("a0"))).toEqual(new Set([100]));
-    expect(new Set(after("a0"))).toEqual(new Set([110]));
-    // Maiden herself: 60% more dealt and 10% more received.
+    expect(new Set(after("a0"))).toEqual(new Set([108]));
+    // Maiden herself: 50% more dealt and 8% more received: 100 × damageFactor(0.5) × 1.08 = 156.
     expect(new Set(before("a1"))).toEqual(new Set([100]));
-    expect(new Set(after("a1"))).toEqual(new Set([r6(100 * damageFactor(0.6) * 1.1)]));
+    expect(new Set(after("a1"))).toEqual(new Set([r6(100 * damageFactor(0.5) * 1.08)]));
     // "Dew" is used again and again (100, 150, 200, 250): the state is on already, is told once and never ends.
     expect(out.events.filter((e) => e.kind === "resource" && /uses up/.test(e.text ?? "")).length).toBeGreaterThan(1);
-    expect(feed(out, /Darkest Riddle/)).toEqual([`${out.events[at].t} Maiden: Darkest Riddle`]);
+    expect(feed(out, /Deep Dusk/)).toEqual([`${out.events[at].t} Maiden: Deep Dusk`]);
   });
 
   it("a row the fight never uses gives nothing, and a state with no way in is never on", () => {
     const keeper = page("off", [
       row("Palms", "Talent", 'When entering combat, summons Wyrm. "Newbud" cap is fixed at 120,000. When "Newbud" reaches its maximum limit, Wyrm uses "Sweep" and disappears after use, then Wyrm is summoned again.'),
-      row("Sweep", "Memosprite Talent", "Deals 6 instance(s) of DMG, with each instance dealing Quantum DMG equal to 100.0%/125.0%/180.0% of Keeper's Max HP to one random enemy, and increasing DMG received by all enemies by 15.0%/25.0%/40.0%, lasting for 2 turn(s)."),
+      row("Sweep", "Memosprite Talent", "Deals 6 instance(s) of DMG, with each instance dealing Quantum DMG equal to 100.0%/125.0%/180.0% of Keeper's Max HP to one random enemy, and increasing DMG received by all enemies by 12.0%/18.0%/24.0%, lasting for 2 turn(s)."),
     ], 3);
     const read = teamReading(keeper, "Keeper", 1, "off", 3);
     expect(read.effects).toEqual([]);
     expect([...read.unplayed.values()][0]).toContain('The fight does not use "Sweep"');
-    const night = page("on", [row("Voices", "Talent", 'When Night is in the "Darkest Riddle" state, DMG received by all enemy targets additionally increases by 10%/20%/30%/40%.')], 1);
+    const night = page("on", [row("Voices", "Talent", 'When Night is in the "Deep Dusk" state, DMG received by all enemy targets additionally increases by 8%/16%/24%.')], 1);
     const on = teamReading(night, "Night", 1, "on", 1);
     expect(on.effects).toEqual([]);
-    expect([...on.unplayed.values()][0]).toContain('No row of this page puts Night into the "Darkest Riddle" state');
+    expect([...on.unplayed.values()][0]).toContain('No row of this page puts Night into the "Deep Dusk" state');
+    // Neither is worth a stat to the squad at an assumed uptime.
+    expect([kitEffect(keeper, "Keeper", 1, "off", 3).squad, kitEffect(night, "Night", 1, "on", 1).squad]).toEqual([{}, {}]);
     // The offline Castorice's memosprite does use its row every turn: the increase follows each use, for two turns.
     const cast = teamReading(STAGE2_PACK.info!.Castorice, "Castorice", 1, "off", 3).effects;
     expect(cast).toMatchObject([{ triggers: [{ on: "ability", name: "Netherwing" }], holder: "enemies", turns: 2, changes: [{ stat: "dmg-taken", who: "holder", amount: 0.15 }] }]);
@@ -741,66 +905,87 @@ describe("Castorice, Sparkle and Evernight: the clauses the same parts play", ()
 describe("the coverage record: every effect has its status and its reason", () => {
   const record = coverageOf(STAGE2_PACK);
   const of = (owner: string, part: string) => record.sentences.filter((s) => s.owner === owner && s.text.includes(part));
+  const INVENTED = ["Coin Thief", "Brine Singer", "Hall Diva", "Pit King", "Ember Cook"];
+  const made = coverageOf({ ...STAGE2_PACK, characters: INVENTED.map((name) => ({ name, cost: STAGE2_SYNTHETIC[name].cost })), info: Object.fromEntries(INVENTED.map((name) => [name, STAGE2_SYNTHETIC[name]])) });
+  const madeOf = (owner: string, part: string) => made.sentences.filter((s) => s.owner === owner && s.text.includes(part));
 
-  it("claims the played effects for the sentences they were read from, and nothing by an average", () => {
+  it("the offline roster: the two unconditional sentences are effects, and a row without a trigger is NOT PLAYED, by no average", () => {
     const swan = of("Black Swan", "Increases DMG taken")[0];
     expect(swan.status).toBe("played");
     expect(swan.effects[0]).toMatchObject({ claimId: "team-effect", status: "played" });
     expect(swan.effects[0].reason).toContain("Every enemy of every wave takes 20% more DMG");
-    expect(of("Cipher", "Increases DMG taken")[0].status).toBe("played");
-    const weaken = of("Cipher", "Weaken")[0];
-    expect(weaken.status).toBe("partial");
-    expect(weaken.effects.map((e) => [e.status, e.claimId])).toEqual([["partial", "team-effect"], ["partial", "team-effect"]]);
-    expect(weaken.effects[0].reason).toContain("it deals 10% less DMG and takes 20% more");
-    expect(weaken.effects[0].reason).toContain(TEAM_ASSUMED.noDuration);
-    expect(of("Hysilens", "100% base chance")[0].effects[0].reason).toContain(TEAM_ASSUMED.resistance);
-    // Robin: the Skill's sentence, its countdown and the Talent that gives it on entering combat are one effect.
-    expect(record.sentences.filter((s) => s.owner === "Robin").map((s) => [s.status, s.effects[0].claimId])).toEqual([["partial", "team-effect"], ["partial", "team-effect"], ["partial", "team-effect"]]);
     const mydei = record.sentences.filter((s) => s.owner === "Mydei");
-    expect(mydei.map((s) => s.status)).toEqual(["partial", "not-played"]);
+    expect(mydei.map((s) => [s.status, s.effects[0].claimId])).toEqual([["partial", "team-effect"]]);
     expect(mydei[0].effects[0].reason).toContain(TEAM_ASSUMED.slot1);
-    expect(mydei[1].effects[0].reason).toBe('While the "Counter" Bond is active the squad leaves the Slot 1 increase out, as this sentence says. NOT PLAYED: the increase it names instead, which no rule of the fight applies.');
-    // Jiaoqiu: four sentences, six clauses ("… and DoT received by an additional …" is a clause of its own).
-    const roast = record.sentences.filter((s) => s.owner === "Jiaoqiu");
-    expect(roast.map((s) => [s.status, s.effects.length])).toEqual([["partial", 1], ["partial", 2], ["partial", 2], ["partial", 1]]);
-    expect(roast.flatMap((s) => s.effects).every((e) => e.claimId === "team-effect")).toBe(true);
-    // No sentence of these six characters is an "ASSUMED kit approximation" any more.
+    // The one-sentence rows state an amount and no trigger: NOT PLAYED, with the reason, and no kit approximation.
+    expect(of("Cipher", "Weaken")[0].effects.map((e) => [e.status, e.reason])).toEqual(Array(2).fill(["not-played", '"Hey, Jackpot for the Taking" does not say when it is used (no "Use during action"), so nothing in the fight applies it.']));
+    expect(of("Hysilens", "100% base chance")[0].effects[0]).toMatchObject({ status: "not-played", reason: '"Overtone Hum: Chorus After Dark Tides" does not say when it is used (no "Use during action"), so nothing in the fight applies it.' });
+    expect(of("Robin", "Aria")[0].effects[0].status).toBe("not-played");
+    expect(of("Robin", "Aria")[0].effects[0].reason).toContain('No sentence of the page gives its owner "Aria" at a moment the fight has');
+    expect(of("Jiaoqiu", "At 1 stack")[0].effects.map((e) => [e.status, e.reason])).toEqual(Array(2).fill(["not-played", "No sentence of the page says how an enemy gets a stack, so the fight never puts one on."]));
     for (const owner of ["Black Swan", "Cipher", "Hysilens", "Robin", "Mydei", "Jiaoqiu"])
       expect(record.sentences.filter((s) => s.owner === owner).flatMap((s) => s.effects).filter((e) => e.claimId === "kit-approximation"), owner).toEqual([]);
+  });
+
+  it("claims the played effects for the sentences they were read from, and nothing by an average", () => {
+    expect(madeOf("Coin Thief", "Increases DMG taken")[0].status).toBe("played");
+    const weaken = madeOf("Coin Thief", "Weaken")[0];
+    expect(weaken.status).toBe("partial");
+    expect(weaken.effects.map((e) => [e.status, e.claimId])).toEqual([["partial", "team-effect"], ["partial", "team-effect"]]);
+    expect(weaken.effects[0].reason).toContain("it deals 20% less DMG and takes 10% more");
+    expect(weaken.effects[0].reason).toContain(TEAM_ASSUMED.noDuration);
+    expect(madeOf("Brine Singer", "100% base chance")[0].effects[0].reason).toContain(TEAM_ASSUMED.resistance);
+    // The Skill's sentence, its countdown and the Talent that gives the state on entering combat are one effect.
+    expect(made.sentences.filter((s) => s.owner === "Hall Diva").map((s) => [s.status, s.effects[0].claimId])).toEqual([["partial", "team-effect"], ["partial", "team-effect"], ["partial", "team-effect"]]);
+    const king = made.sentences.filter((s) => s.owner === "Pit King");
+    expect(king.map((s) => s.status)).toEqual(["partial", "not-played"]);
+    expect(king[0].effects[0].reason).toContain(TEAM_ASSUMED.slot1);
+    expect(king[1].effects[0].reason).toBe('While the "Counter" Bond is active the squad leaves the Slot 1 increase out, as this sentence says. NOT PLAYED: the increase it names instead, which no rule of the fight applies.');
+    // The stack: four sentences, six clauses ("… and DoT received by an additional …" is a clause of its own).
+    const scald = made.sentences.filter((s) => s.owner === "Ember Cook");
+    expect(scald.map((s) => [s.status, s.effects.length])).toEqual([["partial", 1], ["partial", 2], ["partial", 2], ["partial", 1]]);
+    expect(scald.flatMap((s) => s.effects).every((e) => e.claimId === "team-effect")).toBe(true);
+    // No sentence of these pages is an "ASSUMED kit approximation".
+    expect(made.sentences.flatMap((s) => s.effects).filter((e) => e.claimId === "kit-approximation")).toEqual([]);
   });
 
   it("lists what stays NOT PLAYED: Skill Points, Height, the Summon Bond's rows, a state with no way in", () => {
     expect(of("Hysilens", "recovers 1 Skill Points")[0]).toMatchObject({ status: "not-played" });
     expect(of("Hysilens", "recovers 1 Skill Points")[0].effects[0].reason).toBe("Fights have no Skill Point balance.");
     const pack: CwPack = { ...STAGE2_PACK, characters: [{ name: "Jester", cost: 2 }, { name: "Night", cost: 1 }, { name: "Singer", cost: 2 }, { name: "Decay", cost: 1 }], info: {
-      Jester: page("on", [row("Faces", "Ultimate", 'Recovers 6 Skill Point(s) for allies. Additionally, grants Jester "Riddle," increasing DMG taken by all enemies by (6%/12%/18%/24% + 6% × Height), lasting for 3 turn(s).'), row("Tall", "Talent", "Increases the ally squad's DMG dealt by 4% × Height.")]),
-      Night: page("on", [row("Voices", "Talent", 'When Night is in the "Darkest Riddle" state, DMG received by all enemy targets additionally increases by 10%/20%/30%/40%.'), row("Woven", "Summon (New)", 'Takes effect only when the "Summon" Bond is active: DMG dealt by the ally squad increases by 20%/30%/40%.')], 1),
-      Singer: page("on", [row("Zone", "Talent", "When the ally squad deals DMG within the Zone, they ignore a percentage of enemy targets' DEF equal to (5.0%/6.0%/7.0%/8.0% + Vibes × 0.15%/0.20%/0.25%/0.30%).")]),
-      Decay: page("off", [row("Bind", "Talent", 'While in the "Balefire Bind" state, the target\'s DEF decreases by 30% and DMG received increases by 50%/60%/80%.'), row("Loom", "Talent", 'DMG from "Arcana" ignores 20% of the target\'s DEF.')], 1),
+      Jester: page("on", [row("Faces", "Ultimate", 'Recovers 2 Skill Point(s) for allies. Additionally, grants Jester "Enigma," increasing DMG taken by all enemies by (5%/10%/15% + 5% × Height), lasting for 3 turn(s).'), row("Tall", "Talent", "Increases the ally squad's DMG dealt by 4% × Height.")]),
+      Night: page("on", [row("Voices", "Talent", 'When Night is in the "Deep Dusk" state, DMG received by all enemy targets additionally increases by 8%/16%/24%.'), row("Woven", "Summon (New)", 'Takes effect only when the "Summon" Bond is active: DMG dealt by the ally squad increases by 20%/30%/40%.')], 1),
+      Singer: page("on", [row("Zone", "Talent", "Within the Zone, the ally squad ignores (4%/6%/8% + Vibes × 0.2%) of enemy targets' DEF.")]),
+      Decay: page("off", [row("Bind", "Talent", `While in the "Rot" state, the target's DEF decreases by 20% and DMG received increases by 30%/40%/50%.`), row("Loom", "Talent", `DMG from "Blight" ignores 15% of the target's DEF.`)], 1),
     } };
     const rec = coverageOf(pack);
     const one = (owner: string, part: string) => rec.sentences.find((s) => s.owner === owner && s.text.includes(part))!;
-    expect(one("Jester", "Recovers 6").effects[0]).toMatchObject({ status: "not-played", reason: "Fights have no Skill Point balance." });
+    expect(one("Jester", "Recovers 2").effects[0]).toMatchObject({ status: "not-played", reason: "Fights have no Skill Point balance." });
     // The stated amount of Riddle is played and the Height part is named as not played; a sentence that is Height alone is NOT PLAYED.
-    expect(one("Jester", "Riddle").status).toBe("partial");
-    expect(one("Jester", "Riddle").effects[0].reason).toContain("NOT PLAYED: the further 6% × Height");
+    expect(one("Jester", "Enigma").status).toBe("partial");
+    expect(one("Jester", "Enigma").effects[0].reason).toContain("NOT PLAYED: the further 5% × Height");
     expect(one("Jester", "4% × Height").effects[0]).toMatchObject({ status: "not-played", reason: "Height is not tracked." });
-    expect(one("Night", "Darkest Riddle").effects[0].status).toBe("not-played");
-    expect(one("Night", "Darkest Riddle").effects[0].reason).toContain("so the state is never on here");
+    expect(kitEffect(pack.info!.Jester, "Jester", 1, "on", 2).squad).toEqual({});
+    expect(one("Night", "Deep Dusk").effects[0].status).toBe("not-played");
+    expect(one("Night", "Deep Dusk").effects[0].reason).toContain("so the state is never on here");
     expect(one("Night", "Summon").effects[0]).toMatchObject({ status: "not-played", reason: "The conditional Summon Bond row has no verified execution path." });
     // Vibes: a DEF ignore that grows with a count the fight does not keep. Nothing stands in for it.
     expect(one("Singer", "Vibes").effects[0]).toMatchObject({ status: "not-played", reason: "Enemy DEF reduction is not simulated." });
     expect(kitEffect(pack.info!.Singer, "Singer", 1, "on", 2).squad).toEqual({});
     // A clause with a DEF reduction beside an increase the kit reader still averages says both.
-    const bind = one("Decay", "Balefire").effects[0];
+    const bind = one("Decay", "Rot").effects[0];
     expect(bind.status).toBe("partial");
     expect(bind.reason).toBe("ASSUMED kit approximation · enemy vulnerability. NOT PLAYED: the DEF reduction in the same clause (a fight has no DEF, and nothing stands in for it).");
-    expect(one("Decay", "Arcana").effects[0]).toMatchObject({ status: "not-played", reason: "Enemy DEF reduction is not simulated." });
-    expect(kitEffect(pack.info!.Decay, "Decay", 1, "off", 1).squad).toEqual({ dmg: 0.5 * KIT_ASSUMED.uptime });
+    expect(one("Decay", "Blight").effects[0]).toMatchObject({ status: "not-played", reason: "Enemy DEF reduction is not simulated." });
+    expect(kitEffect(pack.info!.Decay, "Decay", 1, "off", 1).squad).toEqual({ dmg: 0.3 * KIT_ASSUMED.uptime });
   });
 });
 
-/** The wiki snapshot, when one is given (CW_PACK=<file>): the real pages give exactly these effects. */
+/**
+ * The wiki snapshot, when one is given (CW_PACK=<file>): the real pages give exactly these effects. No sentence of a
+ * page is written out here: the pages are read from the local file, and what is compared is what the reader made of
+ * them. This is where the real characters are checked; the tests above run on invented pages.
+ */
 describe.skipIf(!process.env.CW_PACK)("the wiki snapshot's pages", () => {
   it("reads team effects for the nine characters in scope and for nobody else", () => {
     const pack = readPack(process.env.CW_PACK!);
@@ -813,23 +998,24 @@ describe.skipIf(!process.env.CW_PACK)("the wiki snapshot's pages", () => {
         const t = teamReading(info, c.name, 1, place, c.cost);
         for (const e of t.effects) found.push(`${c.name} ${place}: ${describeTeamEffect(e)} [${e.status}]`);
         for (const why of t.unplayed.values()) unplayed.push(`${c.name} ${place}: ${why}`);
-        // A sentence the team reader plays, or names as NOT PLAYED, is worth no stat to the squad at an assumed uptime.
+        // A sentence the team reader plays, or names as NOT PLAYED, is worth nothing else: no stat, no generic shape.
         for (const l of kitEffect(info, c.name, 1, place, c.cost).lines) {
-          if (t.unplayed.has(l.text)) expect(l.parts?.filter((p) => p.reach === "squad") ?? [], `${c.name}: ${l.text}`).toEqual([]);
+          if (t.unplayed.has(l.text)) expect(l.parts ?? [], `${c.name}: ${l.text}`).toEqual([]);
           if (t.effects.some((e) => e.sentences.includes(l.text))) expect(l.parts?.map((p) => p.reach), `${c.name}: ${l.text}`).toEqual(["team"]);
+          if (heightOnly(l.text)) expect(l.parts ?? [], `${c.name}: ${l.text}`).toEqual([]);
         }
       }
     }
     expect(found.sort()).toEqual([
       "Black Swan off: Loom of Fate's Caprice (always): all enemies: 20% more DMG received [played]",
-      "Castorice off: Desolation Across Palms (when an ally loses HP, up to 3 stacks, 3 turns): its owner: 20% (+20% per further stack) more DMG dealt [partial]",
+      "Castorice off: Desolation Across Palms (when an On-Field ally loses HP, up to 3 stacks, 3 turns): its owner: 20% (+20% per further stack) more DMG dealt [partial]",
       "Castorice on: Desolation Across Palms (when an ally loses HP, up to 3 stacks, 3 turns): its owner: 20% (+20% per further stack) more DMG dealt [partial]",
       "Cipher off: The Hospitable Dolosian (always): all enemies: 30% more DMG received [played]",
       "Cipher off: Weaken (each turn move, 120% base chance): all enemies standing: 10% less DMG dealt · all enemies standing: 20% more DMG received [partial]",
       'Evernight off: Darkest Riddle (after "Dream, Dissolving, as Dew"): all enemies: 10% more DMG received · its owner: 60% more DMG dealt [partial]',
       "Hysilens off: Overtone Hum: Chorus After Dark Tides (each turn move, 100% base chance, 3 turns): all enemies standing: 15% more DMG received [partial]",
       "Jiaoqiu on: Ashen Roast (on hit, 100% base chance, up to 5 stacks, 2 turns): each enemy hit: 12% (+4% per further stack) more DMG received · each enemy hit: 12% (+4% per further stack) more DoT received [partial]",
-      "Mydei off: Master is King (always): On-Field Slot 1: 15% more DMG dealt [partial]",
+      'Mydei off: Master is King (always, except while the "Counter" Bond is active): On-Field Slot 1: 15% more DMG dealt [partial]',
       "Robin on: Aria (entering combat, 3 turns): the squad: 50% more DMG dealt [partial]",
       "Sparkle on: Riddle (each Ultimate, 3 turns): all enemies: 6% more DMG received [partial]",
     ]);
@@ -840,5 +1026,46 @@ describe.skipIf(!process.env.CW_PACK)("the wiki snapshot's pages", () => {
     ]);
     expect(kitEffect(pack.info!.Cipher, "Cipher", 1, "off", 3).squad).toEqual({});
     expect(kitEffect(pack.info!["Black Swan"], "Black Swan", 1, "off", 1).squad).toEqual({});
+  });
+
+  it("the review's cases on the real pages: entry order, a page without its cap, Vibes, Height", () => {
+    const pack = readPack(process.env.CW_PACK!);
+    const real = (name: string, place: "on" | "off", hit: number, info = pack.info![name]) => fa(name, hit, 0, { cost: info.cost, stars: 1, place, maxHp: 1e9, brk: -1, profile: profileOf(info, name, 1, place, info.cost) });
+    // Robin's "Aria" is on for the entering-combat attack of a character listed before her, as for one listed after.
+    const opener: Profile = { moves: { turn: [{ mult: 1, target: "one", count: 1, stat: "ATK", raw: 1 }], entry: [{ mult: 0.5, target: "one", count: 1, stat: "ATK", raw: 0.5 }] } };
+    const first = (allies: FighterIn[]) => { const out = play(flat(allies, [dummy("Wall")], 50)); return r6(out.events.find((e) => e.kind === "hit" && out.units.find((u) => u.id === e.from)?.name === "Opener")!.amount!); };
+    const up = r6(50 * damageFactor(0.5));
+    expect([first([plain("Opener", 100, 0, { profile: opener }), real("Robin", "on", 0)]), first([real("Robin", "on", 0), plain("Opener", 100, 0, { profile: opener })])]).toEqual([up, up]);
+    // Jiaoqiu's page without the sentence that caps the stacks: one stack's amounts and no ramp (100, 112, 112).
+    const page = pack.info!.Jiaoqiu;
+    const capless: CwCharInfo = { ...page, abilities: page.abilities!.map((g) => ({ ...g, list: g.list.map((r) => ({ ...r, effect: r.effect.split(/(?<=[.!])\s+|\n/).filter((x) => !/is capped at \d+ stack/.test(x)).join(" ") })) })) };
+    expect(JSON.stringify(capless)).not.toBe(JSON.stringify(page));
+    expect(profileOf(capless, "Jiaoqiu", 1, "on", page.cost).ramp).toBeUndefined();
+    const out = play(flat([real("Jiaoqiu", "on", 100, capless), plain("Quick", 100, 4)], [dummy("Main")], 330));
+    // (Her Ultimate at 300 is another attack; the turn attack is the one the review measured.)
+    expect(hits(out, "a0", "e0", "a0:turn")).toEqual([[100, 100], [200, 112], [300, 112]]);
+    // Robin • Summeretto: no Shield and no heal from the sentence that counts her Vibes, in either position.
+    const summer = pack.info!["Robin • Summeretto"];
+    for (const place of ["on", "off"] as const) {
+      const k = kitEffect(summer, "Robin • Summeretto", 1, place, summer.cost);
+      expect([k.profile.shield, k.profile.heal], place).toEqual([undefined, undefined]);
+    }
+    const rec = coverageOf(pack);
+    const vibes = rec.sentences.filter((x) => x.owner === "Robin • Summeretto" && /gains (?:Vibes by 1 point|1 Vibes)/.test(x.text));
+    expect(vibes.map((x) => [x.place, x.status, x.effects[0].reason])).toEqual((["on", "off"] as const).map((place) => [place, "not-played", "Vibes is not counted: the fight keeps no such count, so nothing that gives it, spends it, is set off by it or grows with it is played."]));
+    // Height beside a stated amount: the assembled squad stat is the stated amount at the assumed uptime, and the
+    // record says partly played. (Fu Xuan's other 0.06 is mitigation from another sentence.)
+    expect(kitEffect(pack.info!["Fu Xuan"], "Fu Xuan", 1, "off", pack.info!["Fu Xuan"].cost).squad.dmg).toBeCloseTo(0.1 * KIT_ASSUMED.uptime, 12);
+    const tribbie = kitEffect(pack.info!.Tribbie, "Tribbie", 1, "on", pack.info!.Tribbie.cost).squad;
+    expect([tribbie.luckyDmg, tribbie.dmg]).toEqual([0.15 * KIT_ASSUMED.uptime, 0.24 * 0.8 * KIT_ASSUMED.uptime]);
+    const tall = rec.sentences.filter((x) => /\bHeight\b/.test(x.text) && x.effects.some((e) => e.claimId === "kit-approximation"));
+    expect(tall.map((x) => `${x.owner} ${x.place}`)).toEqual(["Fu Xuan off", "Tribbie on", "Tribbie off"]);
+    for (const x of tall) expect(x.effects.find((e) => /\bHeight\b/.test(e.clause))!.reason, x.owner).toContain("NOT PLAYED: the part that grows with Height");
+    // Every other sentence that names Height is NOT PLAYED, and the kit reader made nothing of it that reaches a fight.
+    for (const x of rec.sentences.filter((y) => /\bHeight\b/.test(y.text) && !tall.includes(y) && y.owner !== "Sparkle")) {
+      expect(x.status, `${x.owner}: ${x.text}`).toBe("not-played");
+      const k = kitEffect(pack.info![x.owner], x.owner, 1, x.place, x.cost);
+      expect(k.lines.find((l) => l.text === x.text)?.parts ?? [], `${x.owner}: ${x.text}`).toEqual([]);
+    }
   });
 });

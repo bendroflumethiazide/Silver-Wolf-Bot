@@ -104,6 +104,21 @@ const NUM = String.raw`(\d[\d,.]*%?(?:\s*\/\s*\d[\d,.]*%?)*)`;
 const pctOf = (m: RegExpExecArray, i: number, stars: number) => starValue(m[i], stars) / 100;
 
 const SQUAD = /(ally squad|all allies|all ally|allies'|team|on-field allies|ally characters|other members|teammates)/i;
+/**
+ * A sentence whose only amount is a multiple of Height ("4% × Height", "For every 1 point of Height …, 2%"). Height is
+ * not tracked, so the sentence states no amount a fight has: nothing is read from it. Until stage 2's review the number
+ * beside "× Height" was read as a stated amount (squad DMG at the assumed uptime, or a ramp of the character's own
+ * damage), while the coverage record called the sentence NOT PLAYED. A sentence with a stated base ("10% + Height ×
+ * 10%") keeps the approximation of that base, and the record says the Height part is not played.
+ */
+export const heightOnly = (sen: string) => /\bHeight\b/.test(sen) && !/\+\s*(?:Height\s*×|[\d.,%/]+\s*×\s*Height)/.test(sen);
+/**
+ * The condition of a sentence that names healing or a Shield somebody provides ("When an ally provides healing or a
+ * Shield, X gains 2 Vibes" in the test fixture's words). What sets a sentence off is not something the sentence
+ * gives: the Shield and healing readers look at what follows it. Until stage 2's review the words
+ * alone gave Robin • Summeretto an ASSUMED Shield and heal for the squad from the sentence that counts her Vibes.
+ */
+const PROVIDED_AS_CONDITION = /^(?:When|After|If|Whenever|Each time)\b[^.]*?\b(?:provides?|providing|receives?|receiving) (?:healing(?: or (?:a )?Shields?)?|(?:a )?Shields?(?: or healing)?)\b[^,.]*,\s*/i;
 
 const CACHE = new WeakMap<object, Map<string, KitEffect>>();
 /** Read one character's kit for a position (cached per character data). */
@@ -159,6 +174,16 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
       // generic shape of the character's own damage ("stacks build up" for a stack that is now counted on the enemy).
       const played = team.effects.find((e) => e.sentences.includes(sen));
       if (played) { done(`team effect: ${played.name}`, "team"); out.lines.push(line); continue; }
+      // Own damage lines, self buffs and the character's own mechanics are part of their wiki strength.
+      const settle = (selfBuff: boolean) => {
+        if (line.status === "other" && !/(ally|allies|squad|team|teammate|on-field|enem|summon)/i.test(sen)) line.status = "strength";
+        if (line.status === "other" && (selfBuff || /(Deals?|dealing) [^.]*DMG equal to|DMG multiplier|deals? .*DMG to/i.test(sen))) line.status = "strength";
+        if (line.status === "other" && /^(Use (at|during|when)|Used when|Use when)/i.test(sen)) line.status = "strength";
+      };
+      // A sentence the team reader knows and the fight does not play (no trigger on the page, a growth of stacks with
+      // no cap, a state with no way in) is NOT PLAYED and nothing else: no generic shape is read from its words. The
+      // same for a sentence whose only amount is a multiple of Height.
+      if (team.unplayed.has(sen) || heightOnly(sen)) { settle(false); out.lines.push(line); continue; }
       // Who a buff is for, clause by clause ("this unit's CRIT DMG …, and DMG dealt by the ally squad …").
       const clauses = sen.split(/,\s*and\s+|;\s*|\.\s+/);
       const clauseOf = (frag: string) => clauses.find((c) => c.includes(frag)) ?? sen;
@@ -198,11 +223,14 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
       // A Shield a fielded summon gives on its own action ('When "Souldragon" takes action, … provides all on-field
       // allies with a Shield') is the summon's, and no summon gives one: NOT PLAYED. It does not become a Shield its
       // owner gives on the owner's turns. (Healing in a summon's sentence still does: unchanged here.)
-      if (/Shield/i.test(sen) && /(provides?|grants?|gains?|applies)/i.test(sen)) {
-        if (toSquad || /allies|on-field|ally/i.test(sen)) { if (!summonOwn) { P.shield = KIT_ACTIONS.shield; done("fights as: shields the squad"); } }
+      // Healing or a Shield named only in the sentence's condition is what somebody else provides (PROVIDED_AS_CONDITION).
+      const given = sen.replace(PROVIDED_AS_CONDITION, "");
+      const givenToSquad = given === sen ? toSquad : SQUAD.test(given);
+      if (/Shield/i.test(given) && /(provides?|grants?|gains?|applies)/i.test(given)) {
+        if (givenToSquad || /allies|on-field|ally/i.test(given)) { if (!summonOwn) { P.shield = KIT_ACTIONS.shield; done("fights as: shields the squad"); } }
         else { once("shield", out.self, "mit", 0.12); done("shields", "self"); }
       }
-      if (/restores? HP|heals?|Healing/i.test(sen) && /(all|on-field|allies|ally)/i.test(sen)) { P.heal = KIT_ACTIONS.heal; done("fights as: heals the squad"); }
+      if (/restores? HP|heals?|Healing/i.test(given) && /(all|on-field|allies|ally)/i.test(given)) { P.heal = KIT_ACTIONS.heal; done("fights as: heals the squad"); }
       if ((m = new RegExp(`DMG taken (?:is )?(?:reduced|decreases?) by ${NUM}`, "i").exec(sen)) || (m = new RegExp(`DMG Mitigation (?:increases )?by ${NUM}`, "i").exec(sen))) buff(m[0], "mit", pctOf(m, 1, stars) * KIT_ASSUMED.uptime, "DMG reduction");
       // Their own Follow-Up ATKs are part of their strength.
       if (/Follow-Up ATK/i.test(sen) && /(launch|uses?|deals?|triggers?)/i.test(sen) && !/considered as/i.test(sen)) { selfBuff = true; line.effect = line.effect ? `${line.effect}; Follow-Up ATK` : "Follow-Up ATK"; }
@@ -237,8 +265,8 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
       const types = a.types.join(" ");
       // "…to all enemy targets except the primary target" is not an attack on all enemies (fight/targets.ts, "others").
       const dealsToAll = (/(?:Deals?|dealing|deal) [^.]*(?:to all enem|to all enemy targets|all enemies)/i.test(sen) || /attacks all enemies/i.test(sen)) && !namesOthers(sen);
-      // A move that only reaches all enemies by spending Skill Points ("when using more than 3 points, the Enhanced
-      // Basic ATK will deal DMG to all enemies") does not make the character's attacks hit everyone: a fight has no
+      // A move that only reaches all enemies by spending Skill Points (Dan Heng • Imbibitor Lunae's enhanced Basic
+      // ATK) does not make the character's attacks hit everyone: a fight has no
       // Skill Points (NOT PLAYED), and until stage 2 the wording alone gave the kit attacks on all enemies.
       if (dealsToAll && !summonOwn && !/Skill Points?\b/i.test(sen)) { if (/Ultimate/i.test(types)) { out.ultAoe = true; fights("Ultimate hits all enemies"); } else if (/Skill|Basic ATK|Talent|Follow-Up/i.test(types)) { P.aoe = true; fights("hits all enemies"); } }
       if (!summonOwn && /\bDoT\b|Wind Shear|\bShock\b|\bBurn\b|\bBleed\b|Arcana/.test(sen) && /(deal|take|inflict|at the start of each turn|trigger)/i.test(sen)) { P.dot = { ...KIT_ACTIONS.dot }; fights("DoT"); }
@@ -259,10 +287,7 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
       if (line.status === "other" && /True DMG equal to [\d.%/]+ of the original DMG/i.test(sen) && !/\bHeight\b|"Summon" Bond/.test(sen)) { line.status = "modelled"; line.effect = "extra True DMG as a share of the hit"; }
       // Elation mechanics run in the Elation engine (elation.ts).
       if (line.status === "other" && ELATION_KITS[name] && /Punchline|Certified Banger|Aha|Elation|Hidden MMR|Repellency/i.test(sen)) { line.status = "elation"; line.effect = "Elation engine"; }
-      // Own damage lines, self buffs and the character's own mechanics are part of their wiki strength.
-      if (line.status === "other" && !/(ally|allies|squad|team|teammate|on-field|enem|summon)/i.test(sen)) line.status = "strength";
-      if (line.status === "other" && (selfBuff || /(Deals?|dealing) [^.]*DMG equal to|DMG multiplier|deals? .*DMG to/i.test(sen))) line.status = "strength";
-      if (line.status === "other" && /^(Use (at|during|when)|Used when|Use when)/i.test(sen)) line.status = "strength";
+      settle(selfBuff);
       out.lines.push(line);
     }
   }

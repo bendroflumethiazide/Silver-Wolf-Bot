@@ -713,7 +713,7 @@ describe("Counters against an independent reading of the events (stage 2)", () =
     // Pip (twice), Thunder-Lord, Ember, Super Svarog, Blazer, Volt-Lord, Golem, Cinder and Bolt-Lord; Evey, Netherwing,
     // Shade (four times), Glutton, Little Cloud (three times), Wyrm, Summer Chorus and Little Mist. The revision of
     // task 4 added five fights: the counts were 8 and 8. Task 7 (team effects) added one fight with a memosprite,
-    // s2-team-darkest-riddle (a fifth Shade, whose skill puts its owner in a state): 13 memosprites became 14.
+    // s2-team-state-for-fight (a fifth Shade, whose skill puts its owner in a state): 13 memosprites became 14.
     expect([seen.summons, seen.memosprites]).toEqual([10, 14]);
     // A summon that acts with its owner's Ultimate: read from the events alone, each such attack stands at the moment
     // of one Ultimate of its owner, after it, and there is one per Ultimate.
@@ -823,13 +823,15 @@ describe("Counters against an independent reading of the events (stage 2)", () =
     for (const r of fights) { const x = checkTimed(r.name, r.fight); for (const k of ["put", "ended", "open", "draws"] as const) seen[k] += x[k]; }
     // Every way a timed effect is held is in the record: by its owner, by every enemy standing, by each enemy hit;
     // and a base chance that left some enemies out.
-    // 100 uses on a unit, 5 of them feed lines of a base chance that left some enemy out. 8 ends: 7 on Hysilens's fast
-    // enemy and Robin's "Aria". 41 uses were still counting when their holder was defeated or the fight was over, and
-    // every other one was followed by a new use before its holder's last counted turn.
-    expect(seen).toEqual({ put: 100, ended: 8, open: 41, draws: 5 });
-    // Hysilens: three turns of each enemy. The fast enemy outruns her Skill, so it ends on it between two uses, each
-    // time at the third turn the enemy takes after the use; the slow ones are covered again before their third turn.
-    const hys = copy("s2-team-hysilens-three-turns");
+    // 100 uses on a unit, 5 of them feed lines of a base chance that left some enemy out. 9 ends: 7 on the fast enemy
+    // of s2-team-three-turns, the entry state of s2-team-entry-state, and one stack of s2-team-stacks-on-hit on an
+    // enemy its owner stopped hitting. 40 uses were still counting when their holder was defeated or the fight was
+    // over, and every other one was followed by a new use before its holder's last counted turn.
+    // (The pages of these fights are invented: fixtures/cw/roster-stage2.ts, STAGE2_SYNTHETIC.)
+    expect(seen).toEqual({ put: 100, ended: 9, open: 40, draws: 5 });
+    // Three turns of each enemy. The fast enemy outruns the Skill, so it ends on it between two uses, each time at
+    // the third turn the enemy takes after the use; the slow ones are covered again before their third turn.
+    const hys = copy("s2-team-three-turns");
     const runner = hys.units.find((u) => u.name === "Runner")!.id;
     const used = (e: Timeline["events"][number]) => e.kind === "boon" && / on 3 enemies \(3 turns\)$/.test(e.text ?? "");
     const uses = hys.events.filter(used);
@@ -841,27 +843,32 @@ describe("Counters against an independent reading of the events (stage 2)", () =
       const use = uses.filter((u) => u.seq! < e.seq!).at(-1)!;
       expect(hys.turns!.filter((x) => x.id === runner && x.t > use.t && x.t <= e.t).length, `the end at ${e.t}`).toBe(3);
     }
-    // Robin: "Aria" from entering combat, counted down at the start of her turns: it ends at her third turn exactly.
-    const robin = copy("s2-team-robin-aria");
-    const her = robin.units.find((u) => u.name === "Robin")!.id;
-    const aria = robin.events.filter((e) => e.kind === "boon" && /Aria/.test(e.text ?? ""));
-    expect(aria.map((e) => [e.text, e.t])).toEqual([["Robin: Aria (3 turns)", 0], ["Robin: Aria ends", robin.turns!.filter((x) => x.id === her)[2].t]]);
+    // A state from entering combat, counted down at the start of its owner's turns: it ends at her third turn exactly,
+    // and it is told before the first entering-combat attack of the squad, which a character listed before her deals.
+    const entry = copy("s2-team-entry-state");
+    const her = entry.units.find((u) => u.name === "Hall Diva")!.id;
+    const encore = entry.events.filter((e) => e.kind === "boon" && /Encore/.test(e.text ?? ""));
+    expect(encore.map((e) => [e.text, e.t])).toEqual([["Hall Diva: Encore (3 turns)", 0], ["Hall Diva: Encore ends", entry.turns!.filter((x) => x.id === her)[2].t]]);
+    const opening = entry.events.filter((e) => e.kind === "hit" && e.t === 0);
+    expect(opening.map((e) => entry.units.find((u) => u.id === e.from)!.name)).toEqual(["Opener"]);
+    expect(entry.units.findIndex((u) => u.name === "Opener")).toBeLessThan(entry.units.findIndex((u) => u.name === "Hall Diva"));
+    expect(encore[0].seq!).toBeLessThan(opening[0].seq!);
     // The same records, damaged: each is refused by name.
     const renumber = (tl: Timeline) => { tl.events.forEach((e, i) => { e.seq = i; }); return tl; };
-    const kept = copy("s2-team-robin-aria"); kept.events = kept.events.filter((e) => e.text !== "Robin: Aria ends");
+    const kept = copy("s2-team-entry-state"); kept.events = kept.events.filter((e) => e.text !== "Hall Diva: Encore ends");
     expect(() => checkTimed("never ends", renumber(kept))).toThrow(/is still on after 3 turns/);
-    const early = copy("s2-team-hysilens-three-turns");
+    const early = copy("s2-team-three-turns");
     const first = early.events.find((e) => e.kind === "boon" && / ends$/.test(e.text ?? ""))!;
     const second = early.turns!.filter((x) => x.id === runner && x.t < first.t).at(-1)!;
     early.events.splice(early.events.indexOf(first), 1);
     first.t = second.t;
     early.events.splice(early.events.findIndex((e) => e.t >= second.t), 0, first);
     expect(() => checkTimed("ends a turn early", renumber(early))).toThrow(/ends after 2 turn\(s\)/);
-    const twice = copy("s2-team-robin-aria"); const end = twice.events.findIndex((e) => e.text === "Robin: Aria ends"); twice.events.splice(end, 0, { ...twice.events[end] });
+    const twice = copy("s2-team-entry-state"); const end = twice.events.findIndex((e) => e.text === "Hall Diva: Encore ends"); twice.events.splice(end, 0, { ...twice.events[end] });
     expect(() => checkTimed("ends twice", renumber(twice))).toThrow(/ends twice/);
-    const fewer = copy("s2-team-hysilens-three-turns"); const put = fewer.events.find(used)!; put.text = put.text!.replace("on 3 enemies", "on 2 enemies");
+    const fewer = copy("s2-team-three-turns"); const put = fewer.events.find(used)!; put.text = put.text!.replace("on 3 enemies", "on 2 enemies");
     expect(() => checkTimed("an enemy left out", fewer)).toThrow(/3 enemies stand/);
-    const stranger = copy("s2-team-hysilens-three-turns"); stranger.events.find(used)!.from = runner;
+    const stranger = copy("s2-team-three-turns"); stranger.events.find(used)!.from = runner;
     expect(() => checkTimed("applied by an enemy", stranger)).toThrow(/is not an ally's/);
   });
 

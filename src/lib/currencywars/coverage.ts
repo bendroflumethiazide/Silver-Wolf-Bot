@@ -4,7 +4,7 @@
 import { groupFor } from "./abilities";
 import { TWIN_CALL, twinDragon } from "./combat";
 import { ELATION_KITS } from "./elation";
-import { kitEffect, teamReading, type KitLine } from "./kits";
+import { heightOnly, KIT_ASSUMED, kitEffect, teamReading, type KitLine } from "./kits";
 import { BONDMATE_STAT, COUNTER_FALLBACK, counterRuleAt, hasNumbers, moveSet, readHits, type MoveSet } from "./moves";
 import { fieldOf, type CwAbility } from "./parse";
 import { effectCoverage, type EffectCoverage } from "./run";
@@ -88,6 +88,8 @@ function clausesOf(text: string): string[] {
 
 type Context = Pick<View, "owner" | "place" | "cost" | "stars"> & {
   row: CwAbility; line?: KitLine; moves: MoveSet; text: string; clause: string;
+  /** The kit reader's line this sentence is only a part of, when the two readers split the row differently (viewOf). */
+  within?: KitLine;
   /** The kit's team buffs and enemy debuffs as the fight plays them, and the ones it knows and does not play (fight/teamEffects.ts). */
   team: TeamReading;
   /**
@@ -98,6 +100,20 @@ type Context = Pick<View, "owner" | "place" | "cost" | "stars"> & {
   inSquad: boolean;
 };
 type Assessment = Execution & { reason: string };
+const NO_VIBES = "the fight keeps no such count, so nothing that gives it, spends it, is set off by it or grows with it is played";
+/** Whether a clause is about what a kit effect of its sentence changes (a sentence of several clauses is claimed clause by clause). */
+const claimsKit = (clause: string, text: string, effect: string) => /DMG|ATK|SPD|Shield|heal|Energy|DoT|Toughness|HP|action|Counter|Follow-Up/i.test(clause) && (text === clause ||
+  /Energy/.test(clause) && /Energy/.test(effect) ||
+  /DMG|ATK/.test(clause) && /DMG|ATK|vulnerability/.test(effect) ||
+  /HP|heal/i.test(clause) && /HP|heal/i.test(effect) ||
+  /Shield/.test(clause) && /shields/.test(effect) && BONDMATE.test(text));
+/**
+ * The effects the kit reader made of the sentence that reach the fight (kits.ts KitReach): what shapes the profile, and
+ * a squad stat for one of the squad's own fighters. For a sentence that is only a part of the kit reader's line, only
+ * the effects whose name the sentence itself holds ("squad RES PEN" in a sentence about RES PEN).
+ */
+const reaching = ({ line, within, inSquad, text }: Context) => (line ?? within)?.parts?.filter(p => p.reach === "profile" || p.reach === "squad" && inSquad)
+  .map(p => p.effect).filter(e => !!line || text.toLowerCase().includes(e.replace(/^(?:squad|fights as:) /, "").toLowerCase())) ?? [];
 const absent = (reason: string): Assessment => ({ status: "not-played", reason });
 const partial = (reason: string, claimId?: string): Assessment => ({ status: "partial", reason, claimId });
 
@@ -118,7 +134,17 @@ function assess(c: Context): Assessment {
     const not = team.unplayed.get(text);
     if (not) return absent(not);
   }
-  if (/\bHeight\b/.test(clause)) return absent("Height is not tracked.");
+  if (/\bHeight\b/.test(clause)) {
+    // Height is not tracked. A sentence that states an amount and adds a multiple of Height to it ("10%/20%/30% +
+    // Height × 10%") is still read by the kit reader for the stated amount, and the fight applies that: the record
+    // says both. Until stage 2's review every clause that names Height read NOT PLAYED, while the squad fought with
+    // the averaged base. A sentence whose only amount is a multiple of Height gives the fight nothing (kits.ts heightOnly).
+    const base = heightOnly(text) ? [] : reaching(c);
+    if (base.length && claimsKit(clause, text, base.join("; ")))
+      return partial("ASSUMED kit approximation · " + base.join("; ") + ", from the amount the sentence states without Height" + (base.some(e => /^squad |vulnerability/.test(e)) ? ", at the assumed uptime of " + Math.round(KIT_ASSUMED.uptime * 100) + "%" : "")
+        + ". NOT PLAYED: the part that grows with Height (Height is not tracked, so it counts as 0), and anything else in the sentence.", "kit-approximation");
+    return absent("Height is not tracked.");
+  }
   // A summon's action that advances its owner's is played (fight/summons.ts) even where the same sentence also
   // recovers a Skill Point, which is not: the claim says both, before the Skill Point rule can drop the sentence.
   const advancing = moves.summons?.find(s => s.arrives !== "state" && !s.gated && !!s.said.advance && text.includes(s.said.advance) && clause.includes(s.said.advance));
@@ -253,16 +279,14 @@ function assess(c: Context): Assessment {
   // checked, a sentence about how Shields stack and a dispel by a character a Bond summons were "partly played"
   // because the kit reader had recognised them, although no fight was changed by either.
   if (line?.status === "modelled" && line.effect && !/^self /.test(line.effect)) {
-    const claims = (effect: string) => /DMG|ATK|SPD|Shield|heal|Energy|DoT|Toughness|HP|action|Counter|Follow-Up/i.test(clause) && (text === clause ||
-        /Energy/.test(clause) && /Energy/.test(effect) ||
-        /DMG|ATK/.test(clause) && /DMG|ATK|vulnerability/.test(effect) ||
-        /HP|heal/i.test(clause) && /HP|heal/i.test(effect) ||
-        /Shield/.test(clause) && /shields/.test(effect) && BONDMATE.test(text));
+    const claims = (effect: string) => claimsKit(clause, text, effect);
     const parts = line.parts ?? [];
     const lost = parts.filter(p => p.reach === "self" || p.reach === "squad" && !inSquad);
     const kept = lost.length ? parts.filter(p => !lost.includes(p)).map(p => p.effect).join("; ") : line.effect;
     const unread = lost.map(p => p.effect + (p.reach === "self" ? " (a stat for the character alone, which nothing reads)" : " (a stat for the squad, which is not added up for a character a Bond summons)")).join("; ");
-    if (kept && claims(kept)) return partial("ASSUMED kit approximation · " + kept + (lost.length ? ". NOT PLAYED: " + unread + "." : ""), "kit-approximation");
+    // A stated amount with a multiple of Vibes added to it: the stated amount is what the kit reader approximates.
+    const vibes = /\bVibes\b/.test(clause) ? (lost.length ? " " : ". ") + "NOT PLAYED: the part that grows with Vibes (" + NO_VIBES + ")." : "";
+    if (kept && claims(kept)) return partial("ASSUMED kit approximation · " + kept + (lost.length ? ". NOT PLAYED: " + unread + "." : "") + vibes, "kit-approximation");
     if (lost.length && (claims(line.effect) || !inSquad && /\bdispels?\b/i.test(clause) && lost.some(p => p.effect === "dispels debuffs"))) {
       if (/Shield/i.test(clause) && /\bstack/i.test(clause)) return absent("Shields do not stack in the fight: a new Shield replaces a smaller one, and no cap is counted. The kit reader recognises the sentence and nothing reads what it notes.");
       if (/\bdispels?\b/i.test(clause) && !inSquad) return absent("Debuffs on allies are not kept, so nothing is dispelled. For one of the squad's own fighters the kit reader counts a dispel as a small ASSUMED mitigation for the squad; the kit of a character a Bond summons is not part of that sum (fight/squad.ts), so nothing stands in for it here.");
@@ -270,6 +294,10 @@ function assess(c: Context): Assessment {
     }
   }
   if (moves.share && /True DMG.*original DMG/i.test(clause)) return partial(moves.share.note, "true-share");
+  // Vibes (Robin • Summeretto): a count the fight does not keep. Whatever gives it, spends it or is set off by it is NOT
+  // PLAYED, and the record says that by name. It comes after every claim above on purpose: a clause the fight does
+  // play something of keeps that claim (a blanket rule in front would hide it, as the Height rule once did).
+  if (/\bVibes\b/.test(clause)) return absent("Vibes is not counted: " + NO_VIBES + ".");
   if (!/\d|\b(if|while|when|after|before|upon|during|each|every|gain\w*|increase\w*|decrease\w*|deal\w*|summon\w*|attack\w*|use\w*|grant\w*|remove\w*|trigger\w*|restore\w*|consume\w*|dispels?|cannot|will|becomes?)\b/i.test(clause))
     return { status: "description", reason: "No independent effect identified." };
   return absent("No demonstrated implementation of this clause. Strength alone is insufficient evidence.");
@@ -375,8 +403,13 @@ function viewOf(pack: CwPack, owner: string, place: Position, cost: number, star
     parts.forEach((text, i) => {
       const sid = id + "/" + key(row.name, occurrence, i + 1);
       const line = kit.lines.find(l => l.ability === row.name && l.text === text);
+      // The kit reader does not split at a full stop inside closing quotes ('Gains "X." While …' is one line
+      // of its and two sentences here). `within`: the one kit line this sentence is a part of. Only the Height rule
+      // reads it, for the effects the sentence itself names.
+      const parts = line ? [] : kit.lines.filter(l => l.ability === row.name && l.text.includes(text));
+      const within = parts.length === 1 ? parts[0] : undefined;
       const clauses = clausesOf(text);
-      const effects = clauses.map((clause, j) => component({ owner, place, cost, stars, row, text, clause, moves, line, inSquad, team }, sid + "/" + (j + 1), source));
+      const effects = clauses.map((clause, j) => component({ owner, place, cost, stars, row, text, clause, moves, line, within, inSquad, team }, sid + "/" + (j + 1), source));
       sentences.push({ id: sid, owner, place, cost, stars, ability: row.name, text, effects, status: sentenceStatus(effects) });
     });
   }
