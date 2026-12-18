@@ -123,6 +123,13 @@ export const SUMMONS_ASSUMED = {
    */
   arrival: "with the move of the row that summons it, whichever comes first",
   /**
+   * ASSUMED. A page that has Memosprite Skills and no sentence that summons anyone (a page that lost that sentence):
+   * the memosprite is on the field from the start of the fight. Its name is the one the rest of the page gives it
+   * (`memospriteName`: the word "memosprite" before a name, else the unit whose stat the Memosprite Skills are sized
+   * from); when the page names nobody, or two, it is fielded as "Memosprite" and gets no value kept for a named one.
+   */
+  unsummoned: "on the field from the start, under the name the page calls it",
+  /**
    * ASSUMED. "Gains 1 extra turn … immediately after its owner uses an ability" (a memosprite with 0 SPD): once per
    * turn of its owner, after everything that turn did (its heal included). An Ultimate cast in the same turn is not a
    * second time.
@@ -295,8 +302,31 @@ const aliases = (name: string) => { const last = name.split(" ").pop()!; return 
 const named = (text: string, name: string) => aliases(name).some((n) => new RegExp(String.raw`(?:^|[^\w])${esc(n)}(?:[^\w]|$)`).test(text));
 
 /**
+ * The name of a memosprite that no sentence of the page summons, from wording that leaves no doubt
+ * (SUMMONS_ASSUMED.unsummoned):
+ * 1. 'memosprite Evey', 'the memosprite Evey's turn', 'grants memosprite Evey an extra turn': the word "memosprite"
+ *    directly before a name, anywhere on the page.
+ * 2. Without any: whose stat the Memosprite Skills size their damage from ("…of Evey's Max HP"), when the reader is
+ *    told who the owner is and the name is not the owner's. A caller that names no owner cannot tell a memosprite's
+ *    stat from its owner's ("…of Castorice's Max HP" in a Memosprite Skill), so this is not read for it.
+ * Two different names by the same rule leave it unnamed: nothing is guessed.
+ */
+function memospriteName(list: readonly Pick<CwAbility, "types" | "effect">[], owner?: string): string | undefined {
+  const NAME = String.raw`([A-Z][\w•★-]*(?:['’](?!s\b)[\w•★-]+)*(?: (?:of |the )?[A-Z][\w•★-]*(?:['’](?!s\b)[\w•★-]+)*)*)`;
+  const one = (names: string[]) => { const set = [...new Set(names.filter((n) => !NOT_A_SUMMON.test(n)))]; return set.length === 1 ? set[0] : undefined; };
+  const called = list.flatMap((a) => [...a.effect.matchAll(new RegExp(String.raw`\b[Mm]emosprite "?${NAME}`, "g"))].map((m) => m[1]));
+  if (called.length) return one(called);
+  if (!owner) return undefined;
+  const mine = (n: string) => n === owner || owner.split(/[\s•&]+/).includes(n);
+  const sized = list.filter((a) => /Memosprite Skill/i.test(a.types.join(" ")))
+    .flatMap((a) => [...a.effect.matchAll(new RegExp(String.raw`(?<!\bthe )\bof "?${NAME}"?['’]s (?:Max HP|ATK|DEF)\b`, "g"))].map((m) => m[1]));
+  return one(sized.filter((n) => !mine(n)));
+}
+
+/**
  * Who a kit summons, from its rows for one position, at a star rating. `owner`: the character whose rows they are;
- * only the values of SUMMONS_ASSUMED.evey depend on it, and a caller that names nobody gets the page alone.
+ * the values of SUMMONS_ASSUMED.evey and the second way of naming an unsummoned memosprite depend on it, and a caller
+ * that names nobody gets the page alone.
  */
 export function readSummons(rows: readonly Pick<CwAbility, "name" | "types" | "effect">[], stars: number, owner?: string): SummonText[] {
   const list = rows.filter((a) => !summonBondRow(a));
@@ -338,8 +368,12 @@ export function readSummons(rows: readonly Pick<CwAbility, "name" | "types" | "e
     }
   }
   const memoRows = list.filter((a) => /Memosprite/i.test(a.types.join(" ")));
-  // A page with Memosprite Skills and no sentence that summons anyone: the memosprite is there all the same.
-  if (!out.length && memoRows.some((a) => /Memosprite Skill/i.test(a.types.join(" ")))) out.push({ name: "Memosprite", kind: "memosprite", arrives: "start", ability: memoRows[0].name, sentence: "", gated: false, acts: "clock", said: {} });
+  // A page with Memosprite Skills and no sentence that summons anyone: the memosprite is there all the same, under the
+  // name the rest of the page calls it (SUMMONS_ASSUMED.unsummoned). Until this was read, a page of Evernight's that
+  // lost only "summons memosprite Evey, who…" fielded a nameless "Memosprite": the values supplied for Evey did not
+  // reach her, and "grants memosprite Evey an extra turn" was played as an action advance for another ally.
+  if (!out.length && memoRows.some((a) => /Memosprite Skill/i.test(a.types.join(" "))))
+    out.push({ name: memospriteName(list, owner) ?? "Memosprite", kind: "memosprite", arrives: "start", ability: memoRows[0].name, sentence: "", gated: false, acts: "clock", said: {} });
   for (const s of out) if (new RegExp(String.raw`[Mm]emosprite "?${esc(s.name)}`).test(all)) s.kind = "memosprite";
   // On the field from the start: no later occasion can be the first.
   for (const s of out) if (s.arrives === "start" || s.arrives === "state") delete s.also;
@@ -537,6 +571,7 @@ export function summonDefs(list: readonly SummonMoves[] | undefined, stars: numb
       r && stood("gain") ? `${r.gain} "${r.name}" at the end of its turn (ASSUMED)` : "",
       r?.need && stood("need") ? `an extra turn at ${r.need} "${r.name}" (ASSUMED)` : "",
       s.assumed?.length ? `ASSUMED values: the page states none; from ${SUMMONS_ASSUMED.evey.source}` : "",
+      s.sentence ? "" : "no sentence of the page summons it: on the field from the start (ASSUMED)",
       s.also?.length ? "arrives with its owner's first move or Ultimate, whichever is first" : s.arrives === "owner-move" ? "arrives with its owner's first move" : s.arrives === "owner-ultimate" ? "arrives with its owner's first Ultimate" : "",
       waits ? `takes no turns: ${waits}` : "",
       s.leaves ? "disappears for the rest of the fight when its owner is knocked down" : "",

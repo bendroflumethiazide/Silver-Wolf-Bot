@@ -171,9 +171,11 @@ describe("position and component coverage (defect 6)", () => {
     const mine = data.sentences.filter(s => s.owner === PT);
     expect(mine.map(s => [s.place, s.cost, s.ability, s.status])).toEqual([
       ["off", 5, "Omnibus", "description"], ["off", 5, "Omnibus", "partial"], ["off", 5, "Omnibus", "not-played"], ["off", 5, "Omnibus", "not-played"],
-      ["off", 5, "Forms Unfold", "partial"], ["off", 5, "Forms Unfold", "partial"], ["off", 5, "Forms Unfold", "partial"],
+      // The second is Souldragon's dispel: NOT PLAYED. The kit reader makes a dispel a stat for the squad, and the kit
+      // of a character a Bond summons is not in the squad's sum, so no fight is changed by it (cw-fight-summons.test.ts).
+      ["off", 5, "Forms Unfold", "partial"], ["off", 5, "Forms Unfold", "not-played"], ["off", 5, "Forms Unfold", "partial"],
     ]);
-    expect(data.counts).toEqual({ played: record.counts.played, partial: record.counts.partial + 4, "not-played": record.counts["not-played"] + 2, description: record.counts.description + 1 });
+    expect(data.counts).toEqual({ played: record.counts.played, partial: record.counts.partial + 3, "not-played": record.counts["not-played"] + 3, description: record.counts.description + 1 });
     expect(data.sentences.filter(s => s.owner !== PT).map(s => [s.id, s.status])).toEqual(record.sentences.map(s => [s.id, s.status]));
     expect(new Set(data.sentences.map(s => s.id)).size).toBe(data.sentences.length);
     expect(data.characters.find(c => c.owner === PT)!.views[0].summons).toEqual(["Souldragon"]);
@@ -183,11 +185,12 @@ describe("position and component coverage (defect 6)", () => {
     expect(mine.filter(s => s.status === "not-played").map(s => s.effects[0].reason)).toEqual([
       'The fight makes no ally the "Bondmate": nobody is designated, and the ATK the sentence gives them is not given.',
       'The fight makes no ally the "Bondmate", so no attack of theirs advances the summon\'s action. It acts at its stated SPD alone.',
+      "Debuffs on allies are not kept, so nothing is dispelled. For one of the squad's own fighters the kit reader counts a dispel as a small ASSUMED mitigation for the squad; the kit of a character a Bond summons is not part of that sum (fight/squad.ts), so nothing stands in for it here.",
     ]);
     // The generated roster table has his row, with where he comes from.
     const manual = "A preserved stage note.\n";
     const table = generateDocuments(twins, data, { [GAPS]: manual, [PLANS]: manual, [ROSTER]: manual })[ROSTER];
-    expect(table).toContain(`| ${PT} · Off · 5-cost | 0 | 4 | 2 | 1 | Not in the roster: "Twin Dragons' Call" summons him Off-Field while ${DHIL} fights.`);
+    expect(table).toContain(`| ${PT} · Off · 5-cost | 0 | 3 | 3 | 1 | Not in the roster: "Twin Dragons' Call" summons him Off-Field while ${DHIL} fights.`);
     expect(table).toContain(`· ${data.characters.length} characters`);
     // The app's roster audit opens him and reads his kit as the fight does: Souldragon with its stated SPD.
     vi.stubGlobal("React", React);

@@ -14,7 +14,7 @@ import type { CwPack } from "./sim";
 import { unusedBases } from "./stats";
 import { GENERIC_ENERGY } from "./fight/energy";
 import { infoOf } from "./fight/squad";
-import { summonedIn, SUMMONS_ASSUMED } from "./fight/summons";
+import { summonedIn, summonRows, SUMMONS_ASSUMED } from "./fight/summons";
 
 export type Play = "played" | "partial" | "not-played" | "description";
 export type Position = "on" | "off";
@@ -78,11 +78,21 @@ function clausesOf(text: string): string[] {
   // 'Designates one … ally … as the "Bondmate," gaining increased ATK …, and the ability provides … a Shield …'.
   const mark = /^(Designates [^.]*?"Bondmate[.,]?"[^.]*?),? and (the ability provides .+)$/i.exec(text);
   if (mark) return [mark[1], ...clausesOf(mark[2])];
+  // '…dispels 1 debuff(s) from all on-field allies and provides all on-field allies with a Shield…': two effects. A
+  // dispel and a Shield are played, or not, each on its own.
+  const dispel = /^(.*?\bdispels? \d+ debuff(?:\(s\)|s)?(?: from [^,.]*?)?),? and (provides? .+)$/i.exec(text);
+  if (dispel) return [dispel[1], ...clausesOf(dispel[2])];
   return text.split(SPLIT);
 }
 
 type Context = Pick<View, "owner" | "place" | "cost" | "stars"> & {
   row: CwAbility; line?: KitLine; moves: MoveSet; text: string; clause: string;
+  /**
+   * The character is one of the squad's own fighters, whose kit fight/squad.ts adds to the squad's stats. False for a
+   * character a Bond summons (Dan Heng • Permansor Terrae through Twin Dragons' Call): he is assembled apart, with his
+   * profile and without that sum, so nothing his kit would give the squad as a stat is played.
+   */
+  inSquad: boolean;
 };
 type Assessment = Execution & { reason: string };
 const absent = (reason: string): Assessment => ({ status: "not-played", reason });
@@ -91,7 +101,7 @@ const partial = (reason: string, claimId?: string): Assessment => ({ status: "pa
 // Keep narrow witnesses next to their recognition criteria. A match must also
 // survive move selection. e.g. a Skill can displace a Basic ATK from the turn.
 function assess(c: Context): Assessment {
-  const { clause, text, row, stars, moves, owner, line, place } = c;
+  const { clause, text, row, stars, moves, owner, line, place, inSquad } = c;
   const types = row.types.join(" ");
   if (/^Summon\b/i.test(types) || /"Summon" Bond/.test(text)) return absent("The conditional Summon Bond row has no verified execution path.");
   if (/\bHeight\b/.test(clause)) return absent("Height is not tracked.");
@@ -188,8 +198,12 @@ function assess(c: Context): Assessment {
         + (/Counter Charge/i.test(row.effect) ? " (ASSUMED: every attack is answered; the \"Counter Charge\" the page grants is not counted)" : "")
       : skill.when === "owner-ability" ? "at the end of each of its owner's turns"
       : skill.when === "extra" ? "on its extra turn" : "on its own turns";
+    // A Max HP share that stands on the supplied value (fight/summons.ts readSummons) is not one the page states.
+    const hpShare = actor.assumed?.includes("hp")
+      ? "which no sentence of the page states: ASSUMED " + Math.round((actor.hp ?? 0) * 100) + "% of its owner's (" + SUMMONS_ASSUMED.evey.source + ")."
+      : "the stated share of its owner's.";
     const notes = [
-      skill.hits.some(h => h.stat === "HP") && actor.hp !== undefined ? "Its amounts are shares of its own Max HP, the stated share of its owner's. ASSUMED: sized like any Max HP hit at the Max HP its owner's page gives, and in proportion to the Max HP its owner has in the fight." : "",
+      skill.hits.some(h => h.stat === "HP") && actor.hp !== undefined ? "Its amounts are shares of its own Max HP, " + hpShare + " ASSUMED: sized like any Max HP hit at the Max HP its owner's page gives, and in proportion to the Max HP its owner has in the fight." : "",
       BONDMATE_STAT.test(text) ? "This is the hit sized from its owner's ATK alone; the Additional DMG sized from the Bondmate's ATK is the sentence's other effect, NOT PLAYED." : "",
       skill.hits.some(h => h.per) ? "The points it counts are the ones the fight keeps." : "",
       actor.hitsPerAction && /each hit/i.test(text) ? "It lands the stated " + actor.hitsPerAction + " Hits Per Action; later changes to that number are NOT PLAYED." : "",
@@ -204,13 +218,34 @@ function assess(c: Context): Assessment {
     if (moves.followUp && /Follow-Up ATK/i.test(text)) return partial("Only the selected follow-up runs, with an estimated trigger unless explicitly specified.", "follow-up");
     return partial("Damage is compiled, but the condition, timing or target has no complete behavioral check.", "compiled-damage");
   }
+  // A Shield a fielded summon gives on its own action. kits.ts gives its owner none for such a sentence, and no summon
+  // gives one: the fight's only Shield for the squad is the one an owner's own sentence gives (profile.shield).
+  const theirs = moves.summons?.length ? summonRows(row.effect, row.name, moves.summons) : undefined;
+  const giver = theirs && ([...theirs].find(([sen]) => sen.includes(text) || text.includes(sen))?.[1]
+    ?? (/Memosprite/i.test(types) ? moves.summons!.find(s => s.kind === "memosprite" && s.arrives !== "state") : undefined));
+  if (giver && /Shield/i.test(clause) && /\b(?:provides?|grants?|gains?|applies)\b/i.test(clause))
+    return absent(giver.name + " gives no Shield: what a summon does on its own action is the summon's, and the fight plays no Shield for one. "
+      + "The Shield its owner's own sentence gives the squad is a separate effect (an ASSUMED share, on its owner's turns); the amount, the turns and the stacking stated here are not used.");
+  // A kit line is claimed only for what reaches the fight (kits.ts KitReach): what shapes the profile always does, a
+  // stat for the squad only for one of the squad's own fighters, a stat for the character alone never. Until this was
+  // checked, a sentence about how Shields stack and a dispel by a character a Bond summons were "partly played"
+  // because the kit reader had recognised them, although no fight was changed by either.
   if (line?.status === "modelled" && line.effect && !/^self /.test(line.effect)) {
-    if (/DMG|ATK|SPD|Shield|heal|Energy|DoT|Toughness|HP|action|Counter|Follow-Up/i.test(clause) && (text === clause ||
-        /Energy/.test(clause) && /Energy/.test(line.effect) ||
-        /DMG|ATK/.test(clause) && /DMG|ATK|vulnerability/.test(line.effect) ||
-        /HP|heal/i.test(clause) && /HP|heal/i.test(line.effect) ||
-        /Shield/.test(clause) && /shields/.test(line.effect) && BONDMATE.test(text)))
-      return partial("ASSUMED kit approximation · " + line.effect, "kit-approximation");
+    const claims = (effect: string) => /DMG|ATK|SPD|Shield|heal|Energy|DoT|Toughness|HP|action|Counter|Follow-Up/i.test(clause) && (text === clause ||
+        /Energy/.test(clause) && /Energy/.test(effect) ||
+        /DMG|ATK/.test(clause) && /DMG|ATK|vulnerability/.test(effect) ||
+        /HP|heal/i.test(clause) && /HP|heal/i.test(effect) ||
+        /Shield/.test(clause) && /shields/.test(effect) && BONDMATE.test(text));
+    const parts = line.parts ?? [];
+    const lost = parts.filter(p => p.reach === "self" || p.reach === "squad" && !inSquad);
+    const kept = lost.length ? parts.filter(p => !lost.includes(p)).map(p => p.effect).join("; ") : line.effect;
+    const unread = lost.map(p => p.effect + (p.reach === "self" ? " (a stat for the character alone, which nothing reads)" : " (a stat for the squad, which is not added up for a character a Bond summons)")).join("; ");
+    if (kept && claims(kept)) return partial("ASSUMED kit approximation · " + kept + (lost.length ? ". NOT PLAYED: " + unread + "." : ""), "kit-approximation");
+    if (lost.length && (claims(line.effect) || !inSquad && /\bdispels?\b/i.test(clause) && lost.some(p => p.effect === "dispels debuffs"))) {
+      if (/Shield/i.test(clause) && /\bstack/i.test(clause)) return absent("Shields do not stack in the fight: a new Shield replaces a smaller one, and no cap is counted. The kit reader recognises the sentence and nothing reads what it notes.");
+      if (/\bdispels?\b/i.test(clause) && !inSquad) return absent("Debuffs on allies are not kept, so nothing is dispelled. For one of the squad's own fighters the kit reader counts a dispel as a small ASSUMED mitigation for the squad; the kit of a character a Bond summons is not part of that sum (fight/squad.ts), so nothing stands in for it here.");
+      return absent("Recognised by the kit reader and not played: " + unread + ".");
+    }
   }
   if (moves.share && /True DMG.*original DMG/i.test(clause)) return partial(moves.share.note, "true-share");
   if (!/\d|\b(if|while|when|after|before|upon|during|each|every|gain\w*|increase\w*|decrease\w*|deal\w*|summon\w*|attack\w*|use\w*|grant\w*|remove\w*|trigger\w*|restore\w*|consume\w*|dispels?|cannot|will|becomes?)\b/i.test(clause))
@@ -297,7 +332,7 @@ function component(c: Context, id: string, source: Source): Component {
   return { id, owner, kind, clause, amount, target, condition, timing, ...source, ...assess(c) };
 }
 
-function viewOf(pack: CwPack, owner: string, place: Position, cost: number, stars: number): View {
+function viewOf(pack: CwPack, owner: string, place: Position, cost: number, stars: number, inSquad: boolean): View {
   // As the fight reads it (fight/squad.ts): a character's own page, or for one without a page the group another gives them.
   const info = infoOf(pack, owner)!;
   const group = groupFor(info, place, cost);
@@ -318,7 +353,7 @@ function viewOf(pack: CwPack, owner: string, place: Position, cost: number, star
       const sid = id + "/" + key(row.name, occurrence, i + 1);
       const line = kit.lines.find(l => l.ability === row.name && l.text === text);
       const clauses = clausesOf(text);
-      const effects = clauses.map((clause, j) => component({ owner, place, cost, stars, row, text, clause, moves, line }, sid + "/" + (j + 1), source));
+      const effects = clauses.map((clause, j) => component({ owner, place, cost, stars, row, text, clause, moves, line, inSquad }, sid + "/" + (j + 1), source));
       sentences.push({ id: sid, owner, place, cost, stars, ability: row.name, text, effects, status: sentenceStatus(effects) });
     });
   }
@@ -337,16 +372,17 @@ function viewOf(pack: CwPack, owner: string, place: Position, cost: number, star
  * (fight/squad.ts infoOf). Until this was added the record listed only `pack.characters`, so his Skill, his
  * "Bondmate" and "Souldragon" were played in an assembled fight and appeared nowhere in the record.
  */
-function roster(pack: CwPack): { name: string; cost: number; via?: string }[] {
+function roster(pack: CwPack): { name: string; cost: number; via?: string; summoned?: true }[] {
   const via = `Not in the roster: "${TWIN_CALL.bond}" summons him Off-Field while ${TWIN_CALL.source} fights. His rows are the ability group named after him on ${TWIN_CALL.source}'s page.`;
   const source = pack.characters.find(c => c.name === TWIN_CALL.source);
   const listed = pack.characters.some(c => c.name === TWIN_CALL.name);
   const joined = source && !listed ? twinDragon(pack, source.cost) : undefined;
-  return [...pack.characters, ...(joined ? [joined] : [])].map(c => c.name === TWIN_CALL.name && !pack.info?.[c.name] ? { ...c, via } : c);
+  // `summoned`: he is not one of the squad's own fighters (Context.inSquad).
+  return [...pack.characters, ...(joined ? [{ ...joined, summoned: true as const }] : [])].map(c => c.name === TWIN_CALL.name && !pack.info?.[c.name] ? { ...c, via } : c);
 }
 
 export function coverageOf(pack: CwPack, stars = 1) {
-  const characters: CharacterCoverage[] = roster(pack).sort((a,b) => a.cost - b.cost || compare(a.name,b.name)).map(({ name: owner, cost, via }) => {
+  const characters: CharacterCoverage[] = roster(pack).sort((a,b) => a.cost - b.cost || compare(a.name,b.name)).map(({ name: owner, cost, via, summoned }) => {
     const info = infoOf(pack, owner);
     if (!info) return { owner, cost, views: [], missing: "MISSING · no character data in this pack.", ...(via && { via }) };
     const field = fieldOf(info);
@@ -356,7 +392,7 @@ export function coverageOf(pack: CwPack, stars = 1) {
       return n ? [Number(n[1])] : [];
     }) ?? [];
     const costs = [...new Set(variants.length ? variants : [cost])].sort((a,b) => a - b);
-    const views = places.flatMap(place => costs.map(n => viewOf(pack, owner, place, n, stars)));
+    const views = places.flatMap(place => costs.map(n => viewOf(pack, owner, place, n, stars, !summoned)));
     const empty = views.every(v => !v.sentences.length);
     return { owner, cost, views, missing: !empty ? undefined : via ? "MISSING · no ability group in his name on that page: he fights with the typical moves." : "MISSING · no ability rows.", ...(via && { via }) };
   });
