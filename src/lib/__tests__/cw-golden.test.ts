@@ -16,6 +16,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
+import { kitSizeCacheSize, profileFactor, resetKitSizeCache } from "../currencywars/engine";
+import { KIT_SIZE_CAPACITY } from "../currencywars/fight/kitSize";
 import { advance, battle, deployed, type RunState } from "../currencywars/run";
 import { P47 } from "./fixtures/cw/packs";
 import {
@@ -209,8 +211,20 @@ describe("Currency Wars after stage 1: clear rates, fight odds and the team lab"
     if (!existsSync(RATES_FILE)) expect.fail("clear-rates-stage1.json is missing. Restore it from the repository; only CW_GOLDEN_UPDATE=1 measures it again.");
     const diff = firstDiff(JSON.parse(read("clear-rates-stage1.json")) as Json, JSON.parse(text) as Json);
     if (diff) expect.fail(`clear-rates-stage1.json no longer matches what the code measures. Do not retune to restore it: report the movement, and if it is intended rewrite the file with CW_GOLDEN_UPDATE=1 and say why in docs/CURRENCY_WARS_STAGE1.md.\n${diff}`);
-    // Measured again in the same worker, with the kit cache now full: the numbers do not depend on what ran before (defect 13).
-    expect(stable(clearCohort(true))).toBe(stable(now.clearRates.smart));
-    expect(stable(oddsTable())).toBe(stable(now.fightOdds));
+    // Measured again in the same worker with the kit cache as the first measurement left it (warm, not full), then
+    // from an empty cache, then with the cache filled to its capacity by other kits so every new size pushes an old
+    // one out: the numbers do not depend on what ran before (defect 13).
+    const warm = kitSizeCacheSize();
+    expect(warm).toBeGreaterThan(0);
+    expect(warm).toBeLessThan(KIT_SIZE_CAPACITY);
+    const again = () => { expect(stable(clearCohort(true))).toBe(stable(now.clearRates.smart)); expect(stable(oddsTable())).toBe(stable(now.fightOdds)); };
+    again();
+    resetKitSizeCache();
+    again();
+    resetKitSizeCache();
+    for (let i = 0; i < KIT_SIZE_CAPACITY; i++) profileFactor({ ult: { cost: 100, aoe: false } }, { limit: 200, spd: 100 + i / 1000, boss: false });
+    expect(kitSizeCacheSize()).toBe(KIT_SIZE_CAPACITY);
+    again();
+    expect(kitSizeCacheSize()).toBe(KIT_SIZE_CAPACITY);
   }, 300_000);
 });
