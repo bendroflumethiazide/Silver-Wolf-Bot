@@ -576,6 +576,50 @@ describe("nothing is played after the fight is won", () => {
   });
 });
 
+describe("a move that is not used is not counted", () => {
+  // Caster acts every 100 Action Value and opens with an Ultimate (3,000). No enemy acts within the countdown.
+  const caster = (profile: FighterIn["profile"] = {}) => fa("Caster", 1000, 0, { energy: 60, profile: { ult: { cost: 120, aoe: false }, ...profile } });
+  /** Two waves: the Ultimate at 100 clears the first, so Caster's turn move at 100 has nobody to hit. */
+  const twoWaves = (allies: FighterIn[]): FightIn => ({ allies, enemies: [fe("First", 2500, { atk: 0, spd: 20 }), fe("Second", 1e9, { wave: 2, atk: 0, spd: 20 })], limit: 450, reviveCost: 15, boss: false, flat: true });
+  /** One wave that outlasts the Ultimate: Ultimate and turn move are both used at 100. */
+  const oneWave = (allies: FighterIn[]): FightIn => ({ ...twoWaves(allies), enemies: [fe("Wall", 1e9, { atk: 0, spd: 20 })] });
+  const followUps = (out: FightOut, id: string) => [...new Set(out.events.filter((e) => e.effect === `${id}:follow-up`).map((e) => e.t))];
+  const ECHOES: { name: string; echo: (every: number) => FighterIn["profile"] }[] = [
+    { name: "kit", echo: (every) => ({ followUp: { every, mult: 1 } }) },
+    { name: "wiki move", echo: (every) => ({ moves: { followUp: { hits: [hit(1, "one")], every, ownTurn: false } } }) },
+  ];
+
+  for (const { name, echo } of ECHOES) {
+    it(`a squadmate's Follow-Up ATK counts the attacks that were made, across a wave cleared by an Ultimate (${name})`, () => {
+      const squad = (every: number) => [caster(), fa("Echo", 100, -0.9, { place: "off", profile: echo(every) })];
+      // Attacks made: the Ultimate at 100, then a turn move at 200, 300 and 400.
+      // Before, the turn move that was never used at 100 was counted too: every 2 answered at 300 only, every 3 at 200.
+      const two = play(twoWaves(squad(2)), "counted"), three = play(twoWaves(squad(3)), "counted");
+      expectWellFormed(two, twoWaves(squad(2)), `every 2 (${name})`);
+      expectWellFormed(three, twoWaves(squad(3)), `every 3 (${name})`);
+      expect(two.events.filter((e) => e.t === 100).map((e) => e.effect ?? e.kind)).toEqual(["ultimate", "a0:ultimate", "kill", "wave"]);
+      expect(followUps(two, "a1")).toEqual([200, 400]);
+      expect(followUps(three, "a1")).toEqual([300]);
+      // Each answer follows an attack that was really made at that moment.
+      for (const out of [two, three]) for (const t of followUps(out, "a1")) expect(out.events.some((e) => e.t === t && e.effect === "a0:turn")).toBe(true);
+      // With no wave to clear, the Ultimate and the turn move at 100 are two attacks, as before.
+      expect(followUps(play(oneWave(squad(2)), "counted"), "a1")).toEqual([100, 300]);
+      expect(followUps(play(oneWave(squad(3)), "counted"), "a1")).toEqual([200]);
+    });
+  }
+
+  it("a Follow-Up ATK charged by the character's own Skill gains no point from a turn move that was not used", () => {
+    // "After using Skill … gains 1 point", a Follow-Up ATK at 2 points.
+    const solo = () => [caster({ moves: { followUp: { hits: [hit(1, "one")], every: 1, ownTurn: true, ownEvery: 2 } } })];
+    const out = play(twoWaves(solo()), "own points");
+    expectWellFormed(out, twoWaves(solo()), "own points");
+    // Turn moves used at 200, 300 and 400: the second point comes at 300. Before, the unused one at 100 counted: 200 and 400.
+    expect(followUps(out, "a0")).toEqual([300]);
+    // With the turn move used at 100 as well: 200 and 400.
+    expect(followUps(play(oneWave(solo()), "own points"), "a0")).toEqual([200, 400]);
+  });
+});
+
 describe("Ultimate Instant follows the clock, not the turn order", () => {
   it("a fall that brings the countdown under 100 doubles the Counter that answers it", () => {
     // 160 on the clock; the boss hits at 50 and the fall costs 35: 75 left. The Counter (100) must deal 200 to the 150 HP boss.
@@ -616,6 +660,18 @@ describe("Ultimate Instant follows the clock, not the turn order", () => {
     expectWellFormed(early, short, "Ultimate Instant from the start");
     expect(early.events[0]).toMatchObject({ t: 0, kind: "ultimate" });
     expect(early.events[1]).toMatchObject({ t: 0, effect: "a0:entry", amount: 200 });
+  });
+
+  it("is read when a note moves the clock, not only when someone acts", () => {
+    // 160 on the clock, the first action at 100. A note at 50 leaves 110; the note at 70 leaves 90.
+    const input: FightIn = { allies: [fa("A", 100, 0, { maxHp: 1e9 })], enemies: [fe("Boss", 1e9, { boss: true, phases: 1, atk: 1, spd: 20 })], limit: 160, reviveCost: 15, boss: true, flat: true, notes: [{ t: 50, kind: "punchline", text: "early note" }, { t: 70, kind: "aha", text: "late note" }] };
+    const out = play(input, "instant note");
+    expectWellFormed(out, input, "Ultimate Instant at a note");
+    // Before, the note at 70 was logged with 90 left and Ultimate Instant only at the action at 100.
+    expect(out.events.slice(0, 4).map((e) => [e.t, e.kind, e.text])).toEqual([[50, "punchline", "early note"], [70, "ultimate", "Ultimate Instant: the squad deals 200% DMG"], [70, "aha", "late note"], [100, "hit", undefined]]);
+    expect([avLeftAt(out, 50), avLeftAt(out, 70)]).toEqual([110, 90]);
+    expect(out.events[3]).toMatchObject({ effect: "a0:turn", amount: 200 });
+    expect(out.events.filter((e) => /Ultimate Instant/.test(e.text ?? ""))).toHaveLength(1);
   });
 });
 

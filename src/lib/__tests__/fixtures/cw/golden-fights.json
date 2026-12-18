@@ -14,7 +14,7 @@
   "main-revive35-falls | Boss P3-7 A3-1 | lost | cleared 1.4% | end 184.2 of 300 | kills 0 | falls 4 | penalty 140 | events 21",
   "main-boss-p3-loss | Boss P3-7 A0-1 | lost | cleared 6.8% | end 285 of 300 | kills 0 | falls 1 | penalty 15 | events 17",
   "main-star-shifting | Combat P1-4 A0-1 | won | cleared 100% | end 276.9 of 300 | kills 5 | falls 0 | penalty 0 | events 25",
-  "main-natural-3star | Combat P1-4 A0-1 | lost | cleared 80.5% | end 300 of 300 | kills 4 | falls 0 | penalty 0 | events 25",
+  "main-natural-3star | Combat P1-4 A0-1 | lost | cleared 83.1% | end 300 of 300 | kills 4 | falls 0 | penalty 0 | events 26",
   "main-ftl-4star-page | Combat P1-4 A0-1 | won | cleared 100% | end 267.3 of 300 | kills 5 | falls 0 | penalty 0 | events 23",
   "main-ftl-no-4star-page | Combat P1-4 A0-1 | won | cleared 100% | end 199.7 of 300 | kills 5 | falls 0 | penalty 0 | events 20",
   "main-wrong-placement | Combat P1-6 A0-1 | won | cleared 100% | end 287.3 of 300 | kills 6 | falls 0 | penalty 0 | events 30",
@@ -84,6 +84,7 @@
     "main-boss-p3: dealt",
     "main-revive35-falls: end",
     "main-star-shifting: chance, cleared, dealt, end, hp, hpLost, kills, reportWon, streak, won",
+    "main-natural-3star: cleared, dealt",
     "main-ftl-4star-page: breaks, chance, dealt, end, power",
     "main-ftl-no-4star-page: breaks, chance, dealt, end, ultimates",
     "main-wrong-placement: dealt, power",
@@ -111,7 +112,7 @@
     "express-forward2-boss: dealt"
    ],
    "removed": [],
-   "same": 20
+   "same": 19
   }
  },
  "scenarios": [
@@ -3096,10 +3097,10 @@
    "fight": {
     "avLeft": 0,
     "breaks": 1,
-    "cleared": 0.8050399737376265,
+    "cleared": 0.8306548006882315,
     "dealt": [
      5877.014511548759,
-     4265.6972901254285,
+     4731.203160564959,
      4487.5191359000155
     ],
     "effects": [
@@ -3147,7 +3148,8 @@
      {"amount":1151.779770131975,"attack":14,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":21,"t":299.4392043873668,"to":"e3"},
      {"kind":"kill","seq":22,"t":299.4392043873668,"text":"Furiae Warrior defeated","to":"e3"},
      {"amount":91.59294209757675,"attack":14,"effect":"a2:overkill","from":"a2","kind":"hit","lucky":false,"seq":23,"t":299.4392043873668,"to":"e4"},
-     {"kind":"end","seq":24,"t":300,"text":"Out of Action Value"}
+     {"amount":465.5058704395305,"attack":15,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":24,"t":299.4392043873668,"text":"Feixiao: Follow-Up ATK","to":"e4"},
+     {"kind":"end","seq":25,"t":300,"text":"Out of Action Value"}
     ],
     "falls": 0,
     "kills": 4,
@@ -3208,7 +3210,7 @@
    "name": "main-natural-3star",
    "report": {
     "chance": 0.2916666666666667,
-    "cleared": 0.8050399737376265,
+    "cleared": 0.8306548006882315,
     "enemies": [
      "Furiae Warrior",
      "Furiae Archer"
@@ -16639,7 +16641,7 @@
      "end": 299.58273146348074,
      "enemy": 1351.6770613301,
      "falls": 0,
-     "fight": "d0e11f33f8d7a4d9572dd00fc69fadebbca2216279a9025ec7c2d18dee94fb5b",
+     "fight": "2b6315dba79549b86bcd34a9fd2455af7837ad928928a35af1afa1034f830b2f",
      "gold": 14,
      "hp": 100,
      "hpLost": 0,
@@ -16754,7 +16756,7 @@
      "end": 299.55589308799244,
      "enemy": 2413.5883632835516,
      "falls": 0,
-     "fight": "a622bb94974ca1a2b2be90e39135fd039a87d3b7ed45be75a081ed86859e273d",
+     "fight": "0ae8070d23e1fe14b1bd4509389206bbccb954c068a985f3a22846b02e3443f7",
      "gold": 10,
      "hp": 66,
      "hpLost": 0,
@@ -16892,7 +16894,7 @@
      "end": 299.610810416867,
      "enemy": 3396.6722160860295,
      "falls": 0,
-     "fight": "6c0eefafe343378d7ad3e4c56ea6679a9d16f3c2eb21141df6550d3651f80b31",
+     "fight": "6d961d86839e7417b16256a600051c41f172b2728af4d89c1307231dee5db4ab",
      "gold": 21,
      "hp": 50,
      "hpLost": 0,
@@ -16915,7 +16917,7 @@
     "phase": "over",
     "plane": 2,
     "result": "cleared",
-    "state": "696fc54fe1c518297951533d20f4ded5116b61edc9812282918542ac51b6eb46",
+    "state": "496c4cf509861bde1b284fe29bf04cede8d5100e95560b9e8c96ca18e9f58e86",
     "stats": {
      "bestStreak": 6,
      "goldEarned": 162,

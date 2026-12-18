@@ -114,9 +114,16 @@ are beside the code in engine.ts (header) and fight/clock.ts.
   included: at the fall or Time Assassin cut that crossed the line, so a Counter to that
   blow already deals 200%, and from the first event when the countdown starts under 100.
   The threshold and the 200% are VERIFIED; the wiki does not say when within an action
-  the check is made. 2.0.1 looked only before each scheduled action.
+  the check is made. 2.0.1 looked only before each scheduled action. The clock is read
+  at every moment something is written to the fight, an Elation note included; with
+  nothing written between two moments, Ultimate Instant shows at the later one.
 - A turn move with no enemy left in the wave (the Ultimate just cleared it) is not used,
   so its HP cost is not paid either. 2.0.1 took the HP for an attack that hit nothing.
+  A move that is not used is not counted: it does not advance a squadmate's "every N
+  ally attacks" Follow-Up ATK and gives no point to the character's own "after using
+  Skill" Follow-Up ATK. 2.0.1 counted it. A Follow-Up ATK that comes due on the attack
+  that cleared the wave still has nobody to hit and is spent, as in 2.0.1; the wiki
+  does not say whether it would wait for the next wave.
 - A won fight is shown as at least 1 Action Value long (as in 2.0.1).
 - The countdown is never shorter than 50 after affixes (as in 2.0.1; no countdown on the
   wiki comes near it).

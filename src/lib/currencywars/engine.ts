@@ -470,17 +470,20 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       if (stop()) return;
     }
     // The turn move is one attack: the HP it costs and the hits it deals share its id. With no enemy left in the
-    // wave there is nothing to attack, so nothing is paid either.
+    // wave (the Ultimate cleared it and the next has not arrived) there is nothing to attack: the move is not used,
+    // so nothing is paid and nothing that counts uses of a move counts this one.
+    const fu = p.moves?.followUp;
     if (alive().length) {
       const turn = fx.open(effectOf(a, "turn"));
       if (p.hpCost && a.hp > a.f.maxHp * 0.1) { const c = a.hp * p.hpCost; a.hp -= c; log({ kind: "hit", from: a.id, to: a.id, amount: c, effect: effectOf(a, "self-cost"), attack: turn }); }
       if (p.moves?.turn) strikeHits(a, p.moves.turn, "turn", turn); else attack(a, 1 + (p.hpCost ?? 0) * 2, !!p.aoe, "turn", turn);
+      // A Follow-Up ATK the wiki ties to the character's own Skill or Basic ATK (each one, or a point per use).
+      if (fu?.ownTurn && (!fu.ownEvery || ++a.fua >= fu.ownEvery)) { a.fua = 0; strikeHits(a, fu.hits, "follow-up"); }
+      // Squadmates' reactive Follow-Up ATKs count the attack that was made.
+      afterAllyAttack(a);
     }
-    // A Follow-Up ATK the wiki ties to the character's own action; reactive ones recharge now.
-    const fu = p.moves?.followUp;
-    if (fu?.ownTurn && (!fu.ownEvery || ++a.fua >= fu.ownEvery)) { a.fua = 0; strikeHits(a, fu.hits, "follow-up"); }
+    // A reactive Follow-Up ATK's uses "between own turns" recharge with the turn itself.
     if (fu) a.fuLeft = fu.cap ?? Infinity;
-    afterAllyAttack(a);
     // Won: no heal, shield or anything else follows the last kill.
     if (stop()) return;
     if (p.ramp) a.ramp = Math.min(p.ramp.max, a.ramp + p.ramp.per);
@@ -596,9 +599,10 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     const due = Math.min(who.next, scripted[si]?.t ?? Infinity);
     // Whatever is due after the countdown has run out never happens. ASSUMED (as in 2.0.1): an action due at the very moment it runs out still does.
     if (clock.late(due)) { clock.runOut(); break; }
-    // Notes come at their own time, before whatever is due now.
+    // Notes come at their own time, before whatever is due now. A note moves the clock like anything else, so
+    // Ultimate Instant is read there too.
     const until = Math.max(clock.now, due);
-    while (ni < notes.length && notes[ni].t <= until) { const n = notes[ni++]; clock.reach(n.t); log({ kind: n.kind, text: n.text, punchline: n.punchline }); if (n.turn !== undefined && allies[n.turn]) turns.push({ t: clock.now, id: allies[n.turn].id }); }
+    while (ni < notes.length && notes[ni].t <= until) { const n = notes[ni++]; clock.reach(n.t); checkInstant(); log({ kind: n.kind, text: n.text, punchline: n.punchline }); if (n.turn !== undefined && allies[n.turn]) turns.push({ t: clock.now, id: allies[n.turn].id }); }
     clock.reach(due);
     checkInstant();
     if (scripted[si] && scripted[si].t <= who.next) {

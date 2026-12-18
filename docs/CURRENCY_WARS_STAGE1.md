@@ -451,6 +451,28 @@ no event. And a turn move with no enemy left in the wave is not used, so its HP 
 names the owner of its effect, that a won fight's last event before the end is the kill of a last-wave enemy,
 and that no burn is recorded as taking a character below 1 HP.
 
+### After the second review: a move that is not used is not counted
+
+The second review reproduced two more faults. Both were confirmed in the code and fixed, each with a regression
+in `cw-fight-timeline.test.ts` that fails on the version before:
+
+- **The turn move that was skipped after an Ultimate cleared a wave was still counted** (`afterAllyAttack` ran
+  whether or not the move was used). A squadmate's "every N ally attacks" Follow-Up ATK was one count ahead for
+  the rest of the fight: with the Ultimate at 100 and turn moves at 200, 300 and 400, "every 2" answered at 300
+  only and "every 3" at 200. They now answer at 200 and 400, and at 300. The same held for a Follow-Up ATK
+  charged by the character's own Skill (`ownEvery`: "after using Skill … gains 1 point"), which gained a point
+  from the Skill that was not used; it is fixed with it. The counting, the own Follow-Up ATK and the HP cost now
+  sit inside the one `if (alive().length)` that decides whether the turn move is used. Tests: both Follow-Up
+  shapes (kit and wiki move) at both frequencies across the wave change, the same squads against one wave that
+  outlasts the Ultimate (where the Ultimate and the turn move are still two attacks), and the own-Skill case.
+- **A note moved the clock without Ultimate Instant being read.** With 160 on the clock and a note at 70,
+  Ultimate Instant was logged at the next action (100). `checkInstant()` now follows the note's `clock.reach()`
+  as it follows every other. No damage changes: every hit already came after a check.
+
+Left as it is, and recorded as ASSUMED in the classification document: a Follow-Up ATK that comes due on the very
+attack that cleared a wave has nobody to hit and is spent (2.0.1 did the same). The wiki does not say whether it
+would wait for the next wave.
+
 ### Defect 14
 
 Checked first: `countdown()` returned one number and `buildOpposition()` sized HP from it (`limit / 100`), so a Boss
@@ -508,6 +530,10 @@ Clear rates, A0-1, baseline order: smart 37/40 (92.5%; losses on `s4`, `s19`, `s
 what 2.0.1 and task 3 gave, on the same seeds. Nothing was retuned. The review fixes did not move them: the
 clear-rate assertion passes unchanged and both recorded run digests are identical.
 
+After the second review: typecheck, lint and 406 tests in 29 files pass. The cohort was measured again in
+baseline order (golden build first, then smart, then passive): smart 37/40 with the same three losses, passive
+0/40. `run-s3-smart` has three Boss fights whose fight hashes moved (below); every result in it is the same.
+
 ## Golden records moved on purpose
 
 Later tasks: one line per rewrite of `golden-fights.json`: the task, which records moved (family or names), and why.
@@ -519,3 +545,4 @@ Later tasks: one line per rewrite of `golden-fights.json`: the task, which recor
 | 3 review | 48 boards | Recorded permanent and combat stars, eligibility, Strength and sources, offence, defence and reference SPD directly, including the copy. Removing the added fields reproduced the previous golden records exactly. |
 | 4 | all (new fields); results of `engine-penalty-past-limit`, `main-revive35-falls` and the four `main-affix-showdown-*` / `main-affix-brawl-*` | Events carry `seq`, `effect` and `attack`; fights carry `penalties`, `avLeft` and `effects`. The two fights ended by a penalty now end at that blow instead of at `limit − penalty` (defect 4). Countdown affixes no longer change enemy HP or kit size (defect 14). Ten more records have the same events reordered or retimed by the removed offsets. See the comparisons above. |
 | 4 review | `main-lucky-items`, `main-natural-3star` | Nothing is played after the last kill: `main-lucky-items` loses the heal that followed its win (26 → 25 events). A turn move with no enemy left in the wave is not used, so it opens no attack id: `main-natural-3star` has the same events with attack ids one lower from event 19. Results, reports and both run digests are unchanged. |
+| 4 second review | `main-natural-3star`, `run-s3-smart` | A turn move that is not used is not counted. In `main-natural-3star` Welt's Ultimate clears wave 1 at 276.7 and his turn move has no target; it used to give Feixiao's "every 3 ally attacks" Follow-Up ATK its third count, which was spent on the empty wave. The third attack is now Natasha's at 299.4 and the Follow-Up ATK lands (465.5 on the fifth enemy): 25 → 26 events, cleared 80.5% → 83.1%, still lost, settled the same. `run-s3-smart`: the fight hashes of its three Boss fights (battles 6, 11 and 17, counted from 0) moved, and the final state hash with them, because Ultimate Instant is now read at a note; the run keeps hashes, not events, so the moved line was not read directly. Every other field of those battles and of the other 15 is identical (end, cleared, gold, HP). Checked by recording again without the note change: those hashes were the committed ones. No other scenario, no engine case and nothing in `run-full47` moved. |
