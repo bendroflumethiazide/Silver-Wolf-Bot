@@ -26,7 +26,7 @@ function squadContext(): SquadContext {
 
 function opposition(): OppositionContext {
   return {
-    kind: "Combat", plane: 0, limit: 300, boost: { atk: 0, hp: 0, spd: 0 },
+    kind: "Combat", plane: 0, countdown: { base: 300, affix: 0, limit: 300 }, boost: { atk: 0, hp: 0, spd: 0 },
     active: [], siphoned: 0, frenzied: false, companion: 1, weakened: 0, strength: 100, trotterMult: 1,
     opponent: { name: "Test", normals: ["A", "B"], elites: ["C"], bosses: ["D", "E"] },
     hardEncounter: false, lastCombat: false,
@@ -73,14 +73,28 @@ describe("fight assembly from plain combat inputs", () => {
     expect(input.enemies[0].hp).toBeCloseTo(162);
   });
 
-  it("keeps the two countdown columns, affix deltas and open Reward nodes", () => {
+  it("returns the countdown as base, affix delta and limit for both columns, and none for Reward nodes", () => {
     const av = [150, 180];
-    expect(countdown("Combat", av, 2, [])).toBe(300);
-    expect(countdown("Boss", av, 2, [])).toBe(360);
-    expect(countdown("Boss", av, 2, ["Showdown Impending"])).toBe(330);
-    expect(countdown("Encounter", av, 2, ["Showdown Impending"])).toBe(320);
-    expect(countdown("Strategy", av, 2, ["Satisfying Brawl"])).toBe(270);
+    expect(countdown("Combat", av, 2, [])).toEqual({ base: 300, affix: 0, limit: 300 });
+    expect(countdown("Boss", av, 2, [])).toEqual({ base: 360, affix: 0, limit: 360 });
+    expect(countdown("Boss", av, 2, ["Showdown Impending"])).toEqual({ base: 360, affix: -30, limit: 330 });
+    expect(countdown("Encounter", av, 2, ["Showdown Impending"])).toEqual({ base: 300, affix: 20, limit: 320 });
+    expect(countdown("Strategy", av, 2, ["Satisfying Brawl"])).toEqual({ base: 300, affix: -30, limit: 270 });
+    expect(countdown("Boss", av, 2, ["Showdown Impending", "Satisfying Brawl"])).toEqual({ base: 360, affix: -10, limit: 350 });
     expect(countdown("Reward", av, 2, [])).toBeNull();
+  });
+
+  it("gives the fight the effective limit and sizes enemy HP from the base (defect 14)", () => {
+    const squad = resolveSquad(pack, squadContext());
+    const build = (affix: number) => assembleFight({
+      squad, opposition: { ...opposition(), countdown: { base: 300, affix, limit: 300 + affix } },
+      rank: 1, actionRecovery: false, idleItems: 0,
+    }, () => 0).input;
+    const plain = build(0), shorter = build(-30), longer = build(20);
+    expect([plain.limit, shorter.limit, longer.limit]).toEqual([300, 270, 320]);
+    // 2.0.1 sized HP from the limit, so a shorter clock also meant 10% less HP to remove.
+    expect(shorter.enemies.map((e) => e.hp)).toEqual(plain.enemies.map((e) => e.hp));
+    expect(longer.enemies.map((e) => e.hp)).toEqual(plain.enemies.map((e) => e.hp));
   });
 
   it("draws the five wave members before rolling for Time Assassin on the same stream", () => {

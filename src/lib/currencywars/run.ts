@@ -19,7 +19,7 @@ import { kitScale } from "./profiles";
 import { baseItem, combineResult, emblemBond, goldOreName, isOre, isPrivileged, itemKind, privileged, WISHPOWER_REWARDS, wishOreLevel, wishOreName, ORE_DROP_ODDS, ORE_REWARDS, ORE_TIERS, oreGold, oreName, oreTier, type OreTier } from "./items";
 import { membersOf } from "./bonds";
 import { boardBonds, bondVariants, copiesFor, rollShop, withVariants, type CwPack } from "./sim";
-import type { Timeline } from "./timeline";
+import { avLeftAt, type Timeline } from "./timeline";
 import { GRADES, offerGrades, shiftGrade, startingRefreshes, type Grade, type GradeRules, type OfferMeta, type PendingSelection } from "./strategyGrades";
 import { advantageStats } from "./advantage";
 import { AHA, type AhaState, type ElationResult } from "./elation";
@@ -2311,9 +2311,14 @@ export function enemyLevel(s: RunState, pack: CwPack, kind: NodeKind = nodeKind(
   return (step?.difficulty ?? 1) + Math.max(0, s.extraDifficulty - cut);
 }
 
-/** Countdown (Action Value) of a node, or null for Reward nodes. */
-export function countdownOf(s: RunState, kind: NodeKind = nodeKind(s)): number | null {
+/** A node's countdown in its parts: its own Action Value, what the active affixes add or take, and the limit the fight gets. Null for Reward nodes. */
+export function countdownPartsOf(s: RunState, kind: NodeKind = nodeKind(s)) {
   return countdown(kind, RULES.actionValue[s.plane], RULES.cycles, affixesOf(s).active);
+}
+
+/** Countdown (Action Value) the fight at a node is given, or null for Reward nodes. */
+export function countdownOf(s: RunState, kind: NodeKind = nodeKind(s)): number | null {
+  return countdownPartsOf(s, kind)?.limit ?? null;
 }
 
 /**
@@ -2321,7 +2326,6 @@ export function countdownOf(s: RunState, kind: NodeKind = nodeKind(s)): number |
  * kit profile from their stats), summons and helpers, Elation hits, and the enemies with their HP, ATK and SPD.
  */
 export function buildFight(s: RunState, pack: CwPack, tp: ReturnType<typeof teamPower>, kind: NodeKind, rng: () => number, trotter = false) {
-  const limit = countdownOf(s, kind);
   const level = enemyLevel(s, pack, kind);
   const boost = enemyBoost(pack.difficulty, level, s.plane);
   const { active, siphoned } = affixesOf(s);
@@ -2335,7 +2339,7 @@ export function buildFight(s: RunState, pack: CwPack, tp: ReturnType<typeof team
     rank: rankNumber(s.rank), actionRecovery: !!s.advantage?.includes("action-recovery"),
     idleItems: s.bag.filter((i) => !specialItem(i) && !isOre(i)).length,
     opposition: {
-      kind, plane: s.plane, limit, boost, active, siphoned, frenzied, companion, lastCombat,
+      kind, plane: s.plane, countdown: countdownPartsOf(s, kind), boost, active, siphoned, frenzied, companion, lastCombat,
       strength: enemyPower(s, pack, kind), trotterMult: trotter ? ESCAPADE_ASSUMED.trotterMult : 1,
       ...enemyItemEffects(s, tp),
       opponent: oppData, hardEncounter: s.encounter === "hard",
@@ -2442,14 +2446,16 @@ export function battle(s0: RunState, pack: CwPack): RunState {
     s = itemsAfterFight(s, pack, tp, timeline.kills, rng);
   }
   const finalNode = s.plane === RULES.planes.length - 1 && s.node === nodeKinds(s.plane, s).length - 1;
-  s = ruleAfterFight(s, pack, { kind, won, avLeft: won && timeline.limit ? Math.max(0, timeline.limit - timeline.end) : 0, idle: tp.idle.length + deployed(s).filter((u) => u.npc).length, bonds: tp.bonds.length, groupBonds: tp.bonds.filter((b) => b.bond.category === "Faction" || b.bond.category === "School").length, last: finalNode, falls: timeline.events.filter((e) => e.kind === "fall").length, maxPower: Math.max(0, ...tp.per.map((p) => p.offense)) });
+  // What is left on the countdown at the end, penalties included: the battle clock's own sum (0 when the fight had no countdown or ran out).
+  const avLeft = avLeftAt(timeline, timeline.end) ?? 0;
+  s = ruleAfterFight(s, pack, { kind, won, avLeft: won ? avLeft : 0, idle: tp.idle.length + deployed(s).filter((u) => u.npc).length, bonds: tp.bonds.length, groupBonds: tp.bonds.filter((b) => b.bond.category === "Faction" || b.bond.category === "School").length, last: finalNode, falls: timeline.events.filter((e) => e.kind === "fall").length, maxPower: Math.max(0, ...tp.per.map((p) => p.offense)) });
   // Advantage Layout after-fight effects.
   // Safety first: at 0 HP the run is over unless the Safety Mechanism catches it; healing never revives.
   if (adv.includes("safety") && s.hp <= 0 && !(s.advantageUsed ?? []).includes("safety")) s = log({ ...s, hp: 1, advantageUsed: [...(s.advantageUsed ?? []), "safety"] }, "Safety Mechanism: squad HP stays at 1.");
   if (adv.includes("claims") && s.hp > 0 && s.hp < 50 && !(s.advantageUsed ?? []).includes("claims")) s = log({ ...s, gold: s.gold + 5, advantageUsed: [...(s.advantageUsed ?? []), "claims"] }, "Claims Settlement: +5 gold.");
   if (adv.includes("sustained-combat") && kind !== "Reward" && s.hp > 0) s = heal(s, 2);
   if (adv.includes("basic-armament") && kind === "Boss" && won && s.plane < 2) { const b = randomBasic(pack, rng); if (b) s = log({ ...s, bag: [...s.bag, b] }, `Basic Armament: ${b}.`); }
-  if (adv.includes("victory") && kind === "Boss" && won && s.plane === RULES.planes.length - 1 && (timeline.end <= (timeline.limit ?? 0) - 100)) s = log(heal(s, 40), "Victory Commendation: +40 squad HP.");
+  if (adv.includes("victory") && kind === "Boss" && won && s.plane === RULES.planes.length - 1 && avLeft >= 100) s = log(heal(s, 40), "Victory Commendation: +40 squad HP.");
   if (kind !== "Reward") s = fireTriggers(s, pack, "combat", rng);
   if (kind === "Encounter") s = fireTriggers(s, pack, "encounter", rng);
   if (kind === "Boss") s = fireTriggers(s, pack, "boss", rng);

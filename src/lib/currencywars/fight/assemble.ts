@@ -15,7 +15,9 @@ export interface AssemblyContext {
 
 export function assembleFight(ctx: AssemblyContext, rng: () => number) {
   const { squad: tp, opposition } = ctx;
-  const { kind, limit, active } = opposition;
+  const { kind, active } = opposition;
+  // The fight, the reference fight and the helpers all run on the effective countdown (base + affixes).
+  const limit = opposition.countdown?.limit ?? null;
   const boss = kind === "Boss";
   // DMG_SCALE only makes the numbers read like the game's (a 1-cost hits for about a thousand); it scales DMG and enemy HP alike.
   const squadMult = (1 + tp.elation.repellency * 0.5) * ENGINE_ASSUMED.dmgScale;
@@ -42,7 +44,7 @@ export function assembleFight(ctx: AssemblyContext, rng: () => number) {
     if (m.fighter) allies.push(fighter(m.fighter));
     else allies.push(helper(m.name, m.power * squadMult, { emoji: m.emoji, bond: m.bond, spd: m.spd, note: m.note }));
   }
-  if (tp.express.bonus > 0) allies.push(helper("Astral Express", squadHit * tp.express.bonus, { emoji: "🚂", bond: "Trailblaze Silver Rail", spd: tp.express.spd, note: tp.express.spd ? `${tp.express.spd} SPD` : "crashes in at the start" }, 5));
+  if (tp.express.bonus > 0) allies.push({ ...helper("Astral Express", squadHit * tp.express.bonus, { emoji: "🚂", bond: "Trailblaze Silver Rail", spd: tp.express.spd, note: tp.express.spd ? `${tp.express.spd} SPD` : "crashes in at the start" }, 5), express: true });
   if (tp.robot) allies.push(helper("Belobog Robot", squadHit * tp.robot.bonus, { emoji: "🤖", bond: "Mr. Yang", spd: tp.robot.spd, note: `${tp.robot.mult}% base DMG` }, 4));
   // Elation: Aha takes part as an attacker; Elation Skills, Punchline and Certified Banger happen at their own times.
   const el = tp.elation;
