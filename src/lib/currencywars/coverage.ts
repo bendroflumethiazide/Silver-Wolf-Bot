@@ -130,14 +130,26 @@ function assess(c: Context): Assessment {
     return partial("The Counter answers attack " + (rule?.every ?? 1) + " on " + victim
       + " at the attacker, hit by hit. ASSUMED: the listed amount is the total over the hits; the count's reset, area attacks and a defeated attacker.", "counter");
   }
-  if (moves.memo && /Memosprite Skill/i.test(types) && hits.length)
-    return partial("The owner carries memosprite damage. Timing, resources and a separate helper can distort the total.", "memo");
+  // A summon's own damage (fight/summons.ts): a Memosprite Skill, or an action the page gives the summon. Since
+  // stage 2 the summon deals it as one actor; its owner deals none of it and no helper stands beside it (defect 2).
+  const actor = moves.summons?.find(s => s.arrives !== "state" && s.skills.some(k => k.name === row.name && k.text.includes(text)));
+  const skill = actor?.skills.find(k => k.name === row.name && k.text.includes(text));
+  if (actor && skill?.tally)
+    return partial("Dealt by " + actor.name + " itself from the fight's own healing: the listed share of the tally to every enemy, then the listed share is cleared. ASSUMED: the tally is the healing its owner and it give, as applied, without overheal.", "summon-tally");
+  if (actor && skill)
+    return partial("Dealt by " + actor.name + " itself, one actor with its own turns; its owner deals none of it. The stated Max HP share, SPD, resource and extra turn are played."
+      + (actor.gated ? " ASSUMED: it may act on half of its turns (the state it needs is not kept)." : "") + " ASSUMED: the main target is the weakest enemy.", actor.kind === "memosprite" ? "memo" : "summon-action");
   if (hits.length && moves.moves.some(m => m.name === row.name && m.hits.some(h => hits.some(r => r.raw === h.raw)))) {
     if (moves.followUp && /Follow-Up ATK/i.test(text)) return partial("Only the selected follow-up runs, with an estimated trigger unless explicitly specified.", "follow-up");
     return partial("Damage is compiled, but the condition, timing or target has no complete behavioral check.", "compiled-damage");
   }
   if (line?.status === "modelled" && line.effect && !/^self /.test(line.effect)) {
-    if (/summon/i.test(clause) && /summons /i.test(line.effect)) return partial("A named helper uses an ASSUMED damage share and speed.", "helper");
+    if (/summon/i.test(clause) && /summons /i.test(line.effect)) {
+      const s = moves.summons?.find(x => x.arrives !== "state" && x.ability === row.name && x.sentence === text);
+      if (s?.skills.length) return partial("Fielded once, as an actor of its own that arrives as the page says and deals what the page lists for it.", "summon");
+      if (s?.unplayed.length) return partial("Fielded once and counted as a summon. It deals nothing: the damage the page lists for it is not played, and no ASSUMED share stands in.", "summon-idle");
+      return partial("A named helper uses an ASSUMED damage share and speed.", "helper");
+    }
     if (/DMG|ATK|SPD|Shield|heal|Energy|DoT|Toughness|HP|action|Counter|Follow-Up/i.test(clause) && (text === clause ||
         /Energy/.test(clause) && /Energy/.test(line.effect) ||
         /DMG|ATK/.test(clause) && /DMG|ATK|vulnerability/.test(line.effect) ||
@@ -187,7 +199,9 @@ function viewOf(pack: CwPack, owner: string, place: Position, cost: number, star
   const typical = hasNumbers(moves) ? undefined : owner === "Acheron"
     ? "Typical kit. The Currency Wars page modifies her normal kit without giving its damage amounts."
     : "Typical kit for missing ordinary damage amounts.";
-  return { id, owner, place, cost, stars, sentences, typical, summons: kit.summons.map(s => s.name), memoHits: !!moves.memo };
+  // `memoHits`: the character's own moves carry a memosprite's hits. With a summon beside them that was defect 2
+  // (`inventory.memoAndHelper`); since stage 2 a memosprite's skill belongs to the memosprite, so it is false.
+  return { id, owner, place, cost, stars, sentences, typical, summons: kit.summons.map(s => s.name), memoHits: moves.moves.some(m => m.kind === "memo" && !m.by) && !!moves.turn };
 }
 
 export function coverageOf(pack: CwPack, stars = 1) {

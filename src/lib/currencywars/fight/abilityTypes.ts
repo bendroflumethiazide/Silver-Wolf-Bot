@@ -27,14 +27,21 @@ export type AbilityTrigger =
   /** The owner's turn ends and the fight goes on. */
   | "turn-end";
 
-/** Whose event counts: the owner's own, anyone's but the owner's, or anyone's in the squad. */
-export type AbilityScope = "self" | "others" | "squad";
+/**
+ * Whose event counts: the owner's own, anyone's but the owner's, anyone's in the squad, or (for a summon) the
+ * character who summoned it ("master").
+ */
+export type AbilityScope = "self" | "others" | "squad" | "master";
 
 export type AbilityCondition =
   /** On the owner's actions number `at`, `at + n`, `at + 2n`… (counted from 0). */
   | { kind: "own-action"; every: number; at: number }
   /** The owner has more than this share of their Max HP. */
-  | { kind: "hp-above"; share: number };
+  | { kind: "hp-above"; share: number }
+  /** At least `min` points of a resource are held (by the owner; for a summon, by the character who summoned it). */
+  | { kind: "resource"; name: string; min: number }
+  /** The turn being played is (or is not) an extra turn the actor was granted. */
+  | { kind: "turn"; extra: boolean };
 
 export type ModifierStat = "dmg-dealt" | "dmg-taken";
 
@@ -54,7 +61,18 @@ export type AbilityEffect =
   /** Advances the hardest-hitting other ally by this share of a turn. */
   | { kind: "advance"; share: number }
   /** A timed modifier on the owner, the squad or the enemies of the wave; lasts the ability's `duration` turns of its holder. */
-  | { kind: "modifier"; stat: ModifierStat; value: number; to: "self" | "squad" | "enemies" };
+  | { kind: "modifier"; stat: ModifierStat; value: number; to: "self" | "squad" | "enemies" }
+  /** Points of a resource for its holder (the owner; for a summon, the character who summoned it). */
+  | { kind: "resource"; name: string; amount: number }
+  /** The actor takes one more turn at once (fight/summons.ts: at most SUMMONS_ASSUMED.extraTurns after each ordinary turn). */
+  | { kind: "extra-turn" }
+  /**
+   * DMG to every enemy of the wave equal to `share` of a tally the fight keeps, of which `clear` is then removed.
+   * "healing": the healing given by the actor and by the character who summoned it (fight/summons.ts).
+   */
+  | { kind: "tally"; tally: "healing"; share: number; clear: number }
+  /** The owner's summon of this name joins the fight (fight/summons.ts). */
+  | { kind: "summon"; name: string };
 
 export interface AbilityDef {
   /** Stable for the owner. The effect a damaging ability deals through is `<owner>:<id>`: two abilities never share one. */
@@ -76,6 +94,11 @@ export interface AbilityDef {
   caps?: { /** Uses between two of the owner's own turns. */ betweenOwnTurns?: number };
   /** Used at most once in a fight. */
   once?: boolean;
+  /**
+   * A resource this ability uses up when it is used: all the points held. Its hits that count "per point consumed"
+   * (Hit.per) land once per point taken.
+   */
+  spends?: string;
   /** The page's own rule for a Counter, kept for the summary and the coverage record. */
   counter?: CounterRule;
 }

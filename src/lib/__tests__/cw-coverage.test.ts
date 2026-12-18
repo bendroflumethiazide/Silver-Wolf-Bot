@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import React from "react";
+import { readFileSync } from "node:fs";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { RosterAudit } from "../../components/currencywars/RosterAudit";
 import { readPack } from "../../../scripts/cw-coverage-input";
@@ -88,8 +89,15 @@ describe("position and component coverage (defect 6)", () => {
     expect(record.characters.find(c => c.owner === "Acheron")!.views[0].typical).toMatch(/normal kit without giving its damage amounts/);
   });
 
-  it("identifies helper overlap and all-other wording in the unchanged readers", () => {
-    expect(record.inventory.memoAndHelper).toContain("Evernight/off/1/1");
+  // Corrected for defect 2. This test expected the live inventory to name Evernight as a position whose owner
+  // carries a memosprite's hits while a helper is fielded for the same memosprite. That was the defect being
+  // reported, not a property to keep: no position has both now. The frozen record of the readers before the change
+  // still names it.
+  it("finds no owner-carried memosprite hits beside a helper any more, and all-other wording where it was", () => {
+    expect(record.inventory.memoAndHelper).toEqual([]);
+    expect(record.characters.flatMap(c => c.views).filter(v => v.memoHits)).toEqual([]);
+    expect(record.characters.find(c => c.owner === "Evernight")!.views.find(v => v.place === "off")!.summons).toEqual(["Evey"]);
+    expect(JSON.parse(readFileSync("src/lib/__tests__/fixtures/cw/coverage-before.json", "utf8")).fixture.inventory.memoAndHelper).toContain("Evernight/off/1/1");
     expect(record.inventory.others.map(id => decodeURIComponent(id.split("/")[0]))).toEqual(["Evernight", "Feixiao", "Dan Heng • Imbibitor Lunae"]);
   });
 

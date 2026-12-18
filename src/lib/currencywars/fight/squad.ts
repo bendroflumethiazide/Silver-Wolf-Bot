@@ -8,6 +8,7 @@ import { addStats, bondEffect, HIDDEN_MMR_TIERS, itemEffect, offenseMult, powerM
 import { ELATION_KITS, elationPrep, starOf, type AhaState, type MmrTier } from "../elation";
 import { ENGINE_ASSUMED, type CombatStar } from "../engine";
 import { baseItem, isPrivileged, itemKind } from "../items";
+import { SUMMONS_ASSUMED } from "./summons";
 import { kitEffect } from "../kits";
 import { fieldOf, type CwCharInfo } from "../parse";
 import { kitScale, profileOf, typicalMoves } from "../profiles";
@@ -24,7 +25,14 @@ export interface SquadUnit {
 }
 export interface Placed { u: SquadUnit; place: "on" | "off" }
 type CombatUnitData = Omit<SquadUnit, "stars"> & { stars: CombatStar };
-export interface SummonPower extends Summon { power: number; fighter?: ResolvedFighter }
+/**
+ * A summon of the squad. `kit`: it is a summon of that character's own kit. The fight fields it from the character's
+ * profile (fight/summons.ts) and from nowhere else: this entry is the squad's record of it (name, SPD, and its
+ * strength for the display, which is 0 when its damage is already part of its owner's Strength).
+ */
+export interface SummonPower extends Summon { power: number; fighter?: ResolvedFighter; kit?: { uid: number; mult: number } }
+/** One summon under two names ("Super Svarog" on Clara's page, "Svarog" in her Bond). */
+const sameSummon = (a: string, b: string) => a === b || a.endsWith(` ${b}`) || b.endsWith(` ${a}`);
 
 export interface ItemContext {
   singularity?: { stats: readonly string[]; scale: number };
@@ -309,6 +317,16 @@ export function resolveSquad(pack: CwPack, input: SquadContext) {
     st = addStats(st, { str: plot.strength, spd: plot.spd });
     return { x, stats: st, plot: plot.strength, noBonds: x.display * powerMult(noBonds, x.place) };
   });
+  // Every summon of the squad is one instance (defect 2), and each is counted once:
+  // - a character's named kit summon stands in place of the Summon Bond's generic helper for that character;
+  // - a kit summon and a Bond helper that are the same summon under two names are one (which of the two acts is
+  //   settled below, once the profiles are known).
+  // 2.0.1 counted the Summon Bond's helper and the named summon that replaced it as two.
+  const kitNames = kits.flatMap(({ x, k }) => k.summons.map((s) => ({ owner: x.u.name, name: s.name })));
+  const kitOwners = new Set(kitNames.map((k) => k.owner));
+  const bondHelpers = effects.flatMap((e) => e.summons).filter((m) => !(m.bond === "Summon" && kitOwners.has(m.name.replace(/'s summon$/, ""))));
+  const twinOf = (m: Summon) => (m.character ? undefined : kitNames.find((k) => sameSummon(k.name, m.name)));
+  const summonCount = kitNames.length + bondHelpers.filter((m) => !twinOf(m)).length;
   // Named Environment/Strategy combat rules (rules.ts): squad and per-character stats, star-ups, enemy changes.
   const shared = (name: string) => teamBonds.filter((b) => (b.bond.category === "Faction" || b.bond.category === "School") && b.bond.members.includes(name)).length;
   const rules = input.resolveRules?.(
@@ -317,8 +335,9 @@ export function resolveSquad(pack: CwPack, input: SquadContext) {
       // Rules that read a character's Lucky Strike Rate (Lucky One, Overflowing Luck…) read the sheet's rate too.
       power: x.base * offenseMult(stats, x.place), lucky: BASE_LUCKY + stats.lucky, sharedBonds: shared(x.u.name),
     })),
-    // Summons on the field, for rules that count them. The Elation Bond's Aha is one of them (as in 2.0.1, ASSUMED).
-    teamBonds, kits.reduce((n, { k }) => n + k.summons.length, 0) + effects.reduce((n, e) => n + e.summons.length, 0) + (input.aha ? 1 : 0), promotions,
+    // Summons on the field, for rules that count them (Strength in Numbers): each instance once, whenever in the
+    // fight it arrives. The Elation Bond's Aha is one of them (as in 2.0.1, ASSUMED).
+    teamBonds, summonCount + (input.aha ? 1 : 0), promotions,
   ) ?? null;
   if (rules) for (const p of active) {
     p.stats = addStats(addStats(p.stats, rules.squad), rules.per.get(p.x.u.uid) ?? {});
@@ -335,14 +354,38 @@ export function resolveSquad(pack: CwPack, input: SquadContext) {
   const units = per.reduce((n, x) => n + x.power, 0);
   const bonus = units / Math.max(1, per.reduce((n, x) => n + x.noBonds, 0)) - 1;
   // Bond summons fight too (Crimson Thorns, Starskiff, Quintet Joint, Soul, Aha, chimeras, Svarog, Dan Heng • Permansor Terrae…).
-  // Named summons from kits (Numby, Lightning-Lord, Little Ica…) replace the Summon Bond's generic ones and get its Summon Power.
+  // Named summons from kits (Numby, Lightning-Lord, Little Ica…) replace the Summon Bond's generic ones and get its
+  // Summon Power (ASSUMED, SUMMONS_ASSUMED.bondPower): a multiplier on what the kit's summons deal.
   const summonBond = effects.find((e) => e.bond === "Summon");
   const summonPowerLevel = summonBond ? Number(/Summon Power (\d)/.exec(summonBond.summons[0]?.note ?? "")?.[1] ?? 0) : 0;
-  const kitOwners = new Set(kits.filter(({ k }) => k.summons.length).map(({ x }) => x.u.name));
-  const kitSummons: Summon[] = kits.flatMap(({ x, k }) => k.summons.map((sm) => ({ name: sm.name, bond: `${x.u.name}'s kit`, emoji: "✨", spd: 110, share: 0,
-    power: (per.find((p) => p.uid === x.u.uid)?.offense ?? 0) * sm.share * (summonBond && summonBond.summons.some((g) => g.name === `${x.u.name}'s summon`) ? 1 + 0.25 * summonPowerLevel : 1), note: sm.note })));
-  const bondSummons = effects.flatMap((e) => e.summons).filter((m) => !(m.bond === "Summon" && kitOwners.has(m.name.replace(/'s summon$/, ""))));
+  // A kit summon and a Bond helper that are one summon: the kit's acts when the page lists damage for it (the Bond's
+  // generic strength is then not added); otherwise the Bond's helper acts and the kit's ASSUMED share is dropped, so
+  // that one ASSUMED share is never stacked on another.
+  const dropped = new Set<Summon>();
+  const kitSummons: SummonPower[] = [];
+  for (const p of per) {
+    const own = p.profile?.summons;
+    if (!p.eligible || !p.profile || !own?.length) continue;
+    const mult = summonBond?.summons.some((g) => g.name === `${p.name}'s summon`) ? 1 + SUMMONS_ASSUMED.bondPower * summonPowerLevel : 1;
+    const kept = own.filter((def) => {
+      const twin = bondHelpers.find((m) => !m.character && sameSummon(def.name, m.name));
+      if (!twin) return true;
+      if (def.share !== undefined) return false;
+      dropped.add(twin);
+      return true;
+    });
+    // The profile says what the fight fields. A summon the Bond's helper stands for is taken out of it here.
+    if (kept.length !== own.length) p.profile = { ...p.profile, summons: kept.length ? kept : undefined };
+    const ownSpd = ENGINE_ASSUMED.baseSpd * Math.max(0.2, 1 + p.spd) * (p.profile.spdMult ?? 1);
+    for (const def of kept) kitSummons.push({
+      name: def.name, bond: `${p.name}'s kit`, emoji: "✨", spd: Math.round("points" in def.spd ? def.spd.points : ownSpd * def.spd.share), share: 0,
+      // For the display only. A summon whose damage the page lists is part of its owner's Strength already.
+      power: def.share !== undefined ? p.offense * def.share * mult : 0, note: def.note, kit: { uid: p.uid, mult },
+    });
+  }
+  const bondSummons = bondHelpers.filter((m) => !dropped.has(m));
   const summons: SummonPower[] = [...bondSummons, ...kitSummons].map((m) => {
+    if ("kit" in m && m.kit) return m as SummonPower;
     if (m.character) {
       const c = m.character;
       const src = fighters.find((x) => x.u.uid === c.sourceUid)!;

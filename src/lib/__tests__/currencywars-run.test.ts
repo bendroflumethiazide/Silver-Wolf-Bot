@@ -2808,23 +2808,44 @@ describe("2.0.1: damage forms the move reader used to skip (moves.ts)", () => {
   const A = MOVES_ASSUMED;
   const raw = (hits: { raw: number; target: string; count: number }[] | undefined) => (hits ?? []).map((h) => [h.raw, h.target, h.count]);
 
-  it("a memosprite's skill is its owner's turn move: its own Max HP share, its SPD, and resource counts from the page", () => {
+  // Corrected for defect 2. This test used to expect the memosprite's four hits in its owner's own turn move
+  // (`m.turn`), the memosprite's SPD as its owner's (`m.spdMult` 1.6, 2.4 at three stars) and, for a gated memosprite,
+  // the hits scaled to half. That is the owner-side half of the double count: kits.ts fielded the same memosprite as
+  // a helper as well. A memosprite's skill is now the memosprite's own move, recorded once, in `m.summons`.
+  it("a memosprite's skill is the memosprite's own move, not its owner's: its Max HP share, its SPD, and resource counts from the page", () => {
     const info = kitInfo([
       ["With Me", "Talent (Change)", 'When entering combat, summons memosprite Evey, who initially has 160%/200%/240% of Eve\'s SPD, and Max HP equal to 50% of Eve\'s. At the end of the memosprite Evey\'s turn, Eve is granted 8 "Memoria." When Eve has 24 or more "Memoria," immediately grants memosprite Evey an extra turn.'],
       ["Rain", "Memosprite Skill (Change)", 'Use when memosprite takes action.\nDeals Ice DMG equal to 50%/62%/90% of Evey\'s Max HP to one enemy target. For every 4 point(s) of "Memoria" Eve currently has, further deals Ice DMG equal to 10.0%/12.5%/18.0% of Evey\'s Max HP.'],
       ["Dew", "Memosprite Skill (Change)", 'Consumes all "Memoria" to launch an attack. For each point of "Memoria" consumed, deals Ice DMG equal to 12.0%/15.0%/21.6% of Evey\'s Max HP to the primary target, and Ice DMG equal to 6.0%/7.5%/10.8% of Evey\'s Max HP to other enemy targets.'],
     ], "off", "Off Field") as never;
     const m = moveSet(info, 1, "off");
-    // 24 points to spend, so 12 held on average: 3 extra hits per 4 points; 8 points gained a turn, spent point by point.
-    // Defect 9: "other enemy targets" is every enemy but the primary target. Stage 1 read it as "adjacent" (at most
-    // two), and this line expected that.
-    expect(raw(m.turn)).toEqual([[0.5, "one", 1], [0.1, "one", 3], [0.12, "one", 8], [0.06, "others", 8]]);
-    expect(m.turn![0].mult).toBeCloseTo(0.5 * A.statRatio.HP * 0.5); // Evey's Max HP is half her owner's
-    expect(m.memo).toEqual({ hp: 0.5, spd: 1.6, gated: false });
-    expect(m.spdMult).toBe(1.6);
-    expect(m.from.turn && hasNumbers(m)).toBe(true);
-    expect(moveSet(info, 3, "off").spdMult).toBe(2.4);
-    expect(profileSummary(profileOf(info, "Eve", 1, "off", 1, { turn: [2, 3, 4], ult: [3, 4, 5] })).join(" · ")).toMatch(/played by the memosprite \(Max HP 50% of the owner's\)/);
+    // The owner: no move of their own on this page, and their own SPD (the 160% is Evey's).
+    expect(m.turn).toBeUndefined();
+    expect(m.spdMult).toBeUndefined();
+    expect(m.from.turn).toBe(false);
+    expect(hasNumbers(m)).toBe(true);
+    // The memosprite, once: who it is, the stated shares, and the resource its turns bring (this synthetic page keeps
+    // the wiki's own numbers: 160%/200%/240% SPD and an extra turn at 24, not the Evernight fixture's ASSUMED 200% and 16).
+    expect(m.summons).toHaveLength(1);
+    const evey = m.summons![0];
+    expect(evey).toMatchObject({ name: "Evey", kind: "memosprite", arrives: "start", hp: 0.5, hpOf: "Eve", spd: { share: 1.6 }, gated: false, acts: "clock", resource: { name: "Memoria", gain: 8, need: 24 } });
+    expect(moveSet(info, 3, "off").summons![0].spd).toEqual({ share: 2.4 });
+    // Its two skills. The counts shown are the stage 1 averages (24 points to spend, so 12 held: 3 extra hits per 4
+    // points; 8 points gained a turn); the fight counts the points actually held and used up (`per`).
+    // Defect 9: "other enemy targets" is every enemy but the primary target. Stage 1 read it as "adjacent".
+    const [rain, dew] = evey.skills;
+    expect([rain.name, rain.when, rain.spends]).toEqual(["Rain", "turn", undefined]);
+    expect([dew.name, dew.when, dew.spends]).toEqual(["Dew", "extra", "Memoria"]);
+    expect(raw(rain.hits)).toEqual([[0.5, "one", 1], [0.1, "one", 3]]);
+    expect(raw(dew.hits)).toEqual([[0.12, "one", 8], [0.06, "others", 8]]);
+    expect(rain.hits[0].mult).toBeCloseTo(0.5 * A.statRatio.HP * 0.5); // Evey's Max HP is half her owner's
+    expect(rain.hits[1].per).toEqual({ resource: "Memoria", every: 4, mode: "held", each: 1 });
+    expect(dew.hits.map((h) => h.per)).toEqual([{ resource: "Memoria", every: 1, mode: "spent", each: 1 }, { resource: "Memoria", every: 1, mode: "spent", each: 1 }]);
+    const eve = profileOf(info, "Eve", 1, "off", 1, { turn: [2, 3, 4], ult: [3, 4, 5] });
+    // With no move of her own on the page the owner plays the typical attack given here (200%), as any such page does.
+    expect(raw(eve.moves!.turn)).toEqual([[2, "one", 1]]);
+    expect(eve.summons!.map((s) => [s.name, s.kind, s.arrives, s.spd, s.hp, s.share])).toEqual([["Evey", "memosprite", "start", { share: 1.6 }, 0.5, undefined]]);
+    expect(profileSummary(eve).join(" · ")).toMatch(/Evey \(memosprite · 160% of its owner's SPD · Max HP 50% of its owner's\): each turn: 50% Max HP to one enemy/);
     // A memosprite that only acts in a state ("Fever"): its skill on a share of turns, at the owner's own "acts at" SPD.
     const robin = kitInfo([
       ["Strums", "Skill (Change)", "Use during action. Robin acts at 160%/200%/240% SPD.\nSummons the memosprite \"Summer Songbirds\" Bessie."],
@@ -2832,10 +2853,16 @@ describe("2.0.1: damage forms the move reader used to skip (moves.ts)", () => {
       ["Quartet", "Memosprite Skill (Change)", 'Use when memosprites take action. Regenerates 20 Energy.\nDeals Wind DMG equal to 200.0%/250.0%/360.0% of "Summer Songbirds\'" Max HP to all enemies.'],
     ], "off", "Off Field") as never;
     const r = moveSet(robin, 1, "off");
-    expect(raw(r.turn)).toEqual([[2, "all", 1]]);
-    expect(r.turn![0].mult).toBeCloseTo(2 * A.statRatio.HP * 0.7 * A.memospriteShare);
-    expect(r.memo).toEqual({ hp: 0.7, spd: 1.8, gated: true });
-    expect(r.spdMult).toBe(1.6);
+    expect(r.turn).toBeUndefined();
+    expect(r.spdMult).toBe(1.6); // the owner's own "acts at 160% SPD"
+    expect(r.summons![0]).toMatchObject({ name: "Summer Songbirds", kind: "memosprite", arrives: "owner-move", hp: 0.7, spd: { share: 1.8 }, gated: true, members: [{ name: "Bessie", arrives: "owner-move" }] });
+    expect(raw(r.summons![0].skills[0].hits)).toEqual([[2, "all", 1]]);
+    // The hit is the whole listed amount at the memosprite's own Max HP. The half (ASSUMED) is in when it may act:
+    // on every second turn of its own, the first included.
+    expect(r.summons![0].skills[0].hits[0].mult).toBeCloseTo(2 * A.statRatio.HP * 0.7);
+    expect(A.memospriteShare).toBe(0.5);
+    const songbirds = profileOf(robin, "Robin", 1, "off", 1, { turn: [2, 3, 4], ult: [3, 4, 5] }).summons![0];
+    expect(songbirds.abilities.map((a) => [a.id, a.conditions])).toEqual([["helper:Quartet", [{ kind: "own-action", every: 2, at: 0 }]]]);
   });
 
   it('"ATK × (0.3 × Break Effect + 300%)" is a hit that grows with the attacker\'s Break Effect', () => {

@@ -9,6 +9,7 @@
  */
 import { abilityCard } from "./abilities";
 import { ENERGY_ASSUMED } from "./fight/energy";
+import { summonDefs } from "./fight/summons";
 import { namesOthers } from "./fight/targets";
 import { profileFactor, type Profile } from "./engine";
 import { kitEffect } from "./kits";
@@ -58,6 +59,9 @@ export function profileOf(info: CwCharInfo | null | undefined, name: string, sta
   if (/action value is not deducted/i.test(card?.desc ?? "")) p.noPenalty = true;
   // Moves with the wiki's own numbers replace the matching generic pieces.
   const mv = moveSet(info, stars, place, cost);
+  // The kit's summons and memosprites: the one description the fight fields them from (fight/summons.ts).
+  const summons = summonDefs(mv.summons, stars);
+  if (summons.length) p.summons = summons;
   if (mv.spdMult && mv.spdMult > 0) p.spdMult = mv.spdMult;
   if (mv.energy !== undefined) p.energyPerAction = mv.energy;
   if (hasNumbers(mv)) {
@@ -78,7 +82,6 @@ export function profileOf(info: CwCharInfo | null | undefined, name: string, sta
     // "True DMG equal to X% of the original DMG" after the character's own Joint ATK: one more hit of that share.
     if (mv.share?.self && p.moves.turn) { const m = hitsTotal(p.moves.turn, 1) * mv.share.self; p.moves.turn = [...p.moves.turn, { mult: m, target: "one", count: 1, stat: "ATK", raw: m }]; notes.push(mv.share.note); }
     if (mv.brokenHit) notes.push(`Break DMG on an already broken target: ${Math.round(mv.brokenHit * 100)}% of a normal Break`);
-    if (mv.memo) notes.push(`played by the memosprite${mv.memo.hp !== 1 ? ` (Max HP ${Math.round(mv.memo.hp * 100)}% of the owner's)` : ""}${mv.memo.gated ? `, which acts on ${Math.round(MOVES_ASSUMED.memospriteShare * 100)}% of turns` : ""}`);
     if (notes.length) p.moves.notes = notes;
     if (typ && p.ult && !mv.ult) { p.ult = { ...p.ult, mult: typ.ult[k] ?? typ.ult[2] }; p.moves.assumed = [...(p.moves.assumed ?? []), "ult"]; }
   }
@@ -183,5 +186,18 @@ export function profileSummary(p: Profile): string[] {
   if (p.execute) out.push("executes");
   if (p.taunt) out.push("draws attacks");
   if (p.noPenalty) out.push("knock-downs cost no Action Value");
+  // The kit's summons and memosprites, each with what it does itself.
+  for (const s of p.summons ?? []) {
+    const parts = s.abilities.flatMap((a) => a.effects.flatMap((x) => {
+      const when = a.path === "counter" ? `Counter (${describeCounter(a.counter)})` : a.trigger.scope === "master" ? "after each turn of its owner"
+        : a.conditions?.some((c) => c.kind === "turn" && c.extra) ? "extra turn" : a.conditions?.some((c) => c.kind === "own-action") ? `every ${a.conditions.find((c) => c.kind === "own-action")!.every === 2 ? "second" : "other"} turn` : "each turn";
+      if (x.kind === "hits") return [`${when}: ${describeHits(x.hits)}${a.spends ? ` (uses up all "${a.spends}")` : ""}`];
+      if (x.kind === "tally") return [`${when}: ${Math.round(x.share * 100)}% of the healing tally to all enemies, then ${Math.round(x.clear * 100)}% of the tally is cleared`];
+      if (x.kind === "resource") return [`+${x.amount} "${x.name}" at the end of its turn`];
+      if (x.kind === "extra-turn") { const c = a.conditions?.find((y) => y.kind === "resource"); return [c && c.kind === "resource" ? `an extra turn at ${c.min} "${c.name}"` : "an extra turn"]; }
+      return [];
+    }));
+    out.push(`${s.name} (${s.note})${parts.length ? `: ${parts.join(" · ")}` : ""}`);
+  }
   return out;
 }

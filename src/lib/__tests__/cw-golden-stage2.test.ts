@@ -55,9 +55,11 @@ describe("Currency Wars stage 2 golden fights", () => {
 
   it("has a fight for each rule this stage changes or must keep", () => {
     const text = STAGE2_CASES.map((c) => `${c.name}: ${c.about}`).join("\n");
-    for (const word of ["Counter", "other enemy targets", "except the primary target", "adjacent", "random", "Follow-Up ATK", "entering-combat", "shield", "heal", "is won", "two separately named entering-combat rows"]) expect(text, word).toContain(word);
+    for (const word of ["Counter", "other enemy targets", "except the primary target", "adjacent", "random", "Follow-Up ATK", "entering-combat", "shield", "heal", "is won", "two separately named entering-combat rows",
+      // Task 4 (defect 2): summons and memosprites as actors of their own.
+      "summon", "memosprite", "Hits Per Action", "ASSUMED helper share", "extra turn", "healing the fight really applied", "Caught in Recollection", "never arrive"]) expect(text, word).toContain(word);
     // A fight that ends on a kill is in the record: the end-of-fight rules are replayed too.
-    expect(buildStage2().filter((r) => r.fight.won).map((r) => r.name)).toEqual(["s2-won-with-support"]);
+    expect(buildStage2().filter((r) => r.fight.won).map((r) => r.name)).toEqual(["s2-won-with-support", "s2-memosprite-wins"]);
     for (const c of STAGE2_CASES) expect(c.name.startsWith("s2-"), c.name).toBe(true);
   });
 });

@@ -115,6 +115,75 @@ export const STAGE2_SYNTHETIC: Record<string, CwCharInfo> = {
     row("Overture", "Talent", "When entering combat, deals Fire DMG equal to 60%/75%/90% of Double's ATK to all enemies.", test),
     row("Prelude", "Technique", "When entering combat, deals Fire DMG equal to 150%/180%/210% of Double's ATK to one designated enemy.", test),
   ] }),
+
+  // ---- Summons and memosprites (fight/summons.ts, defect 2). Invented owners and summons in the sentence forms the
+  // summon reader has to tell apart. Evidence for no character: only the forms matter.
+  // A summon with a stated SPD and its own listed action, beside a Skill of its owner that names it as the one dealing.
+  "Pet Keeper": page(3, { off: [
+    row("Collect", "Skill", "Use during action. Keeper acts at 160%/200%/240% SPD.\nPip deals Fire DMG equal to 240%/300%/432% of Keeper's ATK to this target, and Fire DMG equal to 160%/200%/288% of Keeper's ATK to adjacent targets. Using this Skill to deal DMG is considered as launching a Follow-Up ATK.", test),
+    row("Market", "Talent", "At the start of battle, summons Pip. Pip initially has 120/180/240 SPD. When taking action, Pip launches Follow-Up ATK on one enemy target, dealing Fire DMG equal to 240%/300%/432% of Keeper's ATK, and dealing Fire DMG equal to 160%/200%/288% of Keeper's ATK to adjacent targets.\nWhen enemy targets receive an ally's Follow-Up ATKs, Pip's action advances by 50%.", test),
+  ] }),
+  // "Hits Per Action" and an action sentence without a subject, in the row that summons.
+  "Storm General": page(4, { on: [
+    row("Lance", "Basic ATK", "Deals Lightning DMG equal to 100%/125%/150% of General's ATK to one designated enemy.", test),
+    row("Banner", "Talent", 'When entering combat, summons "Thunder-Lord." "Thunder-Lord" initially has 120/180/240 SPD and 3 Hits Per Action. When taking action, launches Follow-Up ATK, with each hit dealing Lightning DMG equal to 120%/150%/216% of General\'s ATK to one random enemy.\n"Thunder-Lord" can accumulate up to a max of 30 Hits Per Action.', test),
+  ] }),
+  // "with an initial SPD of", an action with an "Additionally deals…" sentence, and a second row that only names the summon.
+  "Mist Warden": page(3, { on: [
+    row("Censer", "Talent", 'When entering combat, summons "Ember," with an initial SPD of 90/150/210.\nWhen taking action, "Ember" launches a Follow-Up ATK, dealing Fire DMG equal to 75%/93%/135% of Warden\'s ATK to all enemies. Additionally deals Fire DMG equal to 75%/93%/135% of Warden\'s ATK to one random enemy.', test),
+    row("Ward", "Talent", 'After an enemy target attacks, "Ember" immediately launches its Talent\'s Follow-Up ATK against enemies.', test),
+  ] }),
+  // A summon the page lists no damage for (On-Field), and the same summon with a Counter of its own (Off-Field). Its
+  // name ends in the name of a Bond's helper ("Svarog", the Ingenious Artificer's): one summon under two names.
+  "Mech Ward": page(4, {
+    on: [
+      row("Volley", "Skill", 'Deals Physical DMG equal to 80%/100%/120% of Ward\'s ATK to all enemies, and additionally deals Physical DMG equal to 80%/100%/120% of Ward\'s ATK to enemies marked by Svarog with a "Mark of Counter."\nAll Marks of Counter will be removed after this Skill is used.', test),
+      row("Assembly", "Talent", "When entering combat, summons Super Svarog.", test),
+    ],
+    off: [
+      row("Volley", "Skill", "Use during action. Deals Physical DMG equal to 160%/200%/240% of Ward's ATK to all enemies.\nAll \"Marks of Counter\" are removed after Skill is used.", test),
+      row("Promise", "Talent", "After any on-field ally target is attacked, Svarog immediately uses Counter, dealing Physical DMG equal to 600%/750%/900% of Ward's ATK to the enemy target.", test),
+      row("Assembly", "Talent", "When entering combat, summons Super Svarog.", test),
+    ],
+  }),
+  // A summon with no number anywhere on the page.
+  "Flare Captain": page(4, { on: [row("Vista", "Talent", 'While Captain is on the field, immediately deploys the Territory "Blaze Vista," summoning "Blazer" to the field.', test)] }),
+  // A memosprite with every stated value: a Max HP share, a star-specific SPD share, points per turn, a threshold, a
+  // skill counted from the points held and one that uses them all up, named for the extra turn.
+  "Dusk Maiden": page(1, { off: [
+    row("With Me", "Talent", 'When entering combat, summons memosprite Shade, who initially has 160%/200%/240% of Maiden\'s SPD, and Max HP equal to 50% of Maiden\'s. At the end of the memosprite Shade\'s turn, Maiden is granted 8 "Memoria." When Maiden has 24 or more "Memoria," immediately grants memosprite Shade an extra turn and uses "Dew."', test),
+    row("Rain", "Memosprite Skill", 'Use when memosprite takes action.\nDeals Ice DMG equal to 50%/62%/90% of Shade\'s Max HP to one enemy target. For every 4 point(s) of "Memoria" Maiden currently has, further deals Ice DMG equal to 10.0%/12.5%/18.0% of Shade\'s Max HP.', test),
+    row("Dew", "Memosprite Skill", 'Consumes all "Memoria" to launch an attack. For each point of "Memoria" consumed, deals Ice DMG equal to 12.0%/15.0%/21.6% of Shade\'s Max HP to the primary target, and Ice DMG equal to 6.0%/7.5%/10.8% of Shade\'s Max HP to other enemy targets.', test),
+  ] }),
+  // The same memosprite where every turn's points reach the threshold at once (for the extra-turn limit).
+  "Greedy Maiden": page(1, { off: [
+    row("With Me", "Talent", 'When entering combat, summons memosprite Glutton, who initially has 100% of Maiden\'s SPD. At the end of the memosprite Glutton\'s turn, Maiden is granted 8 "Memoria." When Maiden has 8 or more "Memoria," immediately grants memosprite Glutton an extra turn.', test),
+    row("Rain", "Memosprite Skill", "Deals Ice DMG equal to 50%/62%/90% of Maiden's ATK to one enemy target.", test),
+    row("Dew", "Memosprite Skill", 'Consumes all "Memoria" to launch an attack. For each point of "Memoria" consumed, deals Ice DMG equal to 10%/15%/20% of Maiden\'s ATK to the primary target.', test),
+  ] }),
+  // A memosprite with 0 SPD that acts after its owner's ability, dealing a share of the healing tally.
+  "Sky Medic": page(4, { off: [
+    row("Rainbow", "Skill", "Use during action. Medic acts at 160%/200%/240% SPD\nSummons memosprite Little Cloud. Restores HP equal to 8.0%/11.2%/14.4% of Medic's Max HP plus 160/224/288 for all on-field allies (except Little Cloud).", test),
+    row("Showers", "Memosprite Skill", "Deals Wind DMG to all enemies by an amount equal to 20%/25%/35% of the tally of healing done by Medic and Little Cloud in the current battle, and clears 50% of this tally of healing.", test),
+    row("Sky in Hand", "Memosprite Talent", 'Little Cloud maintains 0 SPD, is immune to debuffs, and will not appear in the Action Order.\nLittle Cloud gains 1 extra turn and automatically casts "Showers" immediately after Medic uses an ability.', test),
+    row("First Light", "Talent", "The memosprite Little Cloud initially has Max HP equal to 50% of Medic's Max HP.", test),
+  ] }),
+  // A memosprite whose only listed damage is a Memosprite Talent used at a count the fight does not keep.
+  "Grave Keeper": page(3, { off: [
+    row("Palms", "Talent", 'When entering combat, summons Wyrm. "Newbud" cap is fixed at 120,000. When "Newbud" reaches its maximum limit, Wyrm uses "Sweep" and disappears after use, then Wyrm is summoned again.', test),
+    row("Caress", "Skill", "Use during action. Keeper acts at 160%/200%/240% SPD.\nDeals Quantum DMG equal to 80%/100%/144% of Keeper's Max HP to one designated enemy.", test),
+    row("Sweep", "Memosprite Talent", "Deals 6 instance(s) of DMG, with each instance dealing Quantum DMG equal to 100.0%/125.0%/180.0% of Keeper's Max HP to one random enemy.", test),
+  ] }),
+  // A group memosprite: one member arrives with the Skill, two only at a count the fight does not keep, and the group
+  // acts only in a state. On-Field the page has no member that arrives without the count.
+  "Choir Lead": page(2, {
+    on: [row("Borders", "Talent", 'Memosprite "Summer Chorus" has an initial Max HP equal to 70% of Lead\'s Max HP and an initial SPD equal to 180% of Lead\'s SPD. While "Summer Chorus" Alto is on the field, if Lead\'s Vibes is 6 or higher, immediately summons "Summer Chorus" Tenor, and if Vibes is 12 or higher, immediately summons "Summer Chorus" Bass.', test)],
+    off: [
+      row("Strums", "Skill", 'Use during action. Lead acts at 160%/200%/240% SPD.\nSummons the memosprite "Summer Chorus" Alto.', test),
+      row("Borders", "Talent", 'Memosprite "Summer Chorus" has an initial Max HP equal to 70% of Lead\'s Max HP and an initial SPD equal to 180% of Lead\'s SPD. While "Summer Chorus" Alto is on the field, if Lead\'s Vibes is 6 or higher, immediately summons "Summer Chorus" Tenor, and if Vibes is 12 or higher, immediately summons "Summer Chorus" Bass.\nLead will not enter her turn until the "Fever" state ends.', test),
+      row("Quartet", "Memosprite Skill", 'Use when memosprites take action. Regenerates 20 Energy.\nDeals Wind DMG equal to 200.0%/250.0%/360.0% of "Summer Chorus\'" Max HP to all enemies.', test),
+    ],
+  }),
 };
 
 export const STAGE2_PACK: CwPack = {
