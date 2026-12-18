@@ -47,6 +47,11 @@ export const SUMMONS_ASSUMED = {
    */
   unstatedSpd: 1,
   /**
+   * ASSUMED. "160% of its owner's SPD": of the SPD the owner plays at in this fight, with everything that changes it
+   * (the owner's own "acts at N% SPD" and what the squad adds). The pages do not say which SPD of the owner is meant.
+   */
+  ownerSpd: "the SPD its owner plays at",
+  /**
    * ASSUMED. A memosprite that only acts while a state is on ("Fever") which the fight does not keep: its skill is
    * available on this share of its turns. Played as availability, not as smaller hits: with 0.5 it uses its skill on
    * every second turn, starting with the first. (2.0.1 halved the damage of every turn instead.)
@@ -133,6 +138,14 @@ export interface SummonText {
   autoSkill?: string;
   /** "initially has … 3 Hits Per Action": how often a hit worded "with each hit dealing" lands. */
   hitsPerAction?: number;
+  /** The Ultimate row that has it act at once ('Fuyuan immediately launches its Talent's Follow-Up ATK against enemies'). */
+  withUltimate?: string;
+  /**
+   * The words of the page each stated value was read from, so the coverage record can say which sentence is played:
+   * its SPD (and Hits Per Action), its Max HP share, the points its turn brings, the extra turn, acting after its
+   * owner, acting with its owner's Ultimate.
+   */
+  said: { spd?: string; hp?: string; gain?: string; need?: string; auto?: string; ultimate?: string };
 }
 
 /** One thing a summon does, with the page's amounts. */
@@ -218,7 +231,7 @@ export function readSummons(rows: readonly Pick<CwAbility, "name" | "types" | "e
         : /Ultimate/i.test(types) ? "owner-ultimate" : /Skill|Basic ATK/i.test(types) ? "owner-move" : "start";
       const why = state ? `${state[0].replace(/^if\s+/i, "needs ").trim()}, which the fight does not keep` : undefined;
       let s = out.find((x) => x.name === name);
-      if (!s) { s = { name, kind: "summon", arrives, ability: a.name, sentence: sen, why, gated: false, acts: "clock" }; out.push(s); }
+      if (!s) { s = { name, kind: "summon", arrives, ability: a.name, sentence: sen, why, gated: false, acts: "clock", said: {} }; out.push(s); }
       else if (RANK[arrives] < RANK[s.arrives]) { s.arrives = arrives; s.ability = a.name; s.sentence = sen; s.why = why; }
       if (m[1]) s.kind = "memosprite";
       if (member && !s.members?.some((x) => x.name === member)) s.members = [...(s.members ?? []), { name: member, arrives, ...(why && { why }) }];
@@ -226,7 +239,7 @@ export function readSummons(rows: readonly Pick<CwAbility, "name" | "types" | "e
   }
   const memoRows = list.filter((a) => /Memosprite/i.test(a.types.join(" ")));
   // A page with Memosprite Skills and no sentence that summons anyone: the memosprite is there all the same.
-  if (!out.length && memoRows.some((a) => /Memosprite Skill/i.test(a.types.join(" ")))) out.push({ name: "Memosprite", kind: "memosprite", arrives: "start", ability: memoRows[0].name, sentence: "", gated: false, acts: "clock" });
+  if (!out.length && memoRows.some((a) => /Memosprite Skill/i.test(a.types.join(" ")))) out.push({ name: "Memosprite", kind: "memosprite", arrives: "start", ability: memoRows[0].name, sentence: "", gated: false, acts: "clock", said: {} });
   for (const s of out) if (new RegExp(String.raw`[Mm]emosprite "?${esc(s.name)}`).test(all)) s.kind = "memosprite";
   const fielded = out.filter((s) => s.arrives !== "state");
   // "summons Netherwing" beside rows typed "Memosprite Talent": the kit's one summon is that memosprite.
@@ -237,21 +250,28 @@ export function readSummons(rows: readonly Pick<CwAbility, "name" | "types" | "e
 
   // 'Max HP equal to 50% of Evernight's', 'has an initial Max HP equal to 70% of Robin • Summeretto's Max HP'.
   const hp = /memosprite[^.]*?Max HP equal to (\d[\d.]*)% of ([^.,]*?)['’]s?(?=[\s.,]|$)/i.exec(all);
-  if (hp) { const s = about(hp[0]); if (s) { s.hp = Number(hp[1]) / 100; s.hpOf = hp[2].trim(); } }
+  if (hp) { const s = about(hp[0]); if (s) { s.hp = Number(hp[1]) / 100; s.hpOf = hp[2].trim(); s.said.hp = hp[0]; } }
   // 'who initially has 160%/200%/240% of Evernight's SPD', 'an initial SPD equal to 180% of Robin • Summeretto's SPD'.
   const share = /memosprite[^.]*?(?:has|equal to) (\d[\d,.]*%(?:\s*\/+\s*\d[\d,.]*%)*) of (?:(?!Max HP)[^.,])*?SPD/i.exec(all);
-  if (share) { const s = about(share[0]); if (s) s.spd = { share: starOf(share[1], stars) / 100 }; }
+  if (share) { const s = about(share[0]); if (s) { s.spd = { share: starOf(share[1], stars) / 100 }; s.said.spd = share[0]; } }
   for (const s of out) {
     // 'Numby initially has 80 SPD', '"Lightning-Lord" initially has 120/180/240/300 SPD', 'Little Ica maintains 0 SPD'.
     for (const n of aliases(s.name)) {
       const pts = new RegExp(String.raw`${esc(n)}"?,? (?:initially has|maintains) (\d[\d,]*(?:\/\d[\d,]*)*) SPD`).exec(all);
-      if (pts) { s.spd = { points: starOf(pts[1], stars) }; break; }
+      if (pts) { s.spd = { points: starOf(pts[1], stars) }; s.said.spd = pts[0]; break; }
     }
     // 'summons "Fuyuan," with an initial SPD of 90/150/210/270'.
     const init = /with an initial SPD of (\d[\d,]*(?:\/\d[\d,]*)*)/i.exec(s.sentence);
-    if (init) s.spd = { points: starOf(init[1], stars) };
+    if (init) { s.spd = { points: starOf(init[1], stars) }; s.said.spd = init[0]; }
     const hits = new RegExp(String.raw`${esc(s.name)}"? initially has[^.]*?(\d+) Hits Per Action`).exec(all);
     if (hits) s.hitsPerAction = Number(hits[1]);
+    // 'Fuyuan immediately launches its Talent's Follow-Up ATK against enemies.' in an Ultimate row: its action once
+    // more, with its owner's Ultimate.
+    for (const a of list) {
+      if (!/Ultimate/i.test(a.types.join(" "))) continue;
+      const now = aliases(s.name).map((n) => new RegExp(String.raw`"?${esc(n)}"? immediately launches its Talent['’]s Follow-Up ATK`).exec(a.effect)).find(Boolean);
+      if (now) { s.withUltimate = a.name; s.said.ultimate = now[0]; break; }
+    }
   }
   // 'At the end of the memosprite Evey's turn, … Evernight is granted 8 "Memoria."'
   const gain = /At the end of [^.,]*?turn,[^.]*?(?:is granted|gains?) (\d+) "([^"]+?)[.,]?"/i.exec(all);
@@ -260,11 +280,15 @@ export function readSummons(rows: readonly Pick<CwAbility, "name" | "types" | "e
   if (gain || need) {
     const s = about((gain ?? need)![0]);
     const res = (gain ?? need)![2];
-    if (s) s.resource = { name: res, gain: gain && gain[2] === res ? Number(gain[1]) : 0, ...(need && need[2] === res && { need: Number(need[1]), ...(need[3] && { extraSkill: need[3] }) }) };
+    if (s) {
+      s.resource = { name: res, gain: gain && gain[2] === res ? Number(gain[1]) : 0, ...(need && need[2] === res && { need: Number(need[1]), ...(need[3] && { extraSkill: need[3] }) }) };
+      if (gain && gain[2] === res) s.said.gain = gain[0];
+      if (need && need[2] === res) s.said.need = need[0];
+    }
   }
   // 'Little Ica gains 1 extra turn and automatically casts "Rainclouds, Time to Go!" immediately after Hyacine uses an ability.'
   const auto = /gains 1 extra turn and automatically casts "([^"]+?)[.,]?" immediately after [^.]*?uses an ability/i.exec(all);
-  if (auto) { const s = about(all.slice(Math.max(0, auto.index - 60), auto.index + auto[0].length)); if (s) { s.acts = "owner-ability"; s.autoSkill = auto[1]; } }
+  if (auto) { const s = about(all.slice(Math.max(0, auto.index - 60), auto.index + auto[0].length)); if (s) { s.acts = "owner-ability"; s.autoSkill = auto[1]; s.said.auto = auto[0]; } }
   // 'the "Summer Songbirds" and a countdown will appear on the Action Order', 'will not enter her turn until the "Fever" state ends'.
   if (memo && memo.acts === "clock" && /appear on the Action Order|will not enter (?:her|his|their|its) turn until/i.test(all)) memo.gated = true;
   return out;
@@ -296,6 +320,14 @@ export function summonRows(effect: string, rowName: string, summons: readonly Su
     }
   }
   return out;
+}
+
+/** The names a sentence summons ('summons memosprite Evey' is "Evey"; 'summons "Summer Songbirds" Drummie' is the group and "Drummie"). */
+export function summonedIn(sentence: string): { name: string; member?: string }[] {
+  return [...sentence.matchAll(NAMED)].map((m) => {
+    const quoted = /^"([^"]+)" (.+)$/.exec(m[2]);
+    return { name: (quoted?.[1] ?? m[2]).replace(/"/g, "").trim(), ...(quoted && { member: quoted[2].replace(/"/g, "").trim() }) };
+  });
 }
 
 /** The sentence names one of the kit's fielded summons ("…enemies marked by Svarog…", "Fuyuan immediately launches…"). */
@@ -340,7 +372,12 @@ export function summonDefs(list: readonly SummonMoves[] | undefined, stars: numb
       const base = { id, source, path: "helper" as const, target: { main: "weakest" as const, fallback: "weakest" as const }, effects, ...(k.spends && { spends: k.spends }) };
       if (k.when === "owner-ability") abilities.push({ ...base, trigger: { on: "turn-end", scope: "master", count: 1 } });
       else if (k.when === "extra") abilities.push({ ...base, trigger: { on: "own-turn", scope: "self", count: 1 }, conditions: [{ kind: "turn", extra: true }] });
-      else abilities.push({ ...base, trigger: { on: "own-turn", scope: "self", count: 1 }, ...((gate.length || extra) && { conditions: [...gate, ...(extra ? [{ kind: "turn" as const, extra: false }] : [])] }) });
+      else {
+        abilities.push({ ...base, trigger: { on: "own-turn", scope: "self", count: 1 }, ...((gate.length || extra) && { conditions: [...gate, ...(extra ? [{ kind: "turn" as const, extra: false }] : [])] }) });
+        // "X immediately launches its Talent's Follow-Up ATK" in its owner's Ultimate row: the same action once more,
+        // right after that Ultimate (the summon stands after its owner in the fight's order). An attack of its own.
+        if (s.withUltimate && !k.tally) abilities.push({ ...base, id: `${id}:ultimate`, source: `${source}, with its owner's Ultimate (${s.withUltimate})`, trigger: { on: "ultimate", scope: "master", count: 1 } });
+      }
     }
     const r = s.resource;
     if (r?.gain) abilities.push({ id: `resource:${r.name}`, source: `${s.name}: ${r.gain} "${r.name}" at the end of its turn`, trigger: { on: "turn-end", scope: "self", count: 1 }, ...(!SUMMONS_ASSUMED.extraTurnGain && { conditions: [{ kind: "turn", extra: false }] }), effects: [{ kind: "resource", name: r.name, amount: r.gain }] });

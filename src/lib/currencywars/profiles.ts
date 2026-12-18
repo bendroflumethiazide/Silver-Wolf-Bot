@@ -189,7 +189,7 @@ export function profileSummary(p: Profile): string[] {
   // The kit's summons and memosprites, each with what it does itself.
   for (const s of p.summons ?? []) {
     const parts = s.abilities.flatMap((a) => a.effects.flatMap((x) => {
-      const when = a.path === "counter" ? `Counter (${describeCounter(a.counter)})` : a.trigger.scope === "master" ? "after each turn of its owner"
+      const when = a.path === "counter" ? `Counter (${describeCounter(a.counter)})` : a.trigger.scope === "master" ? (a.trigger.on === "ultimate" ? "with each Ultimate of its owner" : "after each turn of its owner")
         : a.conditions?.some((c) => c.kind === "turn" && c.extra) ? "extra turn" : a.conditions?.some((c) => c.kind === "own-action") ? `every ${a.conditions.find((c) => c.kind === "own-action")!.every === 2 ? "second" : "other"} turn` : "each turn";
       if (x.kind === "hits") return [`${when}: ${describeHits(x.hits)}${a.spends ? ` (uses up all "${a.spends}")` : ""}`];
       if (x.kind === "tally") return [`${when}: ${Math.round(x.share * 100)}% of the healing tally to all enemies, then ${Math.round(x.clear * 100)}% of the tally is cleared`];

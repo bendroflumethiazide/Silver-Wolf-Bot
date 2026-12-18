@@ -12,6 +12,7 @@ import { WIKI } from "../wiki/fandom";
 import type { CwPack } from "./sim";
 import { unusedBases } from "./stats";
 import { GENERIC_ENERGY } from "./fight/energy";
+import { summonedIn, SUMMONS_ASSUMED } from "./fight/summons";
 
 export type Play = "played" | "partial" | "not-played" | "description";
 export type Position = "on" | "off";
@@ -136,20 +137,32 @@ function assess(c: Context): Assessment {
   const skill = actor?.skills.find(k => k.name === row.name && k.text.includes(text));
   if (actor && skill?.tally)
     return partial("Dealt by " + actor.name + " itself from the fight's own healing: the listed share of the tally to every enemy, then the listed share is cleared. ASSUMED: the tally is the healing its owner and it give, as applied, without overheal.", "summon-tally");
-  if (actor && skill)
-    return partial("Dealt by " + actor.name + " itself, one actor with its own turns; its owner deals none of it. The stated Max HP share, SPD, resource and extra turn are played."
-      + (actor.gated ? " ASSUMED: it may act on half of its turns (the state it needs is not kept)." : "") + " ASSUMED: the main target is the weakest enemy.", actor.kind === "memosprite" ? "memo" : "summon-action");
+  if (actor && skill) {
+    // Who deals it and when, then only what this skill really uses, then each ASSUMED reading it depends on.
+    const rule = skill.counter;
+    const when = skill.when === "counter"
+      ? "as its Counter at the attacker, after " + ((rule?.every ?? 1) > 1 ? "every " + rule!.every + " attacks" : "each attack") + " on an ally"
+        + (rule?.victim === "self" || rule?.victimFrom === "ASSUMED" ? " (ASSUMED: a summon is never attacked itself, so attacks on the squad count)" : "")
+        + (/Counter Charge/i.test(row.effect) ? " (ASSUMED: every attack is answered; the \"Counter Charge\" the page grants is not counted)" : "")
+      : skill.when === "owner-ability" ? "at the end of each of its owner's turns"
+      : skill.when === "extra" ? "on its extra turn" : "on its own turns";
+    const notes = [
+      skill.hits.some(h => h.stat === "HP") && actor.hp !== undefined ? "Its amounts are shares of its own Max HP, the stated share of its owner's." : "",
+      skill.hits.some(h => h.per) ? "The points it counts are the ones the fight keeps." : "",
+      actor.hitsPerAction && /each hit/i.test(text) ? "It lands the stated " + actor.hitsPerAction + " Hits Per Action; later changes to that number are NOT PLAYED." : "",
+      skill.hits.some(h => h.splash) && /of the DMG dealt to the primary target/i.test(text) ? "ASSUMED: the share for adjacent targets is taken of the hit's listed amount, for the enemies beside the one hit." : "",
+      actor.gated ? "ASSUMED: it may act on half of its turns (the state it needs is not kept)." : "",
+      skill.when !== "counter" && skill.hits.some(h => h.target === "one") ? "ASSUMED: the main target is the weakest enemy." : "",
+    ].filter(Boolean).join(" ");
+    return partial("Dealt by " + actor.name + " itself, " + when + "; its owner deals none of it." + (notes ? " " + notes : ""), actor.kind === "memosprite" ? "memo" : "summon-action");
+  }
+  const summon = summonClaim(c);
+  if (summon) return summon;
   if (hits.length && moves.moves.some(m => m.name === row.name && m.hits.some(h => hits.some(r => r.raw === h.raw)))) {
     if (moves.followUp && /Follow-Up ATK/i.test(text)) return partial("Only the selected follow-up runs, with an estimated trigger unless explicitly specified.", "follow-up");
     return partial("Damage is compiled, but the condition, timing or target has no complete behavioral check.", "compiled-damage");
   }
   if (line?.status === "modelled" && line.effect && !/^self /.test(line.effect)) {
-    if (/summon/i.test(clause) && /summons /i.test(line.effect)) {
-      const s = moves.summons?.find(x => x.arrives !== "state" && x.ability === row.name && x.sentence === text);
-      if (s?.skills.length) return partial("Fielded once, as an actor of its own that arrives as the page says and deals what the page lists for it.", "summon");
-      if (s?.unplayed.length) return partial("Fielded once and counted as a summon. It deals nothing: the damage the page lists for it is not played, and no ASSUMED share stands in.", "summon-idle");
-      return partial("A named helper uses an ASSUMED damage share and speed.", "helper");
-    }
     if (/DMG|ATK|SPD|Shield|heal|Energy|DoT|Toughness|HP|action|Counter|Follow-Up/i.test(clause) && (text === clause ||
         /Energy/.test(clause) && /Energy/.test(line.effect) ||
         /DMG|ATK/.test(clause) && /DMG|ATK|vulnerability/.test(line.effect) ||
@@ -160,6 +173,61 @@ function assess(c: Context): Assessment {
   if (!/\d|\b(if|while|when|after|before|upon|during|each|every|gain\w*|increase\w*|decrease\w*|deal\w*|summon\w*|attack\w*|use\w*|grant\w*|remove\w*|trigger\w*|restore\w*|consume\w*|dispels?|cannot|will|becomes?)\b/i.test(clause))
     return { status: "description", reason: "No independent effect identified." };
   return absent("No demonstrated implementation of this clause. Strength alone is insufficient evidence.");
+}
+
+/**
+ * What the page states about a summon of the kit, other than its damage (fight/summons.ts): that it is summoned, its
+ * SPD, Hits Per Action and Max HP, the points its turn brings, its extra turn, acting after its owner or with its
+ * owner's Ultimate, and the points a skill uses up. Each is claimed only for the sentence the value was read from.
+ */
+function summonClaim({ text, clause, row, moves }: Context): Assessment | undefined {
+  for (const s of moves.summons ?? []) {
+    const fielded = s.arrives !== "state";
+    const about = (said?: string) => !!said && text.includes(said);
+    const called = /\bsummon(?:s|ing)?\b/i.test(clause) ? summonedIn(text).filter(x => x.name === s.name) : [];
+    if (called.length) {
+      const waiting = s.members?.filter(m => m.arrives === "state" && called.some(x => x.member === m.name)) ?? [];
+      if (waiting.length) return absent("Not fielded: " + waiting.map(m => m.name + " " + (m.why ?? "needs a state the fight does not keep")).join("; ") + ".");
+      if (!fielded) return absent("Not fielded: " + s.name + " " + (s.why ?? "needs a state the fight does not keep") + ".");
+      if (s.ability !== row.name || s.sentence !== text)
+        return absent(s.name + " is already on the field (it arrives with \"" + s.ability + "\") and never leaves it in this simulator: nothing is summoned a second time.");
+      const arrives = s.arrives === "owner-move" ? "with its owner's first turn move" : s.arrives === "owner-ultimate" ? "with its owner's first Ultimate" : "when the fight starts";
+      if (s.skills.length) return partial("Fielded once, as an actor of its own: it arrives " + arrives + (s.arrives === "start" ? "" : " (ASSUMED: the first use of the row that summons it)") + " and deals what the page lists for it."
+        + (about(s.said.spd) || about(s.said.hp) ? " It plays with the " + [about(s.said.spd) ? "SPD" : "", about(s.said.hp) ? "Max HP share" : ""].filter(Boolean).join(" and ") + " this sentence states." : ""), "summon");
+      if (s.unplayed.length) return partial("Fielded once and counted as a summon. It deals nothing: the damage the page lists for it is not played, and no ASSUMED share stands in.", "summon-idle");
+      return partial("A named helper uses an ASSUMED damage share and speed.", "helper");
+    }
+    if (!fielded) {
+      if (about(s.said.spd) || about(s.said.hp)) return absent(s.name + " is not fielded in this position: it " + (s.why ?? "needs a state the fight does not keep") + ".");
+      continue;
+    }
+    if (about(s.said.spd)) {
+      const spd = s.spd && "points" in s.spd
+        ? (s.spd.points ? s.name + " takes its turns at the stated SPD for its owner's star." : s.name + " has no turns of its own (the stated 0 SPD): it acts only when the page says so.")
+        : s.name + " takes its turns at the stated share of its owner's SPD, for its owner's star (ASSUMED: of " + SUMMONS_ASSUMED.ownerSpd + ").";
+      return partial(spd + (s.hitsPerAction && /Hits Per Action/i.test(text) ? " It starts every action with the stated " + s.hitsPerAction + " Hits Per Action." : "")
+        + (about(s.said.hp) ? " Its hits are sized from the stated share of its owner's Max HP." : "") + " Anything else in the sentence is NOT PLAYED.", "summon-stat");
+    }
+    if (about(s.said.hp)) {
+      if (s.skills.some(k => k.hits.some(h => h.stat === "HP"))) return partial(s.name + "'s hits are sized from the stated share of its owner's Max HP.", "summon-stat");
+      return absent(s.name + "'s Max HP is not used: it is never attacked, and nothing the fight plays for it is a share of its Max HP.");
+    }
+    const r = s.resource;
+    if (r && about(s.said.gain))
+      return partial("At the end of each of " + s.name + "'s turns its owner is given the stated " + r.gain + " \"" + r.name + "\", which the fight counts"
+        + (SUMMONS_ASSUMED.extraTurnGain ? " (ASSUMED: an extra turn brings them too)" : "") + "." + (/consumes|restore/i.test(text) ? " The HP the sentence consumes and the healing from it are NOT PLAYED." : ""), "summon-resource");
+    if (r?.need && about(s.said.need))
+      return partial("With the stated " + r.need + " \"" + r.name + "\" held when its turn ends, " + s.name + " takes an extra turn at once" + (r.extraSkill ? " and uses \"" + r.extraSkill + "\"" : "")
+        + ". ASSUMED: at most " + SUMMONS_ASSUMED.extraTurns + " extra turn after each ordinary turn.", "summon-extra-turn");
+    if (about(s.said.auto))
+      return partial(s.name + " uses \"" + s.autoSkill + "\" at the end of each of its owner's turns. ASSUMED: once per turn of its owner; an Ultimate cast in the same turn is not a second time.", "summon-owner-ability");
+    if (about(s.said.ultimate) && s.withUltimate === row.name)
+      return partial(s.name + " repeats its own action right after each Ultimate of its owner, as an attack of its own, with the same readings as that action.", "summon-ultimate");
+    const spent = s.skills.find(k => k.name === row.name && k.spends);
+    if (spent && /^Consumes all /i.test(text))
+      return partial("All the \"" + spent.spends + "\" held is used up when " + s.name + " uses this skill, and its hits are counted per point taken.", "summon-spend");
+  }
+  return undefined;
 }
 
 function component(c: Context, id: string, source: Source): Component {

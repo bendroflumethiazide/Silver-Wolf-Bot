@@ -139,8 +139,10 @@ describe("one record per summon: what the page gives the summon is the summon's 
     expect(p.summons!.map((s) => [s.name, s.kind, s.arrives, s.share, s.abilities.length])).toEqual([["Wyrm", "memosprite", "start", undefined, 0]]);
     expect(measuredSummon(p.summons![0])).toBe(false);
     const m = moveSet(page("Grave Keeper"), 1, "off");
-    expect(m.summons![0].unplayed.map((u) => [u.name, u.why])).toEqual([["Sweep", "a memosprite passive"]]);
-    expect(m.unread.map((u) => u.why)).toEqual(["a memosprite passive"]);
+    // The reason names what the page ties the row to: a count ("Newbud") the fight does not keep.
+    const why = 'Wyrm uses it when "Newbud" reaches its limit, a count the fight does not keep';
+    expect(m.summons![0].unplayed.map((u) => [u.name, u.why])).toEqual([["Sweep", why]]);
+    expect(m.unread.map((u) => u.why)).toEqual([why]);
     expect(profileSummary(p).join(" · ")).toMatch(/Wyrm \(memosprite · .* · deals nothing: the damage the page lists for it is not played\)/);
   });
 
@@ -186,9 +188,43 @@ describe("one record per summon: what the page gives the summon is the summon's 
     };
     const keeper = reasons("Pet Keeper", "off");
     expect(keeper.summons).toEqual(["Pip"]);
-    expect(keeper.text).toMatch(/Market: partial: Fielded once, as an actor of its own that arrives as the page says and deals what the page lists for it\./);
-    expect(keeper.text).toMatch(/Market: partial: Dealt by Pip itself, one actor with its own turns; its owner deals none of it\./);
-    expect(reasons("Dusk Maiden", "off").text).toMatch(/Dew: partial: Dealt by Shade itself, one actor with its own turns; its owner deals none of it\. The stated Max HP share, SPD, resource and extra turn are played\./);
+    expect(keeper.text).toMatch(/Market: partial: Fielded once, as an actor of its own: it arrives when the fight starts and deals what the page lists for it\./);
+    expect(keeper.text).toMatch(/Market: partial: Dealt by Pip itself, on its own turns; its owner deals none of it\. ASSUMED: the main target is the weakest enemy\./);
+    // The sentence that states its SPD is played (stage 2 first reported it NOT PLAYED), and its advance is not.
+    expect(keeper.text).toMatch(/Market: partial: Pip takes its turns at the stated SPD for its owner's star\./);
+    expect(keeper.text).toMatch(/Market: not-played: No demonstrated implementation of this clause/);
+    const maiden = reasons("Dusk Maiden", "off").text;
+    expect(maiden).toMatch(/Dew: partial: Dealt by Shade itself, on its extra turn; its owner deals none of it\. Its amounts are shares of its own Max HP, the stated share of its owner's\. The points it counts are the ones the fight keeps\./);
+    expect(maiden).toMatch(/Rain: partial: Dealt by Shade itself, on its own turns;/);
+    // Each stated value is claimed for the sentence it was read from, and only for what the fight does with it.
+    expect(maiden).toMatch(/With Me: partial: Fielded once, as an actor of its own: it arrives when the fight starts and deals what the page lists for it\. It plays with the SPD and Max HP share this sentence states\./);
+    expect(maiden).toMatch(/With Me: partial: At the end of each of Shade's turns its owner is given the stated 8 "Memoria", which the fight counts \(ASSUMED: an extra turn brings them too\)\./);
+    expect(maiden).toMatch(/With Me: partial: With the stated 24 "Memoria" held when its turn ends, Shade takes an extra turn at once and uses "Dew"\. ASSUMED: at most 1 extra turn after each ordinary turn\./);
+    expect(maiden).toMatch(/Dew: partial: All the "Memoria" held is used up when Shade uses this skill, and its hits are counted per point taken\./);
+    const medic = reasons("Sky Medic", "off").text;
+    expect(medic).toMatch(/Sky in Hand: partial: Little Cloud has no turns of its own \(the stated 0 SPD\): it acts only when the page says so\./);
+    expect(medic).toMatch(/Sky in Hand: partial: Little Cloud uses "Showers" at the end of each of its owner's turns\. ASSUMED: once per turn of its owner;/);
+    expect(medic).toMatch(/Rainbow: partial: Fielded once, as an actor of its own: it arrives with its owner's first turn move \(ASSUMED: the first use of the row that summons it\)/);
+    // A stated value nothing uses is NOT PLAYED, with the reason: its Max HP sizes none of its damage.
+    expect(medic).toMatch(/First Light: not-played: Little Cloud's Max HP is not used: it is never attacked, and nothing the fight plays for it is a share of its Max HP\./);
+    // A Counter is said to be a Counter, with the readings it depends on, and the share for adjacent targets with its own.
+    const siege = reasons("Siege Ward", "off").text;
+    expect(siege).toMatch(/Promise: partial: Dealt by Golem itself, as its Counter at the attacker, after each attack on an ally \(ASSUMED: every attack is answered; the "Counter Charge" the page grants is not counted\); its owner deals none of it\. ASSUMED: the share for adjacent targets is taken of the hit's listed amount, for the enemies beside the one hit\./);
+    expect(siege).not.toMatch(/on its own turns/);
+    const marshal = reasons("Surge Marshal", "on").text;
+    expect(marshal).toMatch(/Standard: partial: Volt-Lord takes its turns at the stated SPD for its owner's star\. It starts every action with the stated 2 Hits Per Action\./);
+    expect(marshal).toMatch(/Standard: partial: Dealt by Volt-Lord itself, on its own turns; its owner deals none of it\. It lands the stated 2 Hits Per Action; later changes to that number are NOT PLAYED\. ASSUMED: the share for adjacent targets/);
+    expect(marshal).not.toMatch(/the main target is the weakest enemy/);
+    const fog = reasons("Fog Warden", "off").text;
+    expect(fog).toMatch(/Mistscape: partial: Cinder repeats its own action right after each Ultimate of its owner, as an attack of its own/);
+    // The same words in a Talent row with a condition the fight does not check are not claimed.
+    expect(fog).toMatch(/Ward: not-played: No demonstrated implementation of this clause/);
+    const choir = reasons("Choir Lead", "off").text;
+    expect(choir).toMatch(/Borders: not-played: Not fielded: Tenor needs Lead's Vibes is 6 or higher, which the fight does not keep; Bass needs Vibes is 12 or higher, which the fight does not keep\./);
+    expect(choir).toMatch(/Borders: partial: Summer Chorus takes its turns at the stated share of its owner's SPD, for its owner's star \(ASSUMED: of the SPD its owner plays at\)\. Its hits are sized from the stated share of its owner's Max HP\./);
+    expect(choir).toMatch(/Quartet: partial: Dealt by Summer Chorus itself, on its own turns; .* ASSUMED: it may act on half of its turns \(the state it needs is not kept\)\./);
+    expect(reasons("Choir Lead", "on").text).toMatch(/Borders: not-played: Summer Chorus is not fielded in this position: it needs Lead's Vibes is 6 or higher, which the fight does not keep\./);
+    expect(reasons("Grave Keeper", "off").text).toMatch(/Sweep: not-played: Wyrm uses it when "Newbud" reaches its limit, a count the fight does not keep/);
     expect(reasons("Sky Medic", "off").text).toMatch(/Showers: partial: Dealt by Little Cloud itself from the fight's own healing: .* ASSUMED: the tally is the healing its owner and it give, as applied, without overheal\./);
     expect(reasons("Flare Captain", "on").text).toMatch(/Vista: partial: A named helper uses an ASSUMED damage share and speed\./);
     expect(reasons("Grave Keeper", "off").text).toMatch(/Palms: partial: Fielded once and counted as a summon\. It deals nothing: the damage the page lists for it is not played, and no ASSUMED share stands in\./);
@@ -240,6 +276,67 @@ describe("the fight: who deals what, and when (flat, hand-calculated)", () => {
     expect(hits(out, "a1")).toEqual([[100, "e0", 160], [100, "e1", 160], [200, "e0", 160], [200, "e1", 160]]);
     expect(out.effects!.filter((x) => x.path === "counter").map((x) => x.owner)).toEqual(["a2"]);
     expect(out.dealt).toEqual([20, 640, 2400]);
+  });
+
+  it('deals "50% of the DMG dealt to the primary target to adjacent targets" beside each enemy a summon hits, at random or as a Counter', () => {
+    // Read once, on the hit it belongs to: no hit of its own, and the kit's total counts it for the two neighbours.
+    const lord = moveSet(page("Surge Marshal"), 1, "on").summons![0].skills[0].hits;
+    expect(lord.map((h) => [h.raw, h.target, h.count, h.splash])).toEqual([[1.2, "random", 2, 0.5]]);
+    expect(profileSummary(prof("Surge Marshal", 1, "on")).join(" · ")).toMatch(/Volt-Lord \(summon · 100 SPD\): each turn: 2 × 120% to a random enemy \(and 50% of it to the enemies beside the one hit\)/);
+    // Volt-Lord: 100 SPD, 2 hits of 120% at 100 and at 200. Each lands on a drawn enemy of the row of four, and each
+    // enemy standing beside that one takes 60% (50% of 120), right after it, in the same attack.
+    const out = play([syn("Surge Marshal", 1, "on", 100)], wall(4));
+    const mine = out.events.filter((e) => e.kind === "hit" && e.from === "a1");
+    const row = ["e0", "e1", "e2", "e3"];
+    let mains = 0;
+    for (let i = 0; i < mine.length;) {
+      const main = mine[i];
+      expect([main.amount, main.t === 100 || main.t === 200]).toEqual([120, true]);
+      const beside = [row[row.indexOf(main.to!) - 1], row[row.indexOf(main.to!) + 1]].filter(Boolean);
+      expect(mine.slice(i + 1, i + 1 + beside.length).map((e) => [e.to, e.amount, e.t, e.attack])).toEqual(beside.map((to) => [to, 60, main.t, main.attack]));
+      i += 1 + beside.length; mains++;
+    }
+    expect(mains).toBe(4);
+    // With this seed: an end of the row (one neighbour) and then the other end, at both actions. 2 × (120 + 60) each.
+    expect(hits(out, "a1")).toEqual([[100, "e3", 120], [100, "e2", 60], [100, "e0", 120], [100, "e1", 60], [200, "e0", 120], [200, "e1", 60], [200, "e0", 120], [200, "e1", 60]]);
+    expect(out.dealt).toEqual([200, 720]);
+    // A wave of one has nobody beside the target: the hit alone.
+    expect(hits(play([syn("Surge Marshal", 1, "on", 100)], wall(1)), "a1")).toEqual([[100, "e0", 120], [100, "e0", 120], [200, "e0", 120], [200, "e0", 120]]);
+
+    // As a Counter: 600% at the attacker and 300% to each enemy beside it (one for the ends of the row, two for the middle).
+    const ward = play([fa("Front", 10, 0, { maxHp: 1e6 }), syn("Siege Ward", 1, "off", 100)], wall(3, { atk: 5, spd: 100 }), { limit: 150 });
+    expect(summonsOf(ward)).toEqual([["a2", "Golem", "a1", "summon", 100]]);
+    expect(ward.events.filter((e) => e.kind === "counter").map((e) => [e.t, e.from, e.to])).toEqual([[100, "a2", "e0"], [100, "a2", "e1"], [100, "a2", "e2"]]);
+    expect(hits(ward, "a2")).toEqual([[100, "e0", 600], [100, "e1", 300], [100, "e1", 600], [100, "e0", 300], [100, "e2", 300], [100, "e2", 600], [100, "e1", 300]]);
+    // Each Counter is one attack: its splash carries the Counter's attack id, and the owner has no Counter.
+    const counters = ward.events.filter((e) => e.kind === "counter").map((e) => e.attack);
+    expect(new Set(ward.events.filter((e) => e.kind === "hit" && e.from === "a2").map((e) => e.attack))).toEqual(new Set(counters));
+    expect(ward.effects!.filter((x) => x.path === "counter").map((x) => x.owner)).toEqual(["a2"]);
+  });
+
+  it("has a summon repeat its action with its owner's Ultimate, as an attack of its own, and not for a sentence in another row", () => {
+    const def = prof("Fog Warden", 1, "off").summons![0];
+    expect(def.abilities.map((a) => [a.id, a.trigger.on, a.trigger.scope])).toEqual([["helper:Manifest", "own-turn", "self"], ["helper:Manifest:ultimate", "ultimate", "master"]]);
+    // "After an enemy target attacks, if any on-field ally's HP is lower than 50%, Cinder immediately launches…" is a
+    // Talent row with a condition the fight does not check: no ability comes from it (Mist Warden has only that row).
+    expect(prof("Mist Warden", 1, "on").summons![0].abilities.map((a) => a.id)).toEqual(["helper:Censer"]);
+    // The owner acts at 160% SPD (62.5, 125, 187.5, 250) and starts with half the Ultimate's 100 Energy, +30 a turn:
+    // 110 at the third turn, so the Ultimate (200% to all) is cast at 187.5, before that turn's Skill (110% to all).
+    const out = play([syn("Fog Warden", 1, "off", 100)], wall(2), { limit: 260 });
+    expect(out.events.filter((e) => e.kind === "ultimate").map((e) => [e.t, e.from])).toEqual([[187.5, "a0"]]);
+    expect(hits(out, "a0")).toEqual([[62.5, "e0", 110], [62.5, "e1", 110], [125, "e0", 110], [125, "e1", 110], [187.5, "e0", 200], [187.5, "e1", 200], [187.5, "e0", 110], [187.5, "e1", 110], [250, "e0", 110], [250, "e1", 110]]);
+    // Cinder: 90 SPD, its own action (100% to all) at 111.11 and 222.22, and once more at 187.5 with the Ultimate.
+    expect(hits(out, "a1")).toEqual([[111.11, "e0", 100], [111.11, "e1", 100], [187.5, "e0", 100], [187.5, "e1", 100], [222.22, "e0", 100], [222.22, "e1", 100]]);
+    const mine = out.events.filter((e) => e.kind === "hit" && e.from === "a1");
+    expect(mine.map((e) => e.effect)).toEqual(["a1:helper:Manifest", "a1:helper:Manifest", "a1:helper:Manifest:ultimate", "a1:helper:Manifest:ultimate", "a1:helper:Manifest", "a1:helper:Manifest"]);
+    // After the Ultimate's own hits and before the turn move, under an attack id that is neither's.
+    const order = out.events.filter((e) => e.kind === "hit" && e.t === 187.5).map((e) => e.effect);
+    expect(order).toEqual(["a0:ultimate", "a0:ultimate", "a1:helper:Manifest:ultimate", "a1:helper:Manifest:ultimate", "a0:turn", "a0:turn"]);
+    const ids = out.events.filter((e) => e.kind === "hit" && e.t === 187.5).map((e) => e.attack);
+    expect(new Set(ids).size).toBe(3);
+    // Its clock is left alone: the action with the Ultimate is not one of its turns.
+    expect(out.turns!.filter((x) => x.id === "a1").map((x) => r2(x.t))).toEqual([111.11, 222.22]);
+    expect(out.dealt).toEqual([1280, 600]);
   });
 
   it("deals the single ASSUMED share where the page lists nothing, from what the squad gives, and nothing without it", () => {

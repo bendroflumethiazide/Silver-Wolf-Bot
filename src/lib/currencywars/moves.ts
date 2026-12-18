@@ -64,6 +64,14 @@ export const MOVES_ASSUMED = {
    * multiply the move by its number of hits; nothing in hand supports that, so it is not done.
    */
   hitSequence: "total" as "total" | "each",
+  /**
+   * ASSUMED. "…and DMG equal to 50% of the DMG dealt to the primary target to adjacent targets" (Hit.splash): each
+   * enemy beside the one a hit lands on takes that share of the hit's listed amount as a hit of its own, through its
+   * own state (its vulnerability, its Toughness). The page's words are a share of the damage the primary target
+   * really took; the two differ only where the neighbours' state differs from the target's. "Beside": in the line-up
+   * of the living when the hit lands, so each hit of a move on random enemies has its own neighbours.
+   */
+  splash: "share of the hit's listed amount, to the living neighbours of the enemy hit",
 } as const;
 
 export type Stat = "ATK" | "HP" | "DEF";
@@ -93,6 +101,11 @@ export interface Hit {
    * `count` is not read. A character's own hits keep the stage 1 average in `count` and carry no `per`.
    */
   per?: { resource: string; every: number; mode: "held" | "spent"; each: number };
+  /**
+   * "…and DMG equal to 50% of the DMG dealt to the primary target to adjacent targets": 0.5. Every landing of this hit
+   * also deals this share of its amount to the enemies beside the one it lands on (MOVES_ASSUMED.splash).
+   */
+  splash?: number;
 }
 
 /** When a Counter answers, as the page words it. A part the page leaves out is the stage 1 convention (ASSUMED). */
@@ -268,6 +281,9 @@ export function readHits(text: string, stars: number, res: Resources = {}): { hi
       if (target === "one" && /\band (?:its |their |the )?adjacent/i.test(after.slice(0, 70)) && !found[i + 1]) hits.push({ ...hit, target: "adjacent", count: 1 });
     });
     if (!hits.length) continue;
+    // "…to one random enemy, and dealing DMG equal to 50% of the DMG dealt to the primary target to adjacent targets".
+    const splash = /DMG equal to (\d[\d.]*)% of the DMG dealt to the primary target to (?:its |their |the )?adjacent targets/i.exec(sen);
+    if (splash) hits[0].splash = Number(splash[1]) / 100;
     // An extra hit after one chosen ally's attacks behaves like a Follow-Up ATK tied to that ally.
     const partner = /After (?:the|an?) (?:character|ally|teammate)[^.,]*(?:uses an attack|attacks)[^.]*additionally deals/i.test(sen);
     // 'When using the Talent's Follow-Up ATK, consumes all "Rocket Components." For every 2 consumed, fires 1 extra Rocket…': part of that Follow-Up ATK.
@@ -292,7 +308,7 @@ export function readHits(text: string, stars: number, res: Resources = {}): { hi
 /** Total DMG of a hit list against `enemies` targets standing together, in ATK multiples. */
 export function hitsTotal(hits: Hit[] | undefined, enemies = 1): number {
   let n = 0;
-  for (const h of hits ?? []) n += h.mult * h.count * (h.target === "random" || h.target === "split" ? 1 : reach(h.target, enemies));
+  for (const h of hits ?? []) n += h.mult * h.count * ((h.target === "random" || h.target === "split" ? 1 : reach(h.target, enemies)) + (h.splash ?? 0) * reach("adjacent", enemies));
   return n;
 }
 
@@ -426,7 +442,10 @@ function compile(info: CwCharInfo, stars: number, place: "on" | "off", cost?: nu
       // Any other row typed "Memosprite …" (a Talent): the page does not say when the fight would use it. It stays
       // the memosprite's, unplayed, and nothing else deals it.
       if (memoRow && !memoSkill && memosprite) {
-        memosprite.unplayed.push({ name: a.name, text: r0.sentence, why: "a memosprite passive" });
+        // 'When "Newbud" reaches its maximum limit, Netherwing uses "Wings Sweep the Ruins"': the page ties the row to
+        // a count the fight does not keep.
+        const cue = new RegExp(String.raw`When "([^"]+)" reaches its maximum limit,[^.]*?uses "${a.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`).exec(all);
+        memosprite.unplayed.push({ name: a.name, text: r0.sentence, why: cue ? `${memosprite.name} uses it when "${cue[1]}" reaches its limit, a count the fight does not keep` : "a Memosprite Talent the page gives no occasion for" });
         out.moves.push({ kind: "summon", name: a.name, hits: r0.hits, text: r0.sentence });
         continue;
       }
@@ -540,7 +559,7 @@ function compile(info: CwCharInfo, stars: number, place: "on" | "off", cost?: nu
     const played = m.kind === "skill" || m.kind === "basic" || m.kind === "ultimate" || !!m.by || (m.kind === "extra" && !m.ultOnly) || m.kind === "entry" || m.kind === "dot" || m === bestFu || m === counter[0];
     if (played) { used.add(m.text); continue; }
     if (!skipped.has(m.text)) continue;
-    skipped.set(m.text, m.ultOnly ? "belongs to the Ultimate's hits or state; how often it applies is not stated" : m.kind === "followUp" ? "only the strongest Follow-Up ATK on the page is played" : m.kind === "counter" ? "only the first Counter on the page is played" : whyUnread(m.text, "Memosprite"));
+    skipped.set(m.text, m.ultOnly ? "belongs to the Ultimate's hits or state; how often it applies is not stated" : m.kind === "followUp" ? "only the strongest Follow-Up ATK on the page is played" : m.kind === "counter" ? "only the first Counter on the page is played" : summons.flatMap((x) => x.unplayed).find((u) => u.text === m.text)?.why ?? whyUnread(m.text, "Memosprite"));
   }
   for (const [text, why] of skipped) if (!used.has(text)) out.unread.push({ text, why });
   return out;
@@ -561,7 +580,7 @@ export function describeHits(hits: Hit[] | undefined): string {
     const lead = h.total && h.count > 1 ? `${amount} over ${h.count} hits${h.from ? ` (from hit ${h.from})` : ""}` : `${h.count > 1 && !h.per ? `${h.count} × ` : ""}${amount}`;
     // A hit counted from a resource the fight keeps: "10% Max HP to one enemy per 4 "Memoria" held".
     const per = h.per ? ` per ${h.per.every > 1 ? `${h.per.every} ` : ""}"${h.per.resource}" ${h.per.mode === "held" ? "held" : "used up"}${h.per.each > 1 ? ` (${h.per.each} hits each)` : ""}` : "";
-    return `${lead} to ${TARGET_WORDS[h.target]}${per}`;
+    return `${lead} to ${TARGET_WORDS[h.target]}${per}${h.splash ? ` (and ${Math.round(h.splash * 100)}% of it to the enemies beside the one hit)` : ""}`;
   }).join(" · ");
 }
 

@@ -146,6 +146,24 @@ export const STAGE2_SYNTHETIC: Record<string, CwCharInfo> = {
       row("Assembly", "Talent", "When entering combat, summons Super Svarog.", test),
     ],
   }),
+  // A summon whose hits also reach the enemies beside the one hit, as a share of that hit ("50% of the DMG dealt to
+  // the primary target to adjacent targets"): on random enemies with Hits Per Action, and as a Counter.
+  "Surge Marshal": page(4, { on: [
+    row("Pike", "Basic ATK", "Deals Lightning DMG equal to 100%/125%/150% of Marshal's ATK to one designated enemy.", test),
+    row("Standard", "Talent", 'When entering combat, summons "Volt-Lord." "Volt-Lord" initially has 100/150/200 SPD and 2 Hits Per Action. When taking action, launches Follow-Up ATK, with each hit dealing Lightning DMG equal to 120%/150%/216% of Marshal\'s ATK to one random enemy, and dealing Lightning DMG equal to 50% of the DMG dealt to the primary target to adjacent targets.', test),
+  ] }),
+  "Siege Ward": page(4, { off: [
+    row("Volley", "Skill", "Use during action. Deals Physical DMG equal to 160%/200%/240% of Ward's ATK to all enemies.", test),
+    row("Promise", "Ultimate", 'Use at max Energy.\nWard gains 4 enhanced Counter Charge, up to a maximum of 4 points. After any on-field ally target is attacked, Golem immediately uses Counter, dealing Physical DMG equal to 600%/750%/900% of Ward\'s ATK to the enemy target and DMG equal to 50% of the DMG dealt to the primary target to adjacent targets.', test),
+    row("Assembly", "Talent", "When entering combat, summons Golem.", test),
+  ] }),
+  // A summon that repeats its own action when its owner uses their Ultimate.
+  "Fog Warden": page(1, { off: [
+    row("Smoke", "Skill", "Use during action. Warden acts at 160%/200%/240% SPD.\nDeals Fire DMG equal to 110%/137%/198% of Warden's ATK to all enemies.", test),
+    row("Mistscape", "Ultimate", "Use at max Energy.\nDeals Fire DMG equal to 200%/250%/360% of Warden's ATK to all enemies. Cinder immediately launches its Talent's Follow-Up ATK against enemies.", test),
+    row("Manifest", "Talent", 'When entering combat, summons "Cinder," with an initial SPD of 90/150/210.\nWhen taking action, "Cinder" launches a Follow-Up ATK, dealing Fire DMG equal to 100%/125%/180% of Warden\'s ATK to all enemies.', test),
+    row("Ward", "Talent", 'After an enemy target attacks, if any on-field ally character\'s current HP percentage is lower than 50%, "Cinder" immediately launches its Talent\'s Follow-Up ATK against enemies.', test),
+  ] }),
   // A summon with no number anywhere on the page.
   "Flare Captain": page(4, { on: [row("Vista", "Talent", 'While Captain is on the field, immediately deploys the Territory "Blaze Vista," summoning "Blazer" to the field.', test)] }),
   // A memosprite with every stated value: a Max HP share, a star-specific SPD share, points per turn, a threshold, a

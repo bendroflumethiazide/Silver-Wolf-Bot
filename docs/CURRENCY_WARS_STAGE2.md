@@ -808,3 +808,142 @@ Time limits. One of three full runs of the first version failed on time alone, o
 - `BattleView.tsx` was exercised through its test only, not in a browser.
 - The generated coverage documents were not regenerated (no snapshot).
 - Only the first Counter and the strongest Follow-Up ATK of a page are played, as in stage 1. The dispatcher can hold several; reading them from a page is left to the character tasks.
+
+## Task 4: one owned action path for every summon and memosprite (defect 2)
+
+Every claim below was read in the code or measured by a test run on 2026-12-18. Where something could not be checked, it says so.
+
+### What was wrong
+
+- **A memosprite's damage could be dealt twice.** The move reader put a Memosprite Skill into its owner's own turn move and made the owner act at the memosprite's SPD (`moves.ts`, "played by the memosprite"). The same page also named the memosprite in `kits.ts`, and `fight/squad.ts` fielded a helper for that name on an ASSUMED share of the owner's Strength. In an assembled fight both acted. Confirmed for Evernight's Evey, and the same two paths existed for Hyacine's Little Ica, Castorice's Netherwing and Robin • Summeretto's Summer Songbirds.
+- **A summon's own action was dealt by its owner.** "When taking action, Numby launches Follow-Up ATK…" became Topaz's Follow-Up ATK, Svarog's Counter became Clara's Counter, and Fuyuan's second hit was played once as an entering-combat hit of Lingsha, each beside the named helper.
+- **Counts.** The Summon Bond's generic helper and the named summon that replaced it were both counted for Strength in Numbers. Caught in Recollection took 5 Action Value at the start for every named kit summon, memosprite or not, whenever it arrived.
+- **An extra turn was read as an advance.** "Immediately grants memosprite Evey an extra turn" and "Numby's action advances by 50%" advanced some other ally.
+
+### What changed
+
+| File | Change |
+| --- | --- |
+| `fight/summons.ts` (new) | The one place a kit's summons come from. `readSummons` reads who a page summons and the values it states (name, memosprite or not, arrival, Max HP share, SPD, resource, extra turn, Hits Per Action, acting after its owner or with its owner's Ultimate), and keeps the words each value was read from (`said`). `summonRows` says which sentences are a summon's own action. `summonDefs` turns that into `Profile.summons`, one record per summon with its abilities as plain definitions. `fieldSummons` makes exactly one actor per record. `SUMMONS_ASSUMED` holds every simulator-chosen reading with its reason. |
+| `fight/abilityTypes.ts`, `fight/abilities.ts` | Scope `master` (a summon answering what its owner does), conditions `resource` and `turn` (extra or not), effects `resource`, `extra-turn`, `tally` and `summon`, and `spends` (a resource an ability uses up). A character gets one `summon:<name>` ability per summon, used once, that brings it in. |
+| `engine.ts` | Kit summons are actors after the input's allies, absent until their owner's ability brings them in. A summon's turn is its abilities through the dispatcher. Resources are held by the owner; the healing tally is the healing the fight really applied. Caught in Recollection is charged when a memosprite arrives. `Hit.splash` is played in `strikeHits`. |
+| `moves.ts` | A Memosprite Skill and a summon's own action are the summon's (`MoveSet.summons`), not part of the owner's turn move, Follow-Up ATK, Counter or entering-combat hits. `Hit.per` (hits counted from points held or used up) and `Hit.splash`. |
+| `kits.ts`, `profiles.ts` | A kit names its summons from the same reader. A summon's extra turn or advance is not an advance for an ally. The card lists each summon with what it does itself. |
+| `fight/squad.ts`, `fight/assemble.ts`, `fight/kitSize.ts` | A named kit summon stands in place of the Summon Bond's generic helper, and a kit summon and a Bond helper that are one summon under two names are fielded once. Each instance is counted once. A kit is measured with the summons whose damage its page lists. |
+| `timeline.ts`, `savedRun.ts`, `BattleView.tsx` | New persisted event kinds `summon` and `resource`, and `owner` and `kind` on a summon's unit: typed, validated on load, shown in the viewer. |
+| `coverage.ts` | Each summon sentence says who deals it and which stated value is played, from the same record the fight uses. |
+
+A summon is in exactly one of three states. (1) The page lists what it deals: it deals that, sized like its owner's kit. (2) The page lists damage the fight cannot play: it is on the field, counts as a summon and deals nothing, and no ASSUMED share stands in. (3) The page lists no damage for it at all: it deals the one ASSUMED helper share (`SUMMONS_ASSUMED.helperShare`, 12/16/22/30% of its owner's offence per 100 Action Value, the numbers 2.0.1 used).
+
+### Audited owners
+
+Read from the dated local snapshot (HSR Wiki, Currency Wars 4.7, fetched 2026-12-18T18:19:33Z, 60 pages; not in the repository). Every page whose rows mention a summon or a memosprite was read in full: twelve characters. Kit sizes are at one star.
+
+| Owner | Position | Summon | Arrives | SPD | What it does itself | Kit size |
+| --- | --- | --- | --- | --- | --- | --- |
+| Evernight | Off-Field | Evey, memosprite, Max HP 50% of Evernight's | start | 160/200/240/280% of Evernight's (page) | Each turn 50% of its Max HP to one enemy and 10% per 4 "Memoria" held. +8 "Memoria" at the end of its turn. At 24 an extra turn that uses them all up: 12% per point to the primary target, 6% per point to all other enemy targets. | 1.00 (floored from 0.87) |
+| Evernight | On-Field | none | | | The page summons nobody here. | |
+| Hyacine | Off-Field | Little Ica, memosprite | with Hyacine's first turn move | 0 (page) | After each of Hyacine's turns: 20/25/35% of the healing tally to every enemy, then half the tally is cleared. | 1.00 |
+| Hyacine | On-Field | none | | | Little Ica is named only in the Summon Bond row. | |
+| Castorice | Off-Field | Netherwing, memosprite | start | 100% of Castorice's (ASSUMED) | Nothing. Its only listed damage, "Wings Sweep the Ruins", is used when "Newbud" reaches its limit, which the fight does not keep. | 0.50 |
+| Castorice | On-Field | none | | | No row summons Netherwing here, so "Boneclaw, Doomdrake's Embrace" is NOT PLAYED. | |
+| Robin • Summeretto | Off-Field | Summer Songbirds, memosprite, one unit, Max HP 70% of Robin's | with Robin's first turn move | 180% of Robin's (page) | 200% of its Max HP to all enemies on every second turn of its own (ASSUMED, see below). Named copies: Bessie. Drummie and Paddie need 6 and 12 Vibes and never arrive. | 1.41 |
+| Robin • Summeretto | On-Field | none | | | Only the copies that need Vibes are named here. | |
+| Topaz & Numby | On-Field | Numby | start | 80 (page) | Each turn 150% to one enemy. | 1.00 (floored from 0.96) |
+| Topaz & Numby | Off-Field | Numby | start | 120/180/240/300 (page) | Each turn 240% to one enemy and 160% to adjacent targets. Topaz's own Skill, which names Numby as the one dealing, stays Topaz's move on Topaz's turns. | 1.06 |
+| Jing Yuan | On-Field, Off-Field | Lightning-Lord | start | 120/180/240/300 (page) | Each turn 3 hits (the stated Hits Per Action) of 120% (On-Field) or 200% (Off-Field) on random enemies, each with 50% of it to the enemies beside the one hit. | 1.32, 2.14 |
+| Lingsha | On-Field, Off-Field | Fuyuan | start | 90/150/210/270 (page) | Each turn 75% (On-Field) or 100% (Off-Field) to all enemies and the same to one random enemy. The same action once more with each Ultimate of Lingsha. | 1.00 (floored from 0.94), 0.86 |
+| Clara | Off-Field | Super Svarog | start | 100% of Clara's (ASSUMED, it has no turns that deal anything) | Its Counter: 600% at the attacker and 50% of that to adjacent targets, after each attack on an On-Field ally. Clara has no Counter of her own. | 1.99 |
+| Clara | On-Field | Super Svarog | start | 110 (ASSUMED) | The single ASSUMED helper share: the page lists no damage for it. | 0.50 (from 0.43) |
+| Himeko • Nova | On-Field | Starblazer | start | 110 (ASSUMED) | The single ASSUMED helper share: the page lists no damage for it. | 1.00 |
+| Cyrene | On-Field | none | | | Her page summons nobody. "Demiurge" appears only in her Summon Bond row, which stays listed as NOT PLAYED. "After off-field memosprites take action, Cyrene gains 1 Recollection" is NOT PLAYED: Recollection is not kept. | |
+| Sunday | both | none of his own | | | "The target and their summon" take no immediate action and are not "The Beatified": NOT PLAYED. | |
+| Dan Heng • Imbibitor Lunae | both | none | | | The page's second group, "Dan Heng • Permansor Terrae", holds "Souldragon" (SPD 220/280/340, a Follow-Up ATK of 100/200/400%). No position reads that group, so Souldragon is never fielded. See the open points. | |
+
+Evey's values. The supplied one-star values (200% SPD, 8 "Memoria", an extra turn at 16) came from an unofficial site and are used only in the offline roster fixture, labelled ASSUMED there. The HSR Wiki snapshot gives 160% at one star (200% is the two-star value), 8 "Memoria" and an extra turn at 24, and the app plays the wiki's values when it has the page. An invented page (`Dusk Maiden`) keeps a page's own numbers apart from both in the tests.
+
+### ASSUMED readings added (all in `SUMMONS_ASSUMED`, `fight/summons.ts`, each with its reason)
+
+| Name | Reading |
+| --- | --- |
+| `helperShare`, `helperSpd` | The share and SPD of a named summon with no damage on its page (2.0.1's numbers). Never added to a summon that has amounts. |
+| `unstatedSpd`, `ownerSpd` | A summon with listed damage and no stated SPD acts at its owner's SPD. A share of "its owner's SPD" is taken of the SPD the owner plays at. |
+| `gatedShare` | A memosprite that only acts in a state the fight does not keep ("Fever") uses its skill on every second turn, the first included. 2.0.1 halved the damage of every turn instead. |
+| `extraTurns`, `extraTurnGain` | At most one extra turn after each ordinary turn. The end of an extra turn brings the points too. |
+| `bondPower` | Each point of Summon Power adds 25% to what the kit summons of the Bond's members deal (as in 2.0.1). |
+| `healing`, `tallyTarget` | The healing tally is the healing its owner and it give, as the fight applies it, without overheal. Every enemy takes the stated share. |
+| `arrival` | A summon a Skill row summons arrives with its owner's first turn move, one an Ultimate row summons with the first Ultimate, any other at the start. |
+| `ownerAbility` | "After its owner uses an ability": once per turn of its owner, at its end. |
+| `skillChoice` | Which Memosprite Skill a turn uses when the page has several. |
+
+Also `MOVES_ASSUMED.splash` (`moves.ts`): "50% of the DMG dealt to the primary target to adjacent targets" is that share of the hit's listed amount, taken by each living enemy beside the one hit. The page words it as a share of the damage really dealt.
+
+### Unresolved, and reported as such
+
+- **Hyacine.** Little Ica's tally is played from the fight's own heals, but those heals are the ASSUMED healing share of `kits.ts`, not the amounts on her page, and Little Ica gives none itself: its own healing ("Take Sky in Hand") is part of that approximation. The stacking 50% DMG for Little Ica is NOT PLAYED. With nobody hurt the tally is empty and Little Ica deals nothing (tested).
+- **Castorice.** "Newbud" is not kept, so Netherwing never uses "Wings Sweep the Ruins", never disappears and is never summoned again. Caught in Recollection is therefore charged once for it, at the start.
+- **Robin • Summeretto.** Vibes is not kept. Drummie and Paddie never arrive, and "Fever" is replaced by the ASSUMED half of the Songbirds' turns. The countdown, the Vibes it deducts and Robin not taking turns in "Fever" are NOT PLAYED.
+- **Jing Yuan.** Lightning-Lord always has its initial 3 Hits Per Action and initial SPD. The extra hits after a Skill or Ultimate, +20 SPD per extra hit, the CRIT DMG at 6 hits and Jing Yuan's 50% advance are NOT PLAYED.
+- **Topaz & Numby.** Numby's 50% advances and "Windfall Bonanza!" are NOT PLAYED. "Proof of Debt" is not kept: Numby's target is the weakest enemy (ASSUMED).
+- **Lingsha.** "Fuyuan's Ward" (an ally under 50% HP), Fuyuan's 20% advance and the 10 Energy after it attacks are NOT PLAYED. The healing in Fuyuan's action is Lingsha's ASSUMED kit heal, not Fuyuan's.
+- **Clara.** Every attack on an ally is answered. The page grants 4 "enhanced Counter Charge" with the Ultimate and does not say a Counter uses one up, so charges are not counted (ASSUMED, said in the coverage record). "Counter Suppression" (+300%) and "Mark of Counter" are NOT PLAYED.
+- **Evernight.** The HP Evey's turn consumes, the healing from it, "Darkest Riddle" and the CRIT bonuses are NOT PLAYED.
+- **Height and the Summon Bond rows** stay listed as NOT PLAYED (tested beside a kit that has a summon).
+
+### Tests
+
+`cw-fight-summons.test.ts` (28 tests, new). Amounts are worked out by hand in the comments, in flat fights against walls, from invented pages (`STAGE2_SYNTHETIC`) and the offline roster.
+
+| Test | What it checks |
+| --- | --- |
+| One record per summon (8 tests) | A summon's own action is the summon's and a Skill its owner uses stays the owner's. Hits Per Action, an action without a subject, a sentence that goes on from the action. A Counter given to the summon. The single ASSUMED share. A memosprite's stated values, the offline Evey apart from an invented page. A memosprite whose damage cannot be played. Named copies of a group, and the ones never fielded. Summon Bond and Height rows still visible. The coverage record's reason for each kind of sentence. |
+| The fight, hand-calculated (11 tests) | By owner and time: a summon on its own clock; 3 hits per action; an action on all enemies; a Counter from the summon and none from its owner; the share for adjacent targets, at random and as a Counter; the action repeated with the owner's Ultimate; the ASSUMED share and nothing without the squad's figure; Evey (half Max HP, 200% SPD, 8 points, extra turn at 16, all other targets); an invented memosprite with a page's own numbers; one extra turn per ordinary turn however many points a turn brings; the healing tally (20%, half cleared, nothing at zero healing); Little Ica of the offline roster. |
+| Arrival and Caught in Recollection (2) | Nothing before arrival; every second turn when gated; 5 Action Value when a memosprite arrives, none for a summon that is no memosprite or is never fielded. |
+| The squad (4) | The named summon in place of the Summon Bond's helper, one unit, with Summon Power. One summon under two names fielded once. Strength in Numbers counts each once. The penalty in an assembled fight. |
+| Whole roster (1, and 1 more with `CW_PACK`) | Every position at 1 to 4 stars: the kit, the profile and the move reader name the same summons; each is fielded once under one name; every hit goes through an effect of the actor that dealt it; one penalty per memosprite arrival. |
+| Kit sizing (2) | A summon's listed hits are part of its owner's kit, by hand (1 + 7.2). The ASSUMED share, the tally and a summon that deals nothing are not. |
+
+Elsewhere: `currencywars-run.test.ts` (the owner-side memosprite test, corrected, see below), `cw-report-oracle.test.ts` (one test extended: each summon is one unit with one owner, arrives once, acts only after that, its points add up, an Ultimate-triggered action stands at an Ultimate of its owner, a Counter's other hits land beside the attacker; twelve damaged records are refused by name), `cw-saved-run.test.tsx` (new test: a fight with a memosprite loads unchanged, and a damaged `summon` or `resource` event, kind or owner is refused), `cw-coverage.test.ts`, `cw-golden-stage2.test.ts`.
+
+**A test that encoded the defect, corrected.** `currencywars-run.test.ts`, "a memosprite's skill is its owner's turn move…" expected the memosprite's four hits in its owner's turn move, the memosprite's SPD as its owner's and, for a gated memosprite, hits scaled to half. It now expects the owner to have no such move and the memosprite's record to hold them once, and is renamed.
+
+### Working records
+
+`golden-fights.json`, `clear-rates-stage1.json` and `baseline-2.0.1.json` were not written and replay unchanged: no character of the stage 1 fixture pack has a summon or memosprite on its page. The smart autoplay clear rate for seeds s0 to s39 is therefore what it was before this task.
+
+`golden-stage2.json` was rewritten with `CW_GOLDEN_UPDATE=1`. It went from 15 fights to 26. Twelve are unchanged. Three changed, each for a stated reason:
+
+| Scenario | What moved | Reason |
+| --- | --- | --- |
+| `s2-evernight-other-targets` | Units Front + Evernight became Front + Evernight + Evey. Evernight dealt 11,866 before; now Evey deals 16,732 and Evernight 3,151. | Evey is its own actor with real points and extra turns, and Evernight acts at her own SPD with the typical attack instead of at Evey's 200% with Evey's hits. Before, the points were averages inside Evernight's turn move. |
+| `s2-castorice-random-hits` | Castorice dealt 16,433 before; now Netherwing deals 12,313 and Castorice 3,546. | The offline fixture types Netherwing's row "Memosprite Skill", so Netherwing deals it on its own turns and Castorice keeps the typical attack. (The wiki types that row "Memosprite Talent", used at a "Newbud" limit: there Netherwing deals nothing.) |
+| `s2-ashveil-follow-up` | Ashveil's typical attack went from 400% to 356%, and her damage from 5,387 to 4,917. | The typical attack is the median of the roster's own turn moves. Evernight's and Castorice's no longer carry a memosprite's hits, so the median of the offline roster fell. Ashveil has no summon. |
+
+Eleven fights are new: `s2-summon-own-turns`, `s2-summon-hits-per-action`, `s2-summon-counter`, `s2-summon-assumed-share`, `s2-memosprite-points-extra-turn`, `s2-memosprite-extra-turn-limit`, `s2-memosprite-healing-tally`, `s2-memosprite-arrivals`, `s2-memosprite-wins`, `s2-summon-splash` and `s2-summon-with-ultimate`. Each has its `about` line in `scenarios-stage2.ts`.
+
+### Coverage counts
+
+Sentences by status, at one star, on the commit before this task and now. Nothing became "played": each summon sentence that is played depends on at least one ASSUMED reading, which the record names.
+
+| Pack | | Played | Partly played | NOT PLAYED | Description |
+| --- | --- | --- | --- | --- | --- |
+| Offline roster (48 sentences) | before | 2 | 12 | 34 | 0 |
+| | after | 2 | 17 | 29 | 0 |
+| Local snapshot (1,172 sentences) | before | 7 | 358 | 693 | 114 |
+| | after | 7 | 364 | 687 | 114 |
+
+On the snapshot 14 sentences moved from NOT PLAYED to partly played: Evey's points, extra turn and the skill that uses the points up; Lightning-Lord's and the Songbirds' summoning and stated values; Numby's SPD; Little Ica's tally, its 0 SPD and its acting after Hyacine. Eight moved from partly played to NOT PLAYED, because the owner-side approximation that claimed them is gone: Fuyuan's Ward and its 20% advance, Numby's two advances, Clara's two "Mark of Counter" sentences and "Counter Suppression".
+
+### Verification
+
+Run on 2026-12-18 on the final files: `tsc --noEmit` clean, `eslint src` clean, and the whole suite: 46 files, 680 tests passed, 1 skipped (the measurement that needs the snapshot), none failed. With `CW_PACK` set to the local snapshot, `cw-fight-summons.test.ts` (29 tests, the roster test over all 60 pages included) and `cw-coverage.test.ts` (14 tests) passed. The other snapshot-only tests were not re-run after the last change.
+
+### Not checked, and open points
+
+- **The snapshot is not in the repository.** The coordinator's run plays the offline roster only. The twelve real pages were audited here from the local copy; anyone without it cannot repeat that part.
+- **Values above one star** were checked for the reader (SPD by star, the share by star) and through the roster test's structure checks at 1 to 4 stars. Damage amounts were worked out by hand at one star, and at three stars for one SPD.
+- **Dan Heng • Permansor Terrae and Souldragon.** Read in the code, not run: `groupFor` picks a page group by "On" or "Off" in its name, and this page's groups are named after the two characters, so Permansor Terrae (summoned by Twin Dragons' Call) reads Imbibitor Lunae's rows and Souldragon is never fielded. That is how a summoned character reads its page, not a summon's action path, and was left alone.
+- **The three generated documents** (`CURRENCY_WARS_ROSTER_AUDIT.md`, `CURRENCY_WARS_MISSING_AND_ASSUMED.txt`, `CURRENCY_WARS_INVESTMENT_COVERAGE.md`) were not regenerated. Their generated blocks still hold two reasons this task removed ("The owner carries memosprite damage…", "a memosprite passive"). The last task of the stage regenerates them from the snapshot of record.
+- **The unofficial site's Evey page** was not opened in this task. Its values are used only as the ASSUMED offline fixture.
+- **`BattleView.tsx`** was exercised through its tests only. End-to-end tests were not run.
+- **Balance.** Kit sizes moved for every owner above (for example Castorice Off-Field now measures 0.50). Nothing was retuned; stage 3 does that.

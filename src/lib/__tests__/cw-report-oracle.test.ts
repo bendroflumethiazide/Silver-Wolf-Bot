@@ -606,8 +606,33 @@ describe("Counters against an independent reading of the events (stage 2)", () =
       seen.extra += tl.events.filter((e) => e.kind === "boon" && / takes an extra turn$/.test(e.text ?? "")).length;
       seen.charged += (tl.penalties ?? []).filter((p) => p.cause === "Caught in Recollection" && p.actor).length;
     }
-    // Pip, Thunder-Lord, Ember, Super Svarog and Blazer; Evey, Netherwing, Shade (twice), Glutton, Little Cloud, Wyrm and Summer Chorus.
-    expect([seen.summons, seen.memosprites]).toEqual([5, 8]);
+    // Pip, Thunder-Lord, Ember, Super Svarog, Blazer, Volt-Lord, Golem and Cinder; Evey, Netherwing, Shade (twice), Glutton, Little Cloud, Wyrm and Summer Chorus.
+    expect([seen.summons, seen.memosprites]).toEqual([8, 8]);
+    // A summon that acts with its owner's Ultimate: read from the events alone, each such attack stands at the moment
+    // of one Ultimate of its owner, after it, and there is one per Ultimate.
+    const ult = copy("s2-summon-with-ultimate");
+    const cinder = ult.units.find((u) => u.summon?.owner)!;
+    const casts = ult.events.filter((e) => e.kind === "ultimate" && e.from === cinder.summon!.owner);
+    const repeats = new Map<number, { t: number; seq: number }>();
+    for (const e of ult.events) if (e.kind === "hit" && e.from === cinder.id && e.effect!.endsWith(":ultimate") && !repeats.has(e.attack!)) repeats.set(e.attack!, { t: e.t, seq: e.seq! });
+    expect(casts.length).toBeGreaterThan(1);
+    expect([...repeats.values()].map((x) => x.t)).toEqual(casts.map((e) => e.t));
+    [...repeats.values()].forEach((x, i) => expect(x.seq).toBeGreaterThan(casts[i].seq!));
+    // Its ordinary turns are the only moments it acts otherwise.
+    const own = new Set(ult.turns!.filter((x) => x.id === cinder.id).map((x) => x.t));
+    // (Break DMG it causes with the Ultimate belongs to that attack, under its Break effect: told apart by the attack id.)
+    for (const e of ult.events) if (e.kind === "hit" && e.from === cinder.id && !repeats.has(e.attack!)) expect(own.has(e.t), `Cinder acts at ${e.t}`).toBe(true);
+    // A Counter with a share for adjacent targets: within one Counter's attack, every hit but the first lands on an
+    // enemy standing beside the attacker it answers, and never on the attacker again.
+    const splash = copy("s2-summon-splash");
+    const row = splash.units.filter((u) => u.side === "enemy").map((u) => u.id);
+    let beside = 0;
+    for (const c of splash.events.filter((e) => e.kind === "counter")) {
+      const mine = splash.events.filter((e) => e.kind === "hit" && e.attack === c.attack && e.effect === c.effect);
+      expect(mine[0].to, "the first hit is the attacker's").toBe(c.to);
+      for (const e of mine.slice(1)) { expect(Math.abs(row.indexOf(e.to!) - row.indexOf(c.to!)), `${e.to} beside ${c.to}`).toBe(1); beside++; }
+    }
+    expect(beside).toBeGreaterThan(10);
     expect(seen.arrivals).toBe(seen.summons + seen.memosprites);
     expect(seen.points).toBeGreaterThan(20);
     expect(seen.extra).toBeGreaterThan(5);

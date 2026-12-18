@@ -673,8 +673,13 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       if (h.target === "all" || h.target === "split") wide = true;
       for (const e of list) {
         // "ATK × (0.3 × Break Effect + 300%)": the Break Effect part grows with the attacker's own.
-        strike(a, e, (power * (h.mult + (h.brk ?? 0) * (a.f.brk ?? 0))) / (h.target === "split" ? now.length : 1), tag, { direct: true, text: label && !said ? `${a.f.name}: ${label}` : undefined });
+        const amount = (power * (h.mult + (h.brk ?? 0) * (a.f.brk ?? 0))) / (h.target === "split" ? now.length : 1);
+        // "…and 50% of the DMG dealt to the primary target to adjacent targets" (Hit.splash, MOVES_ASSUMED.splash):
+        // the enemies beside the one hit, in the line-up of the living as it stood when this hit landed.
+        const beside = h.splash ? neighbours(now, e) : [];
+        strike(a, e, amount, tag, { direct: true, text: label && !said ? `${a.f.name}: ${label}` : undefined });
         said = true; touched.add(e);
+        for (const n of beside) { if (n.hp <= 0 || over()) continue; strike(a, n, amount * h.splash!, tag, { direct: true }); touched.add(n); }
       }
       return true;
     };

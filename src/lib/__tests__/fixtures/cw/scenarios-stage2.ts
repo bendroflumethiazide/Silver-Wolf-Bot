@@ -124,6 +124,12 @@ export const STAGE2_CASES: Stage2Case[] = [
   { name: "s2-memosprite-wins", seed: "cw3:s2:memo-wins",
     about: "a fight that is won by a memosprite's hit: no points, extra turn or anything else follows the last kill",
     input: fight([synthetic("Dusk Maiden", 3, "off", 400)], line(2, 300, { spd: 110 })) },
+  { name: "s2-summon-splash", seed: "cw3:s2:summon-splash",
+    about: 'two invented pages whose summons also deal "50% of the DMG dealt to the primary target to adjacent targets": one with 2 Hits Per Action on random enemies of a row of four, one as a Counter at the attacker',
+    input: fight([synthetic("Surge Marshal", 2, "on", 280, { maxHp: 6000 }), synthetic("Siege Ward", 1, "off", 240)], line(4, 30000, { spd: 130 })) },
+  { name: "s2-summon-with-ultimate", seed: "cw3:s2:summon-ultimate",
+    about: "an invented page whose summon repeats its own action each time its owner uses their Ultimate, as an attack of its own between the Ultimate and the turn move; the same words in a Talent row with an HP condition are not played",
+    input: fight([fa("Front", 300, 0, { maxHp: 6000 }), synthetic("Fog Warden", 2, "off", 240)], line(3, 20000, { spd: 110 })) },
 ];
 
 /** Whether CW_GOLDEN_UPDATE asks for the record to be written: only the documented value "1" does. */
