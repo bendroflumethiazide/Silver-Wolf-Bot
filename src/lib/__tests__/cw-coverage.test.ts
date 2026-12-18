@@ -1,0 +1,150 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from "vitest";
+import React from "react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { RosterAudit } from "../../components/currencywars/RosterAudit";
+import { readPack } from "../../../scripts/cw-coverage-input";
+import { coverageOf, sentenceStatus } from "../currencywars/coverage";
+import { profileFor } from "../currencywars/profiles";
+import { simulateFight } from "../currencywars/engine";
+import type { CwCharInfo } from "../currencywars/parse";
+import type { CwPack } from "../currencywars/sim";
+import { fa, fe } from "./fixtures/cw/packs";
+import { STAGE2_PACK as pack } from "./fixtures/cw/roster-stage2";
+
+const record = coverageOf(pack);
+const sample = (info?: CwCharInfo): CwPack => ({
+  ...pack, characters: [{ name: "Sample", cost: 4 }], info: info && { Sample: info }, strategies: [],
+});
+
+describe("position and component coverage (defect 6)", () => {
+  it("displays the same totals, position-specific reasons and source in the roster", () => {
+    vi.stubGlobal("React", React);
+    try {
+      render(React.createElement(RosterAudit, { pack }));
+      expect(screen.getByText(record.counts.played + " Played")).toBeTruthy();
+      expect(screen.getByText(record.counts["not-played"] + " NOT PLAYED")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: /Trailblazer \(Elation\)/ }));
+      expect(screen.getAllByText(/No Elation handler/).length).toBeGreaterThan(0);
+      expect(screen.getAllByTitle(/hsr.nanoka.cc/)[0].textContent).toBe("ASSUMED");
+      fireEvent.change(screen.getByLabelText("Audit star rating"), { target: { value: "4" } });
+      expect(screen.getByText(coverageOf(pack, 4).counts.played + " Played")).toBeTruthy();
+    } finally {
+      cleanup();
+      vi.unstubAllGlobals();
+    }
+  });
+  it("is deterministic under pack reordering and keeps plan recognition separate", () => {
+    expect(coverageOf({ ...pack, characters: [...pack.characters].reverse(), strategies: [...pack.strategies!].reverse() })).toEqual(record);
+    expect(record.investments.map(p => p.name)).toEqual(["Strength Through Setbacks", "Intern Development Plan"]);
+    expect(record.sentences.length).toBe(Object.values(record.counts).reduce((a, b) => a + b));
+    expect(new Set(record.sentences.flatMap(s => s.effects.map(e => e.id))).size).toBe(record.sentences.flatMap(s => s.effects).length);
+  });
+
+  it("keeps duplicate wording in separate rows and separates all cost and star variants", () => {
+    const page = pack.info!.Jade;
+    const row = page.abilities![0].list[0];
+    const p = sample({ ...page, abilities: [7, 4, 5].map(cost => ({ group: cost + "-Cost", list: [row, { ...row, name: "Other" }, row] })) });
+    const first = coverageOf(p), second = coverageOf(p, 2);
+    expect(first.characters[0].views.map(v => v.cost)).toEqual([4, 5, 7]);
+    expect(new Set([...first.sentences, ...second.sentences].map(s => s.id)).size).toBe(18);
+    expect(first.sentences[0].id).not.toContain("Quantum");
+    expect(first.sentences.every(s => s.effects.length === 2)).toBe(true);
+  });
+
+  it("counts mixed components once and distinguishes a pure description from an actionable condition", () => {
+    expect(sentenceStatus([{ status: "played" }, { status: "not-played" }])).toBe("partial");
+    expect(sentenceStatus([{ status: "description" }, { status: "played" }])).toBe("played");
+    const list = [{ name: "Test", types: ["Skill"], effect: "Use during action. When a target falls, immediately take action." }];
+    const r = coverageOf(sample({ ...pack.info!.Jade, abilities: [{ group: "Off Field", list }] }));
+    expect(r.sentences[0].status).toBe("description");
+    expect(r.sentences[1].status).not.toBe("description");
+    expect(r.sentences[1].effects[0].condition).toBe("When a target falls");
+    const mixed = record.sentences.find(s => s.owner === "Castorice" && s.text.includes("6 instance"))!;
+    expect(mixed.effects).toHaveLength(2);
+    expect(mixed.status).toBe("partial");
+  });
+
+  it("excludes the unavailable off-field table and lists missing data without fabricating a sentence", () => {
+    const page = pack.info!.Robin;
+    const p = sample({ ...page, field: "both", offField: [0, 0, 0], abilities: [...page.abilities!, { group: "Off Field", list: page.abilities![0].list }] });
+    expect(coverageOf(p).characters[0].views.map(v => v.place)).toEqual(["on"]);
+    const missing = coverageOf(sample());
+    expect(missing.characters[0].missing).toMatch(/MISSING/);
+    expect(missing.sentences).toEqual([]);
+    expect(record.characters.find(c => c.owner === "Acheron")!.views[0].typical).toMatch(/normal kit without giving its damage amounts/);
+  });
+
+  it("identifies helper overlap and all-other wording in the unchanged readers", () => {
+    expect(record.inventory.memoAndHelper).toContain("Evernight/off/1/1");
+    expect(record.inventory.others.map(id => decodeURIComponent(id.split("/")[0]))).toEqual(["Evernight", "Feixiao", "Dan Heng • Imbibitor Lunae"]);
+  });
+
+  it("does not treat Elation wording or participation as a played effect", () => {
+    for (const owner of ["Trailblazer (Elation)", "Evanescia"]) {
+      const lines = record.sentences.filter(s => s.owner === owner && /Elation DMG/.test(s.text));
+      expect(lines.length).toBeGreaterThan(0);
+      for (const s of lines) {
+        expect(s.status).toBe("not-played");
+        expect(s.effects[0].reason).not.toMatch(/played by the Elation engine/);
+      }
+    }
+    expect(record.sentences.filter(s => s.owner === "Yao Guang").map(s => s.status)).toEqual(["partial", "partial"]);
+    const fake = { ...pack.info!["Yao Guang"], abilities: [{ group: "Off Field", list: [{ name: "Missing", types: ["Talent"], effect: "Gains 999 Punchline." }] }] };
+    expect(coverageOf({ ...pack, info: { ...pack.info, "Yao Guang": fake } }).sentences.find(s => s.owner === "Yao Guang")!.status).toBe("not-played");
+  });
+
+  it("keeps source, amount, target and timing independent of execution", () => {
+    const s = record.sentences.find(s => s.owner === "Dan Heng • Imbibitor Lunae" && s.ability === "Leap")!;
+    expect(s.effects[0]).toMatchObject({ status: "played", claimId: "turn-one-atk", amount: "250%/312%/2,500%", target: "one designated enemy", timing: "Basic ATK", provenance: "ASSUMED" });
+    const verified = coverageOf({ ...sample({ ...pack.info!.Jade, abilities: [{ group: "Off Field", list: [
+      { name: "Height", types: ["Talent"], effect: "For every 1 point of Height, grants 4% additional damage." },
+    ] }] }), source: "Honkai: Star Rail Wiki (Fandom)" });
+    expect(verified.sentences[0].effects[0]).toMatchObject({ provenance: "VERIFIED", status: "not-played" });
+  });
+});
+
+// Behavioral witnesses for the narrow turn-one-atk and turn-adjacent-atk
+// claims. Expected percentages come from the text, independently of readHits.
+for (const [label, input] of [["fixture", pack], ...(process.env.CW_PACK ? [["snapshot", readPack(process.env.CW_PACK)] as const] : [])] as const) {
+  it("plays each " + label + " turn claim at its stated amount, time and recipients", () => {
+    const checked = new Set<string>();
+    for (const stars of [1, 2, 3, 4] as const) {
+      const rows = coverageOf(input, stars).sentences;
+      for (const s of rows) {
+        const effects = s.effects.filter(e => e.status === "played" && ["turn-one-atk", "turn-adjacent-atk"].includes(e.claimId));
+        if (!effects.length) continue;
+        const profile = profileFor(input, s.owner, stars, s.place, s.cost);
+        const first = 100 / (profile.spdMult ?? 1);
+        const play = (limit: number) => simulateFight({
+          allies: [fa(s.owner, 100, 0, { profile, stars, place: s.place })],
+          enemies: [2, 1, 3, 4].map(n => fe("Wall", n * 1e7, { spd: 1 })),
+          limit, boss: false, reviveCost: 0, flat: true,
+        }, () => 0.5);
+        const out = play(first + 0.001);
+        const turn = out.effects.filter(e => e.path === "turn" && e.owner === "a0").map(e => e.id);
+        const hits = out.events.filter(e => e.kind === "hit" && turn.includes(e.effect!));
+        expect(play(first - 0.001).events.filter(e => turn.includes(e.effect!))).toHaveLength(0);
+        // The claimed sentence is the opening hit group. Further sentences
+        // (Guinaifen's random hits can equal the adjacent amount) have
+        // separate coverage. Check the opening sequence and its total.
+        const opening = hits.slice(0, effects.length === 2 ? 3 : 1);
+        expect(opening.map(h => h.to), s.id).toEqual(effects.length === 2 ? ["e1", "e0", "e2"] : ["e1"]);
+        expect(new Set(opening.map(h => h.attack)).size).toBe(1);
+        for (const e of effects) {
+          const pct = Number.parseFloat(e.amount!.replace(/,/g, "").split("/")[stars - 1]);
+          const targets = e.claimId === "turn-one-atk" ? ["e1"] : ["e0", "e2"];
+          for (const to of targets) {
+            const hit = opening.find(h => h.to === to)!;
+            expect(hit, s.id).toMatchObject({ from: "a0", to });
+            expect(hit.t).toBeCloseTo(first, 7);
+            expect(hit.amount).toBeCloseTo(pct, 7);
+          }
+          checked.add(e.claimId!);
+        }
+        expect(hits.some(e => e.to === "e3"), s.id).toBe(false);
+      }
+    }
+    expect([...checked].sort()).toEqual(["turn-adjacent-atk", "turn-one-atk"]);
+  });
+}
