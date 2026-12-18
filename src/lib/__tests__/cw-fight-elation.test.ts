@@ -53,7 +53,8 @@ function bench(members: ElationAlly[], o: { bond?: AhaState | null; base?: numbe
       return {
         hit(amount, h) {
           if (!state.live || !state.targets) return 0;
-          hits.push({ ally, amount, all: !!h.all, lucky: !!h.lucky, raw: !!h.raw, text: h.text, attack });
+          // This host changes nothing: the hit is what the state rolled, and the text says so.
+          hits.push({ ally, amount, all: !!h.all, lucky: !!h.lucky, raw: !!h.raw, text: typeof h.text === "function" ? h.text(!!h.lucky) : h.text, attack });
           if (o.stopAfterHits && hits.length >= o.stopAfterHits) state.live = false;
           // The wave is cleared: nobody is left to hit, but the fight is not over.
           if (o.clearAfterHits && hits.length >= o.clearAfterHits) state.targets = false;
@@ -483,6 +484,8 @@ function expectElationLedger(out: FightOut, label: string): void {
   const squad = out.events.filter((e) => e.kind === "hit" && e.from?.startsWith("a") && e.to?.startsWith("e")).reduce((n, e) => n + e.amount!, 0);
   const damage = hits.reduce((n, e) => n + e.amount!, 0);
   expect(sum, label).toMatchObject({ instants, punchlineStart: start, punchlinePeak: peak, ore: ore === 1, luckyStrikes: hits.filter((e) => e.lucky).length });
+  // The feed announces a Lucky Strike exactly when the hit was one: the text, the flag and the count are one fact.
+  for (const e of hits) expect(/Lucky Strike!/.test(e.text ?? ""), `${label}: "${e.text}" at ${e.t}`).toBe(!!e.lucky);
   expect(sum!.damage, label).toBeCloseTo(damage, 6);
   expect(sum!.share, label).toBeCloseTo(squad > 0 ? damage / squad : 0, 9);
 }
@@ -824,6 +827,79 @@ describe("Elation in the fight (engine.ts)", () => {
     expect(play(build(["Malevolent Smirk"])).events.some((e) => /Malevolent Smirk/.test(e.text ?? "") || e.from === "e0")).toBe(false);
   });
 
+  it("review: Repellency offsets every way an enemy damages Pearl: an attack, a Self-Defense strike back and a Magma Bombardment burn", () => {
+    const r6 = (n: number) => Math.round(n * 1e6) / 1e6;
+    // Self-Defense. The enemy's own turn never comes (SPD 20: at 500); each strike back is 100% of its ATK (1000)
+    // after the target's DMG Mitigation. Pearl (25% here) takes 1000 × 75% × 40%; Kafka takes all of it.
+    const sd = play(elFight([fa("Pearl", 100, 0, { maxHp: 1e6, mit: 0.25 }), fa("Kafka", 100, 0, { maxHp: 1e6 })], { enemies: [fe("Guard", 1e9, { atk: 1000, spd: 20 })], affixes: ["Self-Defense"], limit: 250 }));
+    const back = (id: string) => sd.events.filter((e) => e.effect === "e0:self-defense" && e.to === id).map((e) => [e.t, r6(e.amount!)]);
+    expect(back("a0")).toEqual([[100, 300], [200, 300]]);
+    expect(back("a1")).toEqual([[100, 1000], [200, 1000]]);
+
+    // Magma Bombardment: an enemy's hit leaves a burn of 12% of Max HP (120 of 1000) at the start of each of the
+    // target's next 3 turns. The enemy (SPD 125) attacks at 80 and 160; the character acts at 100 and 200.
+    const burnt = (name: string, atk: number) => play(elFight([fa(name, 100, 0, { place: "off", maxHp: 1000 })], { enemies: [fe("Magma", 1e9, { atk, spd: 125 })], affixes: ["Magma Bombardment"], limit: 230, reviveCost: 35 }));
+    const taken = (o: FightOut) => o.events.filter((e) => e.kind === "hit" && e.to === "a0" && e.from === "e0").map((e) => [e.t, e.effect, r6(e.amount!)]);
+    // Pearl holds Certified Banger from the start: 1150 × 40% = 460 per attack, and 120 × 40% = 48 per burn.
+    // 1000 − 460 − 48 − 460 = 32 HP: she is still standing. The burns at 200 take 31 between them (a burn cannot defeat).
+    const pearl = burnt("Pearl", 1150);
+    expect(taken(pearl)).toEqual([[80, "e0:enemy", 460], [100, "e0:burn", 48], [160, "e0:enemy", 460], [200, "e0:burn", 31]]);
+    expect([pearl.falls, pearl.penalty, pearl.avLeft]).toEqual([0, 0, 0]);
+    expect(pearl.events.some((e) => e.kind === "fall" || e.kind === "revive")).toBe(false);
+    // The burn used to reach her in full (120): 1000 − 460 − 120 = 420 HP, and the attack at 160 knocked her down for
+    // 35 Action Value. That is what happens to a character without Repellency taking the same 460 per attack.
+    const kafka = burnt("Kafka", 460);
+    expect(taken(kafka).slice(0, 3)).toEqual([[80, "e0:enemy", 460], [100, "e0:burn", 120], [160, "e0:enemy", 420]]);
+    expect([kafka.falls, kafka.penalty]).toEqual([1, 35]);
+    expect(kafka.events.filter((e) => e.kind === "fall").map((e) => e.t)).toEqual([160]);
+    // The burn events still belong to the enemy attack that set them.
+    for (const o of [pearl, kafka]) for (const e of o.events.filter((x) => x.effect === "e0:burn")) expect(o.events.some((x) => x.effect === "e0:enemy" && x.attack === e.attack && x.t < e.t)).toBe(true);
+    expectElationLedger(pearl, "pearl burnt");
+  });
+
+  it("review: an Elation hit announces a Lucky Strike only when the engine resolved one: text, flag and summary agree under a Shutdown and Stalled on Repeat", () => {
+    // Sparxie's every roll is a Lucky Strike (rate 100%). She acts at SPD 50 (about 200); Aha (SPD 80 + 50/5 = 90)
+    // at about 110 and 221. So her first attack is her Elation Skill in the first Instant: 62.5% to all, then 20 hits.
+    const build = (place: "on" | "off", affixes: string[], enemySpd = 20): FightIn => elFight([fa("Sparxie", 100, -0.5, { place, lucky: 1 })], { flat: false, affixes, enemies: [fe("Wall", 1e9, { atk: 1, spd: enemySpd })] });
+    const said = (e: TlEvent) => /Lucky Strike!/.test(e.text ?? "");
+    for (const [place, affix] of [["on", "Frontend Shutdown"], ["off", "Backend Shutdown"]] as const) {
+      const out = play(build(place, [affix]), `shutdown:${affix}`);
+      const hits = elationHits(out);
+      // The Shutdown leaves the first attack 1 DMG a hit and takes its Lucky Strikes: none is flagged, none is announced.
+      const first = hits.filter((e) => e.t < 150);
+      expect(first.map((e) => e.text), affix).toEqual(["Sparxie · all enemies", ...Array.from({ length: 20 }, () => "Sparxie · hit")]);
+      expect(first.every((e) => e.amount === 1 && e.lucky === false), affix).toBe(true);
+      expect(new Set(first.map((e) => e.attack)).size, affix).toBe(1);
+      // After it: her Certified Banger hit (about 200) and the second Instant's 21 hits, every one a Lucky Strike.
+      const later = hits.filter((e) => e.t >= 150);
+      expect(later.map((e) => e.text), affix).toEqual(["Sparxie · Certified Banger hit (Lucky Strike!)", "Sparxie · all enemies (Lucky Strike!)", ...Array.from({ length: 20 }, () => "Sparxie · hit (Lucky Strike!)")]);
+      expect(later.every((e) => e.lucky === true && e.amount! > 1), affix).toBe(true);
+      expect(elationSummary(out)!.luckyStrikes, affix).toBe(22);
+      expect(hits.filter(said), affix).toHaveLength(22);
+      expectElationLedger(out, affix);
+      // The other Shutdown does not reach her: all 43 hits are Lucky Strikes and say so.
+      const other = play(build(place === "on" ? "off" : "on", [affix]), `shutdown:${affix}`);
+      expect(elationHits(other).filter((e) => e.lucky && said(e)), affix).toHaveLength(43);
+      expect(elationSummary(other)!.luckyStrikes, affix).toBe(43);
+    }
+    // Stalled on Repeat: the enemy (SPD 700) has acted 7 times by 102, so the first Instant's Skill is stalled.
+    const stalled = play(build("on", ["Stalled on Repeat"], 700), "stalled");
+    const hits = elationHits(stalled);
+    const first = hits.filter((e) => e.t < 150);
+    expect(first).toHaveLength(21);
+    expect(first.every((e) => e.amount === 1 && e.lucky === false && !said(e))).toBe(true);
+    expect(hits.some((e) => e.lucky)).toBe(true);
+    expect(elationSummary(stalled)!.luckyStrikes).toBe(hits.filter(said).length);
+    expectElationLedger(stalled, "stalled");
+    // A run's own board (the reviewer's case): the feed and the report agree with either Shutdown.
+    for (const affix of ["Frontend Shutdown", "Backend Shutdown"]) {
+      const { input } = assembled(scenario("elation-bond5-aha2"));
+      const out = play({ ...input, affixes: [...(input.affixes ?? []), affix] }, `board:${affix}`);
+      expect(elationHits(out).some((e) => e.amount! <= 1 && !e.lucky), affix).toBe(true);
+      expectElationLedger(out, `elation-bond5-aha2 + ${affix}`);
+    }
+  });
+
   it("an idle or wrongly placed Elation character gives no Elation: no Skill, no Punchline, no Aha SPD", () => {
     const team = (idle: boolean) => [fa("Kafka", 100, 0), fa("Yao Guang", idle ? 0 : 100, 0, { place: "on", idle }), fa("Sparxie", 100, 0, { place: "off" })];
     const withHer = play(elFight(team(false), { bond: BOND(2) })), without = play(elFight(team(true), { bond: BOND(2), base: [10000, 0, 10000] }));
@@ -843,7 +919,7 @@ describe("Elation in the fight (engine.ts)", () => {
       { name: "laughter", build: () => elFight([fa("Sparkle", 500, 0, { maxHp: 600 }), fa("Feixiao", 500, 0)], { flat: false, enemies: Array.from({ length: 4 }, (_, i) => fe(`Grunt ${i}`, 6000, { atk: 500, spd: 150, wave: i < 2 ? 1 : 2 })) }) },
       { name: "open", build: () => elFight([fa("Sparxie", 800, 0.2), fa("Aeon ★ Aha", 600, 0, { stars: 1, cost: 7 })], { bond: BOND(3), flat: false, limit: null, enemies: [fe("Dummy", 40000, { atk: 100 })] }) },
     ];
-    const affixSets = [[], ["Malevolent Smirk"], ["Lost Luck", "Cryogenic Hibernation", "Overheat Protection"], ["Stalled on Repeat", "Heavy Footfall", "Malevolent Smirk", "Lead by Example"]];
+    const affixSets = [[], ["Malevolent Smirk"], ["Lost Luck", "Cryogenic Hibernation", "Overheat Protection"], ["Stalled on Repeat", "Heavy Footfall", "Malevolent Smirk", "Lead by Example"], ["Frontend Shutdown", "Backend Shutdown", "Self-Defense", "Magma Bombardment"]];
     let fights = 0, won = 0, lost = 0, ores = 0;
     for (const s of squads) for (const affixes of affixSets) for (let k = 0; k < 12; k++) {
       const input = { ...s.build(), affixes };
@@ -855,7 +931,7 @@ describe("Elation in the fight (engine.ts)", () => {
       fights++; if (out.won) won++; else lost++;
       if (elationSummary(out)!.ore) ores++;
     }
-    expect(fights).toBe(192);
+    expect(fights).toBe(240);
     // The sweep covers fights that end early and fights that run out of time, with and without a played ore.
     expect(won).toBeGreaterThan(20);
     expect(lost).toBeGreaterThan(20);

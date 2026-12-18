@@ -218,9 +218,16 @@ ASSUMED (one place: the header of elation.ts and ELATION_ASSUMED).
   Certified Banger to offset DMG". The 60% is the value ELATION_KITS has carried for
   her since 2.0.1 (copied from her page then; not read against the page again in this
   task). The page text in hand does not say when the offset applies or what it uses up.
-  The simulator's choice: it is on whenever Pearl holds any Certified Banger, on every
-  hit that reaches her (after DMG Mitigation, before shields), and it uses no Certified
-  Banger up.
+  The simulator's choice: it is on whenever Pearl holds any Certified Banger, on all DMG
+  an enemy deals her, and it uses no Certified Banger up. "All DMG an enemy deals her"
+  is three places in the engine: an enemy's attack (after DMG Mitigation, before
+  shields), a Self-Defense strike back (after DMG Mitigation) and each Magma
+  Bombardment burn (read when the burn is taken). The HP cost of a character's own
+  move is not an enemy's DMG and is not offset.
+- A Lucky Strike roll for an Elation hit that a Shutdown or Stalled on Repeat cuts to
+  1 DMG is still made (the hit is played) and its result is dropped: the event is not
+  flagged, its text does not announce a Lucky Strike, and the report does not count
+  one. An ordinary hit cut the same way makes no roll (as in 2.0.1).
 - A character whose Elation kit acts on their Ultimate, but whose page gives that
   Ultimate no Energy cost, casts it at ENGINE_ASSUMED.energy.defaultCost (100). The
   cast deals nothing of its own. This is the one stand-in for a missing engine event.
@@ -250,8 +257,8 @@ under its own effect id; the registry rejects a second registration of any id.
 Aeon ★ Aha is a character with their own kit and is not affected.
 
 NOT PLAYED.
-- Repellency beyond Pearl's own incoming DMG. Played: 60% of a hit that reaches Pearl
-  is offset under the ASSUMED activation rule above. Not played: any cost in Certified
+- Repellency beyond Pearl's own incoming DMG. Played: 60% of the DMG an enemy deals
+  Pearl (attack, strike back, burn) is offset under the ASSUMED activation rule above. Not played: any cost in Certified
   Banger for doing so, any limit on how much can be offset, and any effect on other
   allies. 2.0.1 instead multiplied every hit of the squad by 1.09; that offensive bonus
   is removed.

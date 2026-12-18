@@ -45,9 +45,11 @@
  *    it at ENGINE_ASSUMED.energy.defaultCost; it deals no damage of its own (the stand-in for a missing engine event).
  *  - Pearl's extra hit is spent by the attack that triggers it, also when that attack left nobody to hit.
  *  - Repellency's activation and cost: Pearl's card says she "can use Certified Banger to offset DMG". The 60% is the
- *    kit table's value; that it is on whenever she holds any Certified Banger, on every hit that reaches her, and uses
- *    none up, is the simulator's choice.
+ *    kit table's value; that it is on whenever she holds any Certified Banger, on all DMG an enemy deals her (an
+ *    attack, a Self-Defense strike back, a Magma Bombardment burn), and uses none up, is the simulator's choice.
  *  - No Lucky Strike or "Let There Be Laughter" roll is made for a hit that cannot be played (nobody left to hit).
+ *    A hit a Shutdown or Stalled on Repeat cuts to 1 DMG is played: its roll is made here and the engine discards the
+ *    result, so the event's flag and its text (written by the engine from the resolved result) say "no Lucky Strike".
  *  - Toughness: Aha's "Interplay of Tragicomedy" is THEIR attack and reduces Toughness like any attack. Elation
  *    Skills used by characters during the Instant and "Let There Be Laughter" do not (as in 2.0.1).
  * NOT PLAYED: Yao Guang's Punchline from her own Ultimate (`ultPunch`, in the table since 2.0.1); "Let There Be
@@ -233,8 +235,8 @@ export interface ElationAlly { name: string; cost: number; stars: number; place:
 
 /** One use of an Elation move, opened by the engine: its hits share an attack id. */
 export interface ElationAttack {
-  /** Deal `amount` to the weakest enemy, or share it evenly among all of them. `raw`: True DMG worked out from DMG already dealt, so no modifier of the attacker, the fight or the target is applied to it again. Returns the DMG dealt. */
-  hit(amount: number, o: { all?: boolean; lucky?: boolean; text: string; raw?: boolean }): number;
+  /** Deal `amount` to the weakest enemy, or share it evenly among all of them. `raw`: True DMG worked out from DMG already dealt, so no modifier of the attacker, the fight or the target is applied to it again. `text` as a function is given whether the hit was resolved as a Lucky Strike. Returns the DMG dealt. */
+  hit(amount: number, o: { all?: boolean; lucky?: boolean; text: string | ((lucky: boolean) => string); raw?: boolean }): number;
   /** The use is over: `toughness` reduces the Toughness of every enemy it reached. */
   end(o?: { toughness?: boolean }): void;
 }
@@ -358,7 +360,9 @@ export function createElation(setup: ElationIn, allies: readonly ElationAlly[], 
     const base = who === aha ? setup.ahaBase : setup.base[who] ?? 0;
     const elation = who === aha ? 1 + squadElation : elationOf(who);
     const amount = (pct / 100) * (o.all ? ELATION_ASSUMED.aoeTargets : 1) * base * scale * elation * PUNCHLINE.mult(pts) * (1 + boost.strength + boost.dmg) * l * setup.cartridge;
-    return at.hit(amount, { all: o.all, lucky, text: `${f.name} · ${label}${lucky ? " (Lucky Strike!)" : ""}` });
+    // The engine resolves the hit (a Shutdown or Stalled on Repeat leaves 1 DMG and no Lucky Strike) and writes the
+    // text from what it resolved, so the feed, the event's flag and the summary's count cannot disagree.
+    return at.hit(amount, { all: o.all, lucky, text: (struck) => `${f.name} · ${label}${struck ? " (Lucky Strike!)" : ""}` });
   };
 
   const instant = (fixed = 0) => {
@@ -497,7 +501,8 @@ export function createElation(setup: ElationIn, allies: readonly ElationAlly[], 
     },
     // Repellency. The 60% is the kit table's value (in ELATION_KITS since 2.0.1). Pearl's card only says she "can use
     // Certified Banger to offset DMG"; when it applies and what it costs are ASSUMED here: it is on whenever she
-    // holds any Certified Banger, for every hit that reaches her, and it uses none up.
+    // holds any Certified Banger, for all DMG an enemy deals her, and it uses none up. The engine reads it at each
+    // place an enemy damages an ally (engine.ts `repel`: an attack, a Self-Defense strike back, a burn).
     offset(ally) {
       const m = members.find((x) => x.i === ally);
       return m?.k.repellency && points(m) > 0 ? m.k.repellency : 0;

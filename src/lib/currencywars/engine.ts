@@ -356,11 +356,16 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
   for (const a of fighters) shieldAll(a);
 
   /**
+   * Repellency (Pearl, while she holds Certified Banger): the share left of any DMG that reaches her. Every way an
+   * enemy damages an ally goes through it: an attack (hurt), a Self-Defense strike back and a Magma Bombardment burn.
+   */
+  const repel = (a: A) => (elation ? 1 - elation.offset(a.i) : 1);
+  /**
    * One instance of DMG from an ally to an enemy. `raw`: the amount is a share of DMG this fight has already dealt
    * (True DMG), so every modifier is in it already: the attacker's, the fight's (Rusting Treasury) and the target's
    * (Weakness Break) are all left out, or they would count twice.
    */
-  const strike = (a: A, e: E, base: number, tag: DamageTag, o: { lucky?: boolean; text?: string; direct?: boolean; dot?: boolean; raw?: boolean } = {}) => {
+  const strike = (a: A, e: E, base: number, tag: DamageTag, o: { lucky?: boolean; text?: string | ((lucky: boolean) => string); direct?: boolean; dot?: boolean; raw?: boolean } = {}) => {
     if (over() || e.hp <= 0) return 0;
     let amount = base;
     let lucky = false;
@@ -383,7 +388,9 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     const hit = Math.min(e.hp, amount);
     e.hp = Math.max(0, hpAfter);
     removed += hit; dealt[a.i] += hit;
-    log({ kind: "hit", from: a.id, to: e.id, amount: hit, lucky, text: o.text ?? (lucky ? `${a.f.name}: Lucky Strike! ${Math.round(hit).toLocaleString()}` : undefined), ...tag });
+    // The text says what was resolved here: a Lucky Strike a Shutdown or Stalled on Repeat took away is not announced.
+    const text = typeof o.text === "function" ? o.text(lucky) : o.text;
+    log({ kind: "hit", from: a.id, to: e.id, amount: hit, lucky, text: text ?? (lucky ? `${a.f.name}: Lucky Strike! ${Math.round(hit).toLocaleString()}` : undefined), ...tag });
     if (e.f.boss && e.f.phases && e.f.phases > 1) {
       // Phases follow the hit that crossed them, at the same moment and in order.
       const crossed = Math.min(e.f.phases - 1, Math.floor(((e.max - e.hp) / e.max) * e.f.phases + 1e-9));
@@ -397,7 +404,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     }
     // Self-Defense: an enemy hit by an on-field character's attack strikes back for 100% of its ATK (can't defeat).
     if (o.direct && affix.has("Self-Defense") && a.f.place === "on" && !a.f.summon && e.hp > 0) {
-      const back = Math.min(a.hp - 1, e.f.atk * (1 - clamp(a.f.mit, 0, X.mitCap)));
+      const back = Math.min(a.hp - 1, e.f.atk * (1 - clamp(a.f.mit, 0, X.mitCap)) * repel(a));
       if (back > 0) {
         a.hp -= back; const effect = `${e.id}:self-defense`; log({ kind: "hit", from: e.id, to: a.id, amount: back, effect, attack: fx.open(effect) });
         // The strike back is an attack by that enemy: Malevolent Smirk follows it like any other.
@@ -508,7 +515,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     turns.push({ t, id: a.id });
     // A burn keeps the id of the enemy attack that set it.
     // It cannot defeat: the event records what was really taken once 1 HP is left.
-    for (const b of a.burn) { const d = Math.max(0, Math.min(b.dmg, a.hp - 1)); a.hp -= d; if (d > 0) log({ kind: "hit", from: b.from.id, to: a.id, amount: d, effect: effectOf(b.from, "burn"), attack: b.attack }); b.turns--; }
+    for (const b of a.burn) { const d = Math.max(0, Math.min(b.dmg * repel(a), a.hp - 1)); a.hp -= d; if (d > 0) log({ kind: "hit", from: b.from.id, to: a.id, amount: d, effect: effectOf(b.from, "burn"), attack: b.attack }); b.turns--; }
     a.burn = a.burn.filter((b) => b.turns > 0);
     if (a.frozen > 0) { a.frozen--; log({ kind: "boon", to: a.id, text: `${a.f.name} is Frozen` }); a.next = t + a.gap; return; }
     // Overheat Protection: an on-field character acting twice in a row may freeze.
@@ -578,8 +585,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
   const hurt = (e: E, a: A, raw: number, at: number) => {
     if (over()) return;
     let dmg = raw * (1 - clamp(a.f.mit, 0, X.mitCap));
-    // Repellency (Pearl, while she holds Certified Banger) offsets a share of what reaches her.
-    if (elation) dmg *= 1 - elation.offset(a.i);
+    dmg *= repel(a);
     if (affix.has("Prey on the Weak") && a.f.stars === 1) dmg *= 1.2;
     if (affix.has("Extra Strike")) dmg *= 1 + 0.08 * Math.max(0, 3 - (a.f.items ?? 3));
     const absorbed = Math.min(a.shield, dmg);

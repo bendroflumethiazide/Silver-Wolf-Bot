@@ -573,8 +573,9 @@ All three were in the code at `fc1eabf`:
 - Hidden MMR: `fight/squad.ts` works out the DMG multiplier Silver Wolf LV.999 has at 180, 240 and 300 (her kit
   and Awesome Shades, through the usual conversion). The fight applies each when a Punchline gain reaches it.
 - Malevolent Smirk: 10 Punchline after each enemy attack.
-- Repellency: 60% of a hit that reaches Pearl while she holds Certified Banger. It is in no offensive multiplier.
-  The 60% is the kit table's value; that it is on whenever she holds any, and uses none up, is ASSUMED.
+- Repellency: 60% of the DMG an enemy deals Pearl while she holds Certified Banger (an attack, a Self-Defense
+  strike back, a Magma Bombardment burn). It is in no offensive multiplier. The 60% is the kit table's value; that
+  it is on whenever she holds any, and uses none up, is ASSUMED.
 - Defect 7: the Bond's summon is removed (`combat.ts`). The Aha actor registers "Interplay of Tragicomedy" under
   the id `bond:Elation` (`FighterIn.summon.once`). `fight/effects.ts` rejects a second registration of any id; no
   branch in the registry or the engine names Aha. Each use is one attack and reduces Toughness.
@@ -718,6 +719,29 @@ scenario, engine case or run had one of these situations in it. Clear rates, bas
 33 of 40 (the same seven seeds lost), passive 0 of 40.
 
 Typecheck and lint pass. Vitest: 445 tests in 30 files pass. End-to-end tests could not run, as before.
+
+### Second review (Codex): two affix interactions
+
+Both were reproduced first with a test that fails on the reviewed code (`eb91019`), then fixed.
+
+| Found | Was | Now |
+| --- | --- | --- |
+| Repellency did not cover every way an enemy damages Pearl, although the documented rule said every hit. A Self-Defense strike back and a Magma Bombardment burn reached her in full. Off-field Pearl with 1,000 HP: 460 from an attack, 120 from the burn, then down on the next 460 for 35 Action Value. | The offset was applied in `hurt()` only (`engine.ts`). | One `repel(a)` in the engine, read at the three places an enemy damages an ally: `hurt()`, the strike back in `strike()` and the burn tick in `allyTurn()`. The burn takes 48, she is left with 32 HP and no penalty is paid. The HP cost of a character's own move is not an enemy's DMG and is not offset. |
+| An Elation hit's text said "(Lucky Strike!)" while the event's `lucky` flag was false and the report counted none, under Frontend Shutdown, Backend Shutdown and Stalled on Repeat. | `elation.ts` wrote the text from its own roll, before `strike()` cut the hit to 1 DMG and dropped the Lucky Strike. | The state hands the engine a function for the text; `strike()` calls it with the result it resolved. The roll for such a hit is still made (the hit is played) and dropped; this is listed in the classification document. |
+
+Tests added to `cw-fight-elation.test.ts` (2 named "review: …"; 41 in the file): Repellency on a strike back
+(300 for Pearl with 25% DMG Mitigation, 1,000 for her squadmate) and on a burn (the fight above, beside a
+character without Repellency who takes 460, 120 and falls at 160); and the Lucky Strike text, flag and summary under
+each Shutdown in each position, under Stalled on Repeat, and on the `elation-bond5-aha2` board with either
+Shutdown. `expectElationLedger()` now requires, for every Elation hit of every fight it checks, that the text
+announces a Lucky Strike exactly when the event is flagged; the seeded sweep gained a fifth affix set (both
+Shutdowns, Self-Defense, Magma Bombardment; 192 → 240 fights). All three fail on `eb91019` and pass now.
+
+Nothing recorded moved: the golden comparison passes against the committed `golden-fights.json`, so no scenario,
+engine case or run had one of these situations in it. Clear rates, measured with and without these fixes, are
+unchanged: smart 33 of 40 (seeds 14, 17, 19, 24, 30, 34 and 37 lost), passive 0 of 40.
+
+Typecheck and lint pass. Vitest: 447 tests in 30 files pass. End-to-end tests could not run, as before.
 
 ## Golden records moved on purpose
 
