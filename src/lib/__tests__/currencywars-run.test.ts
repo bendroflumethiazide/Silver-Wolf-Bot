@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { elationSummary, hpAt, turnOrder, turnsOf } from "../currencywars/timeline";
 import { profileFactor, simulateFight, type EnemyIn, type FighterIn, type FightIn, type FightOut } from "../currencywars/engine";
@@ -246,18 +248,36 @@ describe("Currency Wars run simulator", () => {
     expect(at("A0-2")).toBeGreaterThan(at("A0-1"));
   });
 
-  it("a sensible player usually clears A0 and a passive one doesn't; runs replay from their seed", () => {
+  it("on the wiki's countdown, untuned, a sensible player clears 12 of 40 A0 runs and a passive one none; the stage 1 cohort cleared more than half; runs replay from their seed", () => {
     const smart = Array.from({ length: 40 }, (_, i) => autoplay(`s${i}`));
     const idle = Array.from({ length: 40 }, (_, i) => autoplay(`s${i}`, "A0-1", false));
-    const rate = (xs: RunState[]) => xs.filter((x) => x.result === "cleared").length / xs.length;
-    // Changed in stage 2 (defect 10), and weaker than it was: this asked for more than half of the sensible runs to
-    // clear. That held (34 of 40) only on the doubled countdown. With the wiki's countdown and every balance number
-    // left alone, 12 of 40 clear (fixtures/cw/clear-rates-stage2-countdown.json has both measurements, seed by seed).
-    // Stage 2 may not retune, so the target is not met here; what is still asserted is that buying sensibly clears
-    // runs and standing idle clears almost none. STAGE 3 MUST RESTORE `> 0.5` when it rebalances. The exact results
-    // of these 80 runs are held by fixtures/cw/clear-rates-stage1.json.
-    expect(rate(smart)).toBeGreaterThan(rate(idle) + 0.2);
-    expect(rate(idle)).toBeLessThan(0.2);
+    const rate = (xs: { result: string | null }[]) => xs.filter((x) => x.result === "cleared").length / xs.length;
+    const clearedSeeds = (xs: RunState[]) => xs.flatMap((x, i) => (x.result === "cleared" ? [`s${i}`] : []));
+    // Changed in stage 2 (defect 10). This test asked for more than half of the sensible runs to clear and fewer than
+    // a fifth of the passive ones ("usually clears A0"). The stage 1 code met that only because its countdown was
+    // twice the wiki's. Stage 2 corrects the countdown and may not retune, so the two things are now checked apart.
+    //
+    // 1. The original thresholds, unchanged, against the cohort they were written for: the same 80 runs on the stage 1
+    //    code, frozen seed by seed in fixtures/cw/clear-rates-stage2-countdown.json ("before"). That file's content
+    //    hash is pinned by cw-stage2-measurements.test.ts. The rate is counted here from its runs, not read from it.
+    const frozen = JSON.parse(readFileSync(join(process.cwd(), "src/lib/__tests__/fixtures/cw/clear-rates-stage2-countdown.json"), "utf8")) as
+      Record<"before", { clearRates: Record<"smart" | "passive", { runs: { seed: string; result: string | null }[] }> }>;
+    const stage1 = frozen.before.clearRates;
+    expect(stage1.smart.runs.map((r) => r.seed)).toEqual(smart.map((_, i) => `s${i}`));
+    expect(stage1.passive.runs.map((r) => r.seed)).toEqual(idle.map((_, i) => `s${i}`));
+    expect(rate(stage1.smart.runs)).toBeGreaterThan(0.5);
+    expect(rate(stage1.passive.runs)).toBeLessThan(0.2);
+    // 2. Today's code, pinned exactly: which of the 40 sensible runs clear on the wiki's countdown with every balance
+    //    number as stage 1 left it. 12 of 40 is below the "more than half" target, and that is the measured cost of
+    //    the correction, not a target. STAGE 3 MUST RESTORE `rate(smart) > 0.5` on live runs when it rebalances.
+    //    Until then a task that moves these runs on purpose corrects the list and gives its reason in
+    //    docs/CURRENCY_WARS_STAGE2.md; a run that stops clearing by accident fails here by seed.
+    //    The list is written out here on purpose: it is not read from the frozen file (later code need not reproduce
+    //    that) nor from clear-rates-stage1.json (which CW_GOLDEN_UPDATE=1 rewrites).
+    const SMART_CLEARS = ["s2", "s5", "s10", "s11", "s22", "s25", "s27", "s28", "s29", "s31", "s32", "s36"];
+    expect(SMART_CLEARS).toHaveLength(12);
+    expect(clearedSeeds(smart)).toEqual(SMART_CLEARS);
+    expect(clearedSeeds(idle)).toEqual([]);
     expect(smart.every((x) => x.phase === "over")).toBe(true);
     expect(autoplay("s3")).toEqual(smart[3]);
     const goals = objectives(smart[0], PACK);

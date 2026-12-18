@@ -210,9 +210,9 @@ measurements of the same cohorts and boards, and its HP rows differ only by the 
 | `cw-fight-express.test.ts`, the Whistle on `express-forward2-boss` | nine boards at 300 with a cast | At 150 nobody reached an Ultimate, so no Whistle was left to check. Tactical Eyepiece's Energy lets Welt cast. Eighteen boards now: two stars win after three crashes, one star lasts the countdown with five and Light Rail stopped at its cap of four. The count of Whistles is now exact (18), not "more than 0" |
 | `cw-fight-express.test.ts`, "a Whistle on a non-caster earns nothing…" | the scenario's own node | On 150 nobody cast, so the refusal refused nothing. Same board at the First Plane Boss with Energy: Welt casts, the wearer does not, nothing is earned |
 | `cw-fight-kitsize.test.ts`, the shared-cache check | two boards whose Feixiao measurement differed at 300 | At 150 they measure the same, so the check could not fail. A third board (First Plane Boss) differs and is played in every order, and a Counter kit still tells the two enemy SPDs apart at 150 |
-| `cw-report-oracle.test.ts`, whole runs | each run "more than 10" fights | `run-full47` now ends after exactly 10 (was 11) and `run-s3-smart` after 16 (was 15): each run at least 10, and at least 26 in total |
+| `cw-report-oracle.test.ts`, whole runs | each run "more than 10" fights | `run-full47`, which buys nothing, now ends after exactly 10 (was 11), and no seed makes that walk longer (31 tried). Each run is now held to its own exact fights in order, written out in the test (node kind, won or lost): `run-s3-smart` 16, `run-full47` 10. A third run, `run-47-buying`, was added so that a 4.7 run of more than 10 fights stays under the oracle: the same walk with the buying policy, seed `oracle-47-11`, 15 fights, both bosses won. "More than 10" is asserted for the longest run on each pack, and the total is exact (41). No run can make up for another |
 | `cw-report-oracle.test.ts`, extra seeds | five seeds | None of the five has a fall on the new countdown. A sixth, `oracle-7` (A2-1, passive), has one. All five are kept, and so are all 29 refusal cases |
-| `currencywars-run.test.ts`, "a sensible player usually clears A0…" | smart clear rate above 0.5 | **Weakened, and said here so that it is not done quietly.** 12 of 40 clear now and this task may not retune. It asserts smart above passive by 0.2, and passive below 0.2. **Stage 3 must restore "above 0.5" when it rebalances.** The exact results of all 80 runs are pinned in `clear-rates-stage1.json` |
+| `currencywars-run.test.ts`, "a sensible player usually clears A0…", renamed "on the wiki's countdown, untuned, a sensible player clears 12 of 40 A0 runs and a passive one none; the stage 1 cohort cleared more than half…" | live smart clear rate above 0.5, passive below 0.2 | Split in two, neither part looser than before. The original thresholds (above 0.5, below 0.2) are applied unchanged to the cohort they were written for: the stage 1 runs frozen in `clear-rates-stage2-countdown.json` ("before", 34 and 0 of 40, counted from the runs). The live runs are pinned exactly, by seed, in the test itself: `s2 s5 s10 s11 s22 s25 s27 s28 s29 s31 s32 s36` clear (12 of 40) and no passive run does. 12 of 40 does not meet "above 0.5" and this task may not retune, so the title no longer says "usually". **Stage 3 must restore "above 0.5" on live runs when it rebalances.** A later task that moves these runs on purpose corrects the list and gives its reason here |
 
 `cw-settlement.test.ts` needed no change. Its witnesses were checked one by one on the new records and still
 qualify: an Elation fight with ore, Instants and Hidden MMR; an Express fight with Fuel and Light Rail; the Squad
@@ -230,8 +230,10 @@ the table. `main-reward-p1` is identical. The other 47 scenarios and both whole 
 countdown is half as long, so enemy HP is half and there are fewer turns. In every one of the 47 the enemy HP total
 is exactly half. The table says how that showed in each.
 
-- **A**: won at the same moment as before, because the old win already came inside the new countdown (9).
-- **B**: won on both clocks, sooner now (18).
+- **A**: won at exactly the same moment as before, compared on the unrounded end time (3).
+- **B**: won on both clocks, sooner now (24). In six of them the old win already came inside the new countdown and
+  the new one is 0.1 to 1.1 Action Value earlier; those rows show two decimals. In the other eighteen the old win
+  came after the new countdown would have ended.
 - **C**: won before, not cleared now; the old win came after the new countdown ends (8).
 - **D**: not cleared on either clock (12).
 
@@ -242,13 +244,13 @@ whose ordinary hit was resized by the kit's reference fight, with the factor.
 | --- | --- | --- | --- |
 | `main-combat-p1` | 300; lost, 64.2%; 9 turns, 2 Ult | 150; lost, 33.4%; 3 turns | D. Not cleared on either clock. Re-measured: Feixiao ×1.52. |
 | `main-strategy-p1` | 300; lost, 76.7%; 9 turns, 2 Ult | 150; lost, 33%; 3 turns | D. Not cleared on either clock. Re-measured: Feixiao ×1.52. |
-| `main-combat-p1-elite` | 300; won at 99.8; 5 turns | 150; won at 99.2; 3 turns | A. Won at the same moment: the old win already came inside the new countdown. Re-measured: Feixiao ×1.52. |
+| `main-combat-p1-elite` | 300; won at 99.78; 5 turns | 150; won at 99.15; 3 turns | B. Won 0.63 Action Value sooner. The old win already came inside the new countdown; with half the enemy HP it comes slightly earlier. Re-measured: Feixiao ×1.52. |
 | `main-reward-p1` | no countdown; won at 99.5 | identical | A Reward node has no countdown, so nothing moved. |
 | `main-encounter-easy` | 300; won at 191.5; 6 turns | 150; won at 98.8; 4 turns | B. Half the HP is gone sooner. Re-measured: Feixiao ×1.66, Luocha ×1.07. |
 | `main-encounter-hard` | 300; won at 199.1; 8 turns | 150; won at 99.1; 3 turns | B. Half the HP is gone sooner. Re-measured: Feixiao ×1.66, Luocha ×1.07. |
 | `main-boss-p1` | 360; won at 287.8; 11 turns, 1 Ult | 180; won at 98.6; 2 turns | B. Half the HP is gone sooner. Re-measured: Feixiao ×1.48, Luocha ×0.92. |
 | `main-boss-p3` | 300; won at 277.5; 9 turns, 1 Ult | 150; won at 98.8; 3 turns | B. Half the HP is gone sooner. Re-measured: Feixiao ×1.48, Luocha ×0.92. |
-| `main-boss-p3-rewards` | 300; won at 0; 0 turns | 150; won at 0; 0 turns | A. Won at the same moment: the old win already came inside the new countdown. Re-measured: Feixiao ×1.48, Luocha ×0.92. |
+| `main-boss-p3-rewards` | 300; won at 0; 0 turns | 150; won at 0; 0 turns | A. Won at exactly the same moment (the unrounded end times are equal). Re-measured: Feixiao ×1.48, Luocha ×0.92. |
 | `main-revive35-falls` | 300; lost, 1.4%; 3 turns, 4 falls (−140) | 150; lost, 0%; 0 turns, 2 falls (−70) | D. Not cleared on either clock. Falls 4 → 2: half as long under attack. |
 | `main-boss-p3-loss` | 300; lost, 11.4%; 6 turns, 1 Ult, 1 fall (−15) | 150; lost, 10.2%; 3 turns | D. Not cleared on either clock. Falls 1 → 0: half as long under attack. Re-measured: Feixiao ×1.48. |
 | `main-star-shifting` | 300; lost, 84.8%; 9 turns, 2 Ult | 150; lost, 44.1%; 3 turns | D. Not cleared on either clock. Re-measured: Feixiao ×1.52. |
@@ -265,26 +267,26 @@ whose ordinary hit was resized by the kit's reference fight, with the factor.
 | `main-overkill` | 300; won at 199.1; 3 turns | 150; won at 99.2; 2 turns | B. Half the HP is gone sooner. Re-measured: Feixiao ×1.52. |
 | `main-affix-showdown-boss` | 330; won at 288.4; 11 turns, 2 Ult | 150; won at 98.8; 3 turns | B. Half the HP is gone sooner. Showdown Impending moves the whole countdown once. Re-measured: Feixiao ×1.48, Luocha ×0.92. |
 | `main-affix-showdown-encounter` | 320; won at 191.2; 6 turns | 170; won at 99.1; 3 turns | B. Half the HP is gone sooner. Showdown Impending moves the whole countdown once. Re-measured: Feixiao ×1.66, Luocha ×1.07. |
-| `main-affix-brawl-combat` | 270; won at 99.6; 4 turns | 120; won at 98.8; 2 turns | A. Won at the same moment: the old win already came inside the new countdown. Satisfying Brawl moves the whole countdown once. Re-measured: Feixiao ×1.66, Luocha ×1.07. |
+| `main-affix-brawl-combat` | 270; won at 99.57; 4 turns | 120; won at 98.77; 2 turns | B. Won 0.80 Action Value sooner. The old win already came inside the new countdown; with half the enemy HP it comes slightly earlier. Satisfying Brawl moves the whole countdown once. Re-measured: Feixiao ×1.66, Luocha ×1.07. |
 | `main-affix-brawl-boss` | 380; won at 288.2; 11 turns, 1 Ult | 200; won at 160.5; 5 turns | B. Half the HP is gone sooner. Satisfying Brawl moves the whole countdown once. Re-measured: Feixiao ×1.48, Luocha ×0.92. |
 | `main-affix-jail` | 300; won at 298.7; 12 turns, 2 Ult | 150; lost, 97.2%; 5 turns | C. The old win came at 298.7, after the new countdown ends. Re-measured: Feixiao ×1.66, Luocha ×1.07. |
-| `main-lucky-items` | 300; won at 99.9; 5 turns | 150; won at 98.9; 3 turns | A. Won at the same moment: the old win already came inside the new countdown. Re-measured: Feixiao ×1.66, Luocha ×1.07. |
+| `main-lucky-items` | 300; won at 99.94; 5 turns | 150; won at 98.86; 3 turns | B. Won 1.08 Action Value sooner. The old win already came inside the new countdown; with half the enemy HP it comes slightly earlier. Re-measured: Feixiao ×1.66, Luocha ×1.07. |
 | `main-affix-lost-luck` | 300; won at 192.1; 6 turns, 1 Ult | 150; won at 99.4; 3 turns | B. Half the HP is gone sooner. Re-measured: Feixiao ×1.66, Luocha ×1.07. |
 | `main-affix-lead-by-example` | 300; won at 182; 5 turns | 150; won at 99.1; 3 turns | B. Half the HP is gone sooner. Re-measured: Feixiao ×1.66, Luocha ×1.07. |
 | `main-affix-time-assassin` | 300; lost, 27.4%; 6 turns, 1 Ult, 1 fall (−29) | 150; lost, 20.3%; 3 turns (−7) | D. Not cleared on either clock. Falls 1 → 0: half as long under attack. Re-measured: Feixiao ×1.66. |
-| `main-ore-on-kill` | 300; won at 98.9; 3 turns | 150; won at 98.9; 3 turns | A. Won at the same moment: the old win already came inside the new countdown. Re-measured: Feixiao ×1.52. |
+| `main-ore-on-kill` | 300; won at 98.9; 3 turns | 150; won at 98.9; 3 turns | A. Won at exactly the same moment (the unrounded end times are equal). Re-measured: Feixiao ×1.52. |
 | `elation-pearl` | 300; won at 199; 9 turns, 1 Ult | 150; won at 99.4; 5 turns | B. Half the HP is gone sooner. Re-measured: Feixiao ×1.52. |
 | `elation-yao-guang` | 250; lost, 60.8%; 15 turns, 1 Ult | 125; lost, 53.3%; 6 turns | D. Not cleared on either clock. Re-measured: Feixiao ×1.77. |
 | `elation-bond3-aha1` | 250; lost, 95.2%; 20 turns | 125; lost, 72.7%; 8 turns | D. Not cleared on either clock. Re-measured: Feixiao ×1.77. |
 | `elation-bond5-aha2` | 250; won at 178.2; 22 turns | 125; won at 89.2; 10 turns | B. Half the HP is gone sooner. |
-| `elation-silver-wolf-mmr` | 250; won at 88.3; 9 turns | 125; won at 88.2; 8 turns | A. Won at the same moment: the old win already came inside the new countdown. |
+| `elation-silver-wolf-mmr` | 250; won at 88.32; 9 turns | 125; won at 88.21; 8 turns | B. Won 0.11 Action Value sooner. The old win already came inside the new countdown; with half the enemy HP it comes slightly earlier. |
 | `elation-malevolent-smirk` | 250; won at 178.3; 25 turns | 125; won at 116.8; 14 turns | B. Half the HP is gone sooner. |
 | `elation-sparkle-laughter` | 300; lost, 75%; 8 turns, 2 Ult | 150; lost, 50.7%; 3 turns | D. Not cleared on either clock. Re-measured: Feixiao ×1.52. |
-| `elation-bond5-boss-early-win` | 360; won at 88.6; 8 turns | 180; won at 88.5; 6 turns | A. Won at the same moment: the old win already came inside the new countdown. |
+| `elation-bond5-boss-early-win` | 360; won at 88.56; 8 turns | 180; won at 88.46; 6 turns | B. Won 0.10 Action Value sooner. The old win already came inside the new countdown; with half the enemy HP it comes slightly earlier. |
 | `express-warp` | 300; won at 199.9; 9 turns | 150; lost, 78.1%; 5 turns | C. The old win came at 199.9, after the new countdown ends. |
 | `express-forward2-fuel-rail` | 250; won at 198.6; 11 turns | 125; won at 99.2; 5 turns | B. Half the HP is gone sooner. |
-| `express-forward2-early-win` | 300; won at 99.6; 5 turns | 150; won at 99.4; 4 turns | A. Won at the same moment: the old win already came inside the new countdown. |
-| `express-forward4-spd` | 200; won at 16.7; 2 turns | 100; won at 16.7; 2 turns | A. Won at the same moment: the old win already came inside the new countdown. |
+| `express-forward2-early-win` | 300; won at 99.58; 5 turns | 150; won at 99.38; 4 turns | B. Won 0.20 Action Value sooner. The old win already came inside the new countdown; with half the enemy HP it comes slightly earlier. |
+| `express-forward4-spd` | 200; won at 16.7; 2 turns | 100; won at 16.7; 2 turns | A. Won at exactly the same moment (the unrounded end times are equal). |
 | `express-whistle` | 250; won at 199.2; 12 turns | 125; lost, 96.1%; 7 turns | C. The old win came at 199.2, after the new countdown ends. |
 | `express-whistle-only` | 300; won at 287; 9 turns, 1 Ult | 150; lost, 84%; 4 turns | C. The old win came at 287, after the new countdown ends. |
 | `express-forward2-boss` | 300; won at 199.1; 11 turns | 150; won at 99.1; 4 turns | B. Half the HP is gone sooner. |
@@ -319,13 +321,30 @@ fights on purpose, and their numbers go to `clear-rates-stage1.json`.
 - A fight recorded by 2.0.1 keeps its own limit (250 in the fixture) and is shown as recorded. Its marker reads
   cycle 1 with 150 at the start (ASSUMED, above 200 left). Nothing rewrites it and nothing is paid again.
 
+### Corrections after review
+
+Codex reviewed the first version of this task and asked for four changes. All four were made; no production code
+changed except one sentence of the guide, and no record was re-recorded.
+
+- The smart clear-rate test had been loosened to "above passive by 0.2", which 9 of 40 would have passed. It now
+  applies the original thresholds to the frozen stage 1 cohort and pins the live result by seed (see the table of
+  corrected tests).
+- The oracle's whole-run test had been lowered to "at least 10 fights each, 26 in total". It now holds each run to
+  its own exact fights, and a longer 4.7 run was added. For that, `fixtures/cw/packs.ts` gained `prepare()` (the
+  buying policy, moved out of `autoplay()` unchanged) and `play47(seed, smart)`; `playFull47()` is `play47("full47",
+  false)` and plays as before, which the unchanged golden record of `run-full47` confirms.
+- The golden comparison called nine wins "at the same moment". On the unrounded end times three are (A) and six are
+  0.1 to 1.1 Action Value earlier (B, now 24). The totals and those six rows were corrected.
+- The guide said a 180 countdown "ends with 0 cycles left, 100". That is where the final cycle begins; it ends at 0.
+
 ### Verification
 
 Run on 18 December 2026 on the finished task.
 
-- The coordinator's command (`tsc --noEmit`, `eslint src`, the whole Vitest suite): passes. 554 tests in 38 files,
-  553 passed and 1 skipped. The skipped one is the recorder of the frozen file, which runs only with its variable.
-  Stage 1 ended on 537 tests in 36 files.
+- The coordinator's command (`tsc --noEmit`, `eslint src`, the whole Vitest suite): passes. 565 tests in 40 files,
+  564 passed and 1 skipped. The skipped one is the recorder of the frozen file, which runs only with its variable.
+  That count includes the two test files of the coverage record, merged alongside this task; this task alone ended
+  on 554 tests in 38 files. Stage 1 ended on 537 tests in 36 files.
 - The golden comparison ran in that suite without `CW_GOLDEN_UPDATE`, so both working records replay unflagged.
 - The recording guard: with `CW_STAGE2_COUNTDOWN_RECORD=after` set, the recorder fails with "complete and frozen"
   and the file is not written.

@@ -22,7 +22,7 @@ import { simulateFight } from "../currencywars/engine";
 import { battle, buildFight, nodeKind, step, teamPower, type BattleReport, type RunState } from "../currencywars/run";
 import type { CwPack } from "../currencywars/sim";
 import type { Timeline } from "../currencywars/timeline";
-import { autoplay, P47, PACK } from "./fixtures/cw/packs";
+import { autoplay, P47, PACK, play47 } from "./fixtures/cw/packs";
 import { SCENARIOS, SP, WHOLE_RUNS } from "./fixtures/cw/scenarios";
 
 // The rules, restated. These are the 2.0.1 numbers; the oracle must not read them from the code it checks.
@@ -367,7 +367,25 @@ const scenario = (name: string) => SCENARIOS.find((s) => s.name === name)!.state
 const settle = (label: string, before: RunState, into: Tally) => check(label, before, battle(before, SP), SP, into);
 /** What a test must have met on its own way, whichever tests ran before it. */
 const met = (t: Tally, ...what: string[]) => { for (const one of what) expect([...t.seen], one).toContain(one); };
-const RUN_PACKS: Record<string, CwPack> = { "run-s3-smart": PACK, "run-full47": P47 };
+type Driver = (on: (after: RunState, before: RunState) => void) => RunState;
+/**
+ * The whole runs the oracle follows, each with the fights it must meet, in order: node kind (Reward, Strategy, Combat,
+ * Boss) and Won or Lost. The lists are written out here and are not read from a record, so a run that ends early, or
+ * goes another way, fails by name instead of being made up for by a longer one.
+ *
+ * Changed in stage 2 (defect 10). The test used to ask every run for more than 10 fights. On the wiki's countdown
+ * run-full47, which buys nothing, loses every timed fight and is over after exactly 10 (it was 11), and no seed makes
+ * that walk longer (31 tried, all the same 10). So that run is held to its exact 10, and "run-47-buying" was added to
+ * keep a 4.7 run of more than 10 fights under the oracle: the same walk with the buying policy of autoplay(), on the
+ * longest of the seeds full47 and oracle-47-0 to oracle-47-11 (15 fights, both bosses won, lost on Plane 3; the others
+ * end after 12 or 13).
+ * A later task that moves these fights on purpose corrects the list and says why in the stage document.
+ */
+const RUN_WITNESSES: { name: string; pack: CwPack; play: Driver; fights: string }[] = [
+  { name: "run-s3-smart", pack: PACK, play: WHOLE_RUNS.find((r) => r.name === "run-s3-smart")!.play, fights: "RW RW SL CL CL CL BL CL SL CL CL BW CL SW CW CL" },
+  { name: "run-full47", pack: P47, play: WHOLE_RUNS.find((r) => r.name === "run-full47")!.play, fights: "RW RW SL CL CL CL BL CL SL CL" },
+  { name: "run-47-buying", pack: P47, play: (on) => play47("oracle-47-11", true, on), fights: "RW RW SW CW CL CL BW CL SL CL CL BW CL SL CL" },
+];
 /** A Combat node on which Bubble Wolf's Trotters turn up: the first tick whose own roll (15% with the fauna layout) brings them. */
 const trotters = (): RunState => {
   for (let tick = 0; tick < 200; tick++) {
@@ -403,16 +421,22 @@ describe("the report against an independent reading of the events", () => {
 
   it("the whole seeded runs, battle by battle", () => {
     const t = newTally();
-    for (const run of WHOLE_RUNS) {
-      let n = 0;
-      const end = run.play((after, before) => check(`${run.name} #${++n}`, before, after, RUN_PACKS[run.name], t));
-      // Changed in stage 2 (defect 10): this was "more than 10". On the wiki's countdown run-full47 ends after exactly
-      // 10 fights (it was 11) and run-s3-smart after 16 (it was 15), so the same 26 fights are asked for as a total
-      // below and each run must still be a long one.
-      expect(n, run.name).toBeGreaterThanOrEqual(10);
+    expect(RUN_WITNESSES.map((r) => r.name)).toEqual(expect.arrayContaining(WHOLE_RUNS.map((r) => r.name)));
+    const lengths: Record<string, number> = {};
+    for (const run of RUN_WITNESSES) {
+      const fought: string[] = [];
+      const end = run.play((after, before) => {
+        check(`${run.name} #${fought.length + 1}`, before, after, run.pack, t);
+        fought.push(`${nodeKind(before)[0]}${after.last!.won ? "W" : "L"}`);
+      });
+      expect(fought.join(" "), `${run.name}: its fights, in order`).toBe(run.fights);
       expect(end.result, run.name).not.toBeNull();
+      lengths[run.name] = fought.length;
     }
-    expect(t.fights, "fights in the whole runs").toBeGreaterThanOrEqual(26);
+    // Each run on its own, not a total: 16, 10 and 15 fights. The original "more than 10" holds for a run on each pack.
+    expect(lengths).toEqual({ "run-s3-smart": 16, "run-full47": 10, "run-47-buying": 15 });
+    for (const pack of [PACK, P47]) expect(Math.max(...RUN_WITNESSES.filter((r) => r.pack === pack).map((r) => lengths[r.name])), "the longest run on each pack").toBeGreaterThan(10);
+    expect(t.fights, "fights in the whole runs").toBe(41);
     for (const kind of ["Reward", "Strategy", "Combat", "Boss"]) expect(t.kinds[kind] ?? 0, `${kind} nodes in the whole runs`).toBeGreaterThan(0);
     met(t, "kills", "Reward gold", "Streak", "Aha Instant", "Squad HP charged", "countdown ran out");
     expect(Math.min(t.wins, t.losses, t.elation, t.rolls), "won, lost and Elation fights and rolls in the whole runs").toBeGreaterThan(5);
