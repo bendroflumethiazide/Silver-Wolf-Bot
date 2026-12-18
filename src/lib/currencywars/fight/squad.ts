@@ -114,8 +114,23 @@ export function infoOf(pack: CwPack, name: string): CwCharInfo | undefined {
   const own = pack.info?.[name];
   if (own || name !== PERMANSOR) return own;
   const il = pack.info?.["Dan Heng • Imbibitor Lunae"];
-  return il ? { ...il, field: "off", onField: [100, 160, 200], offField: il.onField } : undefined;
+  if (!il) return undefined;
+  const hit = PERMANSOR_INFO.get(il);
+  if (hit) return hit;
+  // The page has one ability group per character. Permansor Terrae's kit is the group that carries his name (his
+  // Skill, his Bondmate and "Souldragon"), and his card is the page's second. Until stage 2 he was given the page as
+  // it stood, and the group reader fell back to the first group: he fought with Imbibitor Lunae's rows, his Counter
+  // included, and "Souldragon" was never read. A page without such a group gives him no rows of his own.
+  const groups = il.abilities?.filter((g) => g.group === PERMANSOR);
+  const info: CwCharInfo = {
+    ...il, field: "off", onField: [100, 160, 200], offField: il.onField,
+    ...(il.abilities && { abilities: groups ?? [] }),
+    ...(groups?.length && il.summaries && il.summaries.length >= 2 && { summaries: [il.summaries[1]] }),
+  };
+  PERMANSOR_INFO.set(il, info);
+  return info;
 }
+const PERMANSOR_INFO = new WeakMap<CwCharInfo, CwCharInfo>();
 
 interface CostEstimate { values: number[]; source: "cost median" | "built-in" }
 const medians = new WeakMap<CwPack, Map<number, CostEstimate>>();
@@ -243,6 +258,8 @@ function resolveFighter(pack: CwPack, x: Base, beforeSpeed: Stats, plot: number,
     // its own). Not clamped here: Lost Luck comes off first, in the fight. A unit that does not fight has none.
     referenceSpd, spd: x.spd + stats.spd, lucky: eligible ? BASE_LUCKY + stats.lucky : 0, luckyDmg: stats.luckyDmg,
     energy: stats.energy, brk: stats.brk, support: stats.support,
+    // The HP Amplification of the character's own page at this star, apart from what the squad adds (`defense.hp` is both).
+    ownHp: x.hp,
     healingStrength: x.healing, shieldStrength: x.shield,
     items: eligible ? u.items : [], plotArmor: input.holders.has(u.uid),
     profile: eligible ? profileOf(info, u.name, u.stars, place, u.cost, typicalMoves(pack)) : undefined,
@@ -335,8 +352,9 @@ export function resolveSquad(pack: CwPack, input: SquadContext) {
       // Rules that read a character's Lucky Strike Rate (Lucky One, Overflowing Luck…) read the sheet's rate too.
       power: x.base * offenseMult(stats, x.place), lucky: BASE_LUCKY + stats.lucky, sharedBonds: shared(x.u.name),
     })),
-    // Summons on the field, for rules that count them (Strength in Numbers): each instance once, whenever in the
-    // fight it arrives. The Elation Bond's Aha is one of them (as in 2.0.1, ASSUMED).
+    // The squad's summons, each instance once, the Elation Bond's Aha among them. No rule reads the number any more:
+    // Strength in Numbers counts On-Field characters and memosprites, in the fight, as the memosprites arrive
+    // (rules.ts, RuleCombat.strengthInNumbers). Until stage 2 it took this number, ordinary summons and helpers included.
     teamBonds, summonCount + (input.aha ? 1 : 0), promotions,
   ) ?? null;
   if (rules) for (const p of active) {

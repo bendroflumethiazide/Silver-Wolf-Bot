@@ -83,7 +83,11 @@ export interface CombatCtx {
   /** Active Bonds: all, and non-independent (Faction/School) ones. */
   bonds: number;
   sharedBonds: number;
-  /** Memosprites and summons on the field (Strength in Numbers). */
+  /**
+   * The squad's summons, each instance once (fight/squad.ts). No rule reads it since 3.0 stage 2: Strength in Numbers
+   * counts On-Field characters and memosprites, and the fight counts them as the memosprites arrive (see
+   * `RuleCombat.strengthInNumbers`).
+   */
   summons: number;
   /** Average enemy star rating at this node. */
   enemyStar: number;
@@ -100,6 +104,12 @@ export interface CombatCtx {
 export interface RuleCombat {
   delayedReturns?: boolean;
   earlyPush?: boolean;
+  /**
+   * Strength in Numbers, the part "During Combat": `strength` more On/Off-Field Strength while the On-Field characters
+   * and the memosprites on the field are more than `over`. The fight counts them (engine.ts, FightIn.strengthInNumbers);
+   * it is in no stat here, so an estimate made outside a fight does not include it.
+   */
+  strengthInNumbers?: { over: number; strength: number };
   squad: Partial<Stats>;
   per: Map<number, Partial<Stats>>;
   /** Enemy strength multiplier (executes, Heavy Strike, base DMG hits). */
@@ -193,7 +203,12 @@ export function combatRules(names: readonly string[], c: CombatCtx, starUp: Rule
   if (has.has("Onboarding Package") && c.itemGain) for (const u of c.units.filter((x) => x.items.length === 2).slice(0, 4)) unit(u.uid, c.itemGain(u, "recommended"));
   if (has.has("Rise Above All") && c.itemGain) for (const u of c.units.filter((x) => x.items.length >= 3)) unit(u.uid, c.itemGain(u, "privilege"));
   if (has.has("Logistics Overdrive")) { const stars = off.reduce((n, u) => n + u.stars, 0); for (const u of off) unit(u.uid, { off: 0.12 * stars }); }
-  if (has.has("Strength in Numbers")) squad({ str: 0.15 + (on.length + c.summons > 8 ? 0.25 : 0) });
+  // VERIFIED text: "Increases the ally squad's On/Off-Field Strength by 15%. During Combat, when the sum of the ally
+  // squad's on-field characters and memosprites exceeds 8, increases the squad's On/Off-Field Strength by 25%." The
+  // 15% is here. The 25% is the fight's: it counts On-Field characters and the memosprites that have arrived. (Until
+  // stage 2 the 25% was given before the fight from every summon and helper of the squad, memosprite or not, arrived
+  // or not.)
+  if (has.has("Strength in Numbers")) { squad({ str: 0.15 }); out.strengthInNumbers = { over: 8, strength: 0.25 }; }
   if (has.has("Lone Wolf")) for (const u of c.units) if (!u.sharedBonds) unit(u.uid, { str: 1.2, mit: 0.36 });
   if (has.has("Early Push")) out.earlyPush = true;
   if (has.has("Triple Threes")) for (const u of c.units) { const k = Number(thirdTier(u)) + Number(u.cost === 3) + Number(u.items.length >= 3); if (k) unit(u.uid, { spd: 0.1 * k, str: 0.25 * k }); }
@@ -270,7 +285,7 @@ export const RULE_INFO: Record<string, RuleInfo> = {
   "Onboarding Package": { label: "characters with 2 items get a recommended advanced item in combat", handled: ALL, approx: "the first recommended item they don't hold" },
   "Rise Above All": { label: "characters with 3 items: one item privileged in combat", handled: ALL, approx: "their first advanced item" },
   "Logistics Overdrive": { label: "off-field +12% Off-Field Strength per off-field star", handled: ALL },
-  "Strength in Numbers": { label: "+15% strength (+25% with 9+ on-field units and memosprites)", handled: ALL },
+  "Strength in Numbers": { label: "+15% strength (+25% in a fight while more than 8 on-field characters and memosprites are on the field)", handled: ALL },
   "Lone Wolf": { label: "characters with no non-independent Bond: +120% strength, +36% Mitigation", handled: ALL },
   "Early Push": { label: "40% action advance; +60% strength falling 1% per AV", handled: ALL },
   "Triple Threes": { label: "3-star / 3-cost / 3 items: +10% SPD, +25% strength each", handled: ALL },

@@ -202,6 +202,49 @@ export const STAGE2_SYNTHETIC: Record<string, CwCharInfo> = {
       row("Quartet", "Memosprite Skill", 'Use when memosprites take action. Regenerates 20 Energy.\nDeals Wind DMG equal to 200.0%/250.0%/360.0% of "Summer Chorus\'" Max HP to all enemies.', test),
     ],
   }),
+  // A summon that disappears when its owner is knocked down, cannot act while its owner cannot, and advances its
+  // owner's action after its own.
+  "Bolt General": page(4, { on: [
+    row("Lance", "Basic ATK", "Deals Lightning DMG equal to 100%/125%/150% of General's ATK to one designated enemy.", test),
+    row("Banner", "Talent", 'When entering combat, summons "Bolt-Lord." "Bolt-Lord" initially has 120/180/240 SPD and 3 Hits Per Action. When taking action, launches Follow-Up ATK, with each hit dealing Lightning DMG equal to 120%/150%/216% of General\'s ATK to one random enemy.\nWhen General is knocked down, "Bolt-Lord" will disappear.\nWhen General is unable to take action, "Bolt-Lord" is also unable to take action.', test),
+    row("Resonance", "Talent", "After Bolt-Lord takes action, advances General's action by 50% and recovers 1 Skill Point(s).", test),
+  ] }),
+  // A memosprite that both a Skill and an Ultimate summon: it arrives with whichever is used first.
+  "Dawn Medic": page(4, { off: [
+    row("Rainbow", "Skill", "Use during action. Medic acts at 160%/200%/240% SPD\nSummons memosprite Little Mist. Restores HP equal to 8.0%/11.2%/14.4% of Medic's Max HP plus 160/224/288 for all on-field allies (except Little Mist).", test),
+    row("Twilight", "Ultimate", "Use at max Energy.\nSummons memosprite Little Mist. Deals Wind DMG equal to 300%/375%/450% of Medic's ATK to one designated enemy.", test),
+    row("Showers", "Memosprite Skill", "Deals Wind DMG to all enemies by an amount equal to 20%/25%/35% of the tally of healing done by Medic and Little Mist in the current battle, and clears 50% of this tally of healing.", test),
+    row("Sky in Hand", "Memosprite Talent", 'Little Mist maintains 0 SPD, is immune to debuffs, and will not appear in the Action Order.\nLittle Mist gains 1 extra turn and automatically casts "Showers" immediately after Medic uses an ability.', test),
+  ] }),
+  // Rows of the "Summon" Bond in the wording the generic kit reader would otherwise act on (a heal, squad DMG).
+  "Night Warden": page(3, { on: [
+    row("Glaive", "Basic ATK", "Deals Ice DMG equal to 100%/125%/150% of Warden's ATK to one designated enemy.", test),
+    row("Woven", "Summon (New)", 'Takes effect only when the "Summon" Bond is active: After the summons of other characters in the ally squad take action, Warden additionally gains (1/2/3 + 1 × Summon Power) "Memoria." For every 24 "Memoria" gained, restores HP for all on-field allies equal to 6%/8%/10% of Warden\'s Max HP.', test),
+    row("Ablaze", "Summon (New)", 'Takes effect only when the "Summon" Bond is active: Records the non-True DMG dealt by the ally squad to enemies, and provides 20%/30%/50% × Summon Power DMG Amplification for the ally squad. DMG dealt by the ally squad increases by 20%/30%/40%.', test),
+  ] }),
+  // "Increases the ally squad's Max HP": HP Amplification from another kit, for a memosprite's hits sized from Max HP.
+  "Sun Matron": page(2, { off: [row("After Rain", "Talent", "Increases the ally squad's Max HP by 30%/40%/60%.", test)] }),
+};
+
+/**
+ * Twin Dragons' Call (fight/squad.ts infoOf). The real page has one ability group per character, named after them, and
+ * Dan Heng • Permansor Terrae has no page of his own. These rows keep the page's sentence forms; the names inside them
+ * and the amounts are scaffolding. He reads the second group: his Skill designates a "Bondmate", which summons
+ * "Souldragon", whose own action is a Follow-Up ATK on all enemies. The Counter is Imbibitor Lunae's alone.
+ */
+export const TWIN_DRAGONS: CwCharInfo = {
+  cost: 5, field: "both", roles: [], bonds: [], hp: [0, 0, 0], onField: [200, 320, 2000], offField: [0, 0, 0],
+  abilities: [
+    { group: "Dan Heng • Imbibitor Lunae", list: [
+      row("Leap", "Basic ATK", "Deals Imaginary DMG equal to 250%/312%/2,500% of Dan's ATK to one designated enemy.", test),
+      row("Chorus", "Talent", '"Counter": After "Dan" is attacked for a total of 5 times, uses a 7-hit attack that deals Imaginary DMG equal to 640%/800%/6,400% of Dan\'s ATK to the attacker. Starting from the 4th hit, simultaneously deals Imaginary DMG equal to 240%/300%/2,400% of Dan\'s ATK to all other targets.', test),
+    ] },
+    { group: "Dan Heng • Permansor Terrae", list: [
+      row("Omnibus", "Skill", 'Use during action. Terrae acts at 160/200/240% SPD.\nDesignates one on-field ally character as the "Bondmate." When the "Bondmate" uses an attack, "Souldragon\'s" action advances by 15%.', test),
+      row("Forms Unfold", "Talent", 'When an ally target becomes a "Bondmate," Terrae summons "Souldragon" with an initial SPD of 220/280/340 for them.\nWhen "Souldragon" takes action, dispels 1 debuff(s) from all on-field allies. Additionally, launches a Follow-Up ATK that deals Physical DMG equal to 100%/200%/400% of Terrae\'s ATK and 1 instance of Additional DMG of the corresponding Type equal to 100.0%/200.0%/400.0% of the Bondmate\'s ATK to all enemies.', test),
+    ] },
+  ],
+  summaries: [{ name: "Myriad Forms", types: ["Talent", "Basic ATK"], desc: "" }, { name: "This Vessel", types: ["Skill", "Talent"], desc: "" }],
 };
 
 export const STAGE2_PACK: CwPack = {

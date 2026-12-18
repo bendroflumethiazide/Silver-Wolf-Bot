@@ -14,7 +14,7 @@ import type { Stats } from "./combat";
 import type { Profile } from "./engine";
 import type { CwCharInfo } from "./parse";
 import { ELATION_KITS } from "./elation";
-import { namesSummon, readSummons, summonPace, summonRows, SUMMONS_ASSUMED, type SummonKind } from "./fight/summons";
+import { namesSummon, readSummons, summonBondRow, summonPace, summonRows, SUMMONS_ASSUMED, type SummonKind } from "./fight/summons";
 import { namesOthers } from "./fight/targets";
 import { counterRuleAt, counterRuleOf, moveSet } from "./moves";
 
@@ -105,6 +105,14 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
   const seen = new Set<string>();
   const once = (key: string, to: Partial<Stats>, k: keyof Stats, v: number) => { add(to, k, seen.has(key) ? v * 0.15 : v); seen.add(key); };
   for (const a of group.list) {
+    // A row that only works with the "Summon" Bond is NOT PLAYED, with the Bond or without it: no Summon Power, no
+    // "Memoria" from other summons and no recorded healing or damage is kept. Its sentences are listed and shape
+    // nothing. (Until stage 2 the generic patterns below read them like any row: Evernight healed from a row that
+    // needs the Bond, and Cyrene's added squad DMG, whatever the Bonds were.)
+    if (summonBondRow(a)) {
+      for (const sen of a.effect.split(/(?<=[.!])\s+|\n/).map((x) => x.trim()).filter(Boolean)) out.lines.push({ ability: a.name, types: a.types, text: sen, status: "other" });
+      continue;
+    }
     // What a fielded summon does is the summon's (fight/summons.ts): its sentences do not also shape how its owner
     // fights. Defect 2: "When taking action, Numby launches Follow-Up ATK…" gave Topaz a Follow-Up ATK of her own,
     // Little Ica's skill "to all enemies" made Hyacine's own attacks hit everyone, and both stood beside the helper.

@@ -257,6 +257,17 @@ describe("restoring Currency Wars runs", () => {
     for (const bad of [{ amount: 1.5 }, { amount: "8" }, { stacks: -1 }, { stacks: 2.5 }, { to: "" }]) expect(change("resource", (e) => ({ ...e, ...bad })), JSON.stringify(bad)).toBeNull();
     expect(save({ ...fight, units: fight.units.map((u) => (u.name === "Shade" ? { ...u, summon: { ...u.summon, kind: "pet" } } : u)) }).run).toBeNull();
     expect(save({ ...fight, units: fight.units.map((u) => (u.name === "Shade" ? { ...u, summon: { ...u.summon, owner: 7 } } : u)) }).run).toBeNull();
+    // A summon that disappears when its owner is knocked down writes a "dismiss" event (revision of task 4): kept
+    // as it is, and refused without the owner, the summon or the sentence.
+    const left = file.fights.find((r) => r.name === "s2-summon-leaves-and-advances")!.fight;
+    const kept = save(left);
+    expect(kept.error).toBeUndefined();
+    expect(kept.run?.last?.timeline).toEqual(left);
+    const bye = left.events.filter((e) => e.kind === "dismiss");
+    expect(bye.map((e) => [e.from, e.to, e.text])).toEqual([["a0", "a2", "Bolt-Lord disappears: Bolt General was knocked down"]]);
+    const at = left.events.indexOf(bye[0]);
+    for (const field of ["from", "to", "text"] as const)
+      expect(save({ ...left, events: left.events.map((e, i) => { if (i !== at) return e; const bad = { ...e }; delete bad[field]; return bad; }) }).run, `dismiss without ${field}`).toBeNull();
     // A fight saved before stage 2 has neither kind and no owner on its helpers: it loads as it did (the 48 boards above).
   });
 

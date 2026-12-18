@@ -19,8 +19,9 @@
  * A summon is in one of three states, and never in two:
  * 1. The page lists what it deals (a Memosprite Skill, or an action of its own). It deals that, sized like its owner's
  *    kit: its hits are multiples of the owner's 100%-of-ATK hit, and the kit is measured with it (fight/kitSize.ts).
- * 2. The page lists damage for it that the fight cannot play (it needs a count the fight does not keep). It is on the
- *    field, counts as a summon and deals nothing. No ASSUMED share stands in for it.
+ * 2. The page lists damage for it that the fight cannot play (it needs a count or a state the fight does not keep:
+ *    "Newbud" at its limit, the "Fever" state). It is on the field, counts as a summon and deals nothing. No ASSUMED
+ *    share and no assumed schedule stands in for it.
  * 3. The page lists no damage for it at all. It deals the one ASSUMED helper share (SUMMONS_ASSUMED.helperShare).
  *
  * Everything the simulator chooses here is in SUMMONS_ASSUMED, with its reason.
@@ -29,7 +30,7 @@ import { SUMMON_ASSUMED } from "../combat";
 import type { FighterIn } from "../engine";
 import type { CounterRule, Hit } from "../moves";
 import type { CwAbility } from "../parse";
-import type { AbilityCondition, AbilityDef, AbilityEffect } from "./abilityTypes";
+import type { AbilityDef, AbilityEffect } from "./abilityTypes";
 import { allyId } from "./effects";
 
 export const SUMMONS_ASSUMED = {
@@ -52,11 +53,40 @@ export const SUMMONS_ASSUMED = {
    */
   ownerSpd: "the SPD its owner plays at",
   /**
-   * ASSUMED. A memosprite that only acts while a state is on ("Fever") which the fight does not keep: its skill is
-   * available on this share of its turns. Played as availability, not as smaller hits: with 0.5 it uses its skill on
-   * every second turn, starting with the first. (2.0.1 halved the damage of every turn instead.)
+   * ASSUMED. "X% of Evey's Max HP", where Evey's Max HP is a stated share of her owner's: the mode publishes HP
+   * Amplification and no HP or ATK in points, so the hit keeps the stage 1 conversion (MOVES_ASSUMED.statRatio.HP times
+   * that share of the owner's 100%-of-ATK hit) at the Max HP the owner's own page gives them, and grows or shrinks in
+   * proportion to the Max HP the owner really has in the fight (equipment, Bonds, rules, another kit's Max HP bonus).
+   * The reference is `FighterIn.summons.hp`; an input written by hand without one is measured against the Max HP of
+   * the owner's cost with no HP Amplification (ENGINE_ASSUMED.allyHp). Dealing the percentage of the engine's HP
+   * points directly would size the hit from the simulator's own ASSUMED base HP instead of from the owner's Strength.
    */
-  gatedShare: 0.5,
+  hpDamage: "the stated share of Max HP, in proportion to the owner's Max HP in the fight",
+  /**
+   * ASSUMED. A summon whose page says it disappears when its owner is knocked down ("When Jing Yuan is knocked down,
+   * "Lightning-Lord" will disappear") is gone for the rest of the fight: the page summons it once, "when entering
+   * combat", and names no way back after the owner's revive.
+   */
+  gone: "for the rest of the fight",
+  /**
+   * ASSUMED. "When X is unable to take action, its summon is also unable to take action": the summon's turn passes
+   * without an action while its owner is Frozen (the only state here that stops a character from acting), and its
+   * next turn is one interval later.
+   */
+  unable: "its turn passes while its owner is Frozen",
+  /**
+   * ASSUMED. "After the summon takes action, advances its owner's action by 50%": the owner's next turn comes sooner
+   * by that share of one interval of theirs (10000 / SPD), never before the present moment. Once per turn of the
+   * summon on which it acted (an extra turn included).
+   */
+  advance: "share of the owner's interval, after each turn the summon acted on",
+  /**
+   * ASSUMED. Strength in Numbers ("the sum of the ally squad's on-field characters and memosprites exceeds 8"): every
+   * memosprite that has arrived counts, wherever its owner stands; the words can also be read as "on-field
+   * (characters and memosprites)", and a memosprite has no position of its own here. A summon that is no memosprite,
+   * a Bond's helper and Aha are not counted.
+   */
+  counted: "every memosprite that has arrived",
   /**
    * ASSUMED. An extra turn does not grant the next one: at most this many extra turns follow one ordinary turn, even
    * when the resource is back over its threshold at the end of the extra turn. Without it a page whose gain is not
@@ -88,8 +118,10 @@ export const SUMMONS_ASSUMED = {
   /**
    * ASSUMED. A summon that a Skill row summons arrives with its owner's first turn move, and one an Ultimate row
    * summons with the first Ultimate. Any other row ("When entering combat", a Talent): at the start of the fight.
+   * A summon that several rows summon arrives with whichever of them is used first. One summoned "when an ally
+   * becomes a Bondmate" arrives with the move of the row that designates the Bondmate.
    */
-  arrival: "with the move of the row that summons it",
+  arrival: "with the move of the row that summons it, whichever comes first",
   /**
    * ASSUMED. "Gains 1 extra turn … immediately after its owner uses an ability" (a memosprite with 0 SPD): once per
    * turn of its owner, after everything that turn did (its heal included). An Ultimate cast in the same turn is not a
@@ -120,6 +152,8 @@ export interface SummonText {
   arrives: SummonArrival;
   /** The row and the sentence that summon it. */
   ability: string; sentence: string;
+  /** Other occasions that summon it too (its owner's Ultimate beside their Skill): it arrives with whichever is first. */
+  also?: Exclude<SummonArrival, "start" | "state">[];
   /** Why it is not fielded (arrives "state"). */
   why?: string;
   /** Named copies of a group ("Summer Songbirds": Bessie, Drummie, Paddie), each with its own arrival. */
@@ -128,8 +162,14 @@ export interface SummonText {
   hp?: number; hpOf?: string;
   /** SPD as a share of its owner's (1.6 = 160%), or in points. Absent: the page gives none. */
   spd?: { share: number } | { points: number };
-  /** It only acts while a state is on. */
-  gated: boolean;
+  /** It only acts while a state is on, and `gate` names that state ("Fever"). The fight keeps no such state. */
+  gated: boolean; gate?: string;
+  /** "When X is knocked down, it will disappear." */
+  leaves?: "owner-down";
+  /** "When X is unable to take action, it is also unable to take action." */
+  needsOwner?: true;
+  /** "After it takes action, advances X's action by 50%": 0.5. */
+  advancesOwner?: number;
   /** The resource its turns feed: points at the end of each of its turns, and the count that grants an extra turn. */
   resource?: { name: string; gain: number; need?: number; extraSkill?: string };
   /** "clock": it takes turns at its SPD. "owner-ability": it has none and acts after its owner does. */
@@ -145,7 +185,7 @@ export interface SummonText {
    * its SPD (and Hits Per Action), its Max HP share, the points its turn brings, the extra turn, acting after its
    * owner, acting with its owner's Ultimate.
    */
-  said: { spd?: string; hp?: string; gain?: string; need?: string; auto?: string; ultimate?: string };
+  said: { spd?: string; hp?: string; gain?: string; need?: string; auto?: string; ultimate?: string; leaves?: string; needsOwner?: string; advance?: string };
 }
 
 /** One thing a summon does, with the page's amounts. */
@@ -174,11 +214,22 @@ export interface SummonDef {
   name: string;
   kind: SummonKind;
   arrives: Exclude<SummonArrival, "state">;
+  /** Further occasions that bring it in; it arrives once, with the first of them all. */
+  also?: Exclude<SummonArrival, "start" | "state">[];
+  /** Why it takes no turns although it is on the field (it only acts in a state the fight does not keep). */
+  waits?: string;
+  /** It disappears when its owner is knocked down, and does not come back (SUMMONS_ASSUMED.gone). */
+  leaves?: "owner-down";
+  /** Its turn passes without an action while its owner cannot act (SUMMONS_ASSUMED.unable). */
+  needsOwner?: true;
   /** SPD in points (0: no turns of its own), or as a share of its owner's SPD as the owner plays. */
   spd: { points: number } | { share: number };
   /** Whether the page states that SPD. */
   spdFrom: "page" | "ASSUMED";
-  /** Max HP as a share of its owner's, when the page states it (already in the size of its hits). */
+  /**
+   * Max HP as a share of its owner's, when the page states it: the Max HP of its unit, and what its hits sized from
+   * Max HP stand on (SUMMONS_ASSUMED.hpDamage).
+   */
   hp?: number;
   /** What it does, played by the fight's dispatcher. Empty: it is on the field and deals nothing. */
   abilities: AbilityDef[];
@@ -226,13 +277,26 @@ export function readSummons(rows: readonly Pick<CwAbility, "name" | "types" | "e
       const before = sen.slice(0, m.index);
       const clause = before.slice(Math.max(0, before.lastIndexOf(", and ")));
       const state = /\bif\b[^,]*?\b\d+ or (?:higher|more)\b/i.exec(clause);
-      const arrives: SummonArrival = state ? "state"
+      // 'When an ally target becomes a "Bondmate," X summons "Souldragon"': with the move of the row that designates
+      // one ('Designates one on-field ally character as the "Bondmate"'). Without such a row nobody ever becomes one.
+      const mark = /When an? (?:on-field )?ally (?:target|character) becomes (?:a |an |the )?"([^"]+?)[.,]?"/i.exec(before);
+      const marker = mark ? list.find((x) => new RegExp(String.raw`Designates[^.]*? as (?:a |an |the )?"${esc(mark[1])}`, "i").test(x.effect)) : undefined;
+      const byRow = (t: string): SummonArrival => (/Ultimate/i.test(t) ? "owner-ultimate" : /Skill|Basic ATK/i.test(t) ? "owner-move" : "start");
+      const arrives: SummonArrival = state || (mark && !marker) ? "state"
+        : marker ? byRow(marker.types.join(" "))
         : /When entering combat|At the start of (?:the )?(?:battle|combat)/i.test(sen) || /Memosprite/i.test(types) ? "start"
-        : /Ultimate/i.test(types) ? "owner-ultimate" : /Skill|Basic ATK/i.test(types) ? "owner-move" : "start";
-      const why = state ? `${state[0].replace(/^if\s+/i, "needs ").trim()}, which the fight does not keep` : undefined;
+        : byRow(types);
+      const why = state ? `${state[0].replace(/^if\s+/i, "needs ").trim()}, which the fight does not keep`
+        : mark && !marker ? `needs an ally to become "${mark[1]}", which no row of the kit does` : undefined;
       let s = out.find((x) => x.name === name);
       if (!s) { s = { name, kind: "summon", arrives, ability: a.name, sentence: sen, why, gated: false, acts: "clock", said: {} }; out.push(s); }
-      else if (RANK[arrives] < RANK[s.arrives]) { s.arrives = arrives; s.ability = a.name; s.sentence = sen; s.why = why; }
+      else if (arrives !== s.arrives && arrives !== "state") {
+        // Summoned by more than one row (a Skill and an Ultimate): every occasion is kept, and it arrives with the
+        // first that happens. The earliest kind stays the one the record is named for.
+        const later = RANK[arrives] < RANK[s.arrives] ? s.arrives : arrives;
+        if (RANK[arrives] < RANK[s.arrives]) { s.arrives = arrives; s.ability = a.name; s.sentence = sen; s.why = why; }
+        if (later !== "state" && later !== "start" && !s.also?.includes(later)) s.also = [...(s.also ?? []), later];
+      }
       if (m[1]) s.kind = "memosprite";
       if (member && !s.members?.some((x) => x.name === member)) s.members = [...(s.members ?? []), { name: member, arrives, ...(why && { why }) }];
     }
@@ -241,6 +305,8 @@ export function readSummons(rows: readonly Pick<CwAbility, "name" | "types" | "e
   // A page with Memosprite Skills and no sentence that summons anyone: the memosprite is there all the same.
   if (!out.length && memoRows.some((a) => /Memosprite Skill/i.test(a.types.join(" ")))) out.push({ name: "Memosprite", kind: "memosprite", arrives: "start", ability: memoRows[0].name, sentence: "", gated: false, acts: "clock", said: {} });
   for (const s of out) if (new RegExp(String.raw`[Mm]emosprite "?${esc(s.name)}`).test(all)) s.kind = "memosprite";
+  // On the field from the start: no later occasion can be the first.
+  for (const s of out) if (s.arrives === "start" || s.arrives === "state") delete s.also;
   const fielded = out.filter((s) => s.arrives !== "state");
   // "summons Netherwing" beside rows typed "Memosprite Talent": the kit's one summon is that memosprite.
   if (memoRows.length && fielded.length === 1 && !out.some((s) => s.kind === "memosprite")) fielded[0].kind = "memosprite";
@@ -272,6 +338,19 @@ export function readSummons(rows: readonly Pick<CwAbility, "name" | "types" | "e
       const now = aliases(s.name).map((n) => new RegExp(String.raw`"?${esc(n)}"? immediately launches its Talent['’]s Follow-Up ATK`).exec(a.effect)).find(Boolean);
       if (now) { s.withUltimate = a.name; s.said.ultimate = now[0]; break; }
     }
+    for (const n of aliases(s.name)) {
+      const q = String.raw`"?${esc(n)}"?`;
+      // 'When Jing Yuan is knocked down, "Lightning-Lord" will disappear.', 'When Topaz is downed, Numby disappears.'
+      const gone = new RegExp(String.raw`When [^.,]*? is (?:knocked down|downed), ${q} (?:will )?disappears?`).exec(all);
+      if (gone && !s.leaves) { s.leaves = "owner-down"; s.said.leaves = gone[0]; }
+      // 'When Jing Yuan is unable to take action, "Lightning-Lord" is also unable to take action.'
+      const unable = new RegExp(String.raw`When [^.,]*? is unable to take action, ${q} is also unable to take action`).exec(all);
+      if (unable && !s.needsOwner) { s.needsOwner = true; s.said.needsOwner = unable[0]; }
+      // 'After Lightning-Lord takes action, advances Jing Yuan's action by 50%': its owner, named. An advance for
+      // "an ally" or "the target" is not read here.
+      const adv = new RegExp(String.raw`After ${q} takes action, advances (?!(?:an? |the |one |all )?(?:ally|allies|target|teammate|on-field))[^.,]*?['’]s action by (\d[\d.]*)%`).exec(all);
+      if (adv && s.advancesOwner === undefined) { s.advancesOwner = Number(adv[1]) / 100; s.said.advance = adv[0]; }
+    }
   }
   // 'At the end of the memosprite Evey's turn, … Evernight is granted 8 "Memoria."'
   const gain = /At the end of [^.,]*?turn,[^.]*?(?:is granted|gains?) (\d+) "([^"]+?)[.,]?"/i.exec(all);
@@ -290,7 +369,10 @@ export function readSummons(rows: readonly Pick<CwAbility, "name" | "types" | "e
   const auto = /gains 1 extra turn and automatically casts "([^"]+?)[.,]?" immediately after [^.]*?uses an ability/i.exec(all);
   if (auto) { const s = about(all.slice(Math.max(0, auto.index - 60), auto.index + auto[0].length)); if (s) { s.acts = "owner-ability"; s.autoSkill = auto[1]; s.said.auto = auto[0]; } }
   // 'the "Summer Songbirds" and a countdown will appear on the Action Order', 'will not enter her turn until the "Fever" state ends'.
-  if (memo && memo.acts === "clock" && /appear on the Action Order|will not enter (?:her|his|their|its) turn until/i.test(all)) memo.gated = true;
+  // It is on the Action Order only in that state. The fight keeps no such state, so it never acts (it is not replaced
+  // by a schedule of the simulator's own: the first version let it act on every second turn from the first).
+  const gate = /While in the "([^"]+)" state, the [^.]*? appear on the Action Order/i.exec(all) ?? /will not enter (?:her|his|their|its) turn until the "([^"]+)" state ends/i.exec(all);
+  if (memo && memo.acts === "clock" && gate) { memo.gated = true; memo.gate = gate[1]; }
   return out;
 }
 
@@ -336,11 +418,13 @@ export const namesSummon = (sentence: string, summons: readonly SummonText[]) =>
 
 /**
  * The sentence gives a fielded summon an extra turn or moves its action forward ("grants memosprite Evey an extra
- * turn", "Little Ica gains 1 extra turn", "Numby's action advances by 50%"). That is the summon's own pace: the fight
- * plays the extra turn where it keeps what the page ties it to, and it is never an advance for some other ally.
+ * turn", "Little Ica gains 1 extra turn", "Numby's action advances by 50%"), or ties an advance to the summon's own
+ * action ("After Lightning-Lord takes action, advances Jing Yuan's action by 50%"). That is the summon's own pace: the
+ * fight plays it where it keeps what the page ties it to, and it is never an advance for some other ally on the
+ * owner's turn.
  */
 export const summonPace = (sentence: string, summons: readonly SummonText[]) =>
-  summons.some((s) => s.arrives !== "state" && aliases(s.name).some((n) => new RegExp(String.raw`${esc(n)}"?(?:['’]s action (?:is )?advance| (?:an |gains \d+ )extra turn)`).test(sentence)));
+  summons.some((s) => s.arrives !== "state" && aliases(s.name).some((n) => new RegExp(String.raw`${esc(n)}"?(?:['’]s"? action (?:is )?advance| (?:an |gains \d+ )extra turn)|After "?${esc(n)}"? takes action, advances`).test(sentence)));
 
 /** A summon whose damage is part of its owner's measured kit: it deals listed hits (not the ASSUMED share, not a tally). */
 export const measuredSummon = (s: SummonDef) => s.share === undefined && s.abilities.some((a) => a.effects.some((x) => x.kind === "hits"));
@@ -352,8 +436,6 @@ export function summonDefs(list: readonly SummonMoves[] | undefined, stars: numb
   for (const s of list ?? []) {
     if (s.arrives === "state") continue;
     const abilities: AbilityDef[] = [];
-    // Availability in a state the fight does not keep: every 1/gatedShare-th turn, from the first.
-    const gate: AbilityCondition[] = s.gated ? [{ kind: "own-action", every: Math.max(1, Math.round(1 / SUMMONS_ASSUMED.gatedShare)), at: 0 }] : [];
     const extra = s.skills.some((k) => k.when === "extra");
     const ids = new Set<string>();
     for (const k of s.skills) {
@@ -373,7 +455,7 @@ export function summonDefs(list: readonly SummonMoves[] | undefined, stars: numb
       if (k.when === "owner-ability") abilities.push({ ...base, trigger: { on: "turn-end", scope: "master", count: 1 } });
       else if (k.when === "extra") abilities.push({ ...base, trigger: { on: "own-turn", scope: "self", count: 1 }, conditions: [{ kind: "turn", extra: true }] });
       else {
-        abilities.push({ ...base, trigger: { on: "own-turn", scope: "self", count: 1 }, ...((gate.length || extra) && { conditions: [...gate, ...(extra ? [{ kind: "turn" as const, extra: false }] : [])] }) });
+        abilities.push({ ...base, trigger: { on: "own-turn", scope: "self", count: 1 }, ...(extra && { conditions: [{ kind: "turn" as const, extra: false }] }) });
         // "X immediately launches its Talent's Follow-Up ATK" in its owner's Ultimate row: the same action once more,
         // right after that Ultimate (the summon stands after its owner in the fight's order). An attack of its own.
         if (s.withUltimate && !k.tally) abilities.push({ ...base, id: `${id}:ultimate`, source: `${source}, with its owner's Ultimate (${s.withUltimate})`, trigger: { on: "ultimate", scope: "master", count: 1 } });
@@ -385,8 +467,12 @@ export function summonDefs(list: readonly SummonMoves[] | undefined, stars: numb
       id: "extra-turn", source: `${s.name}: an extra turn at ${r.need} "${r.name}"`, trigger: { on: "turn-end", scope: "self", count: 1 },
       conditions: [{ kind: "resource", name: r.name, min: r.need }], caps: { betweenOwnTurns: SUMMONS_ASSUMED.extraTurns }, effects: [{ kind: "extra-turn" }],
     });
-    // No damage on the page at all: the one ASSUMED helper share. Damage the fight cannot play: nothing stands in.
-    const helper = !s.skills.length && !s.unplayed.length;
+    // "After it takes action, advances its owner's action by 50%" (SUMMONS_ASSUMED.advance).
+    if (s.advancesOwner && !s.gated) abilities.push({ id: "advance:owner", source: `${s.name}: advances its owner's action by ${pct(s.advancesOwner)} after it acts`, trigger: { on: "turn-end", scope: "self", count: 1 }, effects: [{ kind: "advance", share: s.advancesOwner, to: "master" }] });
+    // No damage on the page at all: the one ASSUMED helper share. Damage the fight cannot play: nothing stands in,
+    // and a summon that only acts in a state the fight does not keep gets no share either.
+    const helper = !s.skills.length && !s.unplayed.length && !s.gated;
+    const waits = s.gated ? `it only acts in the "${s.gate ?? "its"}" state, which the fight does not keep` : undefined;
     if (helper) abilities.push({ id: "helper", source: `${s.name}: ASSUMED share of its owner's offence`, path: "helper", trigger: { on: "own-turn", scope: "self", count: 1 }, target: { main: "weakest", fallback: "weakest" }, effects: [{ kind: "attack", mult: 1, aoe: false }] });
     const spd = s.spd ?? (helper ? { points: SUMMONS_ASSUMED.helperSpd } : { share: SUMMONS_ASSUMED.unstatedSpd });
     const members = s.members?.filter((m) => m.arrives !== "state").map((m) => m.name);
@@ -396,14 +482,17 @@ export function summonDefs(list: readonly SummonMoves[] | undefined, stars: numb
       members?.length ? members.join(", ") : "",
       "points" in spd ? (spd.points ? `${spd.points} SPD${s.spd ? "" : " (ASSUMED)"}` : "no turns of its own") : `${pct(spd.share)} of its owner's SPD${s.spd ? "" : " (ASSUMED)"}`,
       s.hp !== undefined ? `Max HP ${pct(s.hp)} of its owner's` : "",
-      s.arrives === "owner-move" ? "arrives with its owner's first move" : s.arrives === "owner-ultimate" ? "arrives with its owner's first Ultimate" : "",
-      s.gated ? `acts on ${pct(SUMMONS_ASSUMED.gatedShare)} of its turns (ASSUMED: the state it needs is not kept)` : "",
+      s.also?.length ? "arrives with its owner's first move or Ultimate, whichever is first" : s.arrives === "owner-move" ? "arrives with its owner's first move" : s.arrives === "owner-ultimate" ? "arrives with its owner's first Ultimate" : "",
+      waits ? `takes no turns: ${waits}` : "",
+      s.leaves ? "disappears for the rest of the fight when its owner is knocked down" : "",
+      s.needsOwner ? "cannot act while its owner cannot" : "",
       helper ? "ASSUMED share of its owner's offence (the page lists no damage for it)" : "",
       !s.skills.length && s.unplayed.length ? "deals nothing: the damage the page lists for it is not played" : "",
       absent?.length ? `not fielded: ${absent.join("; ")}` : "",
     ].filter(Boolean).join(" · ");
     out.push({
-      name: s.name, kind: s.kind, arrives: s.arrives, spd, spdFrom: s.spd ? "page" : "ASSUMED", ...(s.hp !== undefined && { hp: s.hp }), abilities,
+      name: s.name, kind: s.kind, arrives: s.arrives, ...(s.also?.length && { also: s.also }), ...(waits && { waits }), ...(s.leaves && { leaves: s.leaves }), ...(s.needsOwner && { needsOwner: true as const }),
+      spd, spdFrom: s.spd ? "page" : "ASSUMED", ...(s.hp !== undefined && { hp: s.hp }), abilities,
       ...(helper && { share: SUMMONS_ASSUMED.helperShare[Math.min(SUMMONS_ASSUMED.helperShare.length, Math.max(1, stars)) - 1] }),
       ...(members?.length && { members }), ...(absent?.length && { absent }), note,
     });
@@ -411,16 +500,20 @@ export function summonDefs(list: readonly SummonMoves[] | undefined, stars: numb
   return out;
 }
 
-export interface FieldedSummon { owner: number; def: SummonDef; fighter: FighterIn }
+export interface FieldedSummon { owner: number; def: SummonDef; fighter: FighterIn; hpScale: number; mult: number }
 /**
  * The summon actors of a fight: one per record of each fighting character's `profile.summons`, in board order.
  * `ownerSpd`: the SPD (in points) the owner plays at. A summon is sized from its owner:
  * - listed hits: the owner's 100%-of-ATK hit (they are one kit, measured together);
  * - the ASSUMED share: that share of the owner's offence per 100 Action Value (`FighterIn.summons.base`; 0 without one);
  * - neither (a tally, or nothing played): no hit of its own.
- * Both are multiplied by what the squad adds to its summons (`FighterIn.summons.mult`, the Summon Bond).
+ * Both are multiplied by what the squad adds to its summons (`FighterIn.summons.mult`, the Summon Bond). A healing
+ * tally is not sized from a hit: the fight multiplies its damage by the same figure when it is dealt.
+ * Max HP: the stated share of its owner's Max HP in this fight (1 when the page states none; a summon is never
+ * targeted). `hpScale`: what its hits sized from Max HP are multiplied by (SUMMONS_ASSUMED.hpDamage); `baseHp` is the
+ * Max HP of a cost with no HP Amplification, the reference for an owner whose input gives none.
  */
-export function fieldSummons(allies: readonly FighterIn[], ownerSpd: (i: number) => number): FieldedSummon[] {
+export function fieldSummons(allies: readonly FighterIn[], ownerSpd: (i: number) => number, baseHp?: (cost: number) => number): FieldedSummon[] {
   const out: FieldedSummon[] = [];
   allies.forEach((f, i) => {
     if (f.idle || f.summon) return;
@@ -428,8 +521,9 @@ export function fieldSummons(allies: readonly FighterIn[], ownerSpd: (i: number)
       const spd = "points" in def.spd ? def.spd.points : ownerSpd(i) * def.spd.share;
       const mult = f.summons?.mult ?? 1;
       const hit = def.share !== undefined ? (spd > 0 ? (f.summons?.base ?? 0) * def.share * mult * 100 / spd : 0) : measuredSummon(def) ? f.hit * mult : 0;
-      out.push({ owner: i, def, fighter: {
-        name: def.name, cost: 3, stars: 1, place: "on", hit, spd: 0, maxHp: 1, mit: 0, lucky: 0, luckyDmg: 0,
+      const ref = f.summons?.hp ?? baseHp?.(f.cost) ?? f.maxHp;
+      out.push({ owner: i, def, hpScale: ref > 0 ? f.maxHp / ref : 1, mult, fighter: {
+        name: def.name, cost: 3, stars: 1, place: "on", hit, spd: 0, maxHp: def.hp !== undefined ? f.maxHp * def.hp : 1, mit: 0, lucky: 0, luckyDmg: 0,
         summon: { emoji: "✨", bond: `${f.name}'s kit`, spd, note: def.note, owner: allyId(i), kind: def.kind },
       } });
     }

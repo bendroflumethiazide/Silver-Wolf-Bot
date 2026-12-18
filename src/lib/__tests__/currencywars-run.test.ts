@@ -2846,7 +2846,9 @@ describe("2.0.1: damage forms the move reader used to skip (moves.ts)", () => {
     expect(raw(eve.moves!.turn)).toEqual([[2, "one", 1]]);
     expect(eve.summons!.map((s) => [s.name, s.kind, s.arrives, s.spd, s.hp, s.share])).toEqual([["Evey", "memosprite", "start", { share: 1.6 }, 0.5, undefined]]);
     expect(profileSummary(eve).join(" · ")).toMatch(/Evey \(memosprite · 160% of its owner's SPD · Max HP 50% of its owner's\): each turn: 50% Max HP to one enemy/);
-    // A memosprite that only acts in a state ("Fever"): its skill on a share of turns, at the owner's own "acts at" SPD.
+    // A memosprite that only acts in a state ("Fever") which the fight does not keep: it is read with its stated
+    // values and its skill is NOT PLAYED. (2.0.1 halved every hit of it, and the first stage 2 version let it act on
+    // every second turn: both stood in for a state nothing had established.)
     const robin = kitInfo([
       ["Strums", "Skill (Change)", "Use during action. Robin acts at 160%/200%/240% SPD.\nSummons the memosprite \"Summer Songbirds\" Bessie."],
       ["Wings", "Talent (Change)", 'Memosprite "Summer Songbirds" has an initial Max HP equal to 70% of Robin\'s Max HP and an initial SPD equal to 180% of Robin\'s SPD. Robin will not enter her turn until the "Fever" state ends.'],
@@ -2855,14 +2857,17 @@ describe("2.0.1: damage forms the move reader used to skip (moves.ts)", () => {
     const r = moveSet(robin, 1, "off");
     expect(r.turn).toBeUndefined();
     expect(r.spdMult).toBe(1.6); // the owner's own "acts at 160% SPD"
-    expect(r.summons![0]).toMatchObject({ name: "Summer Songbirds", kind: "memosprite", arrives: "owner-move", hp: 0.7, spd: { share: 1.8 }, gated: true, members: [{ name: "Bessie", arrives: "owner-move" }] });
-    expect(raw(r.summons![0].skills[0].hits)).toEqual([[2, "all", 1]]);
-    // The hit is the whole listed amount at the memosprite's own Max HP. The half (ASSUMED) is in when it may act:
-    // on every second turn of its own, the first included.
-    expect(r.summons![0].skills[0].hits[0].mult).toBeCloseTo(2 * A.statRatio.HP * 0.7);
-    expect(A.memospriteShare).toBe(0.5);
+    expect(r.summons![0]).toMatchObject({ name: "Summer Songbirds", kind: "memosprite", arrives: "owner-move", hp: 0.7, spd: { share: 1.8 }, gated: true, gate: "Fever", members: [{ name: "Bessie", arrives: "owner-move" }] });
+    expect(r.summons![0].skills).toEqual([]);
+    const quartet = `Deals Wind DMG equal to 200.0%/250.0%/360.0% of "Summer Songbirds'" Max HP to all enemies.`;
+    const why = `Summer Songbirds only acts in the "Fever" state, which the fight does not keep`;
+    expect(r.summons![0].unplayed).toEqual([{ name: "Quartet", text: quartet, why }]);
+    expect(r.unread).toContainEqual({ text: quartet, why });
+    expect(A).not.toHaveProperty("memospriteShare");
     const songbirds = profileOf(robin, "Robin", 1, "off", 1, { turn: [2, 3, 4], ult: [3, 4, 5] }).summons![0];
-    expect(songbirds.abilities.map((a) => [a.id, a.conditions])).toEqual([["helper:Quartet", [{ kind: "own-action", every: 2, at: 0 }]]]);
+    expect(songbirds.abilities).toEqual([]);
+    expect(songbirds.waits).toBe(`it only acts in the "Fever" state, which the fight does not keep`);
+    expect(songbirds.share).toBeUndefined();
   });
 
   it('"ATK × (0.3 × Break Effect + 300%)" is a hit that grows with the attacker\'s Break Effect', () => {

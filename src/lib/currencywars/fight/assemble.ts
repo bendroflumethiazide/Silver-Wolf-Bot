@@ -37,7 +37,7 @@ export function assembleFight(ctx: AssemblyContext, rng: () => number) {
   // DMG_SCALE only makes the numbers read like the game's (a 1-cost hits for about a thousand); it scales DMG and enemy HP alike.
   // Nothing else is in it: 2.0.1 also multiplied every hit by a share of Pearl's Repellency, a defensive effect.
   const squadMult = ENGINE_ASSUMED.dmgScale;
-  const changingStats = tp.express?.railCap || tp.summons.some((s) => s.quintet) || tp.rules?.earlyPush || tp.rules?.delayedReturns;
+  const changingStats = tp.express?.railCap || tp.summons.some((s) => s.quintet) || tp.rules?.earlyPush || tp.rules?.delayedReturns || tp.rules?.strengthInNumbers;
   const fighter = (p: ResolvedFighter): FighterIn => {
     const ks = p.measurement;
     // ASSUMED existing conversion: offensive Strength × damage scale / measured kit factor.
@@ -54,8 +54,13 @@ export function assembleFight(ctx: AssemblyContext, rng: () => number) {
       ...(changingStats && p.eligible ? { initial: { strength: 1 + p.stats[p.place] + p.stats.str, dmg: p.stats.dmg } } : {}),
       items: p.items.length, plotArmor: p.plotArmor, profile: p.profile, idle: !p.eligible,
       // The character's own kit summons are fielded by the fight from `profile.summons` (fight/summons.ts). The squad
-      // only adds what they are sized from: the ASSUMED helper share's base and the Summon Bond's multiplier.
-      ...(p.eligible && p.profile?.summons?.length ? { summons: { base: p.offense * squadMult, mult: tp.summons.find((m) => m.kit?.uid === p.uid)?.kit?.mult ?? 1 } } : {}),
+      // only adds what they are sized from: the ASSUMED helper share's base, the Summon Bond's multiplier, and the Max
+      // HP the character has from their own page alone (a summon's hit sized from Max HP grows with the HP
+      // Amplification the squad adds on top of it: SUMMONS_ASSUMED.hpDamage).
+      ...(p.eligible && p.profile?.summons?.length ? { summons: {
+        base: p.offense * squadMult, mult: tp.summons.find((m) => m.kit?.uid === p.uid)?.kit?.mult ?? 1,
+        hp: (ENGINE_ASSUMED.allyHp.base + ENGINE_ASSUMED.allyHp.perCost * p.cost) * Math.max(0.3, 1 + p.ownHp),
+      } } : {}),
     };
   };
   const allies = tp.per.map(fighter);
@@ -121,6 +126,7 @@ export function assembleFight(ctx: AssemblyContext, rng: () => number) {
     affixes: active, idleItems: ctx.idleItems, summoned: 0,
     ...(tp.rules?.earlyPush ? { earlyPush: true } : {}),
     ...(tp.rules?.delayedReturns ? { delayedReturns: true } : {}),
+    ...(tp.rules?.strengthInNumbers ? { strengthInNumbers: tp.rules.strengthInNumbers } : {}),
     ...(elation ? { elation } : {}),
   };
   return { input, enemyNames, weak, node };

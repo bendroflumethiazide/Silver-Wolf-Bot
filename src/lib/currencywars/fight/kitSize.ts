@@ -25,9 +25,11 @@ function measure(play: typeof simulateFight, whole: Profile, ref: Required<Refer
   const { limit, spd, boss, enemySpd, energy } = ref;
   const kept = whole.summons?.filter(measuredSummon);
   const profile: Profile = whole.summons ? { ...whole, summons: kept } : whole;
+  // `summons.hp`: the reference Max HP is the subject's own, so a summon's hit sized from Max HP is measured as the
+  // page lists it (the oversized HP of the reference fight is no HP Amplification).
   const ally = (name: string, p?: Profile): FighterIn => ({
     name, cost: 3, stars: 1, place: "on", hit: 1, spd, maxHp: 1e9, mit: 0, lucky: 0, luckyDmg: 0,
-    profile: p, energy: p ? energy : 0,
+    profile: p, energy: p ? energy : 0, ...(p?.summons?.length && { summons: { base: 0, mult: 1, hp: 1e9 } }),
   });
   const enemies: EnemyIn[] = boss
     ? [{ name: "boss", boss: true, hp: 1e9, atk: 1, spd: enemySpd, wave: 1, phases: 1 }]

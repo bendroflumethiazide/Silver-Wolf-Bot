@@ -20,7 +20,7 @@
  * Break, the enemy's HP, an Ultimate's own state), so the Data check and the audit can list it.
  */
 import { groupFor } from "./abilities";
-import { readSummons, summonRows, SUMMONS_ASSUMED, type SummonMoves, type SummonSkill } from "./fight/summons";
+import { readSummons, summonRows, type SummonMoves, type SummonSkill } from "./fight/summons";
 import { reach, TARGET_WORDS, targetOf, type Target } from "./fight/targets";
 import type { CwCharInfo } from "./parse";
 
@@ -52,8 +52,6 @@ export const MOVES_ASSUMED = {
   stackedExtra: 1,
   /** An extra hit that follows one chosen ally's attacks ("After the character with "Military Merit" uses an attack"): once per this many ally attacks. */
   partnerEvery: 3,
-  /** A memosprite that only acts while a state is on ("Fever"): its skill is used on this share of turns (kept in fight/summons.ts). */
-  memospriteShare: SUMMONS_ASSUMED.gatedShare,
   /** Share of a fight a Zone or mark that adds "True DMG equal to X% of the original DMG" is up. */
   shareUptime: 0.75,
   /**
@@ -213,6 +211,8 @@ const sentences = (text: string) => text.split(/(?<=[.!])\s+|(?<=[.!]["”])\s+(
 
 /** A resource a kit counts ("Memoria"): how many points a turn brings and how many it takes to spend them. */
 export type Resources = Record<string, { gain?: number; need?: number }>;
+/** A hit sized from the stat of an ally the kit designates ("of the Bondmate's ATK"). */
+export const BONDMATE_STAT = /of (?:the )?"?Bondmate"?['’]s (?:ATK|Max HP|DEF)/i;
 const FORMULA = /(?:DMG|damage) equal to [^.;(]*?ATK \((\d[\d.]*) × Break Effect \+ (\d[\d.,]*)%\)/i;
 
 /** Every damage instance in one ability row, for a star rating. */
@@ -246,6 +246,9 @@ export function readHits(text: string, stars: number, res: Resources = {}): { hi
       const raw = starPct(m[1], stars);
       // A listed zero at four stars is still a move. Dropping it would substitute the typical attack.
       if (!(raw > 0) && !(stars === 4 && raw === 0)) return;
+      // "…Additional DMG … equal to 100% of the Bondmate's ATK": sized from another ally's ATK, and the fight designates
+      // no Bondmate. Not a hit of this kit's (the coverage record lists it as NOT PLAYED).
+      if (BONDMATE_STAT.test(m[0])) return;
       // Shields ("blocks DMG equal to …"), healing, and DMG re-triggered from other effects aren't hits of their own.
       if (/shield|blocks?\b|absorb|restores? HP|of their original DMG|of the DMG dealt/i.test(before.slice(-60) + m[0])) return;
       // "deals 4 instances of DMG, with each instance dealing …" / "6 additional instance(s) of damage, each dealing …".
@@ -261,7 +264,8 @@ export function readHits(text: string, stars: number, res: Resources = {}): { hi
       // "For every 5 stack(s), after X uses his Skill to attack, deals 1 instance": the stacks build over the whole run.
       if (/^For every \d+ stack/i.test(sen)) count *= MOVES_ASSUMED.stackedExtra;
       // "deals True DMG equal to 8% of X's Max HP and Ice DMG equal to 30% of X's Max HP to all enemies": one target for both.
-      const joined = !!found[i + 1] && /^\s*,?\s*and (?:\w+ )?$/i.test(after);
+      // Also "…DMG equal to 100% of X's ATK and 1 instance of Additional DMG … equal to 100% of Y's ATK to all enemies".
+      const joined = !!found[i + 1] && /^\s*,?\s*and (?:\d+ instance(?:\(s\)|s)? of )?(?:\w+ )?$/i.test(after);
       const target = targetOf(joined ? sen.slice(end, end + 200) : after.slice(0, 90), before.slice(-70));
       let cond = /already|marked|inflicted with|that (?:is|are) |Slowed|if the target/i.test(after.slice(0, 80)) && /additional/i.test(before + m[0]) ? MOVES_ASSUMED.conditional : 1;
       // "there is a 1% chance to directly trigger …": a stated fixed chance counts as written, otherwise a small share.
@@ -377,6 +381,13 @@ function compile(info: CwCharInfo, stars: number, place: "on" | "off", cost?: nu
   const memosprite = summons.find((s) => s.kind === "memosprite" && s.arrives !== "state");
   /** One sentence's hits become a summon's: joined to the skill of the same row and occasion. */
   const give = (s: SummonMoves, a: { name: string; effect: string }, r: ReturnType<typeof readHits>[number], memo: boolean) => {
+    // It only acts in a state the fight does not keep ("Fever": every named copy on the field). The damage stays the
+    // summon's and is not played: no schedule of the simulator's own stands in for the state.
+    if (s.gated) {
+      s.unplayed.push({ name: a.name, text: r.sentence, why: `${s.name} only acts in the "${s.gate ?? "its"}" state, which the fight does not keep` });
+      out.moves.push({ kind: "summon", name: a.name, hits: r.hits, text: r.sentence });
+      return;
+    }
     // "X% of Evey's Max HP": the memosprite's own Max HP, the stated share of its owner's. A hit the page sizes from
     // the owner's Max HP ("of Castorice's Max HP") is taken as written (stage 1 applied the share to both).
     const owners = s.hpOf ? new RegExp(String.raw`of ${s.hpOf.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}['’]s Max HP`).test(r.sentence) : false;

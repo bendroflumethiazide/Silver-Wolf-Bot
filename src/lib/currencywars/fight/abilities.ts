@@ -112,9 +112,11 @@ export function compileAbilities(p: Profile | undefined, o: { ultMult: number; h
   });
   if (!o.helper) {
     // The kit's summons arrive once each: at the start, or with the move of the row that summons them (before its hits).
-    for (const s of p.summons ?? []) out.push({
-      id: `summon:${s.name}`, source: `summons ${s.name}`, once: true,
-      trigger: { on: s.arrives === "start" ? "fight-start" : s.arrives === "owner-move" ? "own-turn" : "ultimate", scope: "self", count: 1 },
+    // A summon that more than one row summons (a Skill and an Ultimate) has one ability per occasion: the first that
+    // is used brings it in, and the other finds it on the field already and does nothing.
+    for (const s of p.summons ?? []) for (const [k, when] of [s.arrives, ...(s.also ?? [])].entries()) out.push({
+      id: k ? `summon:${s.name}:${when === "owner-ultimate" ? "ultimate" : "move"}` : `summon:${s.name}`, source: `summons ${s.name}`, once: true,
+      trigger: { on: when === "start" ? "fight-start" : when === "owner-move" ? "own-turn" : "ultimate", scope: "self", count: 1 },
       effects: [{ kind: "summon", name: s.name }],
     });
     // The turn move: the HP it costs and the hits it deals are one attack.

@@ -58,8 +58,11 @@ export type AbilityEffect =
   | { kind: "heal"; share: number }
   /** Energy for every other ally. */
   | { kind: "energy"; amount: number }
-  /** Advances the hardest-hitting other ally by this share of a turn. */
-  | { kind: "advance"; share: number }
+  /**
+   * Advances the hardest-hitting other ally by this share of a turn. `to: "master"` (a summon's ability): the
+   * character who summoned it, by this share of one interval of theirs (fight/summons.ts, SUMMONS_ASSUMED.advance).
+   */
+  | { kind: "advance"; share: number; to?: "master" }
   /** A timed modifier on the owner, the squad or the enemies of the wave; lasts the ability's `duration` turns of its holder. */
   | { kind: "modifier"; stat: ModifierStat; value: number; to: "self" | "squad" | "enemies" }
   /** Points of a resource for its holder (the owner; for a summon, the character who summoned it). */

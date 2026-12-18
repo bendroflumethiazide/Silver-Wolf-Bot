@@ -25,7 +25,7 @@ export interface TlUnit {
    */
   summon?: { emoji: string; bond: string; spd: number; note?: string; once?: string; owner?: string; kind?: "memosprite" | "summon" };
 }
-export type TlKind = "squadDamage" | "collision" | "rail" | "quintet" | "hit" | "fall" | "revive" | "kill" | "phase" | "wave" | "ultimate" | "end" | "aha" | "elation" | "punchline" | "banger" | "dispel" | "laughter" | "ore" | "boon" | "mmr" | "heal" | "shield" | "break" | "counter" | "summon" | "resource";
+export type TlKind = "squadDamage" | "collision" | "rail" | "quintet" | "hit" | "fall" | "revive" | "kill" | "phase" | "wave" | "ultimate" | "end" | "aha" | "elation" | "punchline" | "banger" | "dispel" | "laughter" | "ore" | "boon" | "mmr" | "heal" | "shield" | "break" | "counter" | "summon" | "resource" | "dismiss";
 /**
  * `av`: Action Value this event takes off the countdown (a killing blow's penalty, a Time Assassin's hit).
  *
@@ -49,6 +49,8 @@ export type TlKind = "squadDamage" | "collision" | "rail" | "quintet" | "hit" | 
  *   a memosprite follows it as a "boon" event with `cause` and `av`, naming the memosprite in `to`.
  * - "resource": points of a resource a kit counts ("Memoria"). `from` is who caused it, `to` who holds it, `amount`
  *   the change (negative when the points are used up) and `stacks` the points held afterwards.
+ * - "dismiss": `to` (a summon's unit) disappears because `from` (its owner) was knocked down. It takes no turn and
+ *   deals nothing after it.
  */
 export interface TlEvent {
   /** A collision records Fuel earned and the Whistle wearer, if any. Stack grants follow the attack. */

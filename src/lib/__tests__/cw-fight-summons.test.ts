@@ -25,18 +25,24 @@ import { buildFight, teamPower, type RunState } from "../currencywars/run";
 import type { CwPack } from "../currencywars/sim";
 import { createRng } from "../warp/simulator";
 import { at47, fa, fe, P47 } from "./fixtures/cw/packs";
-import { STAGE2_PACK, STAGE2_SYNTHETIC } from "./fixtures/cw/roster-stage2";
+import { STAGE2_PACK, STAGE2_SYNTHETIC, TWIN_DRAGONS } from "./fixtures/cw/roster-stage2";
 
 const HP = MOVES_ASSUMED.statRatio.HP;
 /** The typical attack given to the invented pages: 200% at one star. */
 const TYPICAL = { turn: [2, 2.5, 3], ult: [3, 4, 5] };
 const page = (name: string): CwCharInfo => STAGE2_SYNTHETIC[name];
 const prof = (name: string, stars: 1 | 2 | 3, place: "on" | "off") => profileOf(page(name), name, stars, place, page(name).cost, TYPICAL);
+/**
+ * A fighter that cannot fall (Max HP 1e6). `summons.hp` says that this Max HP is the one its hit is sized with, so a
+ * summon's hit the page sizes from Max HP is the listed amount (SUMMONS_ASSUMED.hpDamage). A test that is about Max
+ * HP gives its own figures.
+ */
+const sized = (extra: Partial<FighterIn>): Partial<FighterIn> => ({ maxHp: 1e6, ...extra, summons: { base: 0, mult: 1, hp: extra.maxHp ?? 1e6, ...extra.summons } });
 const syn = (name: string, stars: 1 | 2 | 3, place: "on" | "off", hit: number, extra: Partial<FighterIn> = {}): FighterIn =>
-  fa(name, hit, 0, { cost: page(name).cost, stars, place, maxHp: 1e6, profile: prof(name, stars, place), ...extra });
+  fa(name, hit, 0, { cost: page(name).cost, stars, place, profile: prof(name, stars, place), ...sized(extra) });
 const roster = (name: string, place: "on" | "off", hit: number, extra: Partial<FighterIn> = {}): FighterIn => {
   const cost = STAGE2_PACK.characters.find((c) => c.name === name)!.cost;
-  return fa(name, hit, 0, { cost, stars: 1, place, maxHp: 1e6, profile: profileFor(STAGE2_PACK, name, 1, place, cost), ...extra });
+  return fa(name, hit, 0, { cost, stars: 1, place, profile: profileFor(STAGE2_PACK, name, 1, place, cost), ...sized(extra) });
 };
 /** Walls: Boss-class Toughness (10 actions to break, more than any fight here makes on one of them), and no attack unless asked. */
 const wall = (n: number, extra: Parameters<typeof fe>[2] = {}) => Array.from({ length: n }, (_, i) => fe(`W${i}`, 1e9, { atk: 0, spd: 50, boss: true, ...extra }));
@@ -153,8 +159,17 @@ describe("one record per summon: what the page gives the summon is the summon's 
     expect(off[0].members!.map((x) => [x.name, x.arrives])).toEqual([["Alto", "owner-move"], ["Tenor", "state"], ["Bass", "state"]]);
     const def = prof("Choir Lead", 1, "off").summons![0];
     expect([def.members, def.absent!.map((x) => x.split(":")[0])]).toEqual([["Alto"], ["Tenor", "Bass"]]);
-    // ASSUMED (SUMMONS_ASSUMED.gatedShare): it may act on half of its turns, the first included.
-    expect(def.abilities.map((a) => [a.id, a.conditions])).toEqual([["helper:Quartet", [{ kind: "own-action", every: 2, at: 0 }]]]);
+    // 'Lead will not enter her turn until the "Fever" state ends': the group only acts in a state the fight does not
+    // keep (it needs every copy on the field, and two need "Vibes"). It is fielded, because the Skill does summon
+    // Alto, and its skill is NOT PLAYED: no schedule and no share stands in for the state. (The first stage 2 version
+    // let it act on every second turn, the first included; 2.0.1 halved every hit.)
+    const fever = 'only acts in the "Fever" state, which the fight does not keep';
+    expect([off[0].gate, off[0].skills]).toEqual(["Fever", []]);
+    expect(off[0].unplayed.map((u) => [u.name, u.why])).toEqual([["Quartet", `Summer Chorus ${fever}`]]);
+    expect([def.abilities, def.waits, def.share]).toEqual([[], `it ${fever}`, undefined]);
+    expect(measuredSummon(def)).toBe(false);
+    expect(SUMMONS_ASSUMED).not.toHaveProperty("gatedShare");
+    expect(moveSet(page("Choir Lead"), 1, "off").unread.map((u) => u.why)).toEqual([`Summer Chorus ${fever}`]);
     // On-Field the page only has the copies that need the count: nothing is fielded, named or counted.
     const on = moveSet(page("Choir Lead"), 1, "on").summons!;
     expect(on.map((s) => [s.name, s.arrives])).toEqual([["Summer Chorus", "state"]]);
@@ -194,7 +209,7 @@ describe("one record per summon: what the page gives the summon is the summon's 
     expect(keeper.text).toMatch(/Market: partial: Pip takes its turns at the stated SPD for its owner's star\./);
     expect(keeper.text).toMatch(/Market: not-played: No demonstrated implementation of this clause/);
     const maiden = reasons("Dusk Maiden", "off").text;
-    expect(maiden).toMatch(/Dew: partial: Dealt by Shade itself, on its extra turn; its owner deals none of it\. Its amounts are shares of its own Max HP, the stated share of its owner's\. The points it counts are the ones the fight keeps\./);
+    expect(maiden).toContain("Dew: partial: Dealt by Shade itself, on its extra turn; its owner deals none of it. Its amounts are shares of its own Max HP, the stated share of its owner's. ASSUMED: sized like any Max HP hit at the Max HP its owner's page gives, and in proportion to the Max HP its owner has in the fight. The points it counts are the ones the fight keeps.");
     expect(maiden).toMatch(/Rain: partial: Dealt by Shade itself, on its own turns;/);
     // Each stated value is claimed for the sentence it was read from, and only for what the fight does with it.
     expect(maiden).toMatch(/With Me: partial: Fielded once, as an actor of its own: it arrives when the fight starts and deals what the page lists for it\. It plays with the SPD and Max HP share this sentence states\./);
@@ -206,7 +221,7 @@ describe("one record per summon: what the page gives the summon is the summon's 
     expect(medic).toMatch(/Sky in Hand: partial: Little Cloud uses "Showers" at the end of each of its owner's turns\. ASSUMED: once per turn of its owner;/);
     expect(medic).toMatch(/Rainbow: partial: Fielded once, as an actor of its own: it arrives with its owner's first turn move \(ASSUMED: the first use of the row that summons it\)/);
     // A stated value nothing uses is NOT PLAYED, with the reason: its Max HP sizes none of its damage.
-    expect(medic).toMatch(/First Light: not-played: Little Cloud's Max HP is not used: it is never attacked, and nothing the fight plays for it is a share of its Max HP\./);
+    expect(medic).toContain("First Light: not-played: Little Cloud's Max HP is shown and not used: it is never attacked, and nothing the fight plays for it is a share of its Max HP.");
     // A Counter is said to be a Counter, with the readings it depends on, and the share for adjacent targets with its own.
     const siege = reasons("Siege Ward", "off").text;
     expect(siege).toMatch(/Promise: partial: Dealt by Golem itself, as its Counter at the attacker, after each attack on an ally \(ASSUMED: every attack is answered; the "Counter Charge" the page grants is not counted\); its owner deals none of it\. ASSUMED: the share for adjacent targets is taken of the hit's listed amount, for the enemies beside the one hit\./);
@@ -221,13 +236,28 @@ describe("one record per summon: what the page gives the summon is the summon's 
     expect(fog).toMatch(/Ward: not-played: No demonstrated implementation of this clause/);
     const choir = reasons("Choir Lead", "off").text;
     expect(choir).toMatch(/Borders: not-played: Not fielded: Tenor needs Lead's Vibes is 6 or higher, which the fight does not keep; Bass needs Vibes is 12 or higher, which the fight does not keep\./);
-    expect(choir).toMatch(/Borders: partial: Summer Chorus takes its turns at the stated share of its owner's SPD, for its owner's star \(ASSUMED: of the SPD its owner plays at\)\. Its hits are sized from the stated share of its owner's Max HP\./);
-    expect(choir).toMatch(/Quartet: partial: Dealt by Summer Chorus itself, on its own turns; .* ASSUMED: it may act on half of its turns \(the state it needs is not kept\)\./);
+    // A summon that only acts in a state the fight does not keep: fielded and counted, and every sentence about what
+    // it would do there says NOT PLAYED with that reason. Nothing claims an assumed schedule.
+    const fever = 'only acts in the "Fever" state, which the fight does not keep';
+    expect(choir).toContain(`Strums: partial: Fielded once and counted as a summon: it arrives with its owner's first turn move. It deals nothing: the damage the page lists for it is not played, and no ASSUMED share stands in. It takes no turns: it ${fever}.`);
+    expect(choir).toContain(`Borders: not-played: Summer Chorus takes no turns and deals nothing: it ${fever}. Its SPD and Max HP are not used.`);
+    expect(choir).toContain(`Quartet: not-played: Summer Chorus ${fever}`);
+    expect(choir).not.toContain("half of its turns");
+    // Leaving when its owner is knocked down, not acting while its owner cannot, and advancing its owner's action.
+    const bolt = reasons("Bolt General", "on").text;
+    expect(bolt).toContain("Banner: partial: Bolt-Lord disappears the moment its owner takes a killing blow: it takes no further turn and answers nothing. ASSUMED: it is gone for the rest of the fight (the page names no way back after the revive).");
+    expect(bolt).toContain("Banner: partial: Bolt-Lord's turn passes without an action while its owner is Frozen. ASSUMED: Frozen is the only state here that stops a character from acting.");
+    expect(bolt).toContain("Resonance: partial: After each turn on which Bolt-Lord attacked, its owner's next turn comes sooner by the stated 50% of one interval of theirs. The Skill Point the sentence recovers is NOT PLAYED: fights have no Skill Point balance.");
+    // A second row that summons the same memosprite is a second occasion for the one arrival, not "already there".
+    const dawn = reasons("Dawn Medic", "off").text;
+    expect(dawn).toContain("Rainbow: partial: Fielded once, as an actor of its own: it arrives with its owner's first turn move or first Ultimate, whichever is used first (ASSUMED: the first use of the row that summons it)");
+    expect(dawn).toContain("Twilight: partial: Fielded once, as an actor of its own: it arrives with its owner's first turn move or first Ultimate, whichever is used first");
+    expect(dawn).not.toContain("nothing is summoned a second time");
     expect(reasons("Choir Lead", "on").text).toMatch(/Borders: not-played: Summer Chorus is not fielded in this position: it needs Lead's Vibes is 6 or higher, which the fight does not keep\./);
     expect(reasons("Grave Keeper", "off").text).toMatch(/Sweep: not-played: Wyrm uses it when "Newbud" reaches its limit, a count the fight does not keep/);
     expect(reasons("Sky Medic", "off").text).toMatch(/Showers: partial: Dealt by Little Cloud itself from the fight's own healing: .* ASSUMED: the tally is the healing its owner and it give, as applied, without overheal\./);
     expect(reasons("Flare Captain", "on").text).toMatch(/Vista: partial: A named helper uses an ASSUMED damage share and speed\./);
-    expect(reasons("Grave Keeper", "off").text).toMatch(/Palms: partial: Fielded once and counted as a summon\. It deals nothing: the damage the page lists for it is not played, and no ASSUMED share stands in\./);
+    expect(reasons("Grave Keeper", "off").text).toContain("Palms: partial: Fielded once and counted as a summon: it arrives when the fight starts. It deals nothing: the damage the page lists for it is not played, and no ASSUMED share stands in.");
     expect(reasons("Choir Lead", "on").summons).toEqual([]);
   });
 });
@@ -451,25 +481,166 @@ describe("the fight: who deals what, and when (flat, hand-calculated)", () => {
     expect(hits(out, "a2")).toEqual([[200, "e0", 1200], [200, "e1", 1200], [200, "e2", 1200], [300, "e0", 1560], [300, "e1", 1560], [300, "e2", 1560]]);
     expect(hits(out, "a0")).toEqual([[100, "e0", 100], [200, "e0", 100], [300, "e0", 100]]);
   });
+
+  it("the healing tally's attack takes the Summon Bond's multiplier on its damage only, and ends a Shutdown and Stalled on Repeat like any attack", () => {
+    // The fight of the test above: Front is hit for 1000 twice before each of the healer's turns from the second on,
+    // and is healed for the 2000 that are missing each time. Without anything: 400 to each enemy at 125, 600 at 187.5.
+    const hurt = (extra: Partial<FighterIn> = {}, more: Partial<FightIn> = {}) => play([fa("Front", 10, 0, { maxHp: 50000 }), syn("Sky Medic", 1, "off", 100, extra)], wall(2, { atk: 1000, spd: 150 }), more);
+    const said = (out: FightOut) => out.events.filter((e) => e.from === "a2" && e.text).map((e) => e.text);
+    // Summon Power: ×1.25 on the damage (500 and 750). The tally (2000, then 1000 + 2000) and its half-clearing are
+    // the healing's own and do not move. The first stage 2 version dealt 400 and 600 with the Bond too.
+    const bond = hurt({ summons: { base: 0, mult: 1.25 } });
+    expect(hits(bond, "a2")).toEqual([[125, "e0", 500], [125, "e1", 500], [187.5, "e0", 750], [187.5, "e1", 750]]);
+    expect(said(bond)).toEqual(["Little Cloud: 20% of the healing tally (2000)", "Little Cloud: 20% of the healing tally (3000)"]);
+    expect(bond.events.filter((e) => e.kind === "heal").map((e) => [e.t, e.amount])).toEqual([[125, 2000], [187.5, 2000]]);
+    // Frontend Shutdown: its first attack deals 1 to each enemy, and that attack ends the Shutdown. The tally is
+    // halved all the same (the attack was made), so the next one is 20% of 1000 + 2000. Before the fix every attack
+    // of the fight dealt 1.
+    const shut = hurt({}, { affixes: ["Frontend Shutdown"] });
+    expect(hits(shut, "a2")).toEqual([[125, "e0", 1], [125, "e1", 1], [187.5, "e0", 600], [187.5, "e1", 600]]);
+    // Stalled on Repeat: the seventh enemy action is at 266.67 (two enemies, every 66.67). The next attack of each
+    // ally deals 1: for Little Cloud the one at 312.5. The one after it, at 375, is whole again.
+    // Each enemy's third action (at 200) is its area attack at 60%: Front loses 600 + 600 there, and 2000 otherwise.
+    //  125: 2000 → 400, tally 1000.   187.5: 3000 → 600, tally 1500.   250: 1500 + 1200 = 2700 → 540, tally 1350.
+    //  312.5: 1350 + 2000 = 3350, stalled → 1 each, tally 1675 (halved: the attack was made).
+    //  375: 1675 + 2000 = 3675 → 735. Before the fix the flag was never cleared and this one dealt 1 too.
+    const stalled = hurt({}, { affixes: ["Stalled on Repeat"], limit: 380 });
+    expect(stalled.events.filter((e) => /Stalled on Repeat/.test(e.text ?? "")).map((e) => r2(e.t))).toEqual([266.67]);
+    expect(stalled.events.filter((e) => e.kind === "heal").map((e) => [e.t, e.amount])).toEqual([[125, 2000], [187.5, 2000], [250, 1200], [312.5, 2000], [375, 2000]]);
+    expect(hits(stalled, "a2")).toEqual([
+      [125, "e0", 400], [125, "e1", 400], [187.5, "e0", 600], [187.5, "e1", 600], [250, "e0", 540], [250, "e1", 540],
+      [312.5, "e0", 1], [312.5, "e1", 1], [375, "e0", 735], [375, "e1", 735]]);
+  });
+
+  it("Evey's Max HP is half her owner's, and her hits sized from Max HP follow it whatever her owner's ATK hit is", () => {
+    // Evernight costs 1: 1000 Max HP with no HP Amplification (ENGINE_ASSUMED.allyHp), which is what her hit is sized
+    // with when the input says nothing else. Evey acts at 50 (200% SPD): 50% of her Max HP.
+    const evernight = (maxHp: number, hit: number, summons?: FighterIn["summons"]) => {
+      const out = play([fa("Front", 10, 0, { maxHp: 1e6 }), fa("Evernight", hit, 0, { cost: 1, stars: 1, place: "off", maxHp, profile: profileFor(STAGE2_PACK, "Evernight", 1, "off", 1), ...(summons && { summons }) })], wall(1), { limit: 60 });
+      return { evey: out.units!.find((u) => u.name === "Evey")!.maxHp, first: hits(out, "a2")[0] };
+    };
+    // 0.5 × 0.5 × 2.2 × 100 = 55 at 1000 Max HP. Twice the Max HP with the same hit: twice the damage, and Evey has
+    // 1000 Max HP instead of 500. The first stage 2 version gave Evey 1 Max HP and dealt 55 in both fights.
+    expect(evernight(1000, 100)).toEqual({ evey: 500, first: [50, "e0", 55] });
+    expect(evernight(2000, 100)).toEqual({ evey: 1000, first: [50, "e0", 110] });
+    // The owner's ATK hit is the other factor, on its own: twice the hit at the same Max HP is also twice the damage.
+    expect(evernight(1000, 200)).toEqual({ evey: 500, first: [50, "e0", 110] });
+    expect(evernight(2000, 200)).toEqual({ evey: 1000, first: [50, "e0", 220] });
+    expect(evernight(500, 100)).toEqual({ evey: 250, first: [50, "e0", 27.5] });
+    // An input that says which Max HP the hit is sized with (the assembler does): only what is above it counts.
+    expect(evernight(2000, 100, { base: 0, mult: 1, hp: 2000 })).toEqual({ evey: 1000, first: [50, "e0", 55] });
+    expect(evernight(2600, 100, { base: 0, mult: 1, hp: 2000 })).toEqual({ evey: 1300, first: [50, "e0", 71.5] });
+    // A summon's hit sized from ATK does not move with Max HP: Pip's 240% at 83.33 (120 SPD).
+    const pip = (maxHp: number) => hits(play([fa("Pet Keeper", 100, 0, { cost: 3, stars: 1, place: "off", maxHp, profile: prof("Pet Keeper", 1, "off") })], wall(1), { limit: 90 }), "a1");
+    expect(pip(1400)).toEqual([[83.33, "e0", 240]]);
+    expect(pip(2800)).toEqual(pip(1400));
+  });
+
+  it("a summon that disappears when its owner is knocked down takes no further turn, and is not summoned again after the revive", () => {
+    // Bolt-Lord (120 SPD) acts at 83.33 and would act at 166.67. The Brute hits for 600 at 100 and 200.
+    const fight = (maxHp: number) => play([syn("Bolt General", 1, "on", 100, { maxHp })], [fe("Brute", 1e9, { atk: 600, spd: 100, boss: true })], { limit: 200 });
+    const stands = fight(1e6);
+    expect(stands.turns!.filter((x) => x.id === "a1").map((x) => r2(x.t))).toEqual([83.33, 166.67]);
+    expect(stands.events.some((e) => e.kind === "dismiss")).toBe(false);
+    // 500 Max HP: the hit at 100 is a killing blow. Bolt-Lord disappears with it, before the revive.
+    const out = fight(500);
+    expect(out.events.filter((e) => ["fall", "dismiss", "revive"].includes(e.kind)).map((e) => [e.t, e.kind, e.from, e.to, e.kind === "dismiss" ? e.text : undefined])).toEqual([
+      [100, "fall", undefined, "a0", undefined], [100, "dismiss", "a0", "a1", "Bolt-Lord disappears: Bolt General was knocked down"], [100, "revive", undefined, "a0", undefined]]);
+    // Its one action, before the fall: three hits of 120%. Nothing of it after 100: no turn, no hit, no event.
+    expect(hits(out, "a1")).toEqual([[83.33, "e0", 120], [83.33, "e0", 120], [83.33, "e0", 120]]);
+    expect(out.turns!.filter((x) => x.id === "a1").map((x) => r2(x.t))).toEqual([83.33]);
+    expect(out.events.filter((e) => e.from === "a1" && e.t > 100)).toEqual([]);
+    // The owner is back at full HP and goes on alone: no second "summon" event (the page summons it when entering combat).
+    expect(out.events.filter((e) => e.kind === "summon").map((e) => e.t)).toEqual([0]);
+    expect(hits(out, "a0").map((h) => h[0])).toEqual([83.33, 183.33]);
+    expect(prof("Bolt General", 1, "on").summons![0]).toMatchObject({ leaves: "owner-down", needsOwner: true });
+    // A page that does not say so keeps its summon through the fall (Thunder-Lord of Storm General).
+    const general = play([syn("Storm General", 1, "on", 100, { maxHp: 500 })], [fe("Brute", 1e9, { atk: 600, spd: 100, boss: true })], { limit: 200 });
+    expect(general.falls).toBe(1);
+    expect(general.turns!.filter((x) => x.id === "a1").map((x) => r2(x.t))).toEqual([83.33, 166.67]);
+  });
+
+  it("a summon that cannot act while its owner cannot lets its turn pass while its owner is Frozen", () => {
+    // Overheat Protection freezes an On-Field character who acts twice in a row when the draw is under 24%. The
+    // General acts at 40 and 80 (250 SPD) before anyone else: the first draw (0) freezes him, later ones (0.5) do not.
+    let draws = 0;
+    const out = simulateFight({
+      allies: [syn("Bolt General", 1, "on", 100, { spd: 1.5 })], enemies: [fe("Wall", 1e9, { atk: 0, spd: 20, boss: true })],
+      limit: 170, reviveCost: 15, boss: false, flat: true, affixes: ["Overheat Protection"],
+    }, () => (draws++ === 0 ? 0 : 0.5));
+    // 83.33: Bolt-Lord's turn passes. 120: the General's Frozen turn passes. 160: he acts. 166.67: Bolt-Lord acts.
+    expect(out.events.filter((e) => e.kind === "boon" && /Frozen|cannot act/.test(e.text ?? "")).map((e) => [r2(e.t), e.text])).toEqual([
+      [83.33, "Bolt-Lord cannot act: Bolt General is unable to take action"], [120, "Bolt General is Frozen"]]);
+    expect(hits(out, "a1").map((h) => h[0])).toEqual([166.67, 166.67, 166.67]);
+    expect(hits(out, "a0").map((h) => h[0])).toEqual([40, 80, 160]);
+  });
+
+  it("a summon's action advances its owner's action by the stated share, and nobody else's", () => {
+    // Bolt General (100 SPD) with Bolt-Lord (120 SPD: 83.33, 166.67, 250), beside a Partner at 80 SPD (125, 250).
+    const out = play([syn("Bolt General", 1, "on", 100), fa("Partner", 100, -0.2, { maxHp: 1e6 })], wall(1), { limit: 260 });
+    // 83.33: the General's turn was due at 100; 50% of his 100 would make it 50, which is past: he acts now. Then 183.33.
+    // 166.67: 183.33 − 50 = 133.33 is past: now. Then 266.67.   250: 266.67 − 50 = 216.67 is past: now.
+    expect(out.turns!.filter((x) => x.id === "a0").map((x) => r2(x.t))).toEqual([83.33, 166.67, 250]);
+    expect(out.events.filter((e) => e.kind === "boon").map((e) => [r2(e.t), e.from, e.to, e.text])).toEqual([
+      [83.33, "a2", "a0", "Bolt-Lord advances Bolt General's action by 50%"], [166.67, "a2", "a0", "Bolt-Lord advances Bolt General's action by 50%"], [250, "a2", "a0", "Bolt-Lord advances Bolt General's action by 50%"]]);
+    // The Partner's turns are where their own SPD puts them. Stage 1 read the sentence as an advance for the
+    // hardest-hitting other ally on each of the General's own turns (17.5% of a turn: 125 would have become 103.13).
+    expect(out.turns!.filter((x) => x.id === "a1").map((x) => x.t)).toEqual([125, 250]);
+    expect(prof("Bolt General", 1, "on").advance).toBeUndefined();
+    expect(kitEffect(page("Bolt General"), "Bolt General", 1, "on", 4).profile.advance).toBeUndefined();
+    // An advance that would not reach the present moment moves the turn by exactly the share: a slow General
+    // (50 SPD, a turn every 200) due at 200 is due at 100 after Bolt-Lord's first action.
+    const slow = play([syn("Bolt General", 1, "on", 100, { spd: -0.5 })], wall(1), { limit: 110 });
+    expect(slow.turns!.map((x) => [x.id, r2(x.t)])).toEqual([["a1", 83.33], ["a0", 100]]);
+    expect(profileSummary(prof("Bolt General", 1, "on")).join(" · ")).toContain("after it attacks: its owner's action advances by 50%");
+  });
 });
 
 describe("arrival, absence and Caught in Recollection", () => {
   const recollection = { affixes: ["Caught in Recollection"] };
 
-  it("a memosprite that comes with its owner's first move does nothing before it, acts on every second turn when it needs a state, and is charged when it arrives", () => {
+  it("a memosprite that comes with its owner's first move is charged when it arrives, and one that only acts in a state the fight does not keep never acts", () => {
     const out = play([syn("Choir Lead", 1, "off", 100)], wall(2), { ...recollection, limit: 220 });
     expect(summonsOf(out)).toEqual([["a1", "Summer Chorus", "a0", "memosprite", 288]]);
     // The owner acts at 160% SPD: 62.5 is their first move, and the moment the memosprite arrives.
     expect(out.events.slice(0, 2).map((e) => [e.t, e.kind, e.from, e.to, e.text])).toEqual([
       [62.5, "summon", "a0", "a1", "Choir Lead summons Summer Chorus"], [62.5, "boon", undefined, "a1", "Caught in Recollection: −5 Action Value"]]);
     expect(out.penalties).toEqual([{ t: 62.5, cause: "Caught in Recollection", amount: 5, actor: "a1" }]);
-    // 180% of its owner's 160 SPD: 288, every 34.72. Turns at 97.22, 131.94, 166.67 and 201.39: it acts on the first and third.
-    expect(out.turns!.filter((x) => x.id === "a1").map((x) => r2(x.t))).toEqual([97.22, 131.94, 166.67, 201.39]);
-    // 200% of its own Max HP (70% of its owner's) to all enemies: 2 × 0.7 × 2.2 × 100 = 308.
-    expect(hits(out, "a1")).toEqual([[97.22, "e0", 308], [97.22, "e1", 308], [166.67, "e0", 308], [166.67, "e1", 308]]);
+    // "Fever" starts when all three copies are on the field, and Tenor and Bass need 6 and 12 "Vibes", which the
+    // fight does not keep: the state never starts, the group is never on the Action Order and its skill is never
+    // used. The first stage 2 version had it deal 308 to each enemy at 97.22 and on every second turn after that.
+    expect(out.turns!.filter((x) => x.id === "a1")).toEqual([]);
+    expect(hits(out, "a1")).toEqual([]);
+    expect(out.events.filter((e) => e.from === "a1")).toEqual([]);
+    expect(out.dealt[1]).toBe(0);
+    expect(out.effects!.filter((x) => x.owner === "a1" && x.path === "helper")).toEqual([]);
+    // Its owner is not held back: a plain attack of 100 on each of their own turns.
+    expect(hits(out, "a0")).toEqual([[62.5, "e0", 100], [125, "e0", 100], [187.5, "e0", 100]]);
     // One unit for the group: the copies that need 6 and 12 "Vibes" are not units and are not charged.
-    expect(out.units!.filter((u) => u.side === "ally").map((u) => u.name)).toEqual(["Choir Lead", "Summer Chorus"]);
+    expect(out.units!.filter((u) => u.side === "ally").map((u) => [u.name, u.maxHp])).toEqual([["Choir Lead", 1e6], ["Summer Chorus", 7e5]]);
     expect(out.end).toBe(215);
+  });
+
+  it("a memosprite that a Skill and an Ultimate both summon arrives with whichever is used first, once", () => {
+    // A charged Ultimate: the Medic's first turn (62.5, at 160% SPD) opens with it, and its row summons Little Mist.
+    const charged = (more: Partial<FightIn> = {}) => play([syn("Dawn Medic", 1, "off", 100, { energy: 100 })], [fe("Target", 250, { atk: 0, spd: 50 })], more);
+    expect(prof("Dawn Medic", 1, "off").summons!.map((s) => [s.name, s.arrives, s.also])).toEqual([["Little Mist", "owner-move", ["owner-ultimate"]]]);
+    const out = charged();
+    // The Ultimate brings it in before its own hit (300 on a target of 250: the fight is won by it).
+    expect(out.events.map((e) => [e.t, e.kind, e.from, e.to])).toEqual([
+      [62.5, "ultimate", "a0", undefined], [62.5, "summon", "a0", "a1"], [62.5, "hit", "a0", "e0"], [62.5, "kill", undefined, "e0"], [62.5, "end", undefined, undefined]]);
+    // Caught in Recollection with a countdown of 65: the arrival costs 5 at 62.5 and uses the countdown up before the
+    // Ultimate deals anything. The first stage 2 version kept only the Skill as the occasion, so the Ultimate won the
+    // fight before the memosprite arrived and the penalty was never charged.
+    const caught = charged({ ...recollection, limit: 65 });
+    expect(caught.penalties).toEqual([{ t: 62.5, cause: "Caught in Recollection", amount: 5, actor: "a1" }]);
+    expect([caught.won, caught.dealt, caught.avLeft]).toEqual([false, [0, 0], 0]);
+    expect(caught.events.filter((e) => e.kind === "hit")).toEqual([]);
+    // Without a charged Ultimate the Skill is first. The Ultimate that follows later summons nothing again.
+    const later = play([syn("Dawn Medic", 1, "off", 100)], wall(1), { ...recollection, limit: 400 });
+    expect(later.events.filter((e) => e.kind === "summon").map((e) => [e.t, e.from, e.to])).toEqual([[62.5, "a0", "a1"]]);
+    expect(later.events.filter((e) => e.kind === "ultimate").length).toBeGreaterThan(0);
+    expect(later.penalties).toEqual([{ t: 62.5, cause: "Caught in Recollection", amount: 5, actor: "a1" }]);
   });
 
   it("charges a memosprite that arrives when combat starts at the start, and nothing for a summon that is no memosprite or for one that is never fielded", () => {
@@ -499,13 +670,14 @@ describe("arrival, absence and Caught in Recollection", () => {
 
 describe("the squad: Summon Bond, Strength in Numbers and the assembled fight", () => {
   const names = ["Pet Keeper", "Storm General", "Mist Warden", "Mech Ward", "Flare Captain", "Dusk Maiden"];
-  const pack = (bonds: ("Summon" | "Ingenious Artificer")[], members = names): CwPack => ({
+  /** `pages`: further invented pages, or another page under a name (a member of the Summon Bond when `members` names it). */
+  const pack = (bonds: ("Summon" | "Ingenious Artificer")[], members = names, pages: Record<string, CwCharInfo> = {}): CwPack => ({
     ...P47,
-    characters: [...P47.characters, ...names.map((n) => ({ name: n, cost: page(n).cost }))],
+    characters: [...P47.characters, ...names.map((n) => ({ name: n, cost: page(n).cost })), ...Object.entries(pages).map(([name, c]) => ({ name, cost: c.cost }))],
     bonds: [...P47.bonds,
       ...(bonds.includes("Summon") ? [{ name: "Summon", category: "School" as const, summary: "", members, levels: [{ count: 1, tier: "bronze" as const, effect: '2 point(s) of "Summon Power."' }] }] : []),
       ...(bonds.includes("Ingenious Artificer") ? [{ name: "Ingenious Artificer", category: "School" as const, summary: "", members: ["Mech Ward"], levels: [{ count: 1, tier: "bronze" as const, effect: "x" }] }] : [])],
-    info: { ...P47.info, ...Object.fromEntries(names.map((n) => [n, { ...page(n), field: "both" as const, onField: [100, 160, 220], offField: [100, 160, 220], hp: [1000, 1500, 2000] }])) },
+    info: { ...P47.info, ...Object.fromEntries([...names.map((n) => [n, page(n)] as const), ...Object.entries(pages)].map(([n, c]) => [n, { ...c, field: "both" as const, onField: [100, 160, 220], offField: [100, 160, 220], hp: [1000, 1500, 2000] }])) },
   });
   const unit = (uid: number, name: string) => ({ uid, name, cost: P47.characters.find((c) => c.name === name)?.cost ?? page(name).cost, stars: 1 as const, items: [] });
   const board = (on: string[], off: string[], more: Partial<RunState> = {}): RunState => {
@@ -566,23 +738,162 @@ describe("the squad: Summon Bond, Strength in Numbers and the assembled fight", 
     expect(allies(simulateFight(alone.input, createRng("squad")))).toEqual(["Mech Ward", "Super Svarog"]);
   });
 
-  it("Strength in Numbers counts each summon once", () => {
+  it("Strength in Numbers: +15% always, and +25% in the fight only while On-Field characters and arrived memosprites are more than 8", () => {
     const rule = { strategies: [{ name: "Strength in Numbers", rarity: "Silver" as const, effect: "", planes: [1] }] };
     const both = pack(["Summon", "Ingenious Artificer"]);
-    // Three On-Field characters and four summons (Thunder-Lord, Ember, Svarog, Pip): 7, not more than 8: +15%.
-    // 2.0.1 counted 4 kit summons, the Summon Bond's 4 generic helpers they replace and Svarog: 3 + 9 = 12, and gave +40%.
+    // "Increases the ally squad's On/Off-Field Strength by 15%. During Combat, when the sum of the ally squad's
+    // on-field characters and memosprites exceeds 8, increases the squad's On/Off-Field Strength by 25%."
+    // The squad's stats hold the 15%. The 25% is the fight's to give (FightIn.strengthInNumbers).
     const seven = teamPower(board(["Storm General", "Mist Warden", "Mech Ward"], ["Pet Keeper"], rule), both);
     expect(seven.summons.map((m) => m.name)).toEqual(["Svarog", "Thunder-Lord", "Ember", "Pip"]);
     expect(seven.rules!.squad.str).toBeCloseTo(0.15, 12);
-    // A fourth On-Field character with a summon of their own: 4 + 5 = 9: +40%.
-    const nine = teamPower(board(["Storm General", "Mist Warden", "Mech Ward", "Flare Captain"], ["Pet Keeper"], rule), both);
+    expect(seven.rules!.strengthInNumbers).toEqual({ over: 8, strength: 0.25 });
+    // Four On-Field characters and five summons, none of them a memosprite: the sum is 4. 2.0.1 counted every summon
+    // (and the Summon Bond's generic helpers twice), and the first stage 2 version still counted these five: 4 + 5 = 9
+    // and +40% before the fight began. This test expected that +40%; it is corrected here.
+    const s9 = board(["Storm General", "Mist Warden", "Mech Ward", "Flare Captain"], ["Pet Keeper"], rule);
+    const nine = teamPower(s9, both);
     expect(nine.summons.map((m) => m.name)).toEqual(["Svarog", "Thunder-Lord", "Ember", "Blazer", "Pip"]);
-    expect(nine.rules!.squad.str).toBeCloseTo(0.4, 12);
+    expect(nine.rules!.squad.str).toBeCloseTo(0.15, 12);
+    const input = buildFight(s9, both, nine, "Combat", () => 0.5).input;
+    expect(input.strengthInNumbers).toEqual({ over: 8, strength: 0.25 });
+    const fought = simulateFight(input, createRng("squad"));
+    expect(fought.units!.filter((u) => u.side === "ally" && u.summon).map((u) => u.name)).toEqual(["Svarog", "Thunder-Lord", "Ember", "Blazer", "Pip"]);
+    expect(fought.units!.some((u) => u.summon?.kind === "memosprite")).toBe(false);
+    expect(fought.events.some((e) => /Strength in Numbers/.test(e.text ?? ""))).toBe(false);
     // A kit whose every named copy needs a count the fight does not keep adds no summon.
     const gated = pack([]);
     gated.characters.push({ name: "Choir Lead", cost: 2 });
     gated.info = { ...gated.info, "Choir Lead": { ...page("Choir Lead"), onField: [100, 160, 220], offField: [100, 160, 220], hp: [1000, 1500, 2000] } };
     expect(teamPower(board(["Choir Lead"], [], rule), gated).summons).toEqual([]);
+  });
+
+  it("Strength in Numbers counts a memosprite from the moment it arrives, and neither an Off-Field character nor an ordinary summon", () => {
+    // Six On-Field characters with +25% Strength of their own before the fight (1.25), so that +25% more is ×1.2 on
+    // their hits. The first acts at 50 and 100; the others at 100. Three Off-Field owners behind them.
+    const line = () => Array.from({ length: 6 }, (_, i) => fa(`Line ${i}`, 100, i ? 0 : 1, { maxHp: 1e6, initial: { strength: 1.25, dmg: 0 } }));
+    const crowd = { strengthInNumbers: { over: 8, strength: 0.25 }, limit: 110 };
+    const boons = (out: FightOut) => out.events.filter((e) => /Strength in Numbers/.test(e.text ?? "")).map((e) => [e.t, e.text]);
+    // Shade is there from the start: 6 + 1 = 7. Little Cloud arrives with Sky Medic's first move at 62.5: 8, which is
+    // not more than 8. Little Mist arrives with Dawn Medic's first move, also at 62.5: 9.
+    const out = play([...line(), syn("Dusk Maiden", 1, "off", 100), syn("Sky Medic", 1, "off", 100), syn("Dawn Medic", 1, "off", 100)], wall(1), crowd);
+    expect(out.events.filter((e) => e.kind === "summon").map((e) => [e.t, out.units!.find((u) => u.id === e.to)!.name])).toEqual([[0, "Shade"], [62.5, "Little Cloud"], [62.5, "Little Mist"]]);
+    expect(boons(out)).toEqual([[62.5, "Strength in Numbers: 9 on-field characters and memosprites, +25% Strength"]]);
+    // 50: before the ninth arrives, 100. From 62.5 on: 100 × (1 + 0.25 / 1.25) = 120.
+    expect(hits(out, "a0")).toEqual([[50, "e0", 100], [100, "e0", 120]]);
+    expect(hits(out, "a1")).toEqual([[100, "e0", 120]]);
+    // Without the Strategy the same fight gives nothing.
+    const plain = play([...line(), syn("Dusk Maiden", 1, "off", 100), syn("Sky Medic", 1, "off", 100), syn("Dawn Medic", 1, "off", 100)], wall(1), { limit: 110 });
+    expect(hits(plain, "a0")).toEqual([[50, "e0", 100], [100, "e0", 100]]);
+    // Two memosprites and Pip, a summon that is no memosprite: 6 + 2 = 8 with nine characters and three summoned
+    // units in the fight. Not more than 8: nothing. The first stage 2 version counted Pip, before the fight began.
+    const pip = play([...line(), syn("Dusk Maiden", 1, "off", 100), syn("Sky Medic", 1, "off", 100), syn("Pet Keeper", 1, "off", 100)], wall(1), crowd);
+    expect(pip.units!.filter((u) => u.summon).map((u) => [u.name, u.summon!.kind])).toEqual([["Shade", "memosprite"], ["Little Cloud", "memosprite"], ["Pip", "summon"]]);
+    expect(boons(pip)).toEqual([]);
+    expect(hits(pip, "a0")).toEqual([[50, "e0", 100], [100, "e0", 100]]);
+    // Nine on the field from the start (seven characters, Shade, and two more arriving at 62.5 make ten): the count
+    // is taken when the fight starts as well, and said once.
+    const early = play([...line(), fa("Line 6", 100, 0, { maxHp: 1e6 }), fa("Line 7", 100, 0, { maxHp: 1e6 }), syn("Dusk Maiden", 1, "off", 100), syn("Sky Medic", 1, "off", 100)], wall(1), crowd);
+    expect(boons(early)).toEqual([[0, "Strength in Numbers: 9 on-field characters and memosprites, +25% Strength"]]);
+    expect(hits(early, "a0")).toEqual([[50, "e0", 120], [100, "e0", 120]]);
+  });
+
+  it("Twin Dragons' Call: Dan Heng • Permansor Terrae fights with his own rows, Souldragon is his summon, and the Counter is Imbibitor Lunae's alone", () => {
+    const DHIL = "Dan Heng • Imbibitor Lunae", PT = "Dan Heng • Permansor Terrae";
+    const twins: CwPack = {
+      ...P47, info: { ...P47.info, [DHIL]: { ...TWIN_DRAGONS, hp: [1000, 1500, 2000] } },
+      bonds: [...P47.bonds, { name: "Twin Dragons' Call", members: [DHIL], category: "Faction", summary: "", levels: [{ count: 1, tier: "bronze", effect: "" }] }],
+    };
+    const { squad, input } = assemble(board([DHIL], []), twins);
+    expect(squad.summons.map((m) => [m.name, m.bond])).toEqual([[PT, "Twin Dragons' Call"]]);
+    const [lunae, terrae] = input.allies;
+    expect(input.allies.map((a) => [a.name, a.place])).toEqual([[DHIL, "on"], [PT, "off"]]);
+    // The page's first group is Imbibitor Lunae's: his Basic ATK and the 7-hit Counter after 5 attacks.
+    expect(raw(lunae.profile!.moves!.counter)).toEqual([[6.4, "one", 7], [2.4, "others", 4]]);
+    expect(lunae.profile!.summons).toBeUndefined();
+    // The second is Permansor Terrae's: his Skill's 160% SPD, no Counter of any kind, and Souldragon. Until this
+    // version he was given the page as it stood and read its first group: the same Counter, and no Souldragon.
+    expect(terrae.profile!.spdMult).toBe(1.6);
+    expect(terrae.profile!.counter).toBeUndefined();
+    expect(terrae.profile!.moves?.counter).toBeUndefined();
+    expect((terrae.profile!.abilities ?? []).some((a) => a.path === "counter")).toBe(false);
+    expect(terrae.profile!.summons!.map((d) => [d.name, d.kind, d.arrives, d.spd, d.abilities.map((a) => [a.trigger.on, a.trigger.scope])])).toEqual([
+      ["Souldragon", "summon", "owner-move", { points: 220 }, [["own-turn", "self"]]]]);
+    // The assembled allies against two walls: a Brute that attacks every 25 (the only On-Field character is Imbibitor
+    // Lunae: attacks at 25, 50, 75, 100 and 125) and one that never does.
+    const out = simulateFight({ ...input, enemies: [fe("Brute", 1e12, { atk: 1, spd: 400, boss: true }), fe("Other", 1e12, { atk: 0, spd: 10, boss: true })], flat: true, limit: 200, affixes: [] }, createRng("twins"));
+    expect(out.units!.filter((u) => u.side === "ally").map((u) => [u.id, u.name, u.summon?.owner, u.summon?.kind, u.summon?.spd])).toEqual([
+      ["a0", DHIL, undefined, undefined, undefined], ["a1", PT, undefined, undefined, undefined], ["a2", "Souldragon", "a1", "summon", 220]]);
+    // One Counter, Imbibitor Lunae's, with the fifth attack: 7 hits on the attacker, 4 on the other enemy.
+    expect(out.events.filter((e) => e.kind === "counter").map((e) => [e.t, e.from, e.to, e.text])).toEqual([[125, "a0", "e0", `${DHIL} answers Brute after 5 attacks`]]);
+    const lunaeHits = hits(out, "a0"), per = r2(lunae.hit * 6.4 / 7), others = r2(lunae.hit * 2.4 / 4);
+    expect(lunaeHits.filter((h) => h[0] === 125)).toEqual([
+      [125, "e0", per], [125, "e0", per], [125, "e0", per], [125, "e0", per], [125, "e1", others], [125, "e0", per], [125, "e1", others], [125, "e0", per], [125, "e1", others], [125, "e0", per], [125, "e1", others]]);
+    // Permansor Terrae acts at 160% SPD (62.5, 125, 187.5) with one hit a turn and answers nothing.
+    expect(hits(out, "a1").map((h) => [h[0], h[1]])).toEqual([[62.5, "e0"], [125, "e0"], [187.5, "e0"]]);
+    // Souldragon arrives with his first move (the Skill that designates the Bondmate) and acts every 10000 / 220 from
+    // there: 100% of his ATK to every enemy. The Additional DMG sized from the Bondmate's ATK is NOT PLAYED.
+    expect(out.events.filter((e) => e.kind === "summon").map((e) => [e.t, e.from, e.to])).toEqual([[62.5, "a1", "a2"]]);
+    expect(out.turns!.filter((x) => x.id === "a2").map((x) => r2(x.t))).toEqual([107.95, 153.41, 198.86]);
+    const dragon = r2(terrae.hit);
+    expect(hits(out, "a2")).toEqual([[107.95, "e0", dragon], [107.95, "e1", dragon], [153.41, "e0", dragon], [153.41, "e1", dragon], [198.86, "e0", dragon], [198.86, "e1", dragon]]);
+    // A page without a group in his name gives him no rows: the typical moves, and still no Counter of his neighbour's.
+    const flat: CwPack = { ...twins, info: { ...twins.info, [DHIL]: { ...twins.info![DHIL], abilities: [twins.info![DHIL].abilities![0]] } } };
+    const alone = assemble(board([DHIL], []), flat).input.allies[1];
+    expect(alone.name).toBe(PT);
+    expect(alone.profile?.moves?.counter).toBeUndefined();
+    expect(alone.profile?.summons).toBeUndefined();
+  });
+
+  it("rows of the Summon Bond change nothing in a fight, with the Bond active or without it", () => {
+    // Night Warden's two "Summon (New)" rows say "restores HP for all on-field allies equal to 6%/8%/10%…" and "DMG
+    // dealt by the ally squad increases by 20%/30%/40%". They are listed and not played. Before this version the kit
+    // reader took the heal and the squad's DMG from them like from any other row, whether the Bond was active or not.
+    const full = page("Night Warden");
+    const kit = kitEffect(full, "Night Warden", 1, "on", 3);
+    expect([kit.self, kit.squad, kit.profile, kit.summons]).toEqual([{}, {}, {}, []]);
+    expect(kit.lines.map((l) => [l.ability, l.status])).toEqual([["Glaive", "strength"], ["Woven", "other"], ["Ablaze", "other"], ["Ablaze", "other"]]);
+    expect(prof("Night Warden", 1, "on").heal).toBeUndefined();
+    // The same page without those rows gives the same fight, sentence for sentence, with the Bond and without.
+    const bare: CwCharInfo = { ...full, abilities: full.abilities!.map((g) => ({ ...g, list: g.list.filter((r) => !/^Summon\b/.test(r.types.join(" "))) })) };
+    expect(bare.abilities!.flatMap((g) => g.list.map((r) => r.name))).toEqual(["Glaive"]);
+    for (const bonds of [[], ["Summon" as const]]) {
+      const fight = (info: CwCharInfo) => {
+        const { squad, input } = assemble(board(["Night Warden", "Welt"], []), pack(bonds, [...names, "Night Warden"], { "Night Warden": info }));
+        return { squad, input, out: simulateFight(input, createRng("squad")) };
+      };
+      const a = fight(full), b = fight(bare);
+      // With the Bond, its generic helper stands for her (she has no summon of her own); without it, nobody.
+      expect(a.squad.summons.map((m) => m.name)).toEqual(bonds.length ? ["Night Warden's summon"] : []);
+      expect(b.squad.summons).toEqual(a.squad.summons);
+      expect(a.input.allies).toEqual(b.input.allies);
+      expect(a.squad.power).toBe(b.squad.power);
+      expect(a.out.events).toEqual(b.out.events);
+      expect(a.out.events.some((e) => e.kind === "heal")).toBe(false);
+    }
+  });
+
+  it("a memosprite's Max HP and its hits sized from Max HP follow the Max HP another kit gives its owner", () => {
+    // Sun Matron: "Increases the ally squad's Max HP by 30%". Dusk Maiden alone has 11,000 Max HP here (the pack's
+    // 1,000% HP Amplification on the 1,000 a 1-Cost character starts from); beside Sun Matron she has 11,300.
+    const p = pack([], names, { "Sun Matron": page("Sun Matron") });
+    const run = (off: string[]) => {
+      const { input } = assemble(board(["Welt"], off), p);
+      const maiden = input.allies.find((a) => a.name === "Dusk Maiden")!;
+      const out = simulateFight({ ...input, flat: true, enemies: wall(1), affixes: [], limit: 70 }, createRng("squad"));
+      const shade = out.units!.find((u) => u.name === "Shade")!;
+      return { hit: maiden.hit, maxHp: maiden.maxHp, sizedAt: maiden.summons!.hp, shade: shade.maxHp, first: out.events.find((e) => e.kind === "hit" && e.from === shade.id)! };
+    };
+    const alone = run(["Dusk Maiden"]), amped = run(["Dusk Maiden", "Sun Matron"]);
+    expect([alone.maxHp, alone.sizedAt, alone.shade]).toEqual([11000, 11000, 5500]);
+    expect([amped.maxHp, amped.sizedAt, amped.shade]).toEqual([11300, 11000, 5650]);
+    // Her hit (ATK) is the same in both fights. Shade's Rain at 62.5: 50% of Shade's Max HP = 0.5 × 0.5 × 2.2 × her
+    // hit at the Max HP her own page gives, and 11,300 / 11,000 of that beside Sun Matron. The first stage 2 version
+    // gave Shade 1 Max HP and the same hit in both.
+    expect(amped.hit).toBe(alone.hit);
+    expect(alone.first.t).toBe(62.5);
+    expect(alone.first.amount).toBeCloseTo(0.5 * 0.5 * HP * alone.hit, 9);
+    expect(amped.first.amount).toBeCloseTo(0.5 * 0.5 * HP * alone.hit * 11300 / 11000, 9);
   });
 
   it("Caught in Recollection in an assembled fight: charged for the memosprite when it arrives, and not for a summon", () => {

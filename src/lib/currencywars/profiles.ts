@@ -194,6 +194,7 @@ export function profileSummary(p: Profile): string[] {
       if (x.kind === "hits") return [`${when}: ${describeHits(x.hits)}${a.spends ? ` (uses up all "${a.spends}")` : ""}`];
       if (x.kind === "tally") return [`${when}: ${Math.round(x.share * 100)}% of the healing tally to all enemies, then ${Math.round(x.clear * 100)}% of the tally is cleared`];
       if (x.kind === "resource") return [`+${x.amount} "${x.name}" at the end of its turn`];
+      if (x.kind === "advance" && x.to === "master") return [`after it attacks: its owner's action advances by ${Math.round(x.share * 100)}%`];
       if (x.kind === "extra-turn") { const c = a.conditions?.find((y) => y.kind === "resource"); return [c && c.kind === "resource" ? `an extra turn at ${c.min} "${c.name}"` : "an extra turn"]; }
       return [];
     }));

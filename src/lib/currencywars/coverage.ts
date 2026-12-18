@@ -4,7 +4,7 @@
 import { groupFor } from "./abilities";
 import { ELATION_KITS } from "./elation";
 import { kitEffect, type KitLine } from "./kits";
-import { COUNTER_FALLBACK, counterRuleAt, hasNumbers, moveSet, readHits, type MoveSet } from "./moves";
+import { BONDMATE_STAT, COUNTER_FALLBACK, counterRuleAt, hasNumbers, moveSet, readHits, type MoveSet } from "./moves";
 import { fieldOf, type CwAbility } from "./parse";
 import { effectCoverage, type EffectCoverage } from "./run";
 import { RULE_INFO } from "./rules";
@@ -66,6 +66,12 @@ function assess(c: Context): Assessment {
   const types = row.types.join(" ");
   if (/^Summon\b/i.test(types) || /"Summon" Bond/.test(text)) return absent("The conditional Summon Bond row has no verified execution path.");
   if (/\bHeight\b/.test(clause)) return absent("Height is not tracked.");
+  // A summon's action that advances its owner's is played (fight/summons.ts) even where the same sentence also
+  // recovers a Skill Point, which is not: the claim says both, before the Skill Point rule can drop the sentence.
+  const advancing = moves.summons?.find(s => s.arrives !== "state" && !s.gated && !!s.said.advance && text.includes(s.said.advance) && clause.includes(s.said.advance));
+  if (advancing)
+    return partial("After each turn on which " + advancing.name + " attacked, its owner's next turn comes sooner by the stated " + Math.round((advancing.advancesOwner ?? 0) * 100) + "% of one interval of theirs. "
+      + (/Skill Points?\b/i.test(clause) ? "The Skill Point the sentence recovers is NOT PLAYED: fights have no Skill Point balance." : "Anything else in the sentence is NOT PLAYED."), "summon-advance");
   if (/Skill Points?\b/i.test(clause)) return absent("Fights have no Skill Point balance.");
   if (/\bDEF\b/.test(clause) && /reduc|ignore|decreas/i.test(clause)) return absent("Enemy DEF reduction is not simulated.");
   if (/Elation DMG|Punchline|Certified Banger|\bAha\b|\bElation\b/i.test(clause) || /Elation Skill/.test(types)) {
@@ -147,11 +153,11 @@ function assess(c: Context): Assessment {
       : skill.when === "owner-ability" ? "at the end of each of its owner's turns"
       : skill.when === "extra" ? "on its extra turn" : "on its own turns";
     const notes = [
-      skill.hits.some(h => h.stat === "HP") && actor.hp !== undefined ? "Its amounts are shares of its own Max HP, the stated share of its owner's." : "",
+      skill.hits.some(h => h.stat === "HP") && actor.hp !== undefined ? "Its amounts are shares of its own Max HP, the stated share of its owner's. ASSUMED: sized like any Max HP hit at the Max HP its owner's page gives, and in proportion to the Max HP its owner has in the fight." : "",
+      BONDMATE_STAT.test(text) ? "The Additional DMG sized from the Bondmate's ATK is NOT PLAYED: the fight designates no Bondmate." : "",
       skill.hits.some(h => h.per) ? "The points it counts are the ones the fight keeps." : "",
       actor.hitsPerAction && /each hit/i.test(text) ? "It lands the stated " + actor.hitsPerAction + " Hits Per Action; later changes to that number are NOT PLAYED." : "",
       skill.hits.some(h => h.splash) && /of the DMG dealt to the primary target/i.test(text) ? "ASSUMED: the share for adjacent targets is taken of the hit's listed amount, for the enemies beside the one hit." : "",
-      actor.gated ? "ASSUMED: it may act on half of its turns (the state it needs is not kept)." : "",
       skill.when !== "counter" && skill.hits.some(h => h.target === "one") ? "ASSUMED: the main target is the weakest enemy." : "",
     ].filter(Boolean).join(" ");
     return partial("Dealt by " + actor.name + " itself, " + when + "; its owner deals none of it." + (notes ? " " + notes : ""), actor.kind === "memosprite" ? "memo" : "summon-action");
@@ -189,28 +195,39 @@ function summonClaim({ text, clause, row, moves }: Context): Assessment | undefi
       const waiting = s.members?.filter(m => m.arrives === "state" && called.some(x => x.member === m.name)) ?? [];
       if (waiting.length) return absent("Not fielded: " + waiting.map(m => m.name + " " + (m.why ?? "needs a state the fight does not keep")).join("; ") + ".");
       if (!fielded) return absent("Not fielded: " + s.name + " " + (s.why ?? "needs a state the fight does not keep") + ".");
-      if (s.ability !== row.name || s.sentence !== text)
-        return absent(s.name + " is already on the field (it arrives with \"" + s.ability + "\") and never leaves it in this simulator: nothing is summoned a second time.");
-      const arrives = s.arrives === "owner-move" ? "with its owner's first turn move" : s.arrives === "owner-ultimate" ? "with its owner's first Ultimate" : "when the fight starts";
+      // A second row that summons it (its owner's Ultimate beside their Skill) is a second occasion for the one arrival.
+      const types = row.types.join(" ");
+      const second = s.ability !== row.name && !!s.also?.some(w => w === "owner-ultimate" ? /Ultimate/i.test(types) : /Skill|Basic ATK/i.test(types));
+      if (!second && (s.ability !== row.name || s.sentence !== text))
+        return absent(s.name + " is already on the field (it arrives with \"" + s.ability + "\"): nothing is summoned a second time.");
+      const arrives = s.also?.length ? "with its owner's first turn move or first Ultimate, whichever is used first"
+        : s.arrives === "owner-move" ? "with its owner's first turn move" : s.arrives === "owner-ultimate" ? "with its owner's first Ultimate" : "when the fight starts";
       if (s.skills.length) return partial("Fielded once, as an actor of its own: it arrives " + arrives + (s.arrives === "start" ? "" : " (ASSUMED: the first use of the row that summons it)") + " and deals what the page lists for it."
         + (about(s.said.spd) || about(s.said.hp) ? " It plays with the " + [about(s.said.spd) ? "SPD" : "", about(s.said.hp) ? "Max HP share" : ""].filter(Boolean).join(" and ") + " this sentence states." : ""), "summon");
-      if (s.unplayed.length) return partial("Fielded once and counted as a summon. It deals nothing: the damage the page lists for it is not played, and no ASSUMED share stands in.", "summon-idle");
+      if (s.unplayed.length || s.gated) return partial("Fielded once and counted as a summon: it arrives " + arrives + ". It deals nothing: the damage the page lists for it is not played, and no ASSUMED share stands in."
+        + (s.gated ? " It takes no turns: it only acts in the \"" + (s.gate ?? "its") + "\" state, which the fight does not keep." : ""), "summon-idle");
       return partial("A named helper uses an ASSUMED damage share and speed.", "helper");
     }
     if (!fielded) {
       if (about(s.said.spd) || about(s.said.hp)) return absent(s.name + " is not fielded in this position: it " + (s.why ?? "needs a state the fight does not keep") + ".");
       continue;
     }
+    if (s.gated && (about(s.said.spd) || about(s.said.hp)))
+      return absent(s.name + " takes no turns and deals nothing: it only acts in the \"" + (s.gate ?? "its") + "\" state, which the fight does not keep. Its SPD and Max HP are not used.");
+    if (about(s.said.leaves))
+      return partial(s.name + " disappears the moment its owner takes a killing blow: it takes no further turn and answers nothing. ASSUMED: it is gone " + SUMMONS_ASSUMED.gone + " (the page names no way back after the revive).", "summon-leaves");
+    if (about(s.said.needsOwner))
+      return partial(s.name + "'s turn passes without an action while its owner is Frozen. ASSUMED: Frozen is the only state here that stops a character from acting.", "summon-unable");
     if (about(s.said.spd)) {
       const spd = s.spd && "points" in s.spd
         ? (s.spd.points ? s.name + " takes its turns at the stated SPD for its owner's star." : s.name + " has no turns of its own (the stated 0 SPD): it acts only when the page says so.")
         : s.name + " takes its turns at the stated share of its owner's SPD, for its owner's star (ASSUMED: of " + SUMMONS_ASSUMED.ownerSpd + ").";
       return partial(spd + (s.hitsPerAction && /Hits Per Action/i.test(text) ? " It starts every action with the stated " + s.hitsPerAction + " Hits Per Action." : "")
-        + (about(s.said.hp) ? " Its hits are sized from the stated share of its owner's Max HP." : "") + " Anything else in the sentence is NOT PLAYED.", "summon-stat");
+        + (about(s.said.hp) ? " Its Max HP is the stated share of its owner's, and its hits sized from Max HP stand on it (ASSUMED: " + SUMMONS_ASSUMED.hpDamage + ")." : "") + " Anything else in the sentence is NOT PLAYED.", "summon-stat");
     }
     if (about(s.said.hp)) {
-      if (s.skills.some(k => k.hits.some(h => h.stat === "HP"))) return partial(s.name + "'s hits are sized from the stated share of its owner's Max HP.", "summon-stat");
-      return absent(s.name + "'s Max HP is not used: it is never attacked, and nothing the fight plays for it is a share of its Max HP.");
+      if (s.skills.some(k => k.hits.some(h => h.stat === "HP"))) return partial(s.name + "'s Max HP is the stated share of its owner's, and its hits sized from Max HP stand on it (ASSUMED: " + SUMMONS_ASSUMED.hpDamage + ").", "summon-stat");
+      return absent(s.name + "'s Max HP is shown and not used: it is never attacked, and nothing the fight plays for it is a share of its Max HP.");
     }
     const r = s.resource;
     if (r && about(s.said.gain))
