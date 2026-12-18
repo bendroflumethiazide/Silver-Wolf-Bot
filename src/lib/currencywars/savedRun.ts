@@ -53,7 +53,8 @@ const timeline = z.object({
     id: str, name: str, side: z.enum(["ally", "enemy"]), maxHp: n.nonnegative(), initialHp: opt,
     cost: opt, stars: count.max(4).optional(), place: z.enum(["on", "off"]).optional(), idle: flag,
     boss: flag, elite: flag, phases: count.max(3).optional(), wave: opt,
-    summon: z.object({ emoji: str, bond: str, spd: n, note: text, once: text }).optional(),
+    // `scripted` is what 2.0.1 wrote on Aha. Nothing reads it; it is kept so that an old report loads as it was stored.
+    summon: z.object({ emoji: str, bond: str, spd: n, note: text, once: text, scripted: flag }).optional(),
   })).min(1),
   events: z.array(z.object({
     t: n.nonnegative(), kind: z.enum(["squadDamage", "collision", "rail", "quintet", "hit", "fall", "revive", "kill", "phase", "wave", "ultimate", "end", "aha", "elation", "punchline", "banger", "dispel", "laughter", "ore", "boon", "mmr", "heal", "shield", "break"]),
