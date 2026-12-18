@@ -7,13 +7,15 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { BattleView } from "../../components/currencywars/BattleView";
 import { RunSim } from "../../components/currencywars/RunSim";
 import { kvGet, kvSet } from "../db";
+import { simulateFight, type FightIn } from "../currencywars/engine";
 import { chooseProtagonist, eligible } from "../currencywars/plotArmor";
 import {
   advance, battle, buy, buyXp, chooseEnvironment, choosePlotArmor, moveUnit, newRun, pickStrategy, pickSupply, pickTea, settle, skipSupply, type RunState,
 } from "../currencywars/run";
 import { loadSavedRun } from "../currencywars/savedRun";
 import { COMPANIONS } from "../currencywars/voyageCompanions";
-import { P47, PACK, playFull47 } from "./fixtures/cw/packs";
+import { createRng } from "../warp/simulator";
+import { fa, fe, P47, PACK, playFull47 } from "./fixtures/cw/packs";
 import prep from "./fixtures/cw/saved-runs-2.0.1/prep.json";
 import result from "./fixtures/cw/saved-runs-2.0.1/result-with-report.json";
 import unusable from "./fixtures/cw/saved-runs-2.0.1/unusable.json";
@@ -117,6 +119,41 @@ describe("restoring Currency Wars runs", () => {
     await screen.findByText("Reward breakdown");
     expect(await stored()).toEqual(final);
     expect(await layout()).toEqual(paid);
+  });
+
+  it("shows the cycle from the Action Value left, before the fight and while it plays (stage 2, defect 10)", async () => {
+    // Before stage 2 the preparation line read "countdown 250 Action Value (2 cycles)" here, and the viewer counted
+    // cycles from elapsed time alone (cycle 1 for the first 100, 2 for the next), whatever was left on the clock.
+    const order = () => screen.getByLabelText("Turn order").textContent!.replace(/\s+/g, " ");
+    const fight = (limit: number | null, extra: Partial<FightIn> = {}) => simulateFight({
+      allies: [fa("A", 1)], enemies: [fe("Wall", 1e6, { atk: 0 })], limit, reviveCost: 15, boss: false, flat: true, ...extra,
+    }, createRng("cw3:countdown:view"));
+    // Preparation: the 2.0.1 save stands at the first node of the Second Plane, whose countdown is 125.
+    const board = await mount(prep);
+    expect((await screen.findByText(/countdown 125 Action Value/)).textContent).toContain("countdown 125 Action Value (cycle 1: 25, then cycle 0: 100)");
+    expect(screen.queryByText(/2 cycles/)).toBeNull();
+    board.unmount();
+    // Playback: 180 opens at cycle 1 with 80, and ends in cycle 0 with nothing left.
+    let view = render(<BattleView title="Boss" timeline={fight(180)} onDone={() => {}} />);
+    expect(order()).toContain("Cycle 1· 80 AV left in it");
+    fireEvent.click(screen.getByRole("button", { name: "Skip" }));
+    expect(order()).toContain("Cycle 0· 0 AV left in it");
+    view.unmount();
+    // A penalty moves the marker with no time gone by: 103 less a memosprite's 5 is 98, already the last cycle.
+    view = render(<BattleView title="Charged" timeline={fight(103, { affixes: ["Caught in Recollection"], summoned: 1 })} onDone={() => {}} />);
+    expect(order()).toContain("Cycle 0· 98 AV left in it");
+    view.unmount();
+    // The same fight without the affix is still in cycle 1 at that moment.
+    view = render(<BattleView title="Plain" timeline={fight(103, { summoned: 1 })} onDone={() => {}} />);
+    expect(order()).toContain("Cycle 1· 3 AV left in it");
+    view.unmount();
+    // A Reward fight has no countdown and shows no cycle.
+    view = render(<BattleView title="Reward" timeline={fight(null, { enemies: [fe("Chest", 50, { atk: 0 })] })} onDone={() => {}} />);
+    expect(order()).toContain("Cycle –· no countdown");
+    view.unmount();
+    // A fight saved by 2.0.1 keeps its doubled 250 and is still shown (above 200 left: ASSUMED to read cycle 1).
+    render(<BattleView title="Old battle" timeline={loadSavedRun(result).run!.last!.timeline!} onDone={() => {}} />);
+    expect(order()).toContain("Cycle 1· 150 AV left in it");
   });
 
   it("round trips a current run before and after every fight", () => {
