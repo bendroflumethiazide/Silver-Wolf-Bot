@@ -3,15 +3,17 @@ import { simulateFight as oldFight } from "../currencywars/zz-old-engine";
 import { simulateFight } from "../currencywars/engine";
 import { createRng } from "../warp/simulator";
 import { fa, fe } from "./fixtures/cw/packs";
+import { buildGolden, clearCohort, SCENARIOS, recordScenario } from "./fixtures/cw/scenarios";
 it("scratch", () => {
-  const counter = { allies: [fa("Tank", 1000, -0.5, { maxHp: 50, profile: { counter: { mult: 1 } } })], enemies: [fe("Brute", 500, { atk: 600, spd: 200 })], limit: 80, reviveCost: 100, boss: false, flat: true };
-  const o = oldFight(counter as never, createRng("pending")), n = simulateFight(counter, createRng("pending"));
-  console.log("COUNTER old", o.won, o.end, o.kills, o.events.map((e) => `${e.kind}@${e.t}`).join(" "), "| new", n.won, n.end, n.kills);
-  const aoe = { allies: [fa("One", 1, 0, { maxHp: 2000 }), fa("Two", 1, 0, { maxHp: 2000 })], enemies: [fe("Boss", 1e6, { boss: true, phases: 1, atk: 3000, spd: 400 })], limit: 100, reviveCost: 35, boss: false, flat: true };
-  const oa = oldFight(aoe as never, createRng("aoe")), na = simulateFight(aoe, createRng("aoe"));
-  console.log("AOE old end", oa.end, "falls", oa.falls, "pen", oa.penalty, "maxT", Math.max(...oa.events.map((e) => e.t)), "last", oa.events.at(-1)!.kind, "| new end", na.end, "falls", na.falls, "pen", na.penalty, na.events.slice(-4).map((e) => `${e.kind}@${e.t}`).join(" "));
-  const glass = { allies: [fa("Glass", 1, 0, { maxHp: 50 })], enemies: [fe("Brute", 1e6, { atk: 500, spd: 200 })], limit: 300, reviveCost: 35, boss: false };
-  for (const seed of ["k", "falls:0", "falls:1", "falls:2", "falls:3", "falls:4", "falls:5"]) { const a = oldFight(glass as never, createRng(seed)), b = simulateFight(glass, createRng(seed)); console.log("GLASS", seed, "old end", a.end, "pen", a.penalty, "maxT", Math.max(...a.events.map((e) => e.t)).toFixed(2), "| new end", b.end, "pen", b.penalty); }
-  const rec = { allies: [fa("A", 1)], enemies: [fe("Wall", 1e6)], limit: 300, reviveCost: 15, boss: false, flat: true, affixes: ["Caught in Recollection"], summoned: 3 };
-  const orc = oldFight(rec as never, createRng("r")); console.log("RECOLLECTION old first", JSON.stringify(orc.events[0]), "end", orc.end, "sum av", orc.events.reduce((x, e) => x + (e.av ?? 0), 0));
-});
+  buildGolden();
+  for (const smart of [true, false]) { const c = clearCohort(smart) as unknown; console.log("COHORT", smart, JSON.stringify(c).slice(0, 900)); }
+  const glass = (limit: number) => ({ allies: [fa("Glass", 1, 0, { maxHp: 50 })], enemies: [fe("Brute", 1e6, { atk: 500, spd: 200 })], limit, reviveCost: 35, boss: false });
+  for (const limit of [300, 140]) { const o = oldFight(glass(limit) as never, createRng("k")), n = simulateFight(glass(limit), createRng("k")); console.log("GLASS", limit, "old end", o.end, "falls", o.falls, "maxT", Math.max(...o.events.map((e) => e.t)), "last", o.events.at(-1)!.kind, "| new end", n.end, "falls", n.falls, "avLeft", n.avLeft); }
+  const time = { allies: [fa("A", 1)], enemies: [fe("Wall", 1e6), fe("Time Assassin", 1e6, { assassin: "time", atk: 0 })], limit: 300, reviveCost: 15, boss: false, flat: true };
+  const to = oldFight(time as never, createRng("af")), tn = simulateFight(time, createRng("af")); console.log("TIME old", to.end, to.penalty, "new", tn.end, tn.penalty);
+  for (const name of ["main-boss-p1", "main-affix-showdown-boss", "main-affix-brawl-boss", "main-combat-p1", "main-affix-brawl-combat", "main-encounter-easy", "main-affix-showdown-encounter"]) {
+    const scn = SCENARIOS.find((x) => x.name === name); if (!scn) { console.log("NO", name); continue; }
+    const r = recordScenario(scn) as unknown as { input: { limit: number; allies: { name: string; hit: number }[]; enemies: { hp: number }[] }; fight: { won: boolean; end: number; cleared: number } };
+    console.log("SCN", name, "limit", r.input.limit, "hp", r.input.enemies.reduce((n, e) => n + e.hp, 0).toFixed(1), "hits", r.input.allies.map((a) => `${a.name}:${a.hit.toFixed(2)}`).join(" "), "won", r.fight.won, "end", r.fight.end.toFixed(1), "cleared", r.fight.cleared.toFixed(3));
+  }
+}, 120000);

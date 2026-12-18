@@ -393,12 +393,27 @@ describe("battle engine: the fight decides the result", () => {
     expect(boss.events.filter((e) => e.kind === "phase")).toHaveLength(2);
     expect(boss.events.some((e) => e.kind === "kill")).toBe(true);
   });
-  it("a killing blow revives the character at once and takes Action Value off the countdown", () => {
-    const tl = simulateFight({ allies: [fa("Glass", 1, 0, { maxHp: 50 })], enemies: [fe("Brute", 1e6, { atk: 500, spd: 200 })], limit: 300, reviveCost: 35, boss: false }, createRng("k"));
+  it("a killing blow revives the character at once and takes Action Value off the countdown; the fight never ends before its last blow", () => {
+    const glass = (limit: number) => simulateFight({ allies: [fa("Glass", 1, 0, { maxHp: 50 })], enemies: [fe("Brute", 1e6, { atk: 500, spd: 200 })], limit, reviveCost: 35, boss: false }, createRng("k"));
+    const tl = glass(300);
     expect(tl.falls).toBeGreaterThan(0);
     expect(tl.penalty).toBe(35 * tl.falls);
-    expect(tl.end).toBeCloseTo(300 - tl.penalty, 5);
     expect(tl.events.some((e) => e.kind === "revive" && e.av === 35)).toBe(true);
+    // Corrected in 3.0 (defect 4). 2.0.1 asserted only `end = limit − penalty` here. That is where a fight ends when
+    // the countdown runs out between two blows, as it does in this one, but the engine also set it when a blow's
+    // penalty was larger than the time left, which put the end before that blow. What holds in both cases: nothing
+    // is left, the end is the last thing recorded, and it is never earlier than `limit − penalty`.
+    const ended = (x: typeof tl) => [x.avLeft, x.events.at(-1)!.kind, Math.max(...x.events.map((e) => e.t)) === x.end];
+    expect(ended(tl)).toEqual([0, "end", true]);
+    expect(tl.end).toBeCloseTo(300 - tl.penalty, 5);
+    // The Brute acts at about 50 and 100: with 140 on the clock the second blow is in time (140 − 35 − 100 ≥ 0) and
+    // uses up what is left. The fight stops at that blow; 2.0.1 moved its end back to 140 − 70 = 70.
+    const spent = glass(140);
+    const lastFall = spent.events.filter((e) => e.kind === "fall").at(-1)!;
+    expect([spent.falls, spent.penalty]).toEqual([2, 70]);
+    expect(ended(spent)).toEqual([0, "end", true]);
+    expect(spent.end).toBe(lastFall.t);
+    expect(spent.end).toBeGreaterThan(140 - spent.penalty);
   });
   it("sustain protects the clock: mitigation and shields mean fewer knock-downs", () => {
     const foes = () => [fe("Brute", 1e6, { atk: 700, spd: 250 })];
