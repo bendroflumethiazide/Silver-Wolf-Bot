@@ -48,6 +48,13 @@ const escapade = z.object({
 });
 
 const cause = z.enum(["fall", "Time Assassin", "Caught in Recollection"]);
+/**
+ * What a Counter event must say (3.0 stage 2): who answers, whom, through which effect, with which attack of their
+ * own, which enemy attack it answers and how many attacks it counted. A timeline written before Counters were
+ * recorded has no such event and loads as before.
+ */
+const id = n.int().positive(), name = str.min(1);
+const counterEvent = z.object({ from: name, to: name, effect: name, attack: id, answers: id, stacks: id });
 const timeline = z.object({
   units: z.array(z.object({
     id: str, name: str, side: z.enum(["ally", "enemy"]), maxHp: n.nonnegative(), initialHp: opt,
@@ -57,10 +64,10 @@ const timeline = z.object({
     summon: z.object({ emoji: str, bond: str, spd: n, note: text, once: text, scripted: flag }).optional(),
   })).min(1),
   events: z.array(z.object({
-    t: n.nonnegative(), kind: z.enum(["squadDamage", "collision", "rail", "quintet", "hit", "fall", "revive", "kill", "phase", "wave", "ultimate", "end", "aha", "elation", "punchline", "banger", "dispel", "laughter", "ore", "boon", "mmr", "heal", "shield", "break"]),
+    t: n.nonnegative(), kind: z.enum(["squadDamage", "collision", "rail", "quintet", "hit", "fall", "revive", "kill", "phase", "wave", "ultimate", "end", "aha", "elation", "punchline", "banger", "dispel", "laughter", "ore", "boon", "mmr", "heal", "shield", "break", "counter"]),
     from: text, to: text, amount: opt, text, lucky: flag, punchline: opt, mmr: opt, av: opt, seq: opt,
-    effect: text, attack: opt, cause: cause.optional(), waived: opt, fuel: opt, wearer: text, stacks: opt,
-  })).min(1),
+    effect: text, attack: opt, cause: cause.optional(), waived: opt, fuel: opt, wearer: text, stacks: opt, answers: opt,
+  }).refine((e) => e.kind !== "counter" || counterEvent.safeParse(e).success)).min(1),
   end: n.nonnegative(), limit: n.nullable(), won: bool, kills: count, turns: z.array(z.object({ t: n, id: str })).optional(),
   effects: z.array(z.object({ id: str, path: str, owner: str, source: str })).optional(),
   penalties: z.array(z.object({ t: n, cause, amount: n, actor: text, waived: opt, reason: text })).optional(),

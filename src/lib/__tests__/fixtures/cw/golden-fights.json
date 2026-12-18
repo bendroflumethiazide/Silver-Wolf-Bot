@@ -23,7 +23,7 @@
   "main-quintet-level2 | Combat P1-4 A0-1 | lost | cleared 96.4% | end 150 of 150 | kills 4 | falls 0 | penalty 0 | events 20",
   "main-twin-dragons | Combat P2-1 A0-1 | lost | cleared 92.9% | end 125 of 125 | kills 4 | falls 0 | penalty 0 | events 14",
   "main-belobog-robot | Combat P1-6 A0-1 | won | cleared 100% | end 98.6 of 150 | kills 6 | falls 0 | penalty 0 | events 25",
-  "main-adjacent-kit | Combat P1-4 A0-1 | lost | cleared 84% | end 150 of 150 | kills 4 | falls 0 | penalty 0 | events 12",
+  "main-adjacent-kit | Combat P1-4 A0-1 | won | cleared 100% | end 99.6 of 150 | kills 5 | falls 0 | penalty 0 | events 14",
   "main-overkill | Combat P1-4 A0-1 | won | cleared 100% | end 99.2 of 150 | kills 5 | falls 0 | penalty 0 | events 12",
   "main-affix-showdown-boss | Boss P1-9 A2-1 | won | cleared 100% | end 98.8 of 150 | kills 1 | falls 0 | penalty 0 | events 12",
   "main-affix-showdown-encounter | Encounter P1-7 A2-1 | won | cleared 100% | end 99.1 of 170 | kills 5 | falls 0 | penalty 0 | events 15",
@@ -112,7 +112,7 @@
     "main-quintet-level2: chance, cleared, dealt, end, enemyHp, hp, hpLost, kills, limit, power, reportWon, streak, ultimates, won",
     "main-twin-dragons: chance, cleared, dealt, end, enemyHp, limit, power, ultimates",
     "main-belobog-robot: dealt, end, enemyHp, limit, power",
-    "main-adjacent-kit: chance, cleared, dealt, end, enemyHp, hp, hpLost, kills, limit, reportWon, streak, won",
+    "main-adjacent-kit: chance, dealt, end, enemyHp, limit",
     "main-overkill: dealt, end, enemyHp, limit",
     "main-affix-showdown-boss: dealt, end, enemyHp, limit, ultimates",
     "main-affix-showdown-encounter: breaks, dealt, end, enemyHp, limit",
@@ -5133,10 +5133,10 @@
    "after": {
     "bag": [],
     "gold": 61,
-    "hp": 94,
+    "hp": 100,
     "level": 10,
     "log": [
-     "P1-4 Combat vs Strifront Legion: not cleared (−6 HP) · +11 gold."
+     "P1-4 Combat vs Strifront Legion: cleared · +11 gold."
     ],
     "maxHp": null,
     "node": 3,
@@ -5145,15 +5145,15 @@
     "plane": 0,
     "result": null,
     "stats": {
-     "bestStreak": 0,
+     "bestStreak": 1,
      "goldEarned": 11,
      "interest": 5,
-     "losses": 1,
+     "losses": 0,
      "refreshes": 0,
-     "wins": 0,
+     "wins": 1,
      "xpBought": 0
     },
-    "streak": 0,
+    "streak": 1,
     "tick": 3,
     "trailblazePower": {
      "consumed": 0,
@@ -5164,12 +5164,12 @@
    },
    "family": "main",
    "fight": {
-    "avLeft": 0,
+    "avLeft": 50.3730136527447,
     "breaks": 0,
-    "cleared": 0.8398495430738699,
+    "cleared": 1,
     "dealt": [
      1817.3297494345784,
-     4514.81434343392,
+     5970.045292220905,
      1299.2737055174075
     ],
     "effects": [
@@ -5193,7 +5193,7 @@
      {"id":"e3:enemy","owner":"e3","path":"enemy","source":"attack"},
      {"id":"e4:enemy","owner":"e4","path":"enemy","source":"attack"}
     ],
-    "end": 150,
+    "end": 99.6269863472553,
     "events": [
      {"amount":1817.3297494345784,"attack":1,"effect":"a1:entry","from":"a1","kind":"hit","lucky":false,"seq":0,"t":0,"text":"Kafka: enters combat","to":"e0"},
      {"kind":"kill","seq":1,"t":0,"text":"Furiae Warrior defeated","to":"e0"},
@@ -5203,13 +5203,15 @@
      {"kind":"kill","seq":5,"t":99.54535387677606,"text":"Furiae Warrior defeated","to":"e2"},
      {"kind":"wave","seq":6,"t":99.54535387677606,"text":"Wave 2"},
      {"amount":1299.2737055174075,"attack":3,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":7,"t":99.61740366450977,"to":"e3"},
-     {"amount":518.0560439171709,"attack":4,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":8,"t":99.6269863472553,"to":"e3"},
-     {"kind":"kill","seq":9,"t":99.6269863472553,"text":"Furiae Archer defeated","to":"e3"},
-     {"amount":362.09880064759295,"attack":4,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":10,"t":99.6269863472553,"to":"e4"},
-     {"kind":"end","seq":11,"t":150,"text":"Out of Action Value"}
+     {"amount":518.0560439171709,"attack":4,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":8,"t":99.61740366450977,"text":"Kafka: Follow-Up ATK","to":"e3"},
+     {"kind":"kill","seq":9,"t":99.61740366450977,"text":"Furiae Archer defeated","to":"e3"},
+     {"amount":1810.4940032379648,"attack":4,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":10,"t":99.61740366450977,"to":"e4"},
+     {"amount":6.835746196613627,"attack":5,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":11,"t":99.6269863472553,"to":"e4"},
+     {"kind":"kill","seq":12,"t":99.6269863472553,"text":"Furiae Warrior defeated","to":"e4"},
+     {"kind":"end","seq":13,"t":99.6269863472553,"text":"All enemies defeated"}
     ],
     "falls": 0,
-    "kills": 4,
+    "kills": 5,
     "limit": 150,
     "penalties": [],
     "penalty": 0,
@@ -5230,7 +5232,7 @@
      {"id":"e3","maxHp":1817.3297494345784,"name":"Furiae Archer","side":"enemy","wave":2},
      {"id":"e4","maxHp":1817.3297494345784,"name":"Furiae Warrior","side":"enemy","wave":2}
     ],
-    "won": false
+    "won": true
    },
    "input": {
     "affixes": [],
@@ -5255,20 +5257,20 @@
    "inputReplays": true,
    "name": "main-adjacent-kit",
    "report": {
-    "chance": 0.5833333333333334,
-    "cleared": 0.8398495430738699,
+    "chance": 0.9166666666666666,
+    "cleared": 1,
     "combat": {
-     "avLeft": 0,
+     "avLeft": 50.3730136527447,
      "breaks": 0,
-     "cleared": 0.8398495430738699,
-     "dealt": [1817.3297494345784,4514.81434343392,1299.2737055174075],
-     "end": 150,
+     "cleared": 1,
+     "dealt": [1817.3297494345784,5970.045292220905,1299.2737055174075],
+     "end": 99.6269863472553,
      "falls": 0,
-     "kills": 4,
+     "kills": 5,
      "penalty": 0,
      "squadHpHits": 0,
      "ultimates": 0,
-     "won": false
+     "won": true
     },
     "enemies": [
      "Furiae Warrior",
@@ -5282,19 +5284,18 @@
      "interest": 5,
      "streak": 0
     },
-    "hpLost": 6,
+    "hpLost": 0,
     "kind": "Combat",
     "opponent": "Strifront Legion",
     "ores": [],
     "payments": [
-     {"hp":-6,"source":"Uncleared node"},
      {"gold":6,"source":"Base income"},
      {"gold":5,"source":"Interest"}
     ],
     "power": 672.6237623762377,
     "saved": false,
     "trotter": false,
-    "won": false,
+    "won": true,
     "xp": 0
    },
    "state": {

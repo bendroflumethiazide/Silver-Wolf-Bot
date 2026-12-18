@@ -10,7 +10,7 @@ import { simulateFight } from "../currencywars/engine";
 import type { CwCharInfo } from "../currencywars/parse";
 import type { CwPack } from "../currencywars/sim";
 import { fa, fe } from "./fixtures/cw/packs";
-import { STAGE2_PACK as pack } from "./fixtures/cw/roster-stage2";
+import { STAGE2_PACK as pack, STAGE2_SYNTHETIC } from "./fixtures/cw/roster-stage2";
 import { WIKI } from "../wiki/fandom";
 
 const record = coverageOf(pack);
@@ -91,6 +91,60 @@ describe("position and component coverage (defect 6)", () => {
   it("identifies helper overlap and all-other wording in the unchanged readers", () => {
     expect(record.inventory.memoAndHelper).toContain("Evernight/off/1/1");
     expect(record.inventory.others.map(id => decodeURIComponent(id.split("/")[0]))).toEqual(["Evernight", "Feixiao", "Dan Heng • Imbibitor Lunae"]);
+  });
+
+  it("records the Counter as partial for what is still ASSUMED, not for a count or a target it no longer loses", () => {
+    const dan = record.sentences.filter(s => s.owner === "Dan Heng • Imbibitor Lunae" && s.ability === "Chorus");
+    expect(dan.map(s => s.status)).toEqual(["partial", "partial"]);
+    for (const s of dan) {
+      expect(s.effects.every(e => e.claimId === "counter")).toBe(true);
+      expect(s.effects[0].reason).toMatch(/^The Counter answers attack 5 on its owner at the attacker, hit by hit\. ASSUMED: the listed amount is the total over the hits/);
+      expect(s.effects[0].reason).not.toMatch(/loses the attack count/);
+    }
+    expect(dan[1].effects[0].target).toBe("all other targets");
+  });
+
+  it("gives the Counter claim to the Counter's own row: a Basic ATK's rider belongs to the Basic ATK (review of task 3)", () => {
+    const name = "Twin Riders";
+    const twin: CwPack = { ...pack, characters: [{ name, cost: 3 }], info: { [name]: STAGE2_SYNTHETIC[name] }, strategies: [] };
+    // Both riders are compiled where they stand: the Basic ATK's with the turn move, the Counter's with the Counter.
+    const p = profileFor(twin, name, 1, "on", 3);
+    expect(p.moves!.turn!.map(h => [h.target, h.count, h.from])).toEqual([["one", 5, undefined], ["adjacent", 3, 3]]);
+    expect(p.moves!.counter!.map(h => [h.target, h.count, h.from])).toEqual([["one", 4, undefined], ["others", 3, 2]]);
+    expect(p.moves!.counterRule).toMatchObject({ every: 2, victim: "self" });
+    const data = coverageOf(twin);
+    const of = (ability: string) => data.sentences.filter(s => s.owner === name && s.ability === ability);
+    const claims = (ability: string) => of(ability).map(s => s.effects.map(e => e.claimId));
+    // The first version matched every "from the Nth hit" sentence of a character with a Counter, so the Basic ATK's
+    // rider was reported as "answers attack 2 on its owner".
+    expect(claims("Cascade")).toEqual([["compiled-damage"], ["compiled-damage"]]);
+    for (const s of of("Cascade")) for (const e of s.effects) expect(e.reason).not.toMatch(/Counter/);
+    expect(claims("Riposte")).toEqual([["counter"], ["counter"]]);
+    for (const s of of("Riposte")) expect(s.effects[0].reason).toMatch(/^The Counter answers attack 2 on its owner at the attacker, hit by hit\./);
+    expect(of("Riposte")[1].text).toMatch(/^Starting from the 2nd hit/);
+    // A sentence that only mentions Counters is not the Counter either.
+    expect(of("Poise")).toHaveLength(1);
+    for (const e of of("Poise")[0].effects) { expect(e.claimId).not.toBe("counter"); expect(e.reason).not.toMatch(/answers attack/); }
+    // The fallback sentence of a Counter is part of it when it is played (Yunli's wording).
+    const fallback: CwCharInfo = { ...STAGE2_SYNTHETIC[name], abilities: STAGE2_SYNTHETIC[name].abilities!.map(g => ({ ...g, list: g.list.map(r => r.name === "Riposte" ? { ...r, effect: r.effect + " If there is no target to Counter, Counters a random enemy target." } : r) })) };
+    const again = coverageOf({ ...twin, info: { [name]: fallback } });
+    const riposte = again.sentences.filter(s => s.owner === name && s.ability === "Riposte");
+    expect(riposte.map(s => s.effects.map(e => e.claimId))).toEqual([["counter"], ["counter"], ["counter"]]);
+    expect(again.sentences.filter(s => s.ability === "Cascade").map(s => s.effects.map(e => e.claimId))).toEqual([["compiled-damage"], ["compiled-damage"]]);
+  });
+
+  it("says what an Off-Field Counter counts: the squad's attacks, not attacks on an owner no attack can reach", () => {
+    // The same rows as an Off-Field kit. The fight counts attacks on any ally for it (ASSUMED); the first version of
+    // the reason still said "on its owner", which is what the page says and not what is played.
+    const name = "Rear Riders";
+    const rear = coverageOf({ ...pack, characters: [{ name, cost: 3 }], info: { [name]: STAGE2_SYNTHETIC[name] }, strategies: [] });
+    const riposte = rear.sentences.filter(s => s.owner === name && s.ability === "Riposte");
+    expect(riposte.map(s => [s.place, s.effects.map(e => e.claimId)])).toEqual([["off", ["counter"]], ["off", ["counter"]]]);
+    for (const s of riposte) {
+      expect(s.effects[0].reason).toMatch(/^The Counter answers attack 2 on any ally \(ASSUMED: the page counts attacks on its owner, whom no attack reaches Off-Field\) at the attacker, hit by hit\./);
+      expect(s.effects[0].reason).not.toMatch(/on its owner at the attacker/);
+    }
+    expect(profileFor({ ...pack, info: { [name]: STAGE2_SYNTHETIC[name] } }, name, 1, "off", 3).moves!.counterRule).toEqual({ every: 2, victim: "ally", victimFrom: "off-field", fallback: "none" });
   });
 
   it("does not treat Elation wording or participation as a played effect", () => {

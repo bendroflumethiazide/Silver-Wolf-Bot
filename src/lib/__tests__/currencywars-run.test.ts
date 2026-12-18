@@ -1990,7 +1990,10 @@ describe("Character kits as actions in the battle engine", () => {
     expect(luocha.heal).toBe(KIT_ACTIONS.heal);
     expect(luocha.ult).toBeUndefined(); // no Energy cost on the page: no card ability to cast
     const clara = profileOf(kit([["Because We're Family", "Talent (Change)", "After being attacked, Svarog deals a Counter to the attacker."]]), "Clara", 1, "on");
-    expect(clara.counter).toEqual(KIT_ACTIONS.counter);
+    // The typical Counter keeps its size and now carries the page's rule: "After being attacked" counts attacks on
+    // the character, every one of them (no number is given), and nothing replaces an attacker that is gone.
+    expect(clara.counter).toEqual({ ...KIT_ACTIONS.counter, rule: { every: 1, victim: "self", victimFrom: "page", fallback: "none" } });
+    expect(profileSummary(clara)).toContain("Counter (after each attack on this character, at the attacker)");
     expect(profileSummary(kafka)).toEqual(expect.arrayContaining(["DoT", "Follow-Up ATK", "each turn: 80% to all enemies"]));
     expect(profileOf(kit([["X", "Talent (Change)", "Something happens."]], 9), "X", 1, "on").ult).toBeUndefined(); // 9 is a charge count, not Energy
   });
@@ -2813,7 +2816,9 @@ describe("2.0.1: damage forms the move reader used to skip (moves.ts)", () => {
     ], "off", "Off Field") as never;
     const m = moveSet(info, 1, "off");
     // 24 points to spend, so 12 held on average: 3 extra hits per 4 points; 8 points gained a turn, spent point by point.
-    expect(raw(m.turn)).toEqual([[0.5, "one", 1], [0.1, "one", 3], [0.12, "one", 8], [0.06, "adjacent", 8]]);
+    // Defect 9: "other enemy targets" is every enemy but the primary target. Stage 1 read it as "adjacent" (at most
+    // two), and this line expected that.
+    expect(raw(m.turn)).toEqual([[0.5, "one", 1], [0.1, "one", 3], [0.12, "one", 8], [0.06, "others", 8]]);
     expect(m.turn![0].mult).toBeCloseTo(0.5 * A.statRatio.HP * 0.5); // Evey's Max HP is half her owner's
     expect(m.memo).toEqual({ hp: 0.5, spd: 1.6, gated: false });
     expect(m.spdMult).toBe(1.6);
@@ -2897,7 +2902,17 @@ describe("2.0.1: damage forms the move reader used to skip (moves.ts)", () => {
       ["Chorus", "Talent (New)", '"Counter": After "Dan" is attacked for a total of 5 times, uses a 7-hit attack that deals Imaginary DMG equal to 640%/800%/6,400% of Dan\'s ATK to the attacker. Starting from the 4th hit, simultaneously deals Imaginary DMG equal to 240%/300%/2,400% of Dan\'s ATK to all other targets.'],
     ]) as never;
     const d = moveSet(dhil, 1, "on");
-    expect(raw(d.counter)).toEqual([[6.4, "one", 1], [2.4, "adjacent", 1]]); // "all other targets" isn't the attacker
+    // Defects 1 and 9. This line expected [[6.4, "one", 1], [2.4, "adjacent", 1]]: one hit, and "all other targets"
+    // as the two neighbours. The page says seven hits at the attacker and, from the fourth, every other target. The
+    // listed amounts stay the totals (ASSUMED, MOVES_ASSUMED.hitSequence): 640% over 7 hits, 240% over hits 4 to 7.
+    expect(raw(d.counter)).toEqual([[6.4, "one", 7], [2.4, "others", 4]]);
+    expect(d.counter!.map((h) => [h.total, h.from])).toEqual([[true, undefined], [true, 4]]);
+    expect(d.counter![0].mult * 7).toBeCloseTo(6.4, 12);
+    expect(d.counter![1].mult * 4).toBeCloseTo(2.4, 12);
+    expect(d.counterRule).toEqual({ every: 5, victim: "self", victimFrom: "page", fallback: "none" });
+    // Against three enemies the move is worth what it was (the kit's size does not move for that wave).
+    expect(hitsTotal(d.counter, 3)).toBeCloseTo(6.4 + 2 * 2.4, 12);
+    expect(describeHits(d.counter)).toBe("640% over 7 hits to one enemy · 240% over 4 hits (from hit 4) to all other enemies");
     expect(raw(d.turn)).toEqual([[2.5, "one", 1]]);
   });
 

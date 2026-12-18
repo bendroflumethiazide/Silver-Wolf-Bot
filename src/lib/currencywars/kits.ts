@@ -14,7 +14,8 @@ import type { Stats } from "./combat";
 import type { Profile } from "./engine";
 import type { CwCharInfo } from "./parse";
 import { ELATION_KITS } from "./elation";
-import { moveSet } from "./moves";
+import { namesOthers } from "./fight/targets";
+import { counterRuleAt, counterRuleOf, moveSet } from "./moves";
 
 export const KIT_ASSUMED = {
   /** Share of a fight a timed buff or debuff is up. */
@@ -173,11 +174,12 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
       // How the kit fights (battle engine): the shape of the character's own damage and reactions.
       const fights = (what: string) => { line.effect = line.effect ? `${line.effect}; fights as: ${what}` : `fights as: ${what}`; if (line.status === "other") line.status = "modelled"; };
       const types = a.types.join(" ");
-      const dealsToAll = /(?:Deals?|dealing|deal) [^.]*(?:to all enem|to all enemy targets|all enemies)/i.test(sen) || /attacks all enemies/i.test(sen);
+      // "…to all enemy targets except the primary target" is not an attack on all enemies (fight/targets.ts, "others").
+      const dealsToAll = (/(?:Deals?|dealing|deal) [^.]*(?:to all enem|to all enemy targets|all enemies)/i.test(sen) || /attacks all enemies/i.test(sen)) && !namesOthers(sen);
       if (dealsToAll) { if (/Ultimate/i.test(types)) { out.ultAoe = true; fights("Ultimate hits all enemies"); } else if (/Skill|Basic ATK|Talent|Follow-Up/i.test(types)) { P.aoe = true; fights("hits all enemies"); } }
       if (/\bDoT\b|Wind Shear|\bShock\b|\bBurn\b|\bBleed\b|Arcana/.test(sen) && /(deal|take|inflict|at the start of each turn|trigger)/i.test(sen)) { P.dot = { ...KIT_ACTIONS.dot }; fights("DoT"); }
       if (/Follow-Up ATK/i.test(sen) && /(launch|uses?|deals?|triggers?|Charge)/i.test(sen) && !/considered as/i.test(sen)) { P.followUp = { ...KIT_ACTIONS.followUp }; fights("Follow-Up ATK"); }
-      if ((/Counter(?! King)/.test(sen) && /(launch|deal|use|trigger)/i.test(sen)) || /after being attacked[^.]*deals?/i.test(sen)) { P.counter = { ...KIT_ACTIONS.counter }; fights("Counter"); }
+      if ((/Counter(?! King)/.test(sen) && /(launch|deal|use|trigger)/i.test(sen)) || /after being attacked[^.]*deals?/i.test(sen)) { P.counter = { ...KIT_ACTIONS.counter, rule: counterRuleAt(counterRuleOf(sen, a.effect), place) }; fights("Counter"); }
       if (/stack/i.test(sen) && /(each stack|per stack|for (?:each|every) stack|stack(?:s|ing|able)? up to|stacks? (?:of|increases))/i.test(sen) && /(DMG|multiplier|ATK|CRIT|Strength)/i.test(sen) && !SQUAD.test(sen)) { P.ramp = { ...KIT_ACTIONS.ramp }; fights("stacks build up"); }
       if (/Toughness|Weakness Break|Super Break|Break DMG/i.test(sen) && !/ignores Weakness Types and reduces/i.test(sen) || /ignores Weakness Types/i.test(sen)) { P.breaker = KIT_ACTIONS.breaker; fights("breaks Toughness faster"); }
       if (/consumes? (?:HP|[\d.%/]+ of (?:their|his|her|its|this unit's)?\s*(?:current |Max )?HP)|consumes HP equal/i.test(sen) && !/allies?' HP|on-field ally teammates/i.test(sen)) { P.hpCost = KIT_ACTIONS.hpCost; fights("spends own HP for DMG"); }

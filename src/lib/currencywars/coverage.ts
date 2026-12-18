@@ -4,7 +4,7 @@
 import { groupFor } from "./abilities";
 import { ELATION_KITS } from "./elation";
 import { kitEffect, type KitLine } from "./kits";
-import { hasNumbers, moveSet, readHits, type MoveSet } from "./moves";
+import { COUNTER_FALLBACK, counterRuleAt, hasNumbers, moveSet, readHits, type MoveSet } from "./moves";
 import { fieldOf, type CwAbility } from "./parse";
 import { effectCoverage, type EffectCoverage } from "./run";
 import { RULE_INFO } from "./rules";
@@ -61,7 +61,7 @@ const partial = (reason: string, claimId?: string): Assessment => ({ status: "pa
 // Keep narrow witnesses next to their recognition criteria. A match must also
 // survive move selection. e.g. a Skill can displace a Basic ATK from the turn.
 function assess(c: Context): Assessment {
-  const { clause, text, row, stars, moves, owner, line } = c;
+  const { clause, text, row, stars, moves, owner, line, place } = c;
   const types = row.types.join(" ");
   if (/^Summon\b/i.test(types) || /"Summon" Bond/.test(text)) return absent("The conditional Summon Bond row has no verified execution path.");
   if (/\bHeight\b/.test(clause)) return absent("Height is not tracked.");
@@ -112,8 +112,24 @@ function assess(c: Context): Assessment {
       && moves.moves.filter(m => m.kind === "basic" || m.kind === "skill").length === 1) {
     return { status: "played", reason: "One turn hit at the listed ATK multiplier per selected target.", claimId: adjacent ? "turn-adjacent-atk" : "turn-one-atk" };
   }
-  if (moves.counter && (/\bCounter\b/.test(text) || (/^Starting from the .* hit/i.test(text) && hits.length)))
-    return partial("The Counter uses listed damage but loses the attack count, attacker and hit sequence.", "counter");
+  // The Counter that is played is the first one on the page (moves.ts). The claim belongs to that row: the sentence
+  // the Counter was read from, the sentences whose hits continue it ("Starting from the 4th hit…", "Finally…") and
+  // the one that says what it does with no attacker left, when that is played. A "From the Nth hit" rider of another
+  // move (a Basic ATK's) is part of that move, and a sentence that only mentions Counters is not the Counter.
+  const counter = moves.counter && moves.moves.find(m => m.kind === "counter");
+  if (counter && counter.name === row.name && (text === counter.text || counter.more?.includes(text) || (moves.counterRule?.fallback === "random" && COUNTER_FALLBACK.test(text)))) {
+    // The rule as this position plays it (moves.ts counterRuleAt): an Off-Field owner whose page counts attacks on
+    // the character counts the squad's, and the reason says that, not what the page alone would mean.
+    const rule = moves.counterRule && counterRuleAt(moves.counterRule, place);
+    const victim = rule?.victim === "self" ? "its owner"
+      : rule?.victimFrom === "off-field" ? "any ally (ASSUMED: the page counts attacks on its owner, whom no attack reaches Off-Field)"
+      : "an ally" + (rule?.victimFrom === "ASSUMED" ? " (ASSUMED victim)" : "");
+    // The count, the victim, the attacker as the target and the hit order are played and tested (cw-fight-abilities).
+    // It stays partial: the listed amount is used as the total of the hits (ASSUMED, total versus per hit is unknown),
+    // and the reset of the count, an area attack's count and a defeated attacker follow ASSUMED policies.
+    return partial("The Counter answers attack " + (rule?.every ?? 1) + " on " + victim
+      + " at the attacker, hit by hit. ASSUMED: the listed amount is the total over the hits; the count's reset, area attacks and a defeated attacker.", "counter");
+  }
   if (moves.memo && /Memosprite Skill/i.test(types) && hits.length)
     return partial("The owner carries memosprite damage. Timing, resources and a separate helper can distort the total.", "memo");
   if (hits.length && moves.moves.some(m => m.name === row.name && m.hits.some(h => hits.some(r => r.raw === h.raw)))) {
