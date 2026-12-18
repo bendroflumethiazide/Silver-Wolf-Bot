@@ -22,8 +22,9 @@ export const RUNNER = "Run cw-docs.test.ts with CW_PACK set to the local snapsho
 function roster(record: CoverageRecord): string {
   const rows = record.characters.flatMap(c => c.views.length ? c.views.map(v => {
     const n = countSentences(v.sentences);
-    return `| ${position(v)} | ${n.played} | ${n.partial} | ${n["not-played"]} | ${n.description} | ${c.missing ?? v.typical ?? ""} |`;
-  }) : [`| ${plain(c.owner)} | — | — | — | — | ${c.missing} |`]);
+    // A character a Bond summons says so here: the roster of the pack does not list them.
+    return `| ${position(v)} | ${n.played} | ${n.partial} | ${n["not-played"]} | ${n.description} | ${[c.via, c.missing ?? v.typical].filter(Boolean).map(x => plain(x!)).join(" ")} |`;
+  }) : [`| ${plain(c.owner)} | — | — | — | — | ${[c.via, c.missing].filter(Boolean).map(x => plain(x!)).join(" ")} |`]);
   return [
     "# Currency Wars roster audit", "", COUNT_RULE, historical, "", totals(record.counts), "",
     "| Character · position · cost | Played | Partly | NOT PLAYED | Description | Data or kit note |",

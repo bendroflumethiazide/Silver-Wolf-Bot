@@ -32,7 +32,7 @@ export function typicalMoves(pack: PackLike): TypicalMoves {
     const info = pack.info?.[c.name];
     if (!info) continue;
     for (const place of positions(info)) for (const s of [1, 2, 3]) {
-      const m = moveSet(info, s, place, c.cost);
+      const m = moveSet(info, s, place, c.cost, c.name);
       if (m.turn) turn[s - 1].push(hitsTotal(m.turn, 1));
       if (m.ult) ult[s - 1].push(hitsTotal(m.ult, 1));
     }
@@ -58,7 +58,7 @@ export function profileOf(info: CwCharInfo | null | undefined, name: string, sta
   // Blade: "When Blade is knocked down, action value is not deducted".
   if (/action value is not deducted/i.test(card?.desc ?? "")) p.noPenalty = true;
   // Moves with the wiki's own numbers replace the matching generic pieces.
-  const mv = moveSet(info, stars, place, cost);
+  const mv = moveSet(info, stars, place, cost, name);
   // The kit's summons and memosprites: the one description the fight fields them from (fight/summons.ts).
   const summons = summonDefs(mv.summons, stars);
   if (summons.length) p.summons = summons;
@@ -106,7 +106,7 @@ function typicalOf(pack: PackLike): Typical {
     if (!info) continue;
     for (const place of positions(info)) {
       // Growth is taken from kits whose turn move is on the page (the bulk of a kit's DMG).
-      const m = moveSet(info, 1, place, c.cost);
+      const m = moveSet(info, 1, place, c.cost, c.name);
       if (!hasNumbers(m)) continue;
       const k1 = kitPower(pack, info, c.name, 1, place, c.cost);
       ones.push(k1);
@@ -146,12 +146,12 @@ export function kitScale(pack: PackLike, name: string, stars: number, place: "on
   const growthTable = typ.growth.get(`${baseCost}|${place}`) ?? typ.growth.get(`${baseCost}`) ?? typ.growth.get(`|${place}`) ?? typ.growth.get("") ?? MOVES_ASSUMED.defaultGrowth;
   // ASSUMED: use third-star typical growth when no fourth value exists. Measure actual moves at s.
   const typGrowth = growthTable[s - 1] ?? growthTable[2] ?? 1;
-  if (!info || !hasNumbers(moveSet(info, 1, place, cost))) return { wiki: false, rel: 1, relRaw: 1, growth: typGrowth, scale: typGrowth, power: 1 };
+  if (!info || !hasNumbers(moveSet(info, 1, place, cost, name))) return { wiki: false, rel: 1, relRaw: 1, growth: typGrowth, scale: typGrowth, power: 1 };
   const k1 = kitPower(pack, info, name, 1, place, cost), ks = kitPower(pack, info, name, s, place, cost);
   const relRaw = k1 / typ.one;
   // A page that leaves out the character's main attack (the main game's, filled with the typical one) can't show the
   // kit is smaller than typical: it counts as at least typical, and as more when the listed parts say so.
-  const floored = !moveSet(info, 1, place, cost).from.turn && relRaw < 1;
+  const floored = !moveSet(info, 1, place, cost, name).from.turn && relRaw < 1;
   const rel = floored ? 1 : Math.min(MOVES_ASSUMED.kitRange[1], Math.max(MOVES_ASSUMED.kitRange[0], relRaw));
   // A kit grows at least like the typical kit of its cost and position (pages that list only a small part of a kit
   // would otherwise look as if stars added nothing).

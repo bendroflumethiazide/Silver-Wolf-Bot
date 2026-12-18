@@ -335,15 +335,19 @@ export function settleRiders(hits: Hit[]): Hit[] {
 
 const CACHE = new WeakMap<object, Map<string, MoveSet>>();
 const blank = (): MoveSet => ({ moves: [], unread: [], from: { turn: false, ult: false, followUp: false } });
-/** The moves of one character in a position at a star rating. */
-export function moveSet(info: CwCharInfo | null | undefined, stars: number, place: "on" | "off", cost?: number): MoveSet {
+/**
+ * The moves of one character in a position at a star rating. `owner`: the character's name. Only the ASSUMED values
+ * kept for one named memosprite depend on it (fight/summons.ts, SUMMONS_ASSUMED.evey); a caller that names nobody
+ * reads the page alone. Everything that plays or reports a kit names the owner, so that they all read the same.
+ */
+export function moveSet(info: CwCharInfo | null | undefined, stars: number, place: "on" | "off", cost?: number, owner?: string): MoveSet {
   if (!info) return blank();
-  const key = `${stars}|${place}|${cost ?? ""}`;
+  const key = `${stars}|${place}|${cost ?? ""}|${owner ?? ""}`;
   let m = CACHE.get(info);
   if (!m) { m = new Map(); CACHE.set(info, m); }
   const hit = m.get(key);
   if (hit) return hit;
-  const out = compile(info, stars, place, cost);
+  const out = compile(info, stars, place, cost, owner);
   m.set(key, out);
   return out;
 }
@@ -365,7 +369,7 @@ function whyUnread(sen: string, types: string): string {
   return "wording the reader does not recognise";
 }
 
-function compile(info: CwCharInfo, stars: number, place: "on" | "off", cost?: number): MoveSet {
+function compile(info: CwCharInfo, stars: number, place: "on" | "off", cost?: number, owner?: string): MoveSet {
   const out = blank();
   const group = groupFor(info, place, cost);
   if (!group) return out;
@@ -377,7 +381,7 @@ function compile(info: CwCharInfo, stars: number, place: "on" | "off", cost?: nu
   // The kit's summons and memosprites (fight/summons.ts): who they are and what the page states for them. What they
   // deal is collected below as theirs. Defect 2: stage 1 added a memosprite's skill to the character's own turn move
   // and let the character deal a summon's Follow-Up ATK, while kits.ts fielded a helper for the same summon.
-  const summons: SummonMoves[] = readSummons(group.list, stars).map((s) => ({ ...s, skills: [], unplayed: [] }));
+  const summons: SummonMoves[] = readSummons(group.list, stars, owner).map((s) => ({ ...s, skills: [], unplayed: [] }));
   const memosprite = summons.find((s) => s.kind === "memosprite" && s.arrives !== "state");
   /** One sentence's hits become a summon's: joined to the skill of the same row and occasion. */
   const give = (s: SummonMoves, a: { name: string; effect: string }, r: ReturnType<typeof readHits>[number], memo: boolean) => {

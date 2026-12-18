@@ -20,8 +20,8 @@ import { fieldSummons, measuredSummon, SUMMONS_ASSUMED } from "../currencywars/f
 import { kitEffect } from "../currencywars/kits";
 import { MOVES_ASSUMED, moveSet } from "../currencywars/moves";
 import { fieldOf, type CwCharInfo } from "../currencywars/parse";
-import { profileFor, profileOf, profileSummary } from "../currencywars/profiles";
-import { buildFight, teamPower, type RunState } from "../currencywars/run";
+import { profileFor, profileOf, profileSummary, typicalMoves } from "../currencywars/profiles";
+import { buildFight, infoOf, teamPower, type RunState } from "../currencywars/run";
 import type { CwPack } from "../currencywars/sim";
 import { createRng } from "../warp/simulator";
 import { at47, fa, fe, P47 } from "./fixtures/cw/packs";
@@ -49,6 +49,26 @@ const wall = (n: number, extra: Parameters<typeof fe>[2] = {}) => Array.from({ l
 const play = (allies: FighterIn[], enemies = wall(3), more: Partial<FightIn> = {}): FightOut =>
   simulateFight({ allies, enemies, limit: 200, reviveCost: 15, boss: false, flat: true, ...more }, createRng("summons"));
 const r2 = (x: number) => Math.round(x * 100) / 100;
+/**
+ * Evernight of the offline roster with another Talent, under her own name or another owner's. The Talent's sentences
+ * are given one by one so that a test can leave any of them out. The stated values differ from the supplied ASSUMED
+ * ones on purpose (160% SPD at one star, 6 points, an extra turn at 24): a test can tell which of the two was played.
+ */
+const TALENT = {
+  bare: "When entering combat, summons memosprite Evey.",
+  stated: "When entering combat, summons memosprite Evey, who initially has 160%/200%/240% of Evernight's SPD, and Max HP equal to 50% of Evernight's.",
+  hpOnly: "When entering combat, summons memosprite Evey, with Max HP equal to 50% of Evernight's.",
+  gain: 'At the end of the memosprite Evey\'s turn, Evernight is granted 6 "Memoria."',
+  need: 'When Evernight has 24 or more "Memoria," immediately grants memosprite Evey an extra turn.',
+};
+const everPack = (talent: string, owner = "Evernight"): CwPack => {
+  const page = STAGE2_PACK.info!.Evernight;
+  const info: CwCharInfo = { ...page, abilities: page.abilities!.map((g) => ({ ...g, list: g.list.map((r) => (r.name === "With Me" ? { ...r, effect: talent } : r)) })) };
+  return { ...STAGE2_PACK, characters: [{ name: owner, cost: 1 }], info: { [owner]: info }, strategies: [] };
+};
+/** The owner of such a page with a 100-point hit, and her profile's typical attack. */
+const everIn = (talent: string, owner = "Evernight"): FighterIn =>
+  fa(owner, 100, 0, { cost: 1, stars: 1, place: "off", profile: profileFor(everPack(talent, owner), owner, 1, "off", 1), ...sized({}) });
 /** Every hit of one actor: [time, target, amount]. */
 const hits = (out: FightOut, from: string) => out.events.filter((e) => e.kind === "hit" && e.from === from).map((e) => [r2(e.t), e.to, r2(e.amount!)]);
 const summonsOf = (out: FightOut) => out.units!.filter((u) => u.summon).map((u) => [u.id, u.name, u.summon!.owner, u.summon!.kind, u.summon!.spd]);
@@ -137,6 +157,61 @@ describe("one record per summon: what the page gives the summon is the summon's 
     expect(prof("Dusk Maiden", 1, "off").spdMult).toBeUndefined();
     // "immediately grants memosprite Shade an extra turn" is Shade's turn, not an advance for an ally (stage 1 played both).
     expect(kitEffect(page("Dusk Maiden"), "Dusk Maiden", 1, "off", 1).profile.advance).toBeUndefined();
+  });
+
+  it("Evey takes each supplied one-star value only for a sentence Evernight's page lacks; stated values and other owners keep their own", () => {
+    const evey = (talent: string, stars = 1, owner = "Evernight") => moveSet(everPack(talent, owner).info![owner], stars, "off", 1, owner).summons![0];
+    const skills = (s: ReturnType<typeof evey>) => s.skills.map((k) => [k.name, k.when, k.spends]);
+    // Every sentence there: the page's own 160%/200%/240%, 6 points and 24 are played, and nothing is ASSUMED.
+    const whole = evey(`${TALENT.stated} ${TALENT.gain} ${TALENT.need}`);
+    expect([1, 2, 3].map((s) => evey(`${TALENT.stated} ${TALENT.gain} ${TALENT.need}`, s).spd)).toEqual([{ share: 1.6 }, { share: 2 }, { share: 2.4 }]);
+    expect(whole).toMatchObject({ hp: 0.5, hpOf: "Evernight", resource: { name: "Memoria", gain: 6, need: 24 } });
+    expect(whole.assumed).toBeUndefined();
+    expect(skills(whole)).toEqual([["Rain", "turn", undefined], ["Dew", "extra", "Memoria"]]);
+    // Only the extra-turn sentence is missing: the stated SPD and points stay, and the threshold alone is the supplied
+    // 16. Until this version the page then had no extra turn, so the skill that "consumes all" was a move of every turn.
+    const noNeed = evey(`${TALENT.stated} ${TALENT.gain}`);
+    expect(noNeed).toMatchObject({ spd: { share: 1.6 }, hp: 0.5, resource: { name: "Memoria", gain: 6, need: 16 }, assumed: ["need"] });
+    expect(skills(noNeed)).toEqual([["Rain", "turn", undefined], ["Dew", "extra", "Memoria"]]);
+    // Only the points are missing: 8, with the page's own threshold.
+    expect(evey(`${TALENT.stated} ${TALENT.need}`)).toMatchObject({ spd: { share: 1.6 }, resource: { name: "Memoria", gain: 8, need: 24 }, assumed: ["gain"] });
+    // Only the SPD is missing: 200% at every star (the source gives one star only), with the page's Max HP and points.
+    for (const stars of [1, 2, 3]) expect(evey(`${TALENT.hpOnly} ${TALENT.gain} ${TALENT.need}`, stars)).toMatchObject({ spd: { share: 2 }, hp: 0.5, resource: { gain: 6, need: 24 }, assumed: ["spd"] });
+    // Nothing but the summoning: all four.
+    const bare = evey(TALENT.bare);
+    expect(bare).toMatchObject({ hp: 0.5, hpOf: "Evernight", spd: { share: 2 }, resource: { name: "Memoria", gain: 8, need: 16 }, assumed: ["hp", "spd", "gain", "need"] });
+    expect(bare.said).toEqual({});
+    expect(skills(bare)).toEqual([["Rain", "turn", undefined], ["Dew", "extra", "Memoria"]]);
+    // The values are Evernight's Evey's. The same rows under another owner's name get the general rules, and so does
+    // a reader that is told no owner: no SPD, no Max HP share, no points, and both skills on every turn.
+    for (const other of [evey(TALENT.bare, 1, "Eve"), moveSet(everPack(TALENT.bare).info!.Evernight, 1, "off", 1).summons![0]]) {
+      expect(other).toMatchObject({ name: "Evey", kind: "memosprite" });
+      expect([other.spd, other.hp, other.resource, other.assumed]).toEqual([undefined, undefined, undefined, undefined]);
+      expect(skills(other)).toEqual([["Rain", "turn", undefined], ["Dew", "turn", "Memoria"]]);
+    }
+    // What the fight is given, and what the card says: the SPD is marked ASSUMED and the note names the source.
+    const def = profileFor(everPack(TALENT.bare), "Evernight", 1, "off", 1).summons![0];
+    expect([def.spd, def.spdFrom, def.hp, def.assumed]).toEqual([{ share: 2 }, "ASSUMED", 0.5, ["hp", "spd", "gain", "need"]]);
+    expect(def.note).toContain("200% of its owner's SPD (ASSUMED)");
+    expect(def.note).toContain('8 "Memoria" at the end of its turn (ASSUMED)');
+    expect(def.note).toContain('an extra turn at 16 "Memoria" (ASSUMED)');
+    expect(def.note).toContain(`ASSUMED values: the page states none; from ${SUMMONS_ASSUMED.evey.source}`);
+    expect(def.abilities.map((a) => a.id)).toEqual(["helper:Rain", "helper:Dew", "resource:Memoria", "extra-turn"]);
+    expect(profileSummary(profileFor(everPack(TALENT.bare), "Evernight", 1, "off", 1)).join(" ")).toContain("hsr.nanoka.cc");
+    const stated = profileFor(everPack(`${TALENT.stated} ${TALENT.gain}`), "Evernight", 1, "off", 1).summons![0];
+    expect([stated.spd, stated.spdFrom, stated.assumed]).toEqual([{ share: 1.6 }, "page", ["need"]]);
+    expect(stated.note).not.toContain("SPD (ASSUMED)");
+    const full = profileFor(STAGE2_PACK, "Evernight", 1, "off", 1).summons![0];
+    expect(full.assumed).toBeUndefined();
+    expect(full.note).not.toMatch(/ASSUMED|nanoka/);
+    const eve = profileFor(everPack(TALENT.bare, "Eve"), "Eve", 1, "off", 1).summons![0];
+    expect([eve.spd, eve.spdFrom, eve.hp, eve.assumed, eve.abilities.map((a) => a.id)]).toEqual([{ share: SUMMONS_ASSUMED.unstatedSpd }, "ASSUMED", undefined, undefined, ["helper:Rain", "helper:Dew"]]);
+    // The coverage record reads the same page the fight does, and claims no sentence for a value no sentence states.
+    const view = coverageOf(everPack(`${TALENT.stated} ${TALENT.gain}`)).characters[0].views[0];
+    expect(view.summons).toEqual(["Evey"]);
+    const dew = view.sentences.filter((s) => s.ability === "Dew").flatMap((s) => s.effects.map((e) => e.reason)).join("\n");
+    expect(dew).toContain("Dealt by Evey itself, on its extra turn; its owner deals none of it.");
+    expect(view.sentences.flatMap((s) => s.effects).some((e) => e.claimId === "summon-extra-turn")).toBe(false);
   });
 
   it("fields a memosprite whose only listed damage cannot be played, without damage and without an ASSUMED share", () => {
@@ -402,6 +477,54 @@ describe("the fight: who deals what, and when (flat, hand-calculated)", () => {
       [50, "a1", "a0", 8, 8], [100, "a1", "a0", 8, 16], [100, "a1", "a0", -16, 0], [100, "a1", "a0", 8, 8], [150, "a1", "a0", 8, 16], [150, "a1", "a0", -16, 0], [150, "a1", "a0", 8, 8],
     ]);
     expect(out.dealt[1]).toBeCloseTo(3 * 55 + 2 * (211.2 + 3 * 105.6), 9);
+  });
+
+  it("Evey on a page that lacks a sentence: the stated values with the supplied one for the missing sentence, and no points used up on an ordinary turn", () => {
+    const points = (out: FightOut) => out.events.filter((e) => e.kind === "resource").map((e) => [e.t, e.from, e.to, e.amount, e.stacks]);
+    const extra = (out: FightOut) => out.events.filter((e) => e.kind === "boon" && /extra turn/.test(e.text ?? "")).map((e) => [e.t, e.from]);
+    // The extra-turn sentence is missing. Stated: 160% SPD (a turn every 62.5), 6 points a turn. ASSUMED: the turn at 16.
+    //  62.5: Rain 50% × 0.5 × 2.2 × 100 = 55. Then 6.
+    // 125:   Rain 55. Then 12.
+    // 187.5: Rain 55. Then 18, which is 16 or more: the extra turn. Dew uses up all 18: 18 × 12% × 1.1 × 100 = 237.6 on
+    //        the primary target and 18 × 6% × 1.1 × 100 = 118.8 on each other enemy. Then 6.
+    // Until this version the page had no extra turn at all, and Dew was a move of every turn: it took the 6 points of
+    // the turn before on each ordinary turn after the first.
+    const noNeed = play([everIn(`${TALENT.stated} ${TALENT.gain}`)], wall(3), { limit: 190 });
+    expect(summonsOf(noNeed)).toEqual([["a1", "Evey", "a0", "memosprite", 160]]);
+    expect(hits(noNeed, "a1")).toEqual([[62.5, "e0", 55], [125, "e0", 55], [187.5, "e0", 55], [187.5, "e0", 237.6], [187.5, "e1", 118.8], [187.5, "e2", 118.8]]);
+    expect(points(noNeed)).toEqual([[62.5, "a1", "a0", 6, 6], [125, "a1", "a0", 6, 12], [187.5, "a1", "a0", 6, 18], [187.5, "a1", "a0", -18, 0], [187.5, "a1", "a0", 6, 6]]);
+    expect(extra(noNeed)).toEqual([[187.5, "a1"]]);
+    expect(noNeed.events.filter((e) => e.kind === "hit" && e.effect === "a1:helper:Dew").every((e) => e.t === 187.5)).toBe(true);
+    // The SPD and both resource sentences are missing (the Max HP share is stated): 200% SPD, 8 points, the turn at 16.
+    // That is the offline roster's Evey, hit for hit: a turn every 50, and from 100 on an extra turn that uses up 16.
+    // Until this version she acted at her owner's SPD (the first turn at 100) and never held a point.
+    const expected = [
+      [50, "e0", 55],
+      [100, "e0", 55], [100, "e0", 211.2], [100, "e1", 105.6], [100, "e2", 105.6], [100, "e3", 105.6],
+      [150, "e0", 55], [150, "e0", 211.2], [150, "e1", 105.6], [150, "e2", 105.6], [150, "e3", 105.6],
+    ];
+    const ledger = [[50, "a1", "a0", 8, 8], [100, "a1", "a0", 8, 16], [100, "a1", "a0", -16, 0], [100, "a1", "a0", 8, 8], [150, "a1", "a0", 8, 16], [150, "a1", "a0", -16, 0], [150, "a1", "a0", 8, 8]];
+    for (const talent of [TALENT.hpOnly, TALENT.bare]) {
+      const out = play([everIn(talent)], wall(4), { limit: 160 });
+      expect(summonsOf(out), talent).toEqual([["a1", "Evey", "a0", "memosprite", 200]]);
+      expect(hits(out, "a1"), talent).toEqual(expected);
+      expect(points(out), talent).toEqual(ledger);
+      expect(extra(out), talent).toEqual([[100, "a1"], [150, "a1"]]);
+      // Her unit has half her owner's Max HP, stated or ASSUMED.
+      expect(out.units!.find((u) => u.id === "a1")!.maxHp).toBe(5e5);
+    }
+    // Only the SPD is missing: 200%, with the page's 6 points and its extra turn at 24, which 150 Action Value do not reach.
+    const noSpd = play([everIn(`${TALENT.hpOnly} ${TALENT.gain} ${TALENT.need}`)], wall(2), { limit: 160 });
+    expect(hits(noSpd, "a1")).toEqual([[50, "e0", 55], [100, "e0", 55], [150, "e0", 55]]);
+    expect(points(noSpd)).toEqual([[50, "a1", "a0", 6, 6], [100, "a1", "a0", 6, 12], [150, "a1", "a0", 6, 18]]);
+    expect(extra(noSpd)).toEqual([]);
+    // The same bare page under another owner's name: none of the values. Her memosprite acts at its owner's SPD, holds
+    // no points and takes no extra turn, and its Max HP hits stand on its owner's whole Max HP (no share is stated).
+    const other = play([everIn(TALENT.bare, "Eve")], wall(2), { limit: 160 });
+    expect(summonsOf(other)).toEqual([["a1", "Evey", "a0", "memosprite", 100]]);
+    expect(hits(other, "a1")).toEqual([[100, "e0", r2(0.5 * HP * 100)]]);
+    expect(points(other)).toEqual([]);
+    expect(extra(other)).toEqual([]);
   });
 
   it("an invented memosprite with a page's own numbers: a skill counted from the points held, the extra turn at 24, every other enemy reached", () => {
@@ -845,6 +968,120 @@ describe("the squad: Summon Bond, Strength in Numbers and the assembled fight", 
     expect(alone.profile?.summons).toBeUndefined();
   });
 
+  it("the coverage record lists Dan Heng • Permansor Terrae as the fight fields him, and keeps Souldragon's played hit apart from what needs a Bondmate", () => {
+    const DHIL = "Dan Heng • Imbibitor Lunae", PT = "Dan Heng • Permansor Terrae";
+    const twins: CwPack = {
+      ...P47, info: { ...P47.info, [DHIL]: { ...TWIN_DRAGONS, hp: [1000, 1500, 2000] } },
+      bonds: [...P47.bonds, { name: "Twin Dragons' Call", members: [DHIL], category: "Faction", summary: "", levels: [{ count: 1, tier: "bronze", effect: "" }] }],
+    };
+    // The pack's roster does not list him, and the record listed the roster alone: he fought and was reported nowhere.
+    expect(twins.characters.some((c) => c.name === PT)).toBe(false);
+    const record = coverageOf(twins);
+    const listed = record.characters.filter((c) => c.owner === PT);
+    expect(listed).toHaveLength(1);
+    expect(listed[0].missing).toBeUndefined();
+    expect(listed[0].via).toBe(`Not in the roster: "Twin Dragons' Call" summons him Off-Field while ${DHIL} fights. His rows are the ability group named after him on ${DHIL}'s page.`);
+    // The same character, position, cost and summon as the assembled fight's second ally.
+    const terrae = assemble(board([DHIL], []), twins).input.allies[1];
+    expect(listed[0].cost).toBe(terrae.cost);
+    expect(listed[0].views.map((v) => [v.owner, v.place, v.cost, v.summons])).toEqual([[terrae.name, terrae.place, terrae.cost, terrae.profile!.summons!.map((d) => d.name)]]);
+    expect(terrae.profile!.summons!.map((d) => d.name)).toEqual(["Souldragon"]);
+    // His sentences are the page's second group, in page order; Imbibitor Lunae's own view holds the first group only.
+    const view = listed[0].views[0];
+    const rows = view.sentences.map((s) => [s.ability, s.status, s.effects.map((e) => [e.status, e.claimId])]);
+    expect(rows).toEqual([
+      ["Omnibus", "description", [["description", undefined]]],
+      ["Omnibus", "partial", [["partial", "turn-speed"]]],
+      ["Omnibus", "not-played", [["not-played", undefined]]],
+      ["Omnibus", "not-played", [["not-played", undefined]]],
+      ["Forms Unfold", "partial", [["partial", "summon"]]],
+      // "When Souldragon takes action, dispels 1 debuff": the kit's ASSUMED squad approximation (kits.ts), as for any kit.
+      ["Forms Unfold", "partial", [["partial", "kit-approximation"]]],
+      ["Forms Unfold", "partial", [["partial", "summon-action"], ["not-played", undefined]]],
+    ]);
+    const lunae = record.characters.find((c) => c.owner === DHIL)!;
+    expect(lunae.views.map((v) => [v.place, v.summons, [...new Set(v.sentences.map((s) => s.ability))]])).toEqual([["on", [], ["Leap", "Chorus"]]]);
+    // Souldragon's own hit and the Bondmate's Additional DMG are two effects of one sentence, each with its amount and
+    // the sentence's target. Only the first is dealt (the assembled fight above: 100% of his ATK to every enemy).
+    const [own, mate] = view.sentences[6].effects;
+    expect(own).toMatchObject({ status: "partial", claimId: "summon-action", amount: "100%/200%/400%", target: "all enemies" });
+    expect(own.clause).toBe("Additionally, launches a Follow-Up ATK that deals Physical DMG equal to 100%/200%/400% of Terrae's ATK to all enemies.");
+    expect(own.reason).toBe("Dealt by Souldragon itself, on its own turns; its owner deals none of it. This is the hit sized from its owner's ATK alone; the Additional DMG sized from the Bondmate's ATK is the sentence's other effect, NOT PLAYED.");
+    expect(mate).toMatchObject({ status: "not-played", amount: "100.0%/200.0%/400.0%", target: "all enemies" });
+    expect(mate.clause).toBe("1 instance of Additional DMG of the corresponding Type equal to 100.0%/200.0%/400.0% of the Bondmate's ATK to all enemies.");
+    expect(mate.reason).toBe('The fight makes no ally the "Bondmate", so there is no ATK to size this Additional DMG from. The hit sized from the owner\'s ATK in the same sentence is a separate effect.');
+    // The other Bondmate sentences: designating one, and their attacks advancing Souldragon.
+    expect(view.sentences[2].effects[0].reason).toBe('The fight makes no ally the "Bondmate": nobody is designated, and the ATK the sentence gives them is not given.');
+    expect(view.sentences[3].effects[0].reason).toBe('The fight makes no ally the "Bondmate", so no attack of theirs advances the summon\'s action. It acts at its stated SPD alone.');
+    // Summoning Souldragon is played, with what is ASSUMED about it said: it arrives with the Skill, for nobody in particular.
+    expect(view.sentences[4].effects[0].reason).toBe('Fielded once, as an actor of its own: it arrives with its owner\'s first turn move (ASSUMED: the first use of the row that designates the "Bondmate"; the fight designates nobody, so it is summoned for no ally in particular) and deals what the page lists for it that needs no Bondmate. It plays with the SPD this sentence states.');
+    // The counts: his seven sentences are in the totals once, and nothing else moved.
+    const without = coverageOf({ ...twins, characters: [...twins.characters, { name: PT, cost: 5 }], info: { ...twins.info, [PT]: { ...TWIN_DRAGONS, field: "off", abilities: [] } } });
+    expect(without.characters.find((c) => c.owner === PT)).toMatchObject({ views: [{ sentences: [] }], missing: "MISSING · no ability rows." });
+    const mine = { played: 0, partial: 4, "not-played": 2, description: 1 };
+    expect(record.sentences.filter((s) => s.owner === PT)).toHaveLength(7);
+    expect(record.sentences.length - without.sentences.length).toBe(7);
+    for (const k of ["played", "partial", "not-played", "description"] as const) expect(record.counts[k] - without.counts[k], k).toBe(mine[k]);
+    expect(record.characters).toHaveLength(twins.characters.length + 1);
+    // A page without a group in his name: he is still listed, with the reason he has no sentences. Without Imbibitor
+    // Lunae in the roster nobody summons him, and a pack that lists him with a page of his own reads that page.
+    const flat = coverageOf({ ...twins, info: { ...twins.info, [DHIL]: { ...twins.info![DHIL], abilities: [twins.info![DHIL].abilities![0]] } } });
+    expect(flat.characters.find((c) => c.owner === PT)).toMatchObject({ cost: 5, missing: "MISSING · no ability group in his name on that page: he fights with the typical moves.", views: [{ place: "off", sentences: [] }] });
+    expect(flat.sentences.some((s) => s.owner === PT)).toBe(false);
+    expect(coverageOf({ ...twins, characters: twins.characters.filter((c) => c.name !== DHIL) }).characters.some((c) => c.owner === PT)).toBe(false);
+    const own4: CwPack = { ...twins, characters: [...twins.characters, { name: PT, cost: 4 }], info: { ...twins.info, [PT]: { ...page("Pet Keeper"), field: "off" } } };
+    const paged = coverageOf(own4).characters.filter((c) => c.owner === PT);
+    expect(paged.map((c) => [c.cost, c.via, c.views.map((v) => v.summons)])).toEqual([[4, undefined, [["Pip"]]]]);
+    // His three unplayed base stats are his source's figures: ASSUMED for him, VERIFIED for the character whose page states them.
+    const wiki = coverageOf({ ...twins, source: "Honkai: Star Rail Wiki (Fandom)", schema: 6, info: { ...twins.info, [DHIL]: { ...twins.info![DHIL], healing: [10, 20, 30], shield: [5, 6, 7], baseDmgAmp: 25 } } });
+    const healing = (owner: string) => wiki.stats.find((s) => s.owner === owner && s.key === "healing")!;
+    expect(healing(DHIL)).toMatchObject({ value: 10, provenance: "VERIFIED", status: "not-played" });
+    expect(healing(PT)).toMatchObject({ value: 10, provenance: "ASSUMED", status: "not-played", source: `Honkai: Star Rail Wiki (Fandom) · ${DHIL}'s page; none is stated for him` });
+  });
+
+  // The real page, when CW_PACK names the dated local snapshot (it is not in the repository; without it this is not run).
+  it.runIf(!!process.env.CW_PACK)("snapshot: Twin Dragons' Call fields Permansor Terrae Off-Field, Souldragon is his summon and deals its hit to every enemy, and the record lists the same", () => {
+    const DHIL = "Dan Heng • Imbibitor Lunae", PT = "Dan Heng • Permansor Terrae";
+    const snap = readPack(process.env.CW_PACK!);
+    expect(snap.characters.some((c) => c.name === PT)).toBe(false);
+    const { squad, input } = assemble(board([DHIL], []), snap);
+    expect(squad.summons.map((m) => [m.name, m.bond])).toEqual([[PT, "Twin Dragons' Call"]]);
+    const terrae = input.allies[1];
+    expect([terrae.name, terrae.place, terrae.cost]).toEqual([PT, "off", 5]);
+    expect(terrae.profile!.summons!.map((d) => [d.name, d.kind, d.arrives, d.spd, d.spdFrom])).toEqual([["Souldragon", "summon", "owner-move", { points: 220 }, "page"]]);
+    expect(terrae.profile!.moves?.counter).toBeUndefined();
+    const out = simulateFight({ ...input, enemies: [fe("One", 1e12, { atk: 0, spd: 10, boss: true }), fe("Two", 1e12, { atk: 0, spd: 10, boss: true })], flat: true, limit: 200, affixes: [] }, createRng("twins"));
+    expect(out.units!.filter((u) => u.side === "ally").map((u) => [u.id, u.name, u.summon?.owner, u.summon?.kind, u.summon?.spd])).toEqual([
+      ["a0", DHIL, undefined, undefined, undefined], ["a1", PT, undefined, undefined, undefined], ["a2", "Souldragon", "a1", "summon", 220]]);
+    // It arrives once, with his first turn, and acts every 10000 / 220 from there: 100% of his ATK to both enemies.
+    const first = out.turns!.find((x) => x.id === "a1")!.t;
+    expect(out.events.filter((e) => e.kind === "summon").map((e) => [e.t, e.from, e.to])).toEqual([[first, "a1", "a2"]]);
+    const turns = out.turns!.filter((x) => x.id === "a2").map((x) => x.t);
+    expect(turns.length).toBeGreaterThan(1);
+    turns.forEach((t, k) => expect(t).toBeCloseTo(first + (k + 1) * 10000 / 220, 6));
+    const dragon = r2(terrae.hit);
+    expect(hits(out, "a2")).toEqual(turns.flatMap((t) => [[r2(t), "e0", dragon], [r2(t), "e1", dragon]]));
+    const effects = new Map(out.effects!.map((x) => [x.id, x.owner]));
+    for (const e of out.events) if (e.kind === "hit" && e.from === "a2") expect(effects.get(e.effect!)).toBe("a2");
+    // The record: the same character, position, cost and summon, eleven sentences, and the hit apart from the Bondmate's.
+    const record = coverageOf(snap);
+    const listed = record.characters.filter((c) => c.owner === PT);
+    expect(listed.map((c) => [c.cost, c.missing, c.views.map((v) => [v.place, v.cost, v.summons])])).toEqual([[5, undefined, [["off", 5, ["Souldragon"]]]]]);
+    const mine = record.sentences.filter((s) => s.owner === PT);
+    expect([...new Set(mine.map((s) => s.ability))]).toEqual(["Terra Omnibus", "Of Virtue, Forms Unfold"]);
+    expect(mine.reduce((n, s) => ({ ...n, [s.status]: n[s.status] + 1 }), { played: 0, partial: 0, "not-played": 0, description: 0 })).toEqual({ played: 0, partial: 7, "not-played": 3, description: 1 });
+    const hit = mine.find((s) => /launches a Follow-Up ATK/.test(s.text))!;
+    expect(hit.effects.map((e) => [e.status, e.claimId, e.amount, e.target])).toEqual([["partial", "summon-action", "100%/200%/400%", "all enemies"], ["not-played", undefined, "100.0%/200.0%/400.0%", "all enemies"]]);
+    const designates = mine.find((s) => /^Designates/.test(s.text))!;
+    expect(designates.effects.map((e) => [e.status, e.claimId])).toEqual([["not-played", undefined], ["partial", "kit-approximation"]]);
+    expect(mine.filter((s) => /Bondmate/.test(s.text) && s.status === "not-played").map((s) => s.effects[0].reason)).toEqual([
+      'The fight makes no ally the "Bondmate", so nothing that depends on one is played.',
+      'The fight makes no ally the "Bondmate", so no attack of theirs advances the summon\'s action. It acts at its stated SPD alone.',
+    ]);
+    expect(record.characters).toHaveLength(snap.characters.length + 1);
+    expect(record.sentences).toHaveLength(Object.values(record.counts).reduce((a, b) => a + b));
+  });
+
   it("rows of the Summon Bond change nothing in a fight, with the Bond active or without it", () => {
     // Night Warden's two "Summon (New)" rows say "restores HP for all on-field allies equal to 6%/8%/10%…" and "DMG
     // dealt by the ally squad increases by 20%/30%/40%". They are listed and not played. Before this version the kit
@@ -918,14 +1155,17 @@ describe("the squad: Summon Bond, Strength in Numbers and the assembled fight", 
 for (const [label, input] of [["offline roster", STAGE2_PACK], ...(process.env.CW_PACK ? [["snapshot", readPack(process.env.CW_PACK)] as const] : [])] as const) {
   it(`${label}: every position fields each of its summons once, under one name, and charges Caught in Recollection per memosprite that arrives`, () => {
     const owners: string[] = [];
-    for (const c of input.characters) {
-      const info = input.info?.[c.name];
+    // The characters of the coverage record: the roster, and the one a Bond summons who is not on it (Dan Heng •
+    // Permansor Terrae), each read as the fight reads them.
+    const joined = coverageOf(input).characters.filter((x) => x.via).map((x) => ({ name: x.owner, cost: x.cost }));
+    for (const c of [...input.characters, ...joined]) {
+      const info = infoOf(input, c.name);
       if (!info) continue;
       const field = fieldOf(info);
       for (const place of (field === "both" ? ["on", "off"] : [field ?? "on"]) as ("on" | "off")[]) for (const stars of [1, 2, 3, 4] as const) {
         const id = `${c.name}/${place}/${stars}`;
-        const profile = profileFor(input, c.name, stars, place, c.cost);
-        const moves = moveSet(info, stars, place, c.cost);
+        const profile = profileOf(info, c.name, stars, place, c.cost, typicalMoves(input));
+        const moves = moveSet(info, stars, place, c.cost, c.name);
         const named = kitEffect(info, c.name, stars, place, c.cost).summons.map((s) => s.name);
         // One reader: what the kit names, what the profile fields and what the move reader found are the same list.
         expect((profile.summons ?? []).map((s) => s.name), id).toEqual(named);
@@ -950,7 +1190,10 @@ for (const [label, input] of [["offline roster", STAGE2_PACK], ...(process.env.C
       }
     }
     if (label === "offline roster") expect(owners).toEqual(["Evernight (off): Evey", "Hyacine (off): Little Ica", "Castorice (off): Netherwing", "Robin • Summeretto (off): Summer Songbirds"]);
-    else expect(owners.length).toBeGreaterThan(0);
+    else {
+      expect(owners.length).toBeGreaterThan(0);
+      expect(owners).toContain("Dan Heng • Permansor Terrae (off): Souldragon");
+    }
   });
 }
 

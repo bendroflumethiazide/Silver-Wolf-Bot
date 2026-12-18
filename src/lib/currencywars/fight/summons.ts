@@ -135,6 +135,30 @@ export const SUMMONS_ASSUMED = {
    * on every turn.
    */
   skillChoice: "the extra turn's named or consuming skill; the others on ordinary turns",
+  /**
+   * ASSUMED. Evernight's memosprite Evey, for each value the pack's page of Evernight does not state. The values are
+   * the ones supplied for stage 2 from the Currency Wars page of an unofficial game data site
+   * (hsr.nanoka.cc/currency/role/1413, data version 4.7.55, checked on 17 December 2026), which shows one-star values:
+   * Evey has Max HP equal to 50% of Evernight's, acts at 200% of Evernight's SPD, gives 8 "Memoria" at the end of her
+   * turn and takes an extra turn at 16. It is not the HSR Wiki, so none of them is VERIFIED.
+   *
+   * Each value stands in on its own, and only for a sentence the page lacks: a page that states the SPD and not the
+   * extra turn plays its own SPD and this threshold. A stated value always wins (the HSR Wiki's page gives
+   * 160%/200%/240%/280% by star, 8 points and an extra turn at 24, and that is what a pack with the page plays).
+   * The site gives no value for other stars, so the one-star SPD is used at every star: ASSUMED as well, and too low
+   * at higher stars if the SPD grows with them as it does on the wiki.
+   *
+   * It is for the memosprite named `name` of the character named `owner` and for nobody else: a page of another
+   * character, real or invented, with a memosprite of the same name gets the general rules (`unstatedSpd`, no points,
+   * no extra turn). Without it a page that lost the extra-turn sentence used every Memosprite Skill on every turn,
+   * so the skill that "consumes all" the points took them on each ordinary turn, and a page without the SPD and the
+   * points acted at 100% SPD and never took an extra turn.
+   */
+  evey: {
+    owner: "Evernight", name: "Evey", resource: "Memoria",
+    hp: 0.5, spd: 2, gain: 8, need: 16,
+    source: "hsr.nanoka.cc/currency/role/1413 (unofficial; data version 4.7.55, one-star values)",
+  },
 } as const;
 
 export type SummonKind = "memosprite" | "summon";
@@ -186,7 +210,14 @@ export interface SummonText {
    * owner, acting with its owner's Ultimate.
    */
   said: { spd?: string; hp?: string; gain?: string; need?: string; auto?: string; ultimate?: string; leaves?: string; needsOwner?: string; advance?: string };
+  /**
+   * The values that no sentence of the page states and that stand on SUMMONS_ASSUMED.evey instead. Such a value has no
+   * entry in `said`, so the coverage record claims no sentence for it; the summon's note names it as ASSUMED.
+   */
+  assumed?: SummonFallback[];
 }
+/** A value a summon can take from SUMMONS_ASSUMED.evey: its Max HP share, its SPD, the points of a turn, the extra turn's count. */
+export type SummonFallback = "hp" | "spd" | "gain" | "need";
 
 /** One thing a summon does, with the page's amounts. */
 export interface SummonSkill {
@@ -226,6 +257,8 @@ export interface SummonDef {
   spd: { points: number } | { share: number };
   /** Whether the page states that SPD. */
   spdFrom: "page" | "ASSUMED";
+  /** Values that stand on SUMMONS_ASSUMED.evey because the page states none (fight/summons.ts readSummons). */
+  assumed?: SummonFallback[];
   /**
    * Max HP as a share of its owner's, when the page states it: the Max HP of its unit, and what its hits sized from
    * Max HP stand on (SUMMONS_ASSUMED.hpDamage).
@@ -261,8 +294,11 @@ const RANK: Record<SummonArrival, number> = { start: 0, "owner-move": 1, "owner-
 const aliases = (name: string) => { const last = name.split(" ").pop()!; return last !== name && last.length >= 5 ? [name, last] : [name]; };
 const named = (text: string, name: string) => aliases(name).some((n) => new RegExp(String.raw`(?:^|[^\w])${esc(n)}(?:[^\w]|$)`).test(text));
 
-/** Who a kit summons, from its rows for one position, at a star rating. */
-export function readSummons(rows: readonly Pick<CwAbility, "name" | "types" | "effect">[], stars: number): SummonText[] {
+/**
+ * Who a kit summons, from its rows for one position, at a star rating. `owner`: the character whose rows they are;
+ * only the values of SUMMONS_ASSUMED.evey depend on it, and a caller that names nobody gets the page alone.
+ */
+export function readSummons(rows: readonly Pick<CwAbility, "name" | "types" | "effect">[], stars: number, owner?: string): SummonText[] {
   const list = rows.filter((a) => !summonBondRow(a));
   const all = list.map((a) => a.effect).join("\n");
   const out: SummonText[] = [];
@@ -368,6 +404,20 @@ export function readSummons(rows: readonly Pick<CwAbility, "name" | "types" | "e
   // 'Little Ica gains 1 extra turn and automatically casts "Rainclouds, Time to Go!" immediately after Hyacine uses an ability.'
   const auto = /gains 1 extra turn and automatically casts "([^"]+?)[.,]?" immediately after [^.]*?uses an ability/i.exec(all);
   if (auto) { const s = about(all.slice(Math.max(0, auto.index - 60), auto.index + auto[0].length)); if (s) { s.acts = "owner-ability"; s.autoSkill = auto[1]; s.said.auto = auto[0]; } }
+  // Evernight's Evey: each value the page does not state, one by one (SUMMONS_ASSUMED.evey). Stated values stay.
+  const E = SUMMONS_ASSUMED.evey;
+  const evey = owner === E.owner ? out.find((s) => s.name === E.name && s.kind === "memosprite" && s.arrives !== "state") : undefined;
+  if (evey) {
+    const assumed: SummonFallback[] = [];
+    if (evey.hp === undefined) { evey.hp = E.hp; evey.hpOf = E.owner; assumed.push("hp"); }
+    if (!evey.spd) { evey.spd = { share: E.spd }; assumed.push("spd"); }
+    // The points keep the name the page gives them when it states either half of the rule.
+    const res = evey.resource ?? { name: E.resource, gain: 0 };
+    if (!res.gain) { res.gain = E.gain; assumed.push("gain"); }
+    if (!res.need) { res.need = E.need; assumed.push("need"); }
+    evey.resource = res;
+    if (assumed.length) evey.assumed = assumed;
+  }
   // 'the "Summer Songbirds" and a countdown will appear on the Action Order', 'will not enter her turn until the "Fever" state ends'.
   // It is on the Action Order only in that state. The fight keeps no such state, so it never acts (it is not replaced
   // by a schedule of the simulator's own: the first version let it act on every second turn from the first).
@@ -462,9 +512,11 @@ export function summonDefs(list: readonly SummonMoves[] | undefined, stars: numb
       }
     }
     const r = s.resource;
-    if (r?.gain) abilities.push({ id: `resource:${r.name}`, source: `${s.name}: ${r.gain} "${r.name}" at the end of its turn`, trigger: { on: "turn-end", scope: "self", count: 1 }, ...(!SUMMONS_ASSUMED.extraTurnGain && { conditions: [{ kind: "turn", extra: false }] }), effects: [{ kind: "resource", name: r.name, amount: r.gain }] });
+    const stood = (k: SummonFallback) => !!s.assumed?.includes(k);
+    const tag = (k: SummonFallback) => (stood(k) ? " (ASSUMED: the page states none)" : "");
+    if (r?.gain) abilities.push({ id: `resource:${r.name}`, source: `${s.name}: ${r.gain} "${r.name}" at the end of its turn${tag("gain")}`, trigger: { on: "turn-end", scope: "self", count: 1 }, ...(!SUMMONS_ASSUMED.extraTurnGain && { conditions: [{ kind: "turn", extra: false }] }), effects: [{ kind: "resource", name: r.name, amount: r.gain }] });
     if (r?.need) abilities.push({
-      id: "extra-turn", source: `${s.name}: an extra turn at ${r.need} "${r.name}"`, trigger: { on: "turn-end", scope: "self", count: 1 },
+      id: "extra-turn", source: `${s.name}: an extra turn at ${r.need} "${r.name}"${tag("need")}`, trigger: { on: "turn-end", scope: "self", count: 1 },
       conditions: [{ kind: "resource", name: r.name, min: r.need }], caps: { betweenOwnTurns: SUMMONS_ASSUMED.extraTurns }, effects: [{ kind: "extra-turn" }],
     });
     // "After it takes action, advances its owner's action by 50%" (SUMMONS_ASSUMED.advance).
@@ -480,8 +532,11 @@ export function summonDefs(list: readonly SummonMoves[] | undefined, stars: numb
     const note = [
       s.kind === "memosprite" ? "memosprite" : "summon",
       members?.length ? members.join(", ") : "",
-      "points" in spd ? (spd.points ? `${spd.points} SPD${s.spd ? "" : " (ASSUMED)"}` : "no turns of its own") : `${pct(spd.share)} of its owner's SPD${s.spd ? "" : " (ASSUMED)"}`,
-      s.hp !== undefined ? `Max HP ${pct(s.hp)} of its owner's` : "",
+      "points" in spd ? (spd.points ? `${spd.points} SPD${s.spd ? "" : " (ASSUMED)"}` : "no turns of its own") : `${pct(spd.share)} of its owner's SPD${s.spd && !stood("spd") ? "" : " (ASSUMED)"}`,
+      s.hp !== undefined ? `Max HP ${pct(s.hp)} of its owner's${stood("hp") ? " (ASSUMED)" : ""}` : "",
+      r && stood("gain") ? `${r.gain} "${r.name}" at the end of its turn (ASSUMED)` : "",
+      r?.need && stood("need") ? `an extra turn at ${r.need} "${r.name}" (ASSUMED)` : "",
+      s.assumed?.length ? `ASSUMED values: the page states none; from ${SUMMONS_ASSUMED.evey.source}` : "",
       s.also?.length ? "arrives with its owner's first move or Ultimate, whichever is first" : s.arrives === "owner-move" ? "arrives with its owner's first move" : s.arrives === "owner-ultimate" ? "arrives with its owner's first Ultimate" : "",
       waits ? `takes no turns: ${waits}` : "",
       s.leaves ? "disappears for the rest of the fight when its owner is knocked down" : "",
@@ -492,7 +547,7 @@ export function summonDefs(list: readonly SummonMoves[] | undefined, stars: numb
     ].filter(Boolean).join(" · ");
     out.push({
       name: s.name, kind: s.kind, arrives: s.arrives, ...(s.also?.length && { also: s.also }), ...(waits && { waits }), ...(s.leaves && { leaves: s.leaves }), ...(s.needsOwner && { needsOwner: true as const }),
-      spd, spdFrom: s.spd ? "page" : "ASSUMED", ...(s.hp !== undefined && { hp: s.hp }), abilities,
+      spd, spdFrom: s.spd && !stood("spd") ? "page" : "ASSUMED", ...(s.assumed?.length && { assumed: s.assumed }), ...(s.hp !== undefined && { hp: s.hp }), abilities,
       ...(helper && { share: SUMMONS_ASSUMED.helperShare[Math.min(SUMMONS_ASSUMED.helperShare.length, Math.max(1, stars)) - 1] }),
       ...(members?.length && { members }), ...(absent?.length && { absent }), note,
     });

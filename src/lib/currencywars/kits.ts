@@ -99,7 +99,7 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
   if (!group) return out;
   const add = (to: Partial<Stats>, k: keyof Stats, v: number) => { to[k] = (to[k] ?? 0) + v; };
   // Named summons and memosprites: one reader for the whole simulator (fight/summons.ts).
-  const fielded = readSummons(group.list, stars).filter((s) => s.arrives !== "state");
+  const fielded = readSummons(group.list, stars, name).filter((s) => s.arrives !== "state");
   out.summons = fielded.map((s) => ({ name: s.name, kind: s.kind, note: `${name}'s ${s.kind}` }));
   // Shields and healing count fully once per character (a kit describes them in several lines).
   const seen = new Set<string>();
@@ -220,7 +220,7 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
     }
   }
   // A Zone or mark that adds True DMG to every hit of the squad: that share more DMG dealt (moves.ts reads the number).
-  if (place !== "bench") { const sh = moveSet(info, stars, place, cost).share; if (sh?.squad) add(out.squad, "dealt", sh.squad); }
+  if (place !== "bench") { const sh = moveSet(info, stars, place, cost, name).share; if (sh?.squad) add(out.squad, "dealt", sh.squad); }
   return out;
 }
 

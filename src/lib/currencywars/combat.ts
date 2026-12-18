@@ -254,6 +254,17 @@ export interface Summon {
   note: string;
 }
 
+/**
+ * Twin Dragons' Call: the character the Bond summons while its source fights. The wiki's character list leaves him out
+ * and he has no page of his own (fight/squad.ts infoOf gives him the group named after him on his source's page).
+ * The fight and the coverage record both take him from here, so that the record lists the character the fight fields.
+ */
+export const TWIN_CALL = { bond: "Twin Dragons' Call", source: "Dan Heng • Imbibitor Lunae", name: "Dan Heng • Permansor Terrae", place: "off" } as const;
+/** Who Twin Dragons' Call summons: his own roster entry where the pack has one, else his name at his source's cost. */
+export function twinDragon(pack: Pick<CwPack, "characters">, sourceCost: number | undefined): { name: string; cost: number } | undefined {
+  return pack.characters.find((c) => c.name === TWIN_CALL.name) ?? (sourceCost === undefined ? undefined : { name: TWIN_CALL.name, cost: sourceCost });
+}
+
 export const SUMMON_ASSUMED = {
   crimsonThornsSpd: 200, starskiffSpd: 100, svarogSpd: 90, chimeraSpd: 100, summonSpd: 110,
   maxChimeras: 5,
@@ -382,12 +393,12 @@ export function bondEffect(pack: CwPack, b: BondState, ctx: BondCtx): BondEffect
       break;
     }
     case "Twin Dragons' Call": {
-      const dhil = mine.find((u) => u.name === "Dan Heng • Imbibitor Lunae");
+      const dhil = mine.find((u) => u.name === TWIN_CALL.source);
       // The wiki's character list doesn't include Dan Heng • Permansor Terrae (he has no page of his own): same cost as Imbibitor Lunae.
-      const pt = pack.characters.find((c) => c.name === "Dan Heng • Permansor Terrae") ?? (dhil ? { name: "Dan Heng • Permansor Terrae", cost: dhil.cost } : undefined);
+      const pt = twinDragon(pack, dhil?.cost);
       if (dhil && pt && !mine.some((u) => u.name === pt.name)) {
         const stars = dhil.stars as 1 | 2 | 3 | 4;
-        out.summons.push({ name: pt.name, bond: name, emoji: "🐉", spd: 100, share: 0, character: { sourceUid: dhil.uid, name: pt.name, cost: pt.cost, stars, place: "off" }, note: `copies ${stars} of Dan Heng • Imbibitor Lunae's equipment` });
+        out.summons.push({ name: pt.name, bond: name, emoji: "🐉", spd: 100, share: 0, character: { sourceUid: dhil.uid, name: pt.name, cost: pt.cost, stars, place: TWIN_CALL.place }, note: `copies ${stars} of Dan Heng • Imbibitor Lunae's equipment` });
       }
       break;
     }

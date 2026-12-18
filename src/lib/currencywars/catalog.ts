@@ -118,7 +118,7 @@ export function catalogOf(pack: CwPack): Catalog {
     const f = fieldOf(info);
     const places = (f === "both" ? ["on", "off"] : [f]) as ("on" | "off")[];
     positions += places.length;
-    const sets = places.map((p) => moveSet(info, 1, p, c.cost));
+    const sets = places.map((p) => moveSet(info, 1, p, c.cost, c.name));
     for (const m of sets) for (const u of m.unread) { unread.add(`${c.name}|${u.text}`); unreadOn.add(c.name); }
     if (sets.some(usesNumbers)) withNumbers++;
     else if (ELATION_KITS[c.name]) elation.push(c.name);
