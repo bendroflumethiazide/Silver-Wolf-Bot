@@ -1,0 +1,109 @@
+/** Translate a calculated squad and its opposition into the engine's fight input. */
+import { helperShare } from "./express";
+import { elationCartridge } from "../combat";
+import type { ElationIn } from "../elation";
+import { ENGINE_ASSUMED, profileFactor, type FighterIn, type FightIn } from "../engine";
+import { buildOpposition, enemySpeed, type OppositionContext } from "./opposition";
+import type { ResolvedFighter, SquadPower } from "./squad";
+
+export interface AssemblyContext {
+  squad: SquadPower;
+  opposition: OppositionContext;
+  rank: number;
+  actionRecovery: boolean;
+  idleItems: number;
+}
+
+export function assembleFight(ctx: AssemblyContext, rng: () => number) {
+  const { squad: tp, opposition } = ctx;
+  const { kind, active } = opposition;
+  // The fight runs on the effective countdown (base + affixes).
+  const limit = opposition.countdown?.limit ?? null;
+  // Defect 14: a countdown affix changes the clock and nothing else. Like enemy HP, the kit's reference fight is
+  // measured over the node's own countdown, so Showdown Impending and Satisfying Brawl cannot resize anyone's hits
+  // (2.0.1 measured over the changed limit: +20 Action Value at an Encounter made a kit with an Ultimate hit 8% lighter).
+  const referenceLimit = opposition.countdown?.base ?? null;
+  const boss = kind === "Boss";
+  // DMG_SCALE only makes the numbers read like the game's (a 1-cost hits for about a thousand); it scales DMG and enemy HP alike.
+  // Nothing else is in it: 2.0.1 also multiplied every hit by a share of Pearl's Repellency, a defensive effect.
+  const squadMult = ENGINE_ASSUMED.dmgScale;
+  const changingStats = tp.express?.railCap || tp.summons.some((s) => s.quintet) || tp.rules?.earlyPush || tp.rules?.delayedReturns;
+  const fighter = (p: ResolvedFighter): FighterIn => {
+    const ks = p.measurement;
+    // ASSUMED existing conversion: offensive Strength × damage scale / measured kit factor.
+    // The reference fight keeps its own clock. Purchased SPD and countdown affixes affect only the played turns.
+    const factor = !ks ? 1 : ks.wiki ? ks.power / ks.scale : profileFactor(p.profile, {
+      limit: referenceLimit, spd: p.referenceSpd, boss, enemySpd: enemySpeed(opposition, boss ? "boss" : "normal"), energy: p.energy,
+    }) / ks.scale;
+    return {
+      name: p.name, cost: p.cost, stars: p.combatStar, place: p.place, hit: (p.offense * squadMult) / factor, spd: p.spd,
+      maxHp: (ENGINE_ASSUMED.allyHp.base + ENGINE_ASSUMED.allyHp.perCost * p.cost) * Math.max(0.3, 1 + p.defense.hp),
+      mit: p.defense.mit, lucky: p.lucky, luckyDmg: p.luckyDmg, energy: p.energy, brk: p.brk, support: p.support,
+      healingStrength: p.healingStrength, shieldStrength: p.shieldStrength,
+      // Only the additive channels to which played bonuses will be applied.
+      ...(changingStats && p.eligible ? { initial: { strength: 1 + p.stats[p.place] + p.stats.str, dmg: p.stats.dmg } } : {}),
+      items: p.items.length, plotArmor: p.plotArmor, profile: p.profile, idle: !p.eligible,
+    };
+  };
+  const allies = tp.per.map(fighter);
+  // ASSUMED base DMG for Express and Robot as before: each eligible fighter
+  // contributes its ordinary hit, already converted from its own offence and kit.
+  // No display Strength and no helper's damage feeds another helper.
+  const ordinary = allies.reduce((n, a) => n + (a.idle ? 0 : a.hit), 0);
+  // ASSUMED: a helper has no character sheet, so it has no Lucky Strike Rate: its hits are never rolled. That goes
+  // for Bond and kit summons, the Astral Express, the Belobog Robot and the Quintet Joint. (A summoned character,
+  // `m.fighter` below, is resolved like any character and has the sheet's rate.)
+  const helper = (name: string, hit: number, summon: NonNullable<FighterIn["summon"]>, cost = 3): FighterIn =>
+    ({ name, cost, stars: 1, place: "on", hit, spd: 0, maxHp: 1, mit: 0, lucky: 0, luckyDmg: 0, summon });
+  for (const m of tp.summons) {
+    if (m.fighter) { allies.push(fighter(m.fighter)); continue; }
+    // Ordinary Bond shares are per 100 AV. Quintet already has a per-action share.
+    const hit = m.power * squadMult;
+    const f = helper(m.name, m.quintet || !m.spd ? hit : hit * 100 / m.spd, { emoji: m.emoji, bond: m.bond, spd: m.spd, note: m.note });
+    if (m.quintet) f.quintet = m.quintet;
+    allies.push(f);
+  }
+  const ex = tp.express;
+  if (ex) {
+    const note = ex.spd ? `${ex.spd} SPD` : ex.level ? "Warp at battle start" : "Whistle after Ultimate";
+    allies.push({ ...helper("Astral Express", ordinary * ex.share, { emoji: "🚂", bond: "Trailblaze Silver Rail", spd: ex.spd, note, once: "store:express" }, 5), express: ex });
+  }
+  if (tp.robot) allies.push({ ...helper("Belobog Robot", ordinary * helperShare(tp.robot.mult), { emoji: "🤖", bond: "Mr. Yang", spd: tp.robot.spd, note: `${tp.robot.mult}% base DMG` }, 4), robot: true });
+  // Elation. One Aha actor joins the fight: the Aha Instant's clock, and the Elation Bond's attacker when the Bond is
+  // active. The Bond's contribution is named (`once`), so a second Aha claiming it would be rejected by the registry.
+  // Everything Elation does is played by the engine from this fight's own events (elation.ts); nothing is sized here
+  // except what a 100% Elation multiplier stands on:
+  // - a character: their own offensive Strength (`offense`: page Strength × offensive bonuses) × the display scale;
+  // - Aha, who has no Strength on the wiki: ASSUMED, the mean of the eligible fighters' offensive Strength.
+  // SPD, Lucky Strike, HP and mitigation are in neither.
+  let elation: ElationIn | undefined;
+  if (tp.elation.active && kind !== "Reward") {
+    const eligible = tp.per.filter((p) => p.eligible);
+    const mmr = Object.fromEntries(tp.per.flatMap((p, i) => (p.hiddenMmr?.length ? [[i, p.hiddenMmr]] : [])));
+    elation = {
+      aha: allies.length, bond: tp.elation.bond,
+      base: [...tp.per.map((p) => (p.eligible ? p.offense * ENGINE_ASSUMED.dmgScale : 0)), ...allies.slice(tp.per.length).map(() => 0)],
+      ahaBase: eligible.length ? (eligible.reduce((n, p) => n + p.offense, 0) / eligible.length) * ENGINE_ASSUMED.dmgScale : 0,
+      // Elation Cartridge: more Elation and Elation DMG Amplification for the whole squad's Elation DMG.
+      cartridge: elationCartridge(tp.per.flatMap((x) => x.items)),
+      ...(Object.keys(mmr).length ? { mmr } : {}),
+    };
+    // ASSUMED: Aha is a helper without a character sheet like the others above, so THEIR resolved Lucky Strike Rate is
+    // 0: no base 5% (2.0.1 gave every Elation hit one). The Bond's listed Lucky Strike Rate by star is VERIFIED and
+    // is added in the fight (elation.ts), so the Bond's Aha strikes at that rate alone. Aeon ★ Aha is a character
+    // with a sheet and is resolved like any other (fight/squad.ts).
+    allies.push({ name: "Aha", cost: 5, stars: 1, place: "on", hit: 0, spd: 0, maxHp: 1, mit: 0, lucky: 0, luckyDmg: 0,
+      summon: { emoji: "🎭", bond: "Elation", spd: Math.round(tp.elation.ahaSpd), note: tp.elation.bond ? `${tp.elation.bond.star}★ Aha: Interplay of Tragicomedy in every Aha Instant` : "Aha Instant on every turn", ...(tp.elation.bond ? { once: "bond:Elation" } : {}) } });
+    elation.base.push(0);
+  }
+  const { enemies, enemyNames, weak } = buildOpposition(opposition, rng, tp.rules?.enemyMult ?? 1);
+  const input: FightIn = {
+    allies, enemies, limit, boss,
+    reviveCost: Math.max(0, (ctx.rank >= 3 ? 35 : 15) - (ctx.actionRecovery ? 10 : 0) - (tp.rules?.reviveCut ?? 0)),
+    affixes: active, idleItems: ctx.idleItems, summoned: tp.kits.reduce((n, k) => n + k.kit.summons.length, 0),
+    ...(tp.rules?.earlyPush ? { earlyPush: true } : {}),
+    ...(tp.rules?.delayedReturns ? { delayedReturns: true } : {}),
+    ...(elation ? { elation } : {}),
+  };
+  return { input, enemyNames, weak };
+}

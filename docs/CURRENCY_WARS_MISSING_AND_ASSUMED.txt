@@ -13,6 +13,518 @@ How to read it:
 - NOT PLAYED means the text is on the wiki but the simulator doesn't act on it; the reason is given.
 - MISSING means the simulator has nothing for it at all.
 
+Stage 1, task 3. Combat inputs (fight/squad.ts, fight/assemble.ts)
+
+VERIFIED where supplied by the character page. Each position's Strength, HP and SPD
+amplification, Healing Strength, Shield Strength and ability multipliers use the
+combat star. A listed zero is data. The permanent unit and merge limit stay at
+three stars or below. The Elation tables also use the temporary combat star.
+
+MISSING and NOT PLAYED. Healing Strength and Shield Strength reach the fight input
+as separate point values. The conversion from these values to HP is MISSING.
+That conversion is NOT PLAYED. The existing ASSUMED kit heals and shields still
+use shares of target HP and the support bonus.
+
+ASSUMED when a fourth value is missing. Only the affected position's missing
+Strength uses RULE_ASSUMED.fourStar times its third value. For each other missing
+field, move, typical growth or Differential Treatment multiplier, use the third
+value where available. A wholly absent stat remains MISSING. With no character
+page use the unweighted same-cost median or the built-in cost table if the tier
+has no pages. No HP bonus enters that estimate.
+
+ASSUMED fourth-star rule tiers (rules.ts). Grassroots Contribution and Triple
+Threes have no separate fourth-star entry in the recorded rules. Keep the
+third-star multiplier for Grassroots Contribution and the star condition for
+Triple Threes. Cost and item count remain separate conditions.
+
+ASSUMED damage conversion. Apply offensive modifiers to the character's own
+Strength, divide by the measured kit factor and apply the existing damage scale.
+The display estimate still weights HP, SPD, Lucky Strike and mitigation. Store
+SPD affects the actual clock and leaves the reference speed unchanged. Store
+mitigation, Lucky Strike Rate and DMG Amplification use their respective stats.
+Owner-based summons use the owner's offensive contribution. For a shared Bond
+effect apply its existing share to each participating offensive contribution.
+For Top 500 and combat rules that compare or transfer Strength, the ASSUMED
+measure is the individual offensive contribution. Display weights for HP, SPD,
+mitigation and Lucky Strike cannot trigger the gold reward.
+Elation uses ELATION_ASSUMED.damageScale on the same offensive Strength, and since
+task 5 it is played in the fight (see "Stage 1, task 5" below).
+
+Bond membership and combat participation
+
+Keep the placed Bond counts, including documented Emblem, NPC and Plot Armor
+membership. Position and positive Strength determine combat eligibility. These
+choices about members' contributions to an active Bond are ASSUMED where the
+effect text does not say how to treat an idle member.
+
+- DoT counts eligible members as the proxy for inflictors for Crimson Thorns.
+- Xianzhou Fleet counts equipment on eligible members for Starskiff speed and
+  damage, the members' bonus and temporary equipment upgrades.
+- Twin Dragons' Call needs an eligible Imbibitor Lunae to copy his star and gear.
+  ASSUMED the squad-wide Store purchases also apply to Permansor Terrae. He
+  uses the Off-Field Strength purchase, DMG Amplification, SPD, mitigation
+  and Lucky Strike Rate in their respective fields.
+  Ingenious Artificer needs an eligible owner for Svarog. Summon uses eligible
+  owners only, keeping the named kit summon when it replaces a generic one.
+- Astropolis Merchant Guild and The Grand Restaurant sum the combat stars of
+  eligible members for their combat bonuses and meal effects.
+- Stellaron Hunters keeps the tier's Script Equipment count. Only eligible
+  members receive the wearer bonus.
+- Intertwined Dreamscapes dancers, Phantasmoon Games Roll-Call and Galaxy Ranger
+  choose among eligible fighters by offensive contribution. Plot Armor holders
+  retain membership while idle and receive combat bonuses only while eligible.
+- Elation keeps its Bond tier and Aha. Only eligible characters can take part
+  in Elation actions or contribute their equipment or skills.
+- High-Cloud Quintet, AoE ATK, Beast Garden, Galactic Voyager, Girls Band,
+  Flame Reaver and generic Bond bonuses keep tier and node conditions. Idle
+  units contribute no offensive share. Since task 6, Quintet, the Belobog
+  Robot and the Express all use played actions.
+
+Stage 1, task 4. The battle clock and who dealt what (fight/clock.ts, fight/effects.ts)
+
+VERIFIED, from the wiki as before. A node has an Action Value countdown. A killing blow
+revives the character at once and takes 15 off the countdown (35 from Cobalt Silver). A
+Time Assassin's attack takes 7. Caught in Recollection takes 5 per memosprite summoned.
+Boss fights enter Ultimate Instant with less than 100 Action Value left. Showdown
+Impending: Boss Node countdown −30, Encounter Node +20. Satisfying Brawl: Combat Node
+countdown −30, Boss Node +20.
+
+PLAYED on one clock since this task. Action Value left = limit − elapsed − penalties,
+never below zero. The fight's stop condition, Ultimate Instant, the final Action Value,
+the rewards for Action Value left (Surplus Value, Cost Control, Victory Commendation) and
+the battle viewer read that one value. In 2.0.1 those rewards used limit − end, without
+the penalties, and Caught in Recollection was taken off without being shown. A report
+saved by 2.0.1 has no event for Caught in Recollection, so the viewer still cannot show
+that penalty for an old fight.
+
+ASSUMED, because the wiki only says that the countdown loses Action Value. The reasons
+are beside the code in engine.ts (header) and fight/clock.ts.
+- An action due at the very moment the countdown reaches zero still happens.
+- A penalty that uses up the countdown ends the fight at that moment. The rest of the
+  enemy's action (the other targets of an area attack) and any Counter to it are NOT
+  PLAYED. 2.0.1 played them and then moved the clock back to limit − penalty.
+- A fight with no countdown (Reward nodes) has nothing to take a penalty from. The
+  penalty is recorded as waived, as Blade's is.
+- The fight is over the moment the last enemy of the last wave is defeated. The rest of
+  the turn in progress is NOT PLAYED: the turn move after a lethal Ultimate or Follow-Up
+  ATK, its HP cost, a heal, a shield. 2.0.1 played them after the win.
+- A defeated enemy stops attacking. When a Counter defeats it part-way through an area
+  attack, the allies it had not reached are not hit. 2.0.1 hit them, and could charge a
+  killing blow's penalty after the fight was won.
+- Ultimate Instant starts at the moment the clock shows less than 100, penalties
+  included: at the fall or Time Assassin cut that crossed the line, so a Counter to that
+  blow already deals 200%, and from the first event when the countdown starts under 100.
+  The threshold and the 200% are VERIFIED; the wiki does not say when within an action
+  the check is made. 2.0.1 looked only before each scheduled action. The clock is read
+  at every moment something is written to the fight, an Elation note included; with
+  nothing written between two moments, Ultimate Instant shows at the later one.
+- A turn move with no enemy left in the wave (the Ultimate just cleared it) is not used,
+  so its HP cost is not paid either. 2.0.1 took the HP for an attack that hit nothing.
+  A move that is not used is not counted: it does not advance a squadmate's "every N
+  ally attacks" Follow-Up ATK and gives no point to the character's own "after using
+  Skill" Follow-Up ATK. 2.0.1 counted it. A Follow-Up ATK that comes due on the attack
+  that cleared the wave still has nobody to hit and is spent, as in 2.0.1; the wiki
+  does not say whether it would wait for the next wave.
+- Task 6 removed the 2.0.1 minimum win duration of 1 AV. An entry win ends at zero.
+- The countdown is never shorter than 50 after affixes (as in 2.0.1; no countdown on the
+  wiki comes near it).
+- Satisfying Brawl's −30 also applies to the fight at a Strategy node, which is played
+  as a Combat fight (as in 2.0.1).
+
+Countdown affixes change the clock only. Enemy HP is sized from the node's own
+countdown, before Showdown Impending and Satisfying Brawl, and so is the reference fight
+that measures a kit (both sizes stay ASSUMED: ENEMY_ASSUMED.hpScale, and the conversion
+in fight/assemble.ts). In 2.0.1 a Boss under Showdown Impending had 330/360 of its HP.
+Faster, Luckier still averages over the full countdown after affixes (stage 2).
+The preparation screen's Aha turns estimate reads the countdown for display only.
+
+Identities carry no numbers. Every instance of damage names the effect that dealt it
+(owner, path, source) and the attack it belongs to. One attack is one use of a move:
+its hits, its Break DMG and its overkill share an id, and a DoT tick or a Magma
+Bombardment burn keeps the id of the attack that applied it. Every instance also names
+its actor, the owner of the effect: a burn names the enemy that set it, an HP cost the
+character who paid it. A burn cannot defeat (as in 2.0.1), and its event records the HP
+really taken once 1 HP is left; 2.0.1 recorded the full 12% and the viewer then showed
+0 HP for a character the fight kept alive. That grouping is the
+simulator's bookkeeping. Elation hits have been played in the fight since task 5,
+and Express collisions since task 6.
+
+Stage 1, task 5. Elation and Aha played in the fight (elation.ts, engine.ts)
+
+PLAYED from the fight's own events since this task. 2.0.1 ran a separate forecast of
+Elation before the fight, over the whole countdown, and copied its hits and notes in;
+its bonuses and its ore were paid whether or not the fight got that far. There is no
+forecast now. The fight holds the Elation state and advances it with what happens:
+- Aha is one actor. THEIR turn is an Aha Instant. THEIR SPD is the wiki formula over
+  the SPD the eligible Elation characters really act at in that fight (equipment, Bond,
+  Store, rules and Speed Alternation included).
+- A character's Basic ATK gains (Punchline, Certified Banger, the Certified Banger hit)
+  happen when their turn move is used. A frozen or skipped turn gives nothing.
+- "When an ally attacks" (Aventurine • Waveflair, Yao Guang's Great Boon) happens when a
+  character uses a turn move or an Ultimate.
+- Yao Guang's extra Aha turn and Sparkle's Punchline happen when they cast their
+  Ultimate. Pearl's Elation Skill hits when each On-Field ally next attacks.
+- Hidden MMR rises with each Punchline gain. Silver Wolf LV.999's DMG Amplification at
+  180 and Awesome Shades' tiers at 180/240/300 apply from the gain that reaches them.
+  2.0.1 gave them for the whole fight when its forecast ended above the threshold.
+- Malevolent Smirk takes 10 Punchline after each enemy attack, as the wiki says. 2.0.1
+  cut all Elation DMG by 20% instead. A Self-Defense strike back is an enemy attack of
+  its own and is followed by the cut like any other.
+- Aha's crystal ore is rolled after each use of THEIR Skill (5%, once per combat) and
+  paid only when that roll was played.
+- An Aha Instant dispels Frozen on Elation allies. Nothing of an Instant is played
+  after the fight ends: no further Skill, no Certified Banger, no ore roll.
+- A hit that cannot be played draws no random number. When a multi-hit Elation Skill or
+  "Let There Be Laughter" wins the fight or clears the wave part-way, its remaining hits
+  roll no Lucky Strike and no 50% try, so they cannot move the ore roll or anything the
+  same random numbers decide afterwards (settlement).
+- When an opening penalty (Caught in Recollection) has already used up the countdown,
+  the fight is over before Elation starts: no Punchline, no Certified Banger, no
+  Elation line in the report.
+The battle report's Elation line (Aha Instants, Punchline at the start and its peak,
+Lucky Strikes, who used an Elation Skill, Elation DMG and its share, Hidden MMR, the ore)
+is read back from the fight's events. A report saved by 2.0.1 keeps its forecast
+numbers and is shown as an estimate from an older version.
+
+VERIFIED, as before: Aha's SPD formula, the Participant ID order, Punchline and its
+multiplier, Certified Banger (20 at the start, a grant after each Instant, 2 turns per
+grant), Aha's "Interplay of Tragicomedy", the 5% base Lucky Strike Rate (since task 7
+it is in the fighter's resolved rate, once, and Elation adds none of its own),
+and the numbers in ELATION_KITS. "X acts at 160%/200%/240% SPD" now has one source, the
+character's own page (it sets the SPD the character acts at, and Aha's SPD follows).
+2.0.1 kept a second copy in the Elation table for the forecast; it is removed. A pack
+whose page lacks that line has that character, and so Aha, at the plain SPD.
+
+ASSUMED (one place: the header of elation.ts and ELATION_ASSUMED).
+- The size of an Elation hit: its multiplier × the attacker's own offensive Strength
+  (page Strength × offensive bonuses) × ELATION_ASSUMED.damageScale × Elation ×
+  the Punchline multiplier. SPD, Lucky Strike, HP and DMG Mitigation are not in that
+  Strength. 2.0.1 used the squad estimate's Strength, which counted all four.
+- Aha has no Strength on the wiki. THEIR base is the mean offensive Strength of the
+  eligible fighters (fight/assemble.ts). 2.0.1 used the mean of the same estimate.
+- An "all enemies" hit deals its multiplier × aoeTargets, shared evenly by the enemies
+  alive. A single hit goes to the weakest enemy (the pages say "random").
+- Which event stands for a trigger: "Basic ATK" = the turn move was used; "an ally
+  attacks" = a turn move or an Ultimate was used; "the squad's next attack" after
+  Pearl's Elation Skill = each On-Field ally's next such attack.
+- Pearl's extra hit is spent by the attack that triggers it. When that attack left
+  nobody to hit (it cleared the wave and the next has not arrived), the hit is spent on
+  nothing, like a Follow-Up ATK that comes due on such an attack. It is not kept for a
+  later attack.
+- Repellency, when it applies and what it costs. Pearl's card says she "can use
+  Certified Banger to offset DMG". The 60% is the value ELATION_KITS has carried for
+  her since 2.0.1 (copied from her page then; not read against the page again in this
+  task). The page text in hand does not say when the offset applies or what it uses up.
+  The simulator's choice: it is on whenever Pearl holds any Certified Banger, on all DMG
+  an enemy deals her, and it uses no Certified Banger up. "All DMG an enemy deals her"
+  is three places in the engine: an enemy's attack (after DMG Mitigation, before
+  shields), a Self-Defense strike back (after DMG Mitigation) and each Magma
+  Bombardment burn (read when the burn is taken). The HP cost of a character's own
+  move is not an enemy's DMG and is not offset.
+- A Lucky Strike roll for an Elation hit that a Shutdown or Stalled on Repeat cuts to
+  1 DMG is still made (the hit is played) and its result is dropped: the event is not
+  flagged, its text does not announce a Lucky Strike, and the report does not count
+  one. An ordinary hit cut the same way makes no roll (as in 2.0.1). An Elation hit
+  whose Lucky Strike Rate is 0% (no rate, or all of it lost to Lost Luck) makes no
+  roll either, cut or not, exactly as an ordinary hit at 0%.
+- A character whose Elation kit acts on their Ultimate, but whose page gives that
+  Ultimate no Energy cost, casts it at ENGINE_ASSUMED.energy.defaultCost (100). The
+  cast deals nothing of its own. This is the one stand-in for a missing engine event.
+- Toughness: Aha's "Interplay of Tragicomedy" is THEIR attack and reduces Toughness as
+  an area attack does (0.6 per enemy reached). Aha has no ordinary hit, so a Weakness
+  Break THEY cause deals no Break DMG. Elation Skills used by characters and "Let There
+  Be Laughter" reduce no Toughness (as in 2.0.1, where no Elation hit did).
+- Elation hits take the attacker's fight modifiers once: hit spread, Ultimate Instant,
+  the affixes on DMG dealt, Stalled on Repeat and the Shutdown affixes. Aeon ★ Aha's
+  True DMG is the stated share of the DMG the Instant has really dealt. Everything is
+  in that DMG already, so nothing is applied to the share again: not the attacker's
+  modifiers, not Rusting Treasury's cut on DMG dealt, not the 10% a Weakness Broken
+  enemy takes more. (Get Out of Jail Free Card's HP floor still holds against it.)
+- With nobody left to hit (a wave cleared, the next not yet arrived) an Elation Skill
+  is not used; the Instant still ends, grants Certified Banger and consumes Punchline.
+- Hidden MMR's DMG Amplification goes through the same ASSUMED conversion as the rest
+  of her offence (fight/squad.ts), as a multiplier on her hits from that moment.
+- The Elation Bond's Aha counts as one summon for rules that count summons (as in
+  2.0.1, where THEY were listed among the Bond's summons).
+- "Let There Be Laughter": 10 tries at 50%, laughterMult per hit (the wiki leaves the
+  multiplier blank).
+
+Defect 7. The Elation Bond added a generic helper named Aha that attacked with a share
+of the squad's Strength (2% per star), and the fight added a second Aha for the
+forecast's hits. The helper is removed. The one Aha registers the Bond's contribution
+under its own effect id; the registry rejects a second registration of any id.
+Aeon ★ Aha is a character with their own kit and is not affected.
+
+NOT PLAYED.
+- Repellency beyond Pearl's own incoming DMG. Played: 60% of the DMG an enemy deals
+  Pearl (attack, strike back, burn) is offset under the ASSUMED activation rule above. Not played: any cost in Certified
+  Banger for doing so, any limit on how much can be offset, and any effect on other
+  allies. 2.0.1 instead multiplied every hit of the squad by 1.09; that offensive bonus
+  is removed.
+- Yao Guang's Punchline from her own Ultimate (ultPunch in the table since 2.0.1).
+- "Let There Be Laughter"'s hits on allies (1 DMG and a little Energy).
+- Pearl's "Gains 30 Certified Banger" on her Ultimate; she gains 15 per Basic ATK up to
+  50 instead (as in 2.0.1).
+- The squad's Strength shown before a fight holds no Elation DMG at all. It is an
+  estimate for display; the preparation panel says so.
+- Speed Alternation in the preparation panel. Aha's SPD shown before a fight is worked
+  out from the squad's SPD without the affix and is labelled an estimate; the fight
+  uses the SPD the characters really act at, and the battle report shows that one.
+
+Stage 1, task 6. Express, Belobog Robot, Quintet and time windows
+
+VERIFIED and PLAYED from the Store and Whistle texts in trailblazeStore.ts and
+specialItems.ts. Warp strikes all current targets once at entry for 250%. Forward
+II and III have 300 SPD, IV has 999. Each SPD Boost adds 200 to Forward. II uses
+250% + 2.5% per TP consumed, III uses 400% + 2.5% and IV uses 5000% + 5%.
+Full Speed Trailblaze multiplies the resulting damage. An eligible Whistle wearer
+summons a collision after casting an Ultimate. Light Rail grants one stack per
+collision, +30% On/Off-Field Strength per stack, with +2 capacity per purchase
+or wearer. Fuel adds 5 TP per purchase per collision in combat phases. Ordinary
+income remains separate. Reward fights still have no combat-phase TP payout.
+
+PLAYED. One train owns one effect. Each collision event and its damage events
+share one attack id. The report and Store read the same event totals. A winning
+collision counts for Fuel. Nothing is granted after the last kill. There is no
+lightRailUptime or estimated collision bonus. The 2.0.1 Whistle's generic
+component bonus (+10% Strength) is removed. A 2.0.1 report with a bonus field
+is shown as an older estimate.
+
+VERIFIED and PLAYED for Mr. Yang's regular Robot (voyageCompanions.ts). It acts
+at 150 SPD, strikes all enemies for 400% base DMG and advances the character
+with the most damage dealt to the current time. The existing turn scheduler
+handles the action, including Frozen. ASSUMED dispatches use Boss nodes, 150 SPD
+and the higher-grade Robot uses 800%.
+
+PLAYED from the existing High-Cloud Quintet table in combat.ts. At levels
+2/3/4/5 the Joint acts at 200/250/300/400 SPD, deals 300/600/1200/2400% to
+each enemy and gives the squad 10/20/40/60% DMG Amplification per attack.
+The six-stack limit is retained as ASSUMED. The table was not independently
+rechecked against live pages. No bonus is awarded for a turn that did not happen.
+
+ASSUMED conversions and order (fight/express.ts, fight/assemble.ts, engine.ts).
+- Each played Express or Robot attack takes 0.01 of each eligible character's
+  ordinary hit per 100% of base DMG per target. Quintet uses that same share
+  of each scaled offensive Strength as in its previous conversion. The kit
+  divisor stays on ordinary hits. Display Strength contributes nothing.
+- expressCap (1.5) limits a single collision's share for each target. The
+  old Quintet forecast cap (1.2) is obsolete as the highest single share
+  is 0.24. No helper divides this per-action damage by SPD. These attacks
+  use the engine's area Toughness reduction, hit spread, affixes and breaks.
+- Warp precedes character entry moves. Whistle without a train uses Warp damage.
+  Whistle precedes other reactions to the cast and leaves Forward's clock alone.
+  No target in this wave means no collision. Robot ties use board order.
+  Scheduled helper turns are due at n × 10000 / SPD, without opening jitter.
+- Strength and DMG stacks use the existing additive stat channels and DMG soft
+  cap on subsequent character damage, including Elation and DoT. Helpers have
+  fixed bases. True DMG from damage already dealt receives no second bonus.
+- A win by entry moves or Warp consumes zero AV. Elation hits under Shutdown or
+  Stalled on Repeat keep the random draw, but discard its multiplier even below
+  one damage.
+
+VERIFIED rule values from rules.ts, PLAYED. Delayed Returns adds 40% DMG
+Amplification from 60 elapsed AV. Early Push advances the first character turn
+by 40% and its Strength starts at +60%, falling one percentage point per elapsed
+AV until zero. Penalties do not advance elapsed time.
+
+NOT PLAYED until stage 2. Faster, Luckier spreading needs a new trigger and
+mid-fight SPD changes. The 8% SPD and 12% Lucky Strike Rate still use the
+ASSUMED average share of holders over the full countdown (one more every
+20 AV). MISSING details of base DMG and higher-grade Robot sizing remain open.
+
+Stage 1, task 7. Targets, Lucky Strike, protection and overkill (engine.ts, fight/squad.ts)
+
+VERIFIED, from the wiki as before. The character sheet shows a base Lucky Strike Rate of
+5% and a base Lucky Strike DMG of 100% (stats.ts). Lost Luck: the squad's Lucky Strike
+Rate is 25% lower. Get Out of Jail Free Card: "if their HP percentage falls below 1%,
+their current HP will be set to 10% of their Max HP and won't drop below this value
+during the current attack", once per enemy. The multipliers and targets of a move
+("to one enemy", "to adjacent targets", "to a random enemy", "to all enemies") are the
+page's own.
+
+PLAYED since this task.
+- Lucky Strike Rate. The base 5% enters combat in one place, the resolved fighter's rate
+  (fight/squad.ts: 5% + equipment, Bonds, rules, the Store), for every character that
+  fights. Ordinary hits and Elation hits roll that one rate. In 2.0.1 ordinary hits left
+  the 5% out, so a character without Lucky Strike equipment never struck, and Elation
+  added a 5% of its own. Lost Luck comes off the rate and the result is kept between 0%
+  and 100%; at 0% no roll is made, for an ordinary hit and for an Elation hit alike, so
+  a 0% rate leaves the fight's random numbers as they would be without it. A flat
+  reference fight makes no Lucky Strike roll and has no spread (of hits or of Action
+  Value), whatever the rate. It is not free of random numbers: a hit "to a random
+  enemy" still draws its target, an enemy still draws whom it attacks, and the chances
+  of It's A Trap, Overheat Protection and Elation (Let There Be Laughter, the ore) are
+  still drawn. A result that is already decided (an Elation hit, Break DMG) is not
+  rolled again.
+- Rules that read a character's Lucky Strike Rate (Lucky One, Hit Where It Hurts: Gold,
+  Lucky Dodge EX, Overflowing Luck) read the sheet's rate too, base 5% included. In
+  2.0.1 they read the bonuses alone.
+- Get Out of Jail Free Card holds its floor against every hit that carries the id of the
+  attack that triggered it: the move's later hits, its Break DMG, the overkill it
+  carries, Elation's True DMG and the ticks of the DoT that attack applied. Nothing asks
+  what kind of hit it is; the id decides. A different attack can defeat the enemy, even
+  at the same moment (a Follow-Up ATK, a Whistle collision after the Ultimate). In 2.0.1
+  the floor held for one hit, so the next hit of the same move defeated the enemy.
+- "Set to 10%" is played as written, once, on the hit that triggers the card: an enemy
+  below 10% is raised to it. The HP given back is recorded as healing right after the
+  hit, so the viewer and the share cleared follow the fight. 2.0.1 raised the HP
+  without recording it.
+- A move's targets are fixed before it deals damage: the main target and the enemies
+  beside it in the wave's line-up at that moment. A neighbour that is down is skipped
+  and never replaced. In 2.0.1 a main hit that defeated its target made the move pick a
+  new main target and new neighbours from the living, so in a wave of two the adjacent
+  hit was lost, and in a longer wave it reached an enemy that had never stood beside the
+  target.
+- Overkill carries what the hit really had left after the defeat, with the hit spread,
+  the attacker's bonuses, a Lucky Strike, Ultimate Instant and Rusting Treasury already
+  in it, and nothing is applied to it again. Each further carry is what the one before
+  it had left. In 2.0.1 the leftover was taken from the hit before any of those and
+  every one of them was then applied a second time; a hit that only defeated its target
+  thanks to them carried nothing. Every leftover above zero is carried, however small,
+  for as long as it defeats an enemy and one is left in the wave. 2.0.1 dropped a
+  leftover of 1 DMG or less and stopped after eight enemies.
+
+ASSUMED, because the pages do not settle it. The reasons are beside the code in engine.ts
+(header, strike, attack, strikeHits) and fight/assemble.ts.
+- The main target of a move is the enemy with the least HP (as in 2.0.1). "Beside it"
+  is the order of the wave's enemies still standing when the move starts.
+- Hits that choose on purpose still choose at each hit. A single-target hit whose
+  target is down goes on to the weakest enemy left (as in 2.0.1); the linked neighbours
+  stay those of the first main target. "Random", "all enemies" and "shared evenly" read
+  the living when the hit lands.
+- A helper has no character sheet, so its Lucky Strike Rate is 0 and its hits are never
+  rolled: Bond and kit summons, the Astral Express, the Belobog Robot and the Quintet
+  Joint, and the Elation Bond's Aha. A summoned character is resolved like any
+  character, and so is Aeon ★ Aha, who has a sheet. The Bond's Aha has no base 5%:
+  THEIR hits roll the Bond's listed Lucky Strike Rate by star (VERIFIED, with Aha's
+  equipment) and nothing else, where 2.0.1 added 5% to every Elation hit. A unit that
+  does not fight (idle or wrongly placed) has no rate.
+- A DoT tick belongs to "the current attack" of the card: it carries the id of the
+  attack that applied it, on whatever turn it lands, and is held like that attack's
+  other hits. A tick can trigger the card, and the other ticks with its id are then
+  held too. The card's text does not say whether a later tick is still the current
+  attack; the simulator holds every hit with the id, so that no hit of the triggering
+  attack can defeat the enemy. An enemy held this way falls to any other attack.
+- The card sets HP once. When another attack has taken a held enemy under 10% and a
+  later hit of the held attack lands (a DoT tick, say), that hit takes nothing and
+  the enemy stays where it is: it is not set back to 10%. "Won't drop below this
+  value during the current attack" is read as a limit on that attack's damage, not as
+  healing each time one of its hits lands.
+- Execute and the card. Execute takes an enemy from under the kit's share of HP to 0,
+  which is under 1%, so it triggers the card like any defeat, and it cannot finish an
+  enemy the card is holding. The triggering Execute leaves exactly 10% even when the
+  enemy had more than 10% left before Execute (task 8 review). In 2.0.1 Execute
+  defeated the enemy without using the card.
+- Carried overkill does not Execute. It is the rest of a hit that has landed already; an
+  Execute would deal more than that hit had left. 2.0.1 let the carry Execute.
+- Carried overkill is dealt as it is. It does not gain the next enemy's Weakness Break
+  vulnerability or anything the squad has earned since (Light Rail, Quintet), and an
+  enemy's card stops it: nothing carries out of an enemy that was held.
+- A hit that Frontend Shutdown, Backend Shutdown or Stalled on Repeat cut to 1 DMG
+  carries what remains after the first enemy's damage taken modifiers and HP. Rusting
+  Treasury or Weakness Break can change that 1 DMG before the carry. The carry applies
+  neither again. The pages give the 1 DMG and say nothing about overkill.
+- Area actions carry nothing: an Express collision, the Robot, the Quintet Joint and an
+  "all enemies" move are one hit per enemy.
+- ENGINE_ASSUMED.overkillCarry (1) is unchanged and stays ASSUMED: the whole leftover
+  goes on, to the weakest enemy left, until a carry defeats nobody or nobody is left.
+
+Unchanged. Aventurine's "The Winner Takes It All" still does not read the Lucky Strike
+Rate (an ASSUMED 10% of his attacks, see 4). Faster, Luckier's Lucky Strike Rate is
+still an average over the countdown (stage 2).
+
+Stage 1, task 8. Repeatable kit measurements (fight/kitSize.ts, profiles.ts)
+
+ASSUMED as in 2.0.1. The simulator measures the kit against three plain allies with
+the same SPD. All four have hit size 1. One wave contains three enemies or a single
+boss with one phase. Ultimate Instant is off. Large HP and weak enemy attacks keep the
+comparison running. Flat removes spread and Lucky Strike rolls. A private fixed sequence
+still picks targets. Missing countdown, enemy SPD and extra Energy default to 200 AV,
+100 and 0. The factor is kit damage divided by mean plain damage with a minimum of 0.25,
+or 1 for an empty kit or no plain damage. The choice of reference, growth estimates and
+conversion of offensive Strength to ordinary hit size remain ASSUMED. Measurement uses
+its own fight and contributes no events, rolls or rewards to the player's battle.
+
+PLAYED. The cache uses the full profile, countdown, SPD, enemy SPD, extra Energy and
+boss flag after defaults, at the same precision as the measurement. In 2.0.1 calling
+one kit first could change another fight's damage. Both median tables now belong to
+the pack whose roster and pages they use. ASSUMED storage limit of 1,024 factors, with
+the oldest insertion evicted first, gives room for about 100 characters at four stars
+in both positions and further variations on the board. Eviction only costs a replay.
+
+Stage 1, task 9. Settling the played fight and loading saved runs
+
+VERIFIED rule values, as recorded in affixes.ts, rules.ts and advantage.ts.
+Squad Life Assassin takes 2 Squad HP per attack. Emergency Hemostasis takes 20% of
+enemy Max HP on entry and restores 15% after action up to three times. Surplus Value
+gives 1 gold per 30 remaining AV up to 4. Cost Control gives 1 HP per 10 up to 8.
+Cleared With No DMG Taken gives 1 gold if no character was knocked down. Victory
+Commendation lists 40% Squad HP on defeating the final boss with at least one cycle
+left. The percentage and trigger are listed. Interpreting the cycle and the HP basis
+is separate.
+
+PLAYED. fight/settlement.ts reads the units, effects, countdown and events through
+the end of the fight. Enemy Max HP keeps its full precision. The record includes
+starting HP for Emergency Hemostasis and a separate amount for Squad Life Assassin.
+The viewer and settlement use the same HP changes and charged AV penalties. A waived
+penalty costs nothing. A Reward node has no countdown. The run checks actual falls
+for Cleared With No DMG Taken, even on a loss. The two AV strategies require a win.
+Reward nodes and Woof Woof Dan can change the node result. The combat record keeps
+the fight's own result.
+
+PLAYED. Payments name their source and record actual changes, including HP and XP
+caps, character copies and equipment conversions. Kills, Aha ore and Express Fuel
+link to the earning event by sequence number. Light Rail counts granted stacks.
+Elation's share uses damage dealt to enemies. Hidden MMR and Aha Instants come
+from the same events. Items and ore types that need a roll use the seeded run.
+
+ASSUMED. One remaining cycle for Victory Commendation is 100 AV, following Ultimate
+Instant. The percentage uses squad Max HP including increases from Strategies.
+2.0.1 always restored up to 40 HP. The existing income, drop, streak and XP
+assumptions stand. fight/settlement.ts caps progress on a loss at 99%. The 5% to 95%
+band only sizes the HP charge (run.ts). Direct Squad HP damage is counted first when
+the combined charge exceeds the HP available. The report records each reduction that fit.
+
+NOT PLAYED as reward inputs. Display Strength, estimated chance, the old Express
+Strength bonus and the old Elation forecast. MISSING from 2.0.1 saves are individual
+payments and some precise combat facts. The viewer labels old estimates. Loading a
+valid saved result leaves its inventory and report in place without running settlement
+again. An unusable record is explained and cleared without completion rewards.
+
+Stage 1, task 10. Final check of settlement (run.ts)
+
+ASSUMED (run.ts, beside the Victory Commendation award). Squad HP is a whole number.
+40% of a squad Max HP that is not a multiple of 5 is not, so the award is rounded to
+the nearest whole point, the way the HP charge for an uncleared node is rounded. The
+page lists 40% and no rounding. The Max HP amounts in the downloaded data (+10, +15
+and +30) keep Max HP a multiple of 5, where the award was already whole, so no played
+result changes. Before this the squad could end on a fraction of a point (43.2 HP
+restored at 108 Max HP).
+
+VERIFIED and NOT PLAYED, collected from the stage 1 sections above so they can be read
+in one place. Nothing was added to this list in task 10.
+- Healing Strength and Shield Strength page values, fourth star included, reach the
+  fight input as point values. Their conversion to HP is MISSING, so they change no
+  heal or shield (task 3).
+- Faster, Luckier's spreading from holder to holder: an ASSUMED average over the
+  countdown is used instead (task 6, stage 2).
+- The rest of a turn that a lethal Ultimate or Follow-Up ATK ended (task 4), and the
+  rest of an Aha Instant after the fight is won (task 5): the listed effects exist and
+  are not played once the fight is over.
+- Elation texts listed under "Stage 1, task 5": any cost or limit of Repellency and
+  its effect on other allies, Yao Guang's Punchline from her own Ultimate, the hits of
+  "Let There Be Laughter" on allies, and Pearl's 30 Certified Banger on her Ultimate.
+- Display Strength with its HP, SPD, Lucky Strike and mitigation weights, the estimated
+  win chance, and the Elation and Express numbers shown before a fight are estimates.
+  None of them sizes damage or pays a reward (tasks 3, 5, 6 and 9).
+
+Checked, not changed. Every number stage 1 introduced or moved is ASSUMED with its file
+in the sections above: the kit cache's 1,024 entries (fight/kitSize.ts), the Express
+share and cap (fight/express.ts, printed under TSR_ASSUMED in section 5), a helper's
+Lucky Strike Rate of 0 (fight/assemble.ts), the 100 AV cycle and the rounding
+(run.ts), the 99% cap (fight/settlement.ts), the countdown's floor of 50
+(fight/opposition.ts) and the higher-grade Robot's 800% (escapade.ts).
+
 Contents: 1. Characters · 2. Investment Environments and Strategies · 3. Data check notes · 4.
 Readings of unclear wiki text · 5. Every assumed number · 6. Pictures · 7. Features not built or not
 finished · 8. What was never checked against the real game
@@ -772,14 +1284,16 @@ ASSUMED.
   have changed in 4.7.
 - Enemies. The wiki's table gives ATK, HP and SPD boosts per rank step, not base values. Enemies are
   therefore generic by type (normal, elite, boss): HP comes from the node's strength over the
-  countdown, ATK is a share of an ally's HP, SPD is 95 / 105 / 115. Named enemies' own skills are
-  not played; only the 43 affixes and a simple area-attack pattern for elites and bosses are.
+  node's own countdown (before countdown affixes), ATK is a share of an ally's HP, SPD is 95 / 105 /
+  115. Named enemies' own skills are not played; only the 43 affixes and a simple area-attack
+  pattern for elites and bosses are.
 - Weakness Types. Every attack reduces Toughness by the same amount whatever its element; elements
   and Weakness implants have no effect.
 - "X% of Max HP" and "X% of DEF". The mode doesn't publish ATK, HP or DEF values, so these are
   converted to ATK multiples: Max HP × 2.2, DEF × 1.2.
 - "All other targets" / "other enemy targets" / "adjacent targets" are all played as the main
-  target's neighbours in the wave (two at most).
+  target's neighbours in the wave (two at most), fixed before the move deals damage (stage 1,
+  task 7).
 - A hit "at the start of a wave and when a boss transitions phases" (Cyrene) happens once per fight.
 - A character with no damage numbers on their page fights with the typical kit: the median of the
   kits that do have numbers, at the same star. Their real kit is the main game's, which the Currency
@@ -868,9 +1382,10 @@ Enemy HP, ATK and how they grow with rank and plane. hpScale and hpExponent were
 scripted player clears low ranks and fails high ones; they are not from the wiki.
 
     ENEMY_ASSUMED = {
-      # Enemy HP = node strength × countdown / 100 × this. Tuned so a scripted player's clear rates
-      # stay where they were: 0.95 until 2.0.0 (87% / 66% / 14% at A2 / A4 / A6 over 100 runs each),
-      # 1.08 since 2.0.1 read more of each kit's damage (93% / 63% / 16%; A0 98%, A8 0%). The
+      # Enemy HP = node strength × the node's own countdown / 100 × this (the countdown before
+      # Showdown Impending and Satisfying Brawl, which change the clock only). Tuned so a scripted
+      # player's clear rates stay where they were: 0.95 until 2.0.0 (87% / 66% / 14% at A2 / A4 / A6
+      # over 100 runs each), 1.08 since 2.0.1 read more of each kit's damage (93% / 63% / 16%; A0 98%, A8 0%). The
       # targets are a judgement, not data from the game.
       hpScale: 1.08,
       hpExponent: 0.36,
@@ -900,7 +1415,8 @@ The battle engine: Toughness, Weakness Break, Energy, the countdown, revives.
       # Each target of an AoE action takes this share of a single-target hit.
       aoeShare: 0.45,
       # Share of a single-target hit's overkill that carries on to the next enemy (most kits hit
-      # adjacent targets too).
+      # adjacent targets too). The overkill is what the hit really had left after the defeat, every
+      # modifier included; the carry takes none again.
       overkillCarry: 1,
       # ± spread of each hit.
       variance: 0.1,
@@ -1046,7 +1562,6 @@ Bond summons.
 
     SUMMON_ASSUMED = {
       crimsonThornsSpd: 200, starskiffSpd: 100, svarogSpd: 90, chimeraSpd: 100, summonSpd: 110,
-          ahaSpd: 100,
       maxChimeras: 5,
       # A chimera's strength per star above 1 while the Beast Garden is below 7 (at 7 the wiki gives
       # +150% multiplier and +40 SPD per star).
@@ -1059,18 +1574,17 @@ ELATION_ASSUMED  (src/lib/currencywars/elation.ts)
 The Elation engine.
 
     ELATION_ASSUMED = {
-      baseSpd: 100,
-      # Strength units one 100% Elation multiplier is worth, as a share of the attacker's per-action
-      # strength.
+      # DMG of one 100% Elation multiplier, as a share of the attacker's own offensive Strength.
+      # Stage 3 revisits it.
       damageScale: 0.006,
       # "All enemies" hits count this many targets.
       aoeTargets: 2,
       laughterHits: 10,
       laughterMult: 20,
-      # Turns an Elation character takes over a fight is worked out from SPD; Basic ATK share of
-      # turns.
-      basicShare: 1,
     } as const;
+
+(Stage 1, task 5 removed baseSpd and basicShare: characters act at the engine's SPD, and their
+turns are the fight's own. SUMMON_ASSUMED.ahaSpd went with the Elation Bond's generic helper.)
 
 AFFIX_ASSUMED  (src/lib/currencywars/affixes.ts)
 ------------------------------------------------
@@ -1106,8 +1620,8 @@ Named rules for Investments whose effect happens inside a fight.
       # Eidolon Level +1 as On-Field Strength (the game's Eidolon effects per character aren't on
       # the CW pages).
       eidolonStr: 0.1,
-      # A "4-star" character (Faster-Than-Light Promotion) as 3-star strength × this (there is no
-      # 4-star table).
+      # ASSUMED only for a missing fourth Strength in the selected position.
+      # Faster-Than-Light Promotion uses the fourth value when the page lists it.
       fourStar: 1.5,
       # Network Ascension: Faction/School Bonds needed for the first reward, how much the target
       # rises, and the rewards (the wiki gives none of them).
@@ -1242,7 +1756,9 @@ Voyage Companions and the Backstage Tea Break.
       weakenedMult: 0.85,
       trotterChance: 0.25,
       trotterMult: 0.6,
-      robot: { spd: 150, mult: 400, plusMult: 800 },
+      # ASSUMED double damage for higher-grade dispatch. Standard 150 SPD and
+      # 400% are listed in voyageCompanions.ts.
+      robotPlusMult: 800,
       # Imploding Singularity: the wiki gives no lowest value; here its bonus can't drop below 0%.
       singularity: { floor: 0 },
       malfunctionRefreshes: 7,
@@ -1278,14 +1794,10 @@ The Trailblaze Store.
       # Gold.
       refreshAllCost: 1,
       perfectProjectorCost: 150,
-      # Express → strength: each 100% of base DMG it deals adds this share of team strength.
+      # Shared with fight/express.ts. Share of each ordinary hit per target
+      # per 100% base DMG. The cap applies per collision per target.
       expressPer100: 0.01,
       expressCap: 1.5,
-      # Light Rail (30% per stack, verified) is up for about half a fight on average.
-      lightRailUptime: 0.5,
-      # Strength from the store's stat bonuses: Lucky Strike counts at its base 100% DMG; Mitigation
-      # at half.
-      mitigationWeight: 0.5,
     } as const;
 
 ADVANTAGE_ASSUMED  (src/lib/currencywars/advantage.ts)

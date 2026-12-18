@@ -4,27 +4,29 @@
  *
  * RULES holds numbers checked against the Honkai: Star Rail Wiki (Currency Wars pages and tutorial
  * texts, Version 4.7) or the game's own screens. ASSUMED holds numbers the game doesn't publish;
- * the UI lists them. Combat is a strength comparison built from each character's wiki stats, not a
- * turn-by-turn battle.
+ * the UI lists them. The fight modules assemble a node for the seeded battle engine.
  */
 import { createRng } from "../warp/simulator";
 import { fieldOf, type CwAdvancedItem, type CwCharInfo, type CwNamed, type CwStrategy, type StrategyRarity } from "./parse";
-import { combatRules, RULE_ASSUMED, RULE_INFO, ruleHandled, type CombatUnit } from "./rules";
-import { ENGINE_ASSUMED, profileFactor, simulateFight, type EnemyIn, type FighterIn, type FightIn } from "./engine";
+import { combatPromotion, combatRules, RULE_ASSUMED, RULE_INFO, ruleHandled, type CombatUnit } from "./rules";
+import { simulateFight } from "./engine";
 import { ENEMY_ASSUMED, enemyBoost } from "./enemies";
-import { activeAffixes, AFFIX_ASSUMED, affixStats, rollAffixes } from "./affixes";
-import { kitScale, profileFor, profileOf, typicalMoves } from "./profiles";
+import { activeAffixes, AFFIX_ASSUMED, rollAffixes } from "./affixes";
+import { assembleFight } from "./fight/assemble";
+import { countdown, type NodeKind } from "./fight/opposition";
+import * as squad from "./fight/squad";
+import { kitScale } from "./profiles";
 import { baseItem, combineResult, emblemBond, goldOreName, isOre, isPrivileged, itemKind, privileged, WISHPOWER_REWARDS, wishOreLevel, wishOreName, ORE_DROP_ODDS, ORE_REWARDS, ORE_TIERS, oreGold, oreName, oreTier, type OreTier } from "./items";
 import { membersOf } from "./bonds";
 import { boardBonds, bondVariants, copiesFor, rollShop, withVariants, type CwPack } from "./sim";
-import type { Timeline, TlKind } from "./timeline";
+import type { Timeline } from "./timeline";
+import { settleFight, type FightFacts, type Payment } from "./fight/settlement";
 import { GRADES, offerGrades, shiftGrade, startingRefreshes, type Grade, type GradeRules, type OfferMeta, type PendingSelection } from "./strategyGrades";
-import { kitEffect } from "./kits";
 import { advantageStats } from "./advantage";
-import { AHA, simulateElation, type AhaState, type ElationResult } from "./elation";
-import { addStats, bondEffect, elationCartridge, itemEffect, offenseMult, powerMult, statLine, zeroStats, type BondCtx, type Stats, type Summon } from "./combat";
+import { AHA, type AhaState } from "./elation";
+import { addStats, itemEffect, zeroStats, type Stats } from "./combat";
 import { COMPONENT_BOND, MEAL_NAMES, specialItem } from "./specialItems";
-import { afterCombat, expressPower, nodeTp, storeStats, syncTsrLevel, TSR_BOND, tsrOf, type TsrState } from "./trailblazeStore";
+import { afterCombat, nodeTp, storeStats, syncTsrLevel, TSR_BOND, tsrOf, type TsrState } from "./trailblazeStore";
 import {
   addBasics, afterFight, checkAssignments, chooseTea, enemyMods, enterSpecial, ESCAPADE_ASSUMED, onEnterNode, robotFor, specialNode, startEscapade,
   supplyOffers, synthesisRefund, talentRefill, spendWoofSave, woofSave, xpBonus, type EscapadeState, type TeaOption,
@@ -32,10 +34,11 @@ import {
 } from "./escapade";
 import {
   beginSelection, choosePlot, frenzyContract, PLOT_ARMOR_RULES, plotInvestment, plotOf, plotUnitBonus, remapHolders, rollCallGrant,
-  selectionDue, type PlotArmorState, type UnitCtx,
+  selectionDue, type PlotArmorState,
 } from "./plotArmor";
 
-export type NodeKind = "Reward" | "Strategy" | "Combat" | "Supply" | "Encounter" | "Boss";
+export type { NodeKind } from "./fight/opposition";
+export type { SummonPower } from "./fight/squad";
 
 export const RULES = {
   /** Tutorial "Squad HP". */
@@ -113,11 +116,7 @@ export const ASSUMED = {
 
 /** Combat model weights (a simplification). */
 export const MODEL = {
-  // Equipment and Bonds now use their own wiki stats and effects (combat.ts).
-  /** Extra for an advanced item the wiki lists as good on that character. */
-  recommended: 0.1,
-  /** How much the HP bonus counts toward strength. */
-  hpWeight: 0.5,
+  ...squad.SQUAD_WEIGHTS,
   /** Win chance = 1 / (1 + e^(-steepness × (ratio − 1))). */
   steepness: 6,
   enemyScale: 1.0,
@@ -127,12 +126,7 @@ export const MODEL = {
   levelCurve: [3, 6, 8, 9],
 } as const;
 
-export interface Unit {
-  uid: number; name: string; cost: number; stars: 1 | 2 | 3; items: string[];
-  /** A non-character squad member (Peppy): no strength of its own, never merges, its Emblems count for Bonds. */
-  npc?: boolean;
-  /** Whatever Dice: basic equipment it put on this unit for the current node. */
-  dice?: string[];
+export interface Unit extends squad.SquadUnit {
   /** "Lifetime Employment": fought once, so it can't return to the bench or be sold. */
   bound?: boolean;
 }
@@ -157,6 +151,11 @@ export interface SupplyOffer { name: string; cost: number; item: string; stars?:
 export interface Interlude { queue: ("plotArmor" | "bonusStrategy" | "imagenae" | "swap")[]; active?: "plotArmor" | "bonusStrategy" | "imagenae" | "swap"; uid?: number; resume: { phase: Phase; offers: RunState["offers"] } }
 
 export interface BattleReport {
+  /** Absent in 2.0.1. Combat describes the raw fight, before Reward and Woof Woof Dan overrides. */
+  combat?: Omit<FightFacts, "elation" | "express">;
+  payments?: Payment[];
+  /** Display estimates only. Settlement never uses chance, power or enemy. */
+  estimates?: true;
   kind: NodeKind;
   won: boolean;
   chance: number;
@@ -166,6 +165,7 @@ export interface BattleReport {
   cleared: number;
   hpLost: number;
   gold: { base: number; streak: number; interest: number; drops: number };
+  /** Applied XP from all sources after the level cap. Legacy reports give nominal base XP. */
   xp: number;
   opponent: string;
   enemies: string[];
@@ -176,8 +176,14 @@ export interface BattleReport {
   /** Woof Woof Dan turned a loss into a Perfect Clear. */
   saved?: boolean;
   trotter?: boolean;
-  express?: { collisions: number; bonus: number };
-  elation?: { instants: number; ahaSpd: number; punchlineStart: number; punchlinePeak: number; luckyStrikes: number; participants: string[]; share: number; hiddenMmr?: number };
+  /** Saved 2.0.1 reports have a forecast bonus instead of played Fuel and Light Rail. */
+  express?: { collisions: number; fuel?: number; rail?: number; bonus?: number };
+  /**
+   * What Elation did in this fight, read from the fight's own events (timeline.ts → elationSummary). `damage` is the
+   * Elation DMG dealt and `share` its part of all the squad's DMG. A report saved by 2.0.1 has no `damage`: its
+   * numbers were a forecast, and its `share` was a share of the squad's estimated Strength.
+   */
+  elation?: { instants: number; ahaSpd: number; punchlineStart: number; punchlinePeak: number; luckyStrikes: number; participants: string[]; share: number; hiddenMmr?: number; damage?: number; ore?: boolean };
 }
 
 export interface RunState {
@@ -398,22 +404,27 @@ export function merge(s: RunState, trimBench = false): RunState {
   return state;
 }
 
-export function levelUp(s: RunState, xp: number): RunState {
+export function levelUp(s: RunState, xp: number, record?: RecordPayment, source = "Battle XP"): RunState {
   let { level, xp: cur } = s;
   cur += xp;
   while (level < ASSUMED.maxLevel && cur >= xpToNext(level)) { cur -= xpToNext(level); level++; }
   if (level >= ASSUMED.maxLevel) cur = 0;
   let out = { ...s, level, xp: cur };
+  record?.(source, out);
   if (level > s.level) {
     out = log(out, `Level ${level}: you can deploy ${ASSUMED.teamSize(level)}.`);
     if (owns(out, "Diamond Dealer") && level >= 9 && !ruleN(out, "dealer")) out = log(setRule({ ...out, bag: [...out.bag, "Wealth Gem"] }, "dealer", 1), "Diamond Dealer: Wealth Gem.");
+    record?.("Diamond Dealer", out);
     if (owns(out, "Growth Fund") && level >= 9 && s.level < 9) out = log({ ...out, gold: out.gold + 36 }, "Growth Fund: +36 gold.");
+    record?.("Growth Fund", out);
     if (owns(out, "The Joy of Growth") && level >= 8 && !ruleN(out, "joy")) out = log(setRule({ ...out, xpCost: Math.max(1, out.xpCost - 1) }, "joy", 1), `The Joy of Growth: Experience costs ${Math.max(1, out.xpCost - 1)}.`);
     if (owns(out, "Chimera Growth Log")) { const n = level - s.level; out = log({ ...out, gold: out.gold + 6 * n, chimeraEnergy: (out.chimeraEnergy ?? 0) + 2 * n }, `Chimera Growth Log: +${2 * n} Chimera Energy, +${6 * n} gold.`); }
+    record?.("Chimera Growth Log", out);
     for (const t of out.triggers ?? []) {
       const m = /^__climb:(\d+)$/.exec(t.text);
       if (t.on !== "levelup" || !m) continue;
       for (let lv = s.level + 1; lv <= level; lv++) out = climbGrant(out, lv, Number(m[1]), t.source);
+      record?.(t.source, out);
     }
   }
   return out;
@@ -507,7 +518,7 @@ const UNMODELLED = /Owlbert|massive reward/i;
  */
 /** Short names the wiki uses in some plan texts for a character ("SAM" is Firefly's armour). */
 export const NAME_ALIAS: Record<string, string> = { SAM: "Firefly" };
-export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => number, source = ""): [RunState, string[]] {
+export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => number, source = "", record?: RecordPayment): [RunState, string[]] {
   // The wiki puts the full stop inside the quotes ('Obtains 1 "Lucky Star." The ally squad…'): move it out, so every
   // parser below sees two sentences (a named rule for the second one used to swallow the first one's item).
   const text0 = raw.replace(/"([^"]*?)([,.])"/g, '"$1"$2');
@@ -558,7 +569,7 @@ export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => n
     // "15 squad HP and 15 Max HP", "10 Squad HP and Max HP", "30 squad Max HP".
     if ((g = /^squad HP(?: and (?:squad )?Max HP)?$/i.exec(desc))) { const both = /Max HP/i.test(desc); state = { ...state, maxHp: maxHpOf(state) + (both ? n : 0) }; state = heal(state, n); applied.push(both ? `+${n} squad HP and Max HP` : `+${n} squad HP`); return; }
     if (/^(?:squad )?Max HP$/i.test(desc)) { state = { ...state, maxHp: maxHpOf(state) + n }; applied.push(`+${n} squad Max HP`); return; }
-    if (/^(Experience|EXP)$/i.test(desc)) { state = levelUp(state, n); applied.push(`+${n} XP`); return; }
+    if (/^(Experience|EXP)$/i.test(desc)) { state = levelUp(state, n, record, source); applied.push(`+${n} XP`); return; }
     if (/^free (?:Store )?(?:refresh|reset)/i.test(desc)) { state = { ...state, freeRefreshes: state.freeRefreshes + n }; applied.push(`${n} free refreshes`); return; }
     if ((g = /^"([^"]+)"(.*)$/.exec(desc))) {
       const name = g[1];
@@ -629,7 +640,7 @@ export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => n
       const mine = [...state.bag, ...units(state).flatMap((u) => u.items)].filter((x) => emblemBond(pack, x));
       if (mine.length) { const e = pickOne(rng, mine); addItem(e); applied.push(`a copy of ${e}`); } else skipped.push("an Emblem copy (you own none)");
       const xp = /receive (\d+) EXP/i.exec(text);
-      if (xp) { state = levelUp(state, Number(xp[1])); applied.push(`+${xp[1]} XP`); }
+      if (xp) { state = levelUp(state, Number(xp[1]), record, source); applied.push(`+${xp[1]} XP`); }
       return;
     }
     if (/^"?Emblem Codex"?/i.test(desc)) { for (const e of emblems(n)) { addItem(e); applied.push(`${e} (Emblem Codex: you'd pick one; random here)`); } return; }
@@ -783,7 +794,9 @@ export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => n
 }
 
 /** Run the triggers of one kind. One-shot countdowns tick first; repeating ones stay. */
-export function fireTriggers(s0: RunState, pack: CwPack, on: Trigger["on"], rng: () => number): RunState {
+type RecordPayment = (source: string, next: RunState, collisions?: Timeline["events"]) => void;
+
+export function fireTriggers(s0: RunState, pack: CwPack, on: Trigger["on"], rng: () => number, record?: RecordPayment): RunState {
   const keep: Trigger[] = [];
   const fire: Trigger[] = [];
   for (const t of s0.triggers ?? []) {
@@ -796,18 +809,21 @@ export function fireTriggers(s0: RunState, pack: CwPack, on: Trigger["on"], rng:
     fire.push(t);
   }
   let s: RunState = { ...s0, triggers: keep };
-  for (const t of fire) s = runTriggerText(s, pack, t, rng);
+  for (const t of fire) {
+    s = runTriggerText(s, pack, t, rng, record);
+    record?.(t.source, s);
+  }
   return s;
 }
 
-function runTriggerText(s: RunState, pack: CwPack, t: Trigger, rng: () => number): RunState {
+function runTriggerText(s: RunState, pack: CwPack, t: Trigger, rng: () => number, record?: RecordPayment): RunState {
   if (t.text === "__lineupGold") { const g = lineupValue(s); return log({ ...s, gold: s.gold + g }, `${t.source}: +${g} gold (lineup value).`); }
   if (t.text === "__passiveIncome") {
     const left = s.bench.find((u) => u && !u.npc);
-    return left ? log(levelUp(s, left.cost), `${t.source}: +${left.cost} XP.`) : s;
+    return left ? log(levelUp(s, left.cost, record, t.source), `${t.source}: +${left.cost} XP.`) : s;
   }
   if (t.text === "__scout") return s; // handled in pickSupply
-  const [s2, applied] = applyEffect(s, pack, /^(gain|obtain|get|receive)/i.test(t.text) ? t.text : `Obtains ${t.text}`, rng, t.source);
+  const [s2, applied] = applyEffect(s, pack, /^(gain|obtain|get|receive)/i.test(t.text) ? t.text : `Obtains ${t.text}`, rng, t.source, record);
   return applied.length ? log(s2, `${t.source}: ${applied.join(", ")}.`) : s2;
 }
 
@@ -1069,10 +1085,10 @@ function tickSurprise(s0: RunState, by: number): RunState {
   return log({ ...s, gold: s.gold + r.gold, bag: [...s.bag.filter((_, k) => k !== i), ...r.items] }, `Gift of Destiny: the Surprise Box opens: +${r.gold} gold, ${r.items.join(", ")}.`);
 }
 
-function ruleAfterFight(s0: RunState, pack: CwPack, ctx: { kind: NodeKind; won: boolean; avLeft: number; idle: number; bonds: number; groupBonds: number; last: boolean; falls: number; maxPower: number }): RunState {
+function ruleAfterFight(s0: RunState, pack: CwPack, ctx: { kind: NodeKind; won: boolean; avLeft: number; idle: number; bonds: number; groupBonds: number; last: boolean; falls: number; maxPower: number }, record: RecordPayment): RunState {
   let s = s0;
-  const say = (line: string) => { s = log(s, line); };
-  if (ctx.kind !== "Reward" && ctx.won) s = tickSurprise(s, 1);
+  const say = (source: string, line: string) => { record(source, s); s = log(s, line); };
+  if (ctx.kind !== "Reward" && ctx.won) { s = tickSurprise(s, 1); record("Gift of Destiny", s); }
   // Network Ascension: enough Faction/School ("non-independent") Bonds active in one battle pays a reward; the target then rises.
   if (ctx.kind !== "Reward" && owns(s, "Network Ascension")) {
     const na = RULE_ASSUMED.networkAscension;
@@ -1081,32 +1097,32 @@ function ruleAfterFight(s0: RunState, pack: CwPack, ctx: { kind: NodeKind; won: 
       const r = na.rewards[Math.min(done, na.rewards.length - 1)];
       const items = r.items.map((x) => (x === "basic" ? randomBasicName(pack, createRng(`${s.seed}:netAsc:${done}`)) : x)).filter((x): x is string => !!x);
       s = setRule(addToBag({ ...s, gold: s.gold + r.gold }, items), "netAsc", done + 1);
-      say(`Network Ascension: ${ctx.groupBonds} Bonds active (needed ${na.start + na.step * done}) → +${r.gold} gold, ${items.join(", ")}. Next reward at ${na.start + na.step * (done + 1)} Bonds.`);
+      say("Network Ascension", `Network Ascension: ${ctx.groupBonds} Bonds active (needed ${na.start + na.step * done}) → +${r.gold} gold, ${items.join(", ")}. Next reward at ${na.start + na.step * (done + 1)} Bonds.`);
     }
   }
-  if (s.hp <= 0 && owns(s, "Ace in the Hole") && !ruleN(s, "ace")) { s = setRule(levelUp({ ...s, hp: 40, gold: s.gold + 80 }, 30), "ace", 1); say("Ace in the Hole: immune to the final blow, HP 40, +30 XP, +80 gold."); }
+  if (s.hp <= 0 && owns(s, "Ace in the Hole") && !ruleN(s, "ace")) { s = setRule(levelUp({ ...s, hp: 40, gold: s.gold + 80 }, 30, record, "Ace in the Hole"), "ace", 1); say("Ace in the Hole", "Ace in the Hole: immune to the final blow, HP 40, +30 XP, +80 gold."); }
   if (s.hp <= 0) return s;
   if (ctx.kind !== "Reward") {
-    if (owns(s, "Interastral Peace Insurance")) s = heal(s, 10);
-    if (owns(s, "Surplus Value") && ctx.won && ctx.avLeft > 0) { const g = Math.min(4, Math.floor(ctx.avLeft / 30)); if (g) { s = { ...s, gold: s.gold + g }; say(`Surplus Value: +${g} gold.`); } }
-    if (owns(s, "Cost Control") && ctx.won && ctx.avLeft > 0) { const h = Math.min(8, Math.floor(ctx.avLeft / 10)); if (h) s = heal(s, h); }
-    if (owns(s, "Hype Squad") && ctx.idle >= 2) { s = levelUp(s, Math.floor(ctx.idle / 2)); say(`Hype Squad: +${Math.floor(ctx.idle / 2)} XP.`); }
+    if (owns(s, "Interastral Peace Insurance")) { s = heal(s, 10); record("Interastral Peace Insurance", s); }
+    if (owns(s, "Surplus Value") && ctx.won && ctx.avLeft > 0) { const g = Math.min(4, Math.floor(ctx.avLeft / 30)); if (g) { s = { ...s, gold: s.gold + g }; say("Surplus Value", `Surplus Value: +${g} gold.`); } }
+    if (owns(s, "Cost Control") && ctx.won && ctx.avLeft > 0) { const h = Math.min(8, Math.floor(ctx.avLeft / 10)); if (h) { s = heal(s, h); record("Cost Control", s); } }
+    if (owns(s, "Hype Squad") && ctx.idle >= 2) { s = levelUp(s, Math.floor(ctx.idle / 2), record, "Hype Squad"); say("Hype Squad", `Hype Squad: +${Math.floor(ctx.idle / 2)} XP.`); }
     if (owns(s, "Don't Underestimate Our Bond") && ctx.bonds >= 8 && !ruleN(s, "dub")) s = setRule(s, "dub", 1);
     if (owns(s, "Lifetime Employment")) { const bind = (u: Unit | null) => (u && !u.npc ? { ...u, bound: true } : u); s = { ...s, on: s.on.map(bind), off: s.off.map(bind) }; }
   }
-  if (ctx.kind === "Boss" && owns(s, "Struggle Protocol")) { s = heal(s, 50); say("Struggle Protocol: +50 squad HP."); }
-  if (owns(s, "The Sunken Arena") && s.streak >= 5 && !ruleN(s, "sunken")) { s = setRule({ ...s, bag: [...s.bag, "Wealth Gem"] }, "sunken", 1); say("The Sunken Arena: Wealth Gem for a 5-win streak."); }
+  if (ctx.kind === "Boss" && owns(s, "Struggle Protocol")) { s = heal(s, 50); say("Struggle Protocol", "Struggle Protocol: +50 squad HP."); }
+  if (owns(s, "The Sunken Arena") && s.streak >= 5 && !ruleN(s, "sunken")) { s = setRule({ ...s, bag: [...s.bag, "Wealth Gem"] }, "sunken", 1); say("The Sunken Arena", "The Sunken Arena: Wealth Gem for a 5-win streak."); }
   if (owns(s, "Heroic Entrance") && ctx.won && ctx.kind !== "Reward") s = { ...s, triggers: (s.triggers ?? []).map((t) => (t.source === "Heroic Entrance" && (t.after ?? 0) > 1 ? { ...t, after: t.after! - 1 } : t)) };
-  if (ctx.kind === "Boss") for (const n of ["Guns Ready", "Guns Ready+"]) if (owns(s, n)) { const b = randomBasicName(pack, createRng(`${s.seed}:guns:${s.tick}`)); if (b) { s = addBasics(s, [b]); say(`${n}: ${b}.`); } }
-  if (ctx.kind !== "Reward" && owns(s, "Cleared With No DMG Taken") && !ctx.falls) { s = { ...s, gold: s.gold + 1 }; say("Cleared With No DMG Taken: +1 gold."); }
-  if (ctx.kind !== "Reward" && ctx.won && owns(s, "Fortune Puppy")) { const k = units(s).filter((u) => u.npc && /^Pepp/.test(u.name)).length; if (k) { s = { ...s, gold: s.gold + k }; say(`Fortune Puppy: +${k} gold.`); } }
+  if (ctx.kind === "Boss") for (const n of ["Guns Ready", "Guns Ready+"]) if (owns(s, n)) { const b = randomBasicName(pack, createRng(`${s.seed}:guns:${s.tick}`)); if (b) { s = addBasics(s, [b]); say(n, `${n}: ${b}.`); } }
+  if (ctx.kind !== "Reward" && owns(s, "Cleared With No DMG Taken") && !ctx.falls) { s = { ...s, gold: s.gold + 1 }; say("Cleared With No DMG Taken", "Cleared With No DMG Taken: +1 gold."); }
+  if (ctx.kind !== "Reward" && ctx.won && owns(s, "Fortune Puppy")) { const k = units(s).filter((u) => u.npc && /^Pepp/.test(u.name)).length; if (k) { s = { ...s, gold: s.gold + k }; say("Fortune Puppy", `Fortune Puppy: +${k} gold.`); } }
   if (ctx.kind === "Combat" && ctx.won && ruleN(s, "cameo") > 0) {
     const uid = ruleN(s, "cameoUid"); const spot = findUnit(s, uid); const p = spot && at(s, spot);
     const a = randomAdvancedName(pack, createRng(`${s.seed}:cameo:${s.tick}`));
-    if (spot && p && a && p.items.length < RULES.itemsPerUnit) { const zone = [...s[spot.zone]]; zone[spot.index] = { ...p, items: [...p.items, a] }; s = log({ ...s, [spot.zone]: zone }, `Peppy's Cameo: Peppy equips ${a}.`); }
+    if (spot && p && a && p.items.length < RULES.itemsPerUnit) { const zone = [...s[spot.zone]]; zone[spot.index] = { ...p, items: [...p.items, a] }; s = log({ ...s, [spot.zone]: zone }, `Peppy's Cameo: Peppy equips ${a}.`); record("Peppy’s Cameo", s); }
   }
-  if (owns(s, "Top 500") && ctx.maxPower >= 500 && !ruleN(s, "top500")) { s = setRule({ ...s, gold: s.gold + 30 }, "top500", 1); say("Top 500: a character reached 500 strength, +30 gold."); }
-  if (ctx.last && owns(s, "Restore Vitality")) { s = heal(s, 40); say("Restore Vitality: +40 squad HP."); }
+  if (owns(s, "Top 500") && ctx.maxPower >= 500 && !ruleN(s, "top500")) { s = setRule({ ...s, gold: s.gold + 30 }, "top500", 1); say("Top 500", "Top 500: a character reached 500 strength, +30 gold."); }
+  if (ctx.last && owns(s, "Restore Vitality")) { s = heal(s, 40); say("Restore Vitality", "Restore Vitality: +40 squad HP."); }
   return s;
 }
 
@@ -1519,16 +1535,20 @@ export function promoteAeonAha(s: RunState, states: ReturnType<typeof placedBond
  * Bond level 10 grant, Roll-Call's Imagenae: Plot Armor, finished Ashwolf assignments. Returns the
  * same object when nothing changes.
  */
-export function settle(s0: RunState, pack: CwPack): RunState {
+export function settle(s0: RunState, pack: CwPack, record?: RecordPayment): RunState {
   if (s0.phase === "over") return s0;
   const s = flushWaiting(s0);
+  record?.("Waiting characters", s);
   const states = placedBondStates(s, pack);
   const count = (name: string) => states.find((b) => b.bond.name === name || b.bond.name.startsWith(`${name}: `))?.count ?? 0;
   let out = syncTsrLevel(s, pack, count(TSR_BOND));
+  record?.(TSR_BOND, out);
   const rule = s.variants?.["Phantasmoon Games"];
   out = rollCallGrant(out, count("Phantasmoon Games"), !!rule && /Roll-Call/.test(rule));
+  record?.("Roll-Call", out);
   out = checkAssignments(out);
-  out = itemGrants(out, count);
+  record?.("Ashwolf assignments", out);
+  out = itemGrants(out, count, record);
   // Aeon ★ Aha becomes 5-cost, then 7-cost (Master of Phantasia's unlock criteria).
   out = promoteAeonAha(out, states);
   // Aeon ★ Aha at 3-star 7-cost (Master of Phantasia): 3-star Phantasmoon Games and Elation characters, 10 Blue Gems,
@@ -1540,8 +1560,10 @@ export function settle(s0: RunState, pack: CwPack): RunState {
     for (const n of names) out = receive(out, n, costOf(pack, n), 3);
     out = log(addToBag(out, [...Array(10).fill("Blue Gem"), ...Array(30).fill("Smelting Furnace"), ...Array(30).fill("Disassembly Wrench")]), `Aeon ★ Aha reached 3-star 7-cost: ${names.length} 3-star characters, 10 Blue Gems, 30 Smelting Furnaces, 30 Disassembly Wrenches.`);
   }
+  record?.("Aeon ★ Aha", out);
   // Rookie Veterans: a Perfect Projector the first time you have two 3-star 1-cost characters.
   if (owns(out, "Rookie Veterans") && !ruleN(out, "rookie") && units(out).filter((u) => !u.npc && u.cost === 1 && u.stars === 3).length >= 2) out = log(setRule({ ...out, bag: [...out.bag, "Perfect Projector"] }, "rookie", 1), "Rookie Veterans: Perfect Projector.");
+  record?.("Rookie Veterans", out);
   // Economies of Scale: a Perfect Projector the first time you own 8 copies of one character.
   if (owns(out, "Economies of Scale") && !ruleN(out, "scale")) {
     const copies = new Map<string, number>();
@@ -1549,6 +1571,7 @@ export function settle(s0: RunState, pack: CwPack): RunState {
     const hit = [...copies].find(([, n]) => n >= 8);
     if (hit) out = log(setRule({ ...out, bag: [...out.bag, "Perfect Projector"] }, "scale", 1), `Economies of Scale: 8 copies of ${hit[0]} → Perfect Projector.`);
   }
+  record?.("Economies of Scale", out);
   // Aha descends into the preparation area once the Elation Bond is active, with 3 random basic pieces.
   if (!out.aha && count("Elation") && ahaStar(out, pack)) {
     const rng = createRng(`${out.seed}:aha`);
@@ -1557,6 +1580,7 @@ export function settle(s0: RunState, pack: CwPack): RunState {
     if (owns(out, "Aha is Amused")) out = ask(log({ ...out, aha: { items: [] } }, "Aha descends into the preparation area."), { kind: "aha", title: "Aha's equipment template", options: ahaTemplates(out, pack, 3) });
     else out = note(log({ ...out, aha: { items } }, `Aha descends into the preparation area with ${items.join(", ")}.`), "Aha joined: drag equipment onto Aha to synthesize THEIR gear.");
   }
+  record?.("Aha equipment", out);
   return out;
 }
 
@@ -1818,10 +1842,17 @@ export function cardUses(s: RunState): number {
   return ITEM_ASSUMED.cardUses + Math.floor(Math.max(0, s.stats.refreshes - ruleN(s, "apcAt")) / 15) - ruleN(s, "apcUsed");
 }
 
+/** Item effects in a fight require an eligible wearer. Node and inventory queries still use wornBy. */
+function combatItem(tp: squad.SquadPower, prefix: string) {
+  const wearer = tp.per.find((p) => p.eligible && p.items.some((i) => i.startsWith(prefix)));
+  return wearer && { wearer, name: wearer.items.find((i) => i.startsWith(prefix))! };
+}
+
 /** Cracking Chip: how much this node's enemies are weakened (Max HP, DMG and SPD), as a share. */
-export function weakened(s: RunState): number {
+export function weakened(s: RunState, tp?: squad.SquadPower): number {
   const marked = ruleN(s, `weak:${s.plane}-${s.node}`);
-  return Math.max(marked, wornBy(s, "Cracking Chip Lv. 3") ? 16 : 0) / 100;
+  const chip = tp ? combatItem(tp, "Cracking Chip Lv. 3") : wornBy(s, "Cracking Chip Lv. 3");
+  return Math.max(marked, chip ? 16 : 0) / 100;
 }
 
 /** Chimera Projector and Trick Snack are used on the Beast Garden: one more chimera, or every chimera a star higher. */
@@ -1840,6 +1871,15 @@ export function gardenItem(s0: RunState, pack: CwPack, bagIndex: number): RunSta
 /** The GM Console of "Administrator Glo⬛!?" (wiki): enemy HP 50–200% for this combat, up to 9 Gold Coins and 3 Crystal Ores per run, Quick Heal 9. */
 export type GmAction = "hp-" | "hp+" | "gold" | "heal" | "ore";
 export const gmConsole = (s: RunState) => (wornBy(s, "Administrator Glo") ? { hp: ruleN(s, "gmHp") || 100, gold: 9 - ruleN(s, "gmGold"), ores: 3 - ruleN(s, "gmOre"), heals: ITEM_ASSUMED.gmHealsPerNode - ruleN(s, "gmHeal") } : null);
+
+/** The preparation preview and the fight must agree on which equipment affects enemies. */
+export function enemyItemEffects(s: RunState, tp: squad.SquadPower) {
+  return {
+    weakened: weakened(s, tp),
+    gmHp: combatItem(tp, "Administrator Glo") ? gmConsole(s)?.hp : undefined,
+  };
+}
+
 export function gmAction(s0: RunState, action: GmAction): RunState {
   const gm = gmConsole(s0);
   if (!gm || s0.phase !== "prep") return s0;
@@ -1869,36 +1909,38 @@ function itemsOnNode(s0: RunState, pack: CwPack, kind: NodeKind, rng: () => numb
 }
 
 /** After a fight: Data Copier, Cracking Chip and Phantasmoon Game Cartridge count the wearer's battles; Coin of Whimsy counts kills. */
-function itemsAfterFight(s0: RunState, pack: CwPack, kills: number, rng: () => number): RunState {
+function itemsAfterFight(s0: RunState, pack: CwPack, tp: squad.SquadPower, kills: number, rng: () => number, record: RecordPayment): RunState {
   let s = s0;
-  if (deployed(s).some((u) => u.name === "Cipher") && kills > 0) s = setRule(s, "whimsy", ruleN(s, "whimsy") + kills);
+  if (tp.per.some((p) => p.eligible && p.name === "Cipher") && kills > 0) s = setRule(s, "whimsy", ruleN(s, "whimsy") + kills);
   const every = (key: string, n: number) => { s = setRule(s, key, ruleN(s, key) + 1); return ruleN(s, key) % n === 0; };
-  const copier = wornBy(s, "Data Copier");
-  if (copier) {
-    const w = wearers(s, "Data Copier")[0];
+  const copy = combatItem(tp, "Data Copier");
+  if (copy) {
+    const { wearer: w, name: copier } = copy;
     if (copier === "Data Copier Lv. 3") {
       const mates = deployed(s).filter((u) => !u.npc && u.uid !== w.uid && u.cost <= 4);
       if (mates.length) { const m = pickOne(rng, mates); s = log(receive(s, m.name, m.cost), `Data Copier Lv. 3: a 1-star duplicate of ${m.name}.`); }
     } else if (every("copier", 3)) s = log(receive(s, w.name, w.cost), `${copier}: a 1-star copy of ${w.name}.`);
   }
-  const chip = wornBy(s, "Cracking Chip");
+  if (copy) record(copy.name, s);
+  const chip = combatItem(tp, "Cracking Chip")?.name;
   if (chip && chip !== "Cracking Chip Lv. 3" && every("chip", 2) && (chip !== "Cracking Chip Lv. 1" || ruleN(s, "chipUsed") < 2)) {
     const pct = chip === "Cracking Chip Lv. 1" ? 8 : 12;
     const ahead: [number, number][] = [];
     RULES.planes.forEach((_, p) => nodeKinds(p, s).forEach((k, i) => { if (k !== "Reward" && (p > s.plane || (p === s.plane && i > s.node)) && !ruleN(s, `weak:${p}-${i}`)) ahead.push([p, i]); }));
     if (ahead.length) { const [p, i] = pickOne(rng, ahead); s = log(setRule(setRule(s, `weak:${p}-${i}`, pct), "chipUsed", ruleN(s, "chipUsed") + 1), `${chip}: P${p + 1}-${i + 1} is Weakened (enemy Max HP, DMG and SPD −${pct}%).`); }
   }
-  const cart = wornBy(s, "Phantasmoon Game Cartridge");
+  const cart = combatItem(tp, "Phantasmoon Game Cartridge")?.name;
   if (cart && every("cart", 2)) {
     const members = runBonds(s, pack).filter((b) => b.name === "Phantasmoon Games" || b.name.startsWith("Phantasmoon Games: ")).flatMap((b) => b.members);
     const pool = shopRoster(pack).filter((c) => members.includes(c.name) && (cart.endsWith("+") || c.cost <= 3));
     if (pool.length) { const c = pickOne(rng, pool); s = log(receive(s, c.name, c.cost), `${cart}: ${c.name} joins.`); }
   }
+  if (cart) record(cart, s);
   return s;
 }
 
 /** Once-only grants of the new items: today's menu (The Grand Restaurant 2 and 3), Silver Wolf LV.999's console, the Astropolis card. */
-function itemGrants(s0: RunState, count: (bond: string) => number): RunState {
+function itemGrants(s0: RunState, count: (bond: string) => number, record?: RecordPayment): RunState {
   let s = s0;
   const meals = Math.min(2, count("The Grand Restaurant") >= 3 ? 2 : count("The Grand Restaurant") >= 2 ? 1 : 0);
   if (meals > ruleN(s, "meals")) {
@@ -1909,9 +1951,12 @@ function itemGrants(s0: RunState, count: (bond: string) => number): RunState {
     const got = today.slice(ruleN(s, "meals"), meals);
     s = log(setRule({ ...s, bag: [...s.bag, ...got] }, "meals", meals), `The Grand Restaurant: today's menu serves ${got.join(" and ")}.`);
   }
+  record?.("The Grand Restaurant", s);
   const sw = deployed(s).filter((u) => u.name === "Silver Wolf LV.999").reduce((n, u) => Math.max(n, u.stars), 0);
   for (let lv = ruleN(s, "console") + 1; lv <= sw; lv++) s = note(log(setRule({ ...s, bag: [...s.bag, `Hacking Console Lv. ${lv}`] }, "console", lv), `Silver Wolf LV.999 opens the console (?): Hacking Console Lv. ${lv}.`), "Silver Wolf LV.999's console is in Items: tap it to choose a Hacking Component.");
+  record?.("Silver Wolf LV.999", s);
   if (count("Astropolis Merchant Guild") >= 5 && !ruleN(s, "apc")) s = log(setRule(setRule({ ...s, bag: [...s.bag, "Astropolis Privilege Card"] }, "apc", 1), "apcAt", s.stats.refreshes), "Astropolis Merchant Guild (5): Astropolis Privilege Card.");
+  record?.("Astropolis Merchant Guild", s);
   return s;
 }
 
@@ -2125,70 +2170,28 @@ export function openOre(s0: RunState, pack: CwPack, bagIndex: number): RunState 
 
 // --------------------------------------------------------------------------------------------- combat
 
-const STRENGTH_FALLBACK: Record<number, number[]> = { 1: [100, 160, 220], 2: [125, 190, 260], 3: [140, 220, 300], 4: [175, 270, 450], 5: [200, 320, 2000] };
-
-/** A unit's strength from its wiki page alone: On-/Off-Field Strength at its star and HP bonus. */
-const PERMANSOR = "Dan Heng • Permansor Terrae";
-/**
- * A character's wiki info. Dan Heng • Permansor Terrae has no page of his own: Dan Heng • Imbibitor Lunae's page gives him
- * the same HP and SPD, On-Field Strength 100/160/200 and Off-Field Strength equal to Imbibitor Lunae's On-Field (200/320/2000).
- */
 export function infoOf(pack: CwPack, name: string): CwCharInfo | undefined {
-  const own = pack.info?.[name];
-  if (own || name !== PERMANSOR) return own;
-  const il = pack.info?.["Dan Heng • Imbibitor Lunae"];
-  return il ? { ...il, field: "off", onField: [100, 160, 200], offField: il.onField } : undefined;
+  return squad.infoOf(pack, name);
 }
 
 export function unitBase(u: Unit, place: "on" | "off", pack: CwPack): number {
-  if (u.npc) return 0;
-  const info: CwCharInfo | undefined = infoOf(pack, u.name);
-  const i = u.stars - 1;
-  const aeon = u.name === "Aeon ★ Aha" ? (u.cost >= 7 ? 2 : u.cost >= 5 ? 1.25 : 1) : 1;
-  return aeon * (info ? ((place === "on" ? info.onField : info.offField)[i] ?? 0) * (1 + ((info.hp[i] ?? 0) / 100) * MODEL.hpWeight) : costMedian(pack, u.cost)[i]);
+  return squad.unitBase(u, place, pack);
 }
 
-const medians = new WeakMap<CwPack, Map<number, number[]>>();
-/**
- * Strength by star for a character whose wiki page is missing from the data (none in 4.7 today; a new character can lack one):
- * the median of the same cost's characters (both positions), else the old fallback.
- */
 export function costMedian(pack: CwPack, cost: number): number[] {
-  let m = medians.get(pack);
-  if (!m) { m = new Map(); medians.set(pack, m); }
-  const hit = m.get(cost);
-  if (hit) return hit;
-  const infos = Object.values(pack.info ?? {}).filter((x) => x.cost === cost);
-  const med = (xs: number[]) => { const a = [...xs].sort((p, q) => p - q); return a.length ? a[Math.floor(a.length / 2)] : 0; };
-  const out = infos.length ? [0, 1, 2].map((k) => med(infos.map((x) => Math.max(x.onField[k] ?? 0, x.offField[k] ?? 0) * (1 + ((x.hp[k] ?? 0) / 100) * MODEL.hpWeight)))) : (STRENGTH_FALLBACK[cost] ?? STRENGTH_FALLBACK[1]);
-  m.set(cost, out);
-  return out;
+  return squad.costMedian(pack, cost);
 }
 
-/** What a unit's own equipment does: stats on itself, and passives for the whole squad. */
+function singularityStats(charge?: number) {
+  return { stats: SINGULARITY.stats, scale: (charge ?? SINGULARITY.base) / SINGULARITY.base };
+}
+
 export function unitItems(u: Unit, place: "on" | "off", pack: CwPack, ctx: { singularity?: number; boss?: boolean; rating?: number; meal4?: boolean; scripts?: number; bigBond?: boolean } = {}): { self: Stats; squad: Partial<Stats>[]; notes: string[] } {
-  let self = zeroStats();
-  const squad: Partial<Stats>[] = [];
-  const notes: string[] = [];
-  // Evolution Modification Module: the first advanced item counts as privileged.
-  const evo = u.items.includes("Evolution Modification Module");
-  const firstAdv = u.items.find((it) => itemKind(pack, it) === "advanced" && !isPrivileged(it));
-  for (const it of [...u.items, ...(u.dice ?? [])]) {
-    if (it === "Imploding Singularity") { for (const line of SINGULARITY.stats) self = addStats(self, statLine(line), (ctx.singularity ?? SINGULARITY.base) / SINGULARITY.base); continue; }
-    const fx = itemEffect(pack, it, { place, stars: u.stars, boss: !!ctx.boss, privileged: (evo && it === firstAdv) || isPrivileged(it), cost: u.cost, rating: ctx.rating, meal4: ctx.meal4, scripts: ctx.scripts, bigBond: ctx.bigBond });
-    self = addStats(self, fx.self);
-    if (Object.keys(fx.squad).length) squad.push(fx.squad);
-    if (fx.notes.length) notes.push(`${it}: ${fx.notes.join(", ")}`);
-    if (pack.equipment?.advanced.find((a) => a.name === baseItem(it))?.users.includes(u.name)) self = addStats(self, { str: MODEL.recommended });
-  }
-  return { self, squad, notes };
+  return squad.unitItems(u, place, pack, { ...ctx, singularity: singularityStats(ctx.singularity) });
 }
 
-/** One unit's strength in a position on its own: wiki strength, HP bonus and its equipment's stats. */
 export function unitPower(u: Unit, place: "on" | "off", pack: CwPack, ctx: { singularity?: number; boss?: boolean } = {}): number {
-  const base = unitBase(u, place, pack);
-  if (!base) return 0;
-  return base * powerMult(unitItems(u, place, pack, ctx).self, place);
+  return squad.unitPower(u, place, pack, { ...ctx, singularity: singularityStats(ctx.singularity) });
 }
 
 /** The season's bonds with this run's variant rules. */
@@ -2216,8 +2219,6 @@ export function placedBondStates(s: RunState, pack: CwPack) {
   const board = [...placed.map((x) => ({ name: x.u.name, stars: x.u.stars })), ...plotOf(s).holders.filter((h) => !h.disabled && placed.some((x) => x.u.uid === h.uid) && h.option.startsWith("bond:")).map((h) => ({ name: `${h.name}#${h.uid}`, stars: 1 as const }))];
   return boardBonds(board, bondList);
 }
-
-export interface SummonPower extends Summon { power: number }
 
 /** Aha's star from the Elation Bond level (Bond levels 3/5/6/8 → 1★–4★; 0 = no Aha). */
 export function ahaStar(s: RunState, pack: CwPack): number {
@@ -2271,123 +2272,37 @@ export function teamPower(s: RunState, pack: CwPack) {
   const boss = kind === "Boss" || kind === "Encounter";
   const av = countdownOf(s, kind);
   const touched = placedBondStates(s, pack);
-  const fighters = placed.filter((x) => !x.u.npc);
-  // Meal Components scale with the "Restaurant Star Rating" (total stars of deployed The Grand Restaurant characters);
-  // Stellaron Hunter Cartridges with the squad's Script Equipment (1/2/3 pieces at Bond 2/3/5).
-  const restaurant = touched.find((b) => b.bond.name === "The Grand Restaurant");
-  const hunters = touched.find((b) => b.bond.name === "Stellaron Hunters")?.count ?? 0;
-  const ctx = { singularity: s.escapade?.singularity, boss, rating: restaurant ? fighters.filter((x) => restaurant.bond.members.includes(x.u.name)).reduce((n, x) => n + x.u.stars, 0) : 0, meal4: (restaurant?.count ?? 0) >= 4,
-    scripts: hunters >= 5 ? 3 : hunters >= 3 ? 2 : hunters >= 2 ? 1 : 0, bigBond: touched.some((b) => b.tier && b.count >= 4) };
-  const items = new Map(placed.map((x) => [x.u.uid, unitItems(x.u, x.place, pack, ctx)]));
-  const bases = new Map(fighters.map((x) => [x.u.uid, unitBase(x.u, x.place, pack)]));
-  const raw = fighters.reduce((n, x) => n + (bases.get(x.u.uid) ?? 0) * powerMult(items.get(x.u.uid)!.self, x.place), 0);
-  // Equipment passives that help the whole squad (Weapon Master, Meteor Wings, Sturdy Plate…).
   const aStar = ahaStar(s, pack);
-  // Aha's Survival/Support equipment works for the squad all the time (Aha User Manual ⑥).
-  const ahaSquad = aStar ? (s.aha?.items ?? []).map((it) => itemEffect(pack, it, { place: "on", stars: aStar, boss }).squad) : [];
-  const squadItems = [...[...items.values()].flatMap((x) => x.squad), ...ahaSquad].reduce<Stats>((a, b) => addStats(a, b), zeroStats());
-  const bonds = touched.filter((b) => b.tier);
-  const teamBonds = bonds.filter((b) => b.bond.category !== PLOT_ARMOR_RULES.bondCategory);
-  const idle = placed.filter((x) => !x.u.npc && !bases.get(x.u.uid)).map((x) => x.u.name);
-  const bctx: BondCtx = {
-    placed: fighters.map((x) => ({ uid: x.u.uid, name: x.u.name, cost: x.u.cost, stars: x.u.stars, items: x.u.items, place: x.place, base: (bases.get(x.u.uid) ?? 0) * powerMult(items.get(x.u.uid)!.self, x.place) })),
-    nodes: globalIndex(s.plane, s.node) + 1, chimeraEnergy: s.chimeraEnergy, chimeraExtra: ruleN(s, "chimeraExtra"), chimeraStar: ruleN(s, "chimeraStar"), av: av ?? 150, boss, storeLevel: s.level, isBasic: (i) => isBasic(pack, i),
-  };
-  const effects = teamBonds.map((b) => bondEffect(pack, b, bctx));
-  // Every character's kit for where they stand: team buffs, enemy debuffs, ally actions, shields, healing, named summons (kits.ts).
-  const kits = fighters.map((x) => ({ x, k: kitEffect(pack.info?.[x.u.name], x.u.name, x.u.stars, x.place, x.u.cost) }));
-  const kitSquad = kits.reduce<Stats>((a, { k }) => addStats(a, k.squad), zeroStats());
-  const memberOf = (e: (typeof effects)[number], name: string) => teamBonds.find((b) => b.bond.name === e.bond)?.bond.members.includes(name) ?? false;
-  // 4.7 extras: Trailblaze Store stats, Plot Armor (options, Plot Armor Bonds, Roll-Call 7).
-  const store = storeStats(s);
   const rule = s.variants?.["Phantasmoon Games"];
   const phantasmoon = touched.find((b) => b.bond.name.startsWith("Phantasmoon Games"))?.count ?? 0;
   const rollCall7 = !!rule && /Roll-Call/.test(rule) && phantasmoon >= PLOT_ARMOR_RULES.rollCall.boostAt;
-  const ctxs: UnitCtx[] = fighters.map((x) => ({ uid: x.u.uid, name: x.u.name, cost: x.u.cost, stars: x.u.stars, place: x.place, bonds: touched.filter((b) => b.bond.members.includes(x.u.name)).map((b) => b.bond.name.replace(/: .*$/, "")) }));
-  const share = (c: UnitCtx) => effects.filter((e) => memberOf(e, c.name)).reduce((n, e) => n + (e.members.str ?? 0) + (e.members.dmg ?? 0), 0);
-  const per = fighters.map((x) => {
-    const c = ctxs.find((y) => y.uid === x.u.uid)!;
-    const plot = plotUnitBonus(s, pack, c, ctxs, rollCall7, share);
-    let st = addStats(items.get(x.u.uid)!.self, squadItems);
-    const noBonds = st;
-    for (const e of effects) {
-      if (memberOf(e, x.u.name)) st = addStats(st, e.members);
-      st = addStats(st, e.squad);
-      const own = e.perUnit.get(x.u.uid);
-      if (own) st = addStats(st, own);
-    }
-    st = addStats(st, kitSquad);
-    // Cipher's fixed "Coin of Whimsy": Lucky Strike Rate 5%, and her record multiplier grows with Charge (0.5%/0.6%/0.8% per 10).
-    if (x.u.name === "Cipher") st = addStats(st, { lucky: 0.05, dmg: Math.floor(ruleN(s, "whimsy") / 10) * [0.005, 0.006, 0.008][Math.min(2, x.u.stars - 1)] });
-    st = addStats(st, advantageStats(s.advantage ?? []));
-    if (s.advantage?.includes("battle-prep")) st = addStats(st, { dmg: 0.05 });
-    st = addStats(st, { on: store.on, off: store.off, dmg: store.team, str: plot.strength, spd: plot.spd });
-    const base = bases.get(x.u.uid) ?? 0;
-    return { uid: x.u.uid, name: x.u.name, place: x.place, power: base * powerMult(st, x.place), noBonds: base * powerMult(noBonds, x.place), spd: st.spd, plot: plot.strength, stats: st };
-  });
-  // Named Environment/Strategy combat rules (rules.ts): squad and per-character stats, star-ups, enemy changes.
   const ruleNames = [s.environment?.name, ...s.strategies.map((x) => x.name)].filter((n): n is string => !!n && !!RULE_INFO[n]);
-  const shared = (name: string) => teamBonds.filter((b) => (b.bond.category === "Faction" || b.bond.category === "School") && b.bond.members.includes(name)).length;
-  const rules = ruleNames.length ? combatRules(ruleNames, ruleCtx(s, pack, per.map((p) => { const f = fighters.find((x) => x.u.uid === p.uid)!; return { uid: p.uid, name: p.name, cost: f.u.cost, stars: f.u.stars, items: f.u.items, place: p.place, power: p.power, lucky: p.stats.lucky, sharedBonds: shared(p.name) }; }),
-    av ?? 150, boss, teamBonds, kits.reduce((n, { k }) => n + k.summons.length, 0) + effects.reduce((n, e) => n + e.summons.length, 0))) : null;
-  if (rules) for (const p of per) {
-    const f = fighters.find((x) => x.u.uid === p.uid)!;
-    const up = rules.starUp.get(p.uid);
-    const base = up ? unitBase({ ...f.u, stars: up.stars as 1 | 2 | 3 }, p.place, pack) * up.mult : bases.get(p.uid) ?? 0;
-    p.stats = addStats(addStats(p.stats, rules.squad), rules.per.get(p.uid) ?? {});
-    p.spd = p.stats.spd;
-    p.power = base * powerMult(p.stats, p.place);
-  }
-  // Elation: Aha Instants, Punchline, Certified Banger, Lucky Strike (elation.ts).
-  const elation = simulateElation(
-    per.map((x) => ({ uid: x.uid, name: x.name, cost: fighters.find((f) => f.u.uid === x.uid)!.u.cost, stars: fighters.find((f) => f.u.uid === x.uid)!.u.stars, place: x.place, power: x.power, spdAmp: x.spd + (pack.info?.[x.name]?.spd?.[fighters.find((f) => f.u.uid === x.uid)!.u.stars - 1] ?? 0) / 100, lucky: x.stats.lucky, luckyDmg: x.stats.luckyDmg, elation: 0 })),
-    ahaStats(s, pack, aStar), av ?? 150, `${s.seed}:${s.tick}:${s.plane}-${s.node}`,
-  );
-  // Silver Wolf LV.999: Hidden MMR at 180+ adds DMG Amplification.
-  if (elation.hiddenMmr !== undefined && elation.hiddenMmr >= 180) {
-    const sw = per.find((x) => x.name === "Silver Wolf LV.999");
-    if (sw) {
-      const f = fighters.find((x) => x.u.uid === sw.uid)!;
-      // Awesome Shades: more DMG Amplification as Hidden MMR passes 180 / 240 / 300.
-      const shades = itemEffect(pack, f.u.items.find((i) => i.startsWith("Awesome Shades")) ?? "", { place: sw.place, stars: f.u.stars, boss, mmr: elation.hiddenMmr }).self.dmg ?? 0;
-      const up = [15, 20, 25][Math.min(2, f.u.stars - 1)] / 100 + shades;
-      const before = powerMult(sw.stats, sw.place);
-      sw.stats = addStats(sw.stats, { dmg: up });
-      sw.power *= before > 0 ? powerMult(sw.stats, sw.place) / before : 1;
-    }
-  }
-  const elationPower = elation.damage / Math.max(1, (av ?? 150) / 100);
-  const units = per.reduce((n, x) => n + x.power, 0);
-  const bonus = units / Math.max(1, per.reduce((n, x) => n + x.noBonds, 0)) - 1;
-  // Bond summons fight too (Crimson Thorns, Starskiff, Quintet Joint, Soul, Aha, chimeras, Svarog, Dan Heng • Permansor Terrae…).
-  // Named summons from kits (Numby, Lightning-Lord, Little Ica…) replace the Summon Bond's generic ones and get its Summon Power.
-  const summonBond = effects.find((e) => e.bond === "Summon");
-  const summonPowerLevel = summonBond ? Number(/Summon Power (\d)/.exec(summonBond.summons[0]?.note ?? "")?.[1] ?? 0) : 0;
-  const kitOwners = new Set(kits.filter(({ k }) => k.summons.length).map(({ x }) => x.u.name));
-  const kitSummons: Summon[] = kits.flatMap(({ x, k }) => k.summons.map((sm) => ({ name: sm.name, bond: `${x.u.name}'s kit`, emoji: "✨", spd: 110, share: 0,
-    power: (per.find((p) => p.uid === x.u.uid)?.power ?? 0) * sm.share * (summonBond && summonBond.summons.some((g) => g.name === `${x.u.name}'s summon`) ? 1 + 0.25 * summonPowerLevel : 1), note: sm.note })));
-  const bondSummons = effects.flatMap((e) => e.summons).filter((m) => !(m.bond === "Summon" && kitOwners.has(m.name.replace(/'s summon$/, ""))));
-  const summons: SummonPower[] = [...bondSummons, ...kitSummons].map((m) => {
-    if (m.character) {
-      const src = fighters.find((x) => x.u.name === "Dan Heng • Imbibitor Lunae");
-      const copy: Unit = { uid: -1, name: m.character.name, cost: m.character.cost, stars: m.character.stars, items: (src?.u.items ?? []).slice(0, m.character.stars) };
-      return { ...m, power: unitPower(copy, m.character.place, pack, ctx) * powerMult(squadItems, m.character.place) };
-    }
-    return { ...m, power: m.power ?? m.share * units };
+  return squad.resolveSquad(pack, {
+    placed, touched, boss, av,
+    holders: new Set(plotOf(s).holders.filter((h) => !h.disabled).map((h) => h.uid)),
+    promotions: (candidates) => combatPromotion(ruleNames, candidates),
+    bondContext: {
+      nodes: globalIndex(s.plane, s.node) + 1, chimeraEnergy: s.chimeraEnergy,
+      chimeraExtra: ruleN(s, "chimeraExtra"), chimeraStar: ruleN(s, "chimeraStar"),
+      storeLevel: s.level, isBasic: (i) => isBasic(pack, i),
+    },
+    singularity: singularityStats(s.escapade?.singularity),
+    aha: ahaStats(s, pack, aStar), ahaItems: s.aha?.items ?? [],
+    store: storeStats(s), express: tsrOf(s), robot: robotFor(s, kind),
+    whimsy: ruleN(s, "whimsy"), advantage: advantageStats(s.advantage ?? []),
+    battlePrep: !!s.advantage?.includes("battle-prep"),
+    plotBondCategory: PLOT_ARMOR_RULES.bondCategory, rollCall7,
+    plotBonus: (member, all, share) => plotUnitBonus(s, pack, member, all, rollCall7, share),
+    resolveRules: ruleNames.length
+      ? (units, bonds, summons, promotions) => combatRules(ruleNames, ruleCtx(s, pack, units, av ?? 150, boss, bonds, summons), promotions)
+      : undefined,
   });
-  const summonPower = summons.reduce((n, m) => n + m.power, 0);
-  const whistles = placed.filter((x) => x.u.items.includes("Trailblaze's Whistle")).length;
-  const express = expressPower(s, av, whistles);
-  const robot = robotFor(s, kind);
-  const robotBonus = robot ? (robot.mult / 100) * Math.max(1, Math.floor(((av ?? 150) * robot.spd) / 10000)) * 0.01 : 0;
-  const power = (units + summonPower + elationPower) * (1 + express.bonus + robotBonus + elation.repellency * 0.5);
-  return { raw, bonus, power, bonds, idle, per, summons, effects, rules, kits: kits.map(({ x, k }) => ({ uid: x.u.uid, name: x.u.name, kit: k })), express, robot: robot ? { ...robot, bonus: robotBonus } : null, store, rollCall7, squadItems, elation, elationPower, ahaStar: aStar };
 }
 
 /** Average strength of a cost at a (fractional) star level, from the pack's character pages. */
 function avgStrength(pack: CwPack, cost: number, star: number): number {
   const infos = Object.values(pack.info ?? {}).filter((i) => i.cost === cost);
-  const at = (k: number) => (infos.length ? infos.reduce((n, i) => n + Math.max(i.onField[k] ?? 0, i.offField[k] ?? 0) * (1 + ((i.hp[k] ?? 0) / 100) * MODEL.hpWeight), 0) / infos.length : (STRENGTH_FALLBACK[cost] ?? STRENGTH_FALLBACK[1])[k]);
+  const at = (k: number) => (infos.length ? infos.reduce((n, i) => n + Math.max(i.onField[k] ?? 0, i.offField[k] ?? 0) * (1 + ((i.hp[k] ?? 0) / 100) * MODEL.hpWeight), 0) / infos.length : (squad.STRENGTH_FALLBACK[cost] ?? squad.STRENGTH_FALLBACK[1])[k]);
   const lo = Math.min(2, Math.floor(star - 1)), hi = Math.min(2, lo + 1), f = star - 1 - lo;
   return at(lo) * (1 - f) + at(hi) * f;
 }
@@ -2431,13 +2346,14 @@ export function enemyLevel(s: RunState, pack: CwPack, kind: NodeKind = nodeKind(
   return (step?.difficulty ?? 1) + Math.max(0, s.extraDifficulty - cut);
 }
 
-/** Countdown (Action Value) of a node, or null for Reward nodes. */
+/** A node's countdown in its parts: its own Action Value, what the active affixes add or take, and the limit the fight gets. Null for Reward nodes. */
+export function countdownPartsOf(s: RunState, kind: NodeKind = nodeKind(s)) {
+  return countdown(kind, RULES.actionValue[s.plane], RULES.cycles, affixesOf(s).active);
+}
+
+/** Countdown (Action Value) the fight at a node is given, or null for Reward nodes. */
 export function countdownOf(s: RunState, kind: NodeKind = nodeKind(s)): number | null {
-  if (kind === "Reward") return null;
-  const base = (RULES.actionValue[s.plane]?.[kind === "Boss" ? 1 : 0] ?? 150) * RULES.cycles;
-  // Showdown Impending: Boss −30, Encounter +20. Satisfying Brawl: Combat −30, Boss +20.
-  const d = (hasAffix(s, "Showdown Impending") ? (kind === "Boss" ? -30 : kind === "Encounter" ? 20 : 0) : 0) + (hasAffix(s, "Satisfying Brawl") ? (kind === "Boss" ? 20 : kind === "Combat" || kind === "Strategy" ? -30 : 0) : 0);
-  return Math.max(50, base + d);
+  return countdownPartsOf(s, kind)?.limit ?? null;
 }
 
 /**
@@ -2445,100 +2361,26 @@ export function countdownOf(s: RunState, kind: NodeKind = nodeKind(s)): number |
  * kit profile from their stats), summons and helpers, Elation hits, and the enemies with their HP, ATK and SPD.
  */
 export function buildFight(s: RunState, pack: CwPack, tp: ReturnType<typeof teamPower>, kind: NodeKind, rng: () => number, trotter = false) {
-  const boss = kind === "Boss";
-  const limit = countdownOf(s, kind);
   const level = enemyLevel(s, pack, kind);
   const boost = enemyBoost(pack.difficulty, level, s.plane);
   const { active, siphoned } = affixesOf(s);
   const frenzied = isFrenzied(s);
-  const mods = (type: "normal" | "elite" | "boss") => affixStats(active, siphoned, { type, plane: s.plane, bossNode: boss, frenzied });
-  const companion = s.escapade ? (s.escapade.variant === "bw-weaken" && kind === "Combat" && nodeKinds(s.plane, s).lastIndexOf("Combat") === s.node ? ESCAPADE_ASSUMED.weakenedMult : 1) : 1;
-  // Cracking Chip: a Weakened node's enemies have less Max HP, DMG and SPD.
-  const weak = 1 - weakened(s);
-  const enemySpd = (t: "normal" | "elite" | "boss") => ENEMY_ASSUMED.spd[t] * (1 + boost.spd / 100) * (companion < 1 ? companion : 1) * mods(t).spd * weak;
-  const placed = [...s.on.map((u) => ({ u, place: "on" as const })), ...s.off.map((u) => ({ u, place: "off" as const }))].filter((x): x is { u: Unit; place: "on" | "off" } => !!x.u && !x.u.npc);
-  const holders = new Set(plotOf(s).holders.filter((h) => !h.disabled).map((h) => h.uid));
-  // DMG_SCALE only makes the numbers read like the game's (a 1-cost hits for about a thousand); it scales DMG and enemy HP alike.
-  const squadMult = (1 + tp.elation.repellency * 0.5) * ENGINE_ASSUMED.dmgScale;
-  const allies: FighterIn[] = placed.map((x) => {
-    const per = tp.per.find((p) => p.uid === x.u.uid);
-    const info = pack.info?.[x.u.name];
-    const st = per?.stats ?? zeroStats();
-    const hpAmp = (info?.hp[x.u.stars - 1] ?? 0) / 100;
-    const spd = (info?.spd?.[x.u.stars - 1] ?? 0) / 100 + st.spd;
-    const profile = profileFor(pack, x.u.name, x.u.stars, x.place, x.u.cost);
-    // The kit's size against the typical one, and its growth with the star rating (profiles.kitScale).
-    const ks = kitScale(pack, x.u.name, x.u.stars, x.place, x.u.cost);
-    const pm = powerMult(st, x.place);
-    const raw = per && pm > 0 ? (per.power * offenseMult(st, x.place)) / pm / (info ? 1 + hpAmp * MODEL.hpWeight : 1) : 0;
-    // With wiki numbers, `hit` is one 100%-of-ATK instance, sized so the kit deals Strength × scale in the reference
-    // fight (area attacks then pay off against waves as written). Without, the kit keeps its shape and deals Strength × scale.
-    const factor = ks.wiki ? ks.power / ks.scale : profileFactor(profile, { limit, spd, boss, enemySpd: enemySpd(boss ? "boss" : "normal"), energy: st.energy }) / ks.scale;
-    return { name: x.u.name, cost: x.u.cost, stars: x.u.stars, place: x.place, hit: (raw * squadMult) / factor, spd, maxHp: (ENGINE_ASSUMED.allyHp.base + ENGINE_ASSUMED.allyHp.perCost * x.u.cost) * Math.max(0.3, 1 + hpAmp + st.hp),
-      mit: st.mit, lucky: st.lucky, luckyDmg: st.luckyDmg, energy: st.energy, brk: st.brk, support: st.support, items: x.u.items.length, plotArmor: holders.has(x.u.uid), profile, idle: !per || per.power <= 0 };
-  });
-  const squadHit = allies.reduce((n, a) => n + a.hit, 0);
-  // Bond summons, the Astral Express and Mr. Yang's Belobog Robot fight alongside the squad: a helper's strength is per 100 Action Value, so a faster one hits lighter and more often.
-  const helper = (name: string, powerPer100: number, summon: NonNullable<FighterIn["summon"]>, cost = 3): FighterIn => ({ name, cost, stars: 1, place: "on", hit: summon.spd ? (powerPer100 * 100) / summon.spd : powerPer100, spd: 0, maxHp: 1, mit: 0, lucky: 0, luckyDmg: 0, summon });
-  for (const m of tp.summons) {
-    if (m.character) { const info = infoOf(pack, m.character.name); const c = m.character; allies.push({ name: c.name, cost: c.cost, stars: c.stars, place: c.place, hit: m.power * squadMult, spd: (info?.spd?.[c.stars - 1] ?? 0) / 100, maxHp: (ENGINE_ASSUMED.allyHp.base + ENGINE_ASSUMED.allyHp.perCost * c.cost) * (1 + (info?.hp[c.stars - 1] ?? 0) / 100), mit: 0, lucky: 0, luckyDmg: 0, profile: profileOf(info, c.name, c.stars, c.place, c.cost, typicalMoves(pack)) }); }
-    else allies.push(helper(m.name, m.power * squadMult, { emoji: m.emoji, bond: m.bond, spd: m.spd, note: m.note }));
-  }
-  if (tp.express.bonus > 0) allies.push(helper("Astral Express", squadHit * tp.express.bonus, { emoji: "🚂", bond: "Trailblaze Silver Rail", spd: tp.express.spd, note: tp.express.spd ? `${tp.express.spd} SPD` : "crashes in at the start" }, 5));
-  if (tp.robot) allies.push(helper("Belobog Robot", squadHit * tp.robot.bonus, { emoji: "🤖", bond: "Mr. Yang", spd: tp.robot.spd, note: `${tp.robot.mult}% base DMG` }, 4));
-  // Elation: Aha takes part as an attacker; Elation Skills, Punchline and Certified Banger happen at their own times.
-  const el: ElationResult = tp.elation;
-  let scripted: NonNullable<FightIn["scripted"]> = [];
-  let notes: NonNullable<FightIn["notes"]> = [];
-  if (el.active && kind !== "Reward") {
-    const ahaIndex = allies.length;
-    allies.push({ name: "Aha", cost: 5, stars: 1, place: "on", hit: 0, spd: 0, maxHp: 1, mit: 0, lucky: 0, luckyDmg: 0, summon: { emoji: "🎭", bond: "Elation", spd: Math.round(el.ahaSpd), note: `${el.instants} Aha Instant${el.instants === 1 ? "" : "s"}`, scripted: true } });
-    const idx = (uid?: number) => (uid === undefined ? ahaIndex : placed.findIndex((x) => x.u.uid === uid));
-    // Elation Cartridge: more Elation and Elation DMG Amplification for the whole squad's Elation DMG.
-    const cartridge = elationCartridge(placed.flatMap((x) => x.u.items));
-    scripted = el.events.filter((e) => (e.kind === "hit" || e.kind === "lucky") && (e.amount ?? 0) > 0).map((e) => ({ t: e.t, ally: idx(e.uid), amount: e.amount! * ENGINE_ASSUMED.dmgScale * cartridge, lucky: e.lucky, text: e.text.replace(/: [\d.]+(?=$| \()/, ""), all: /all enemies/i.test(e.text) })).filter((x) => x.ally >= 0);
-    notes = el.events.filter((e) => e.kind !== "hit" && e.kind !== "lucky").map((e) => ({ t: e.t, kind: e.kind as TlKind, text: e.text, punchline: e.punchline, turn: e.kind === "aha" ? ahaIndex : e.kind === "elation" ? idx(e.uid) : undefined }));
-  }
-  // Enemies: the node's strength becomes HP over the countdown; ATK and SPD rise with the difficulty level (enemies.ts).
-  const oppData = pack.opponents?.find((o) => o.name === s.nodeOpponent);
-  const strength = enemyPower(s, pack, kind) * (trotter ? ESCAPADE_ASSUMED.trotterMult : 1) * (tp.rules?.enemyMult ?? 1);
-  const totalHp = strength * ((limit ?? ENEMY_ASSUMED.openCountdown) / 100) * ENEMY_ASSUMED.hpScale * ENGINE_ASSUMED.dmgScale * weak * ((gmConsole(s)?.hp ?? 100) / 100);
-  const atk = (t: "normal" | "elite" | "boss") => ENEMY_ASSUMED.refHp * ENEMY_ASSUMED.atkShare[t] * ENEMY_ASSUMED.atkByPlane[s.plane] * (1 + boost.atk / 100) * (kind === "Reward" ? 0.3 : 1) * (kind === "Encounter" && s.encounter === "hard" ? 1.2 : 1) * (companion < 1 ? companion : 1) * mods(t).dmg * weak;
   const lastCombat = kind === "Combat" && nodeKinds(s.plane, s).lastIndexOf("Combat") === s.node;
-  let enemies: EnemyIn[];
-  let enemyNames: string[];
-  if (boss) {
-    const name = oppData?.bosses.join(" + ") ?? "Boss";
-    enemyNames = oppData ? [name] : [];
-    enemies = [{ name, boss: true, hp: totalHp * mods("boss").hp, atk: atk("boss"), spd: enemySpd("boss"), wave: 1, phases: s.plane === 2 ? 3 : 2 }];
-  } else {
-    const count = kind === "Reward" ? 4 : 5 + (lastCombat ? 1 : 0);
-    const list = Array.from({ length: count }, (_, k) => {
-      const elite = lastCombat && k >= 4;
-      const names = elite ? oppData?.elites : oppData?.normals;
-      return { name: names?.length ? names[Math.floor(rng() * names.length)] : kind === "Reward" ? "Independent Venture" : "Enemy", elite };
-    });
-    const waves = 2, perWave = Math.ceil(list.filter((e) => !e.elite).length / waves);
-    const weights = list.map((e) => (e.elite ? ENEMY_ASSUMED.weight.elite : ENEMY_ASSUMED.weight.normal));
-    const sum = weights.reduce((a, b) => a + b, 0);
-    let normals = 0;
-    enemies = list.map((e, k) => ({ name: e.name, elite: e.elite || undefined, hp: ((totalHp * weights[k]) / sum) * mods(e.elite ? "elite" : "normal").hp, atk: atk(e.elite ? "elite" : "normal"), spd: enemySpd(e.elite ? "elite" : "normal"), wave: e.elite ? waves : Math.min(waves, Math.floor(normals++ / perWave) + 1) }));
-    // Affix enemies in Combat nodes: a Time Assassin (its attacks take 7 off the countdown) and a Squad Life Assassin (2 Squad HP per attack).
-    if (kind === "Combat" || kind === "Strategy") {
-      const one = totalHp / sum;
-      if (active.includes("Time Assassin") && rng() < AFFIX_ASSUMED.timeAssassinChance) enemies.push({ name: "Time Assassin", hp: one, atk: 0, spd: enemySpd("normal"), wave: 1, assassin: "time" });
-      if (active.includes("Squad Life Assassin")) enemies.push({ name: "Squad Life Assassin", hp: one, atk: 0, spd: enemySpd("normal"), wave: 1, assassin: "squad" });
-    }
-    enemyNames = !oppData ? [] : kind === "Reward" ? ["Independent Venture"] : [...new Set(list.map((e) => e.name))];
-  }
-  const input: FightIn = {
-    allies, enemies, limit, boss,
-    reviveCost: Math.max(0, (rankNumber(s.rank) >= 3 ? 35 : 15) - (s.advantage?.includes("action-recovery") ? 10 : 0) - (tp.rules?.reviveCut ?? 0)),
-    affixes: active,
-    // Malevolent Smirk drains Punchline after enemy attacks: Elation DMG −20% (Punchline is simulated before the fight).
-    scripted: active.includes("Malevolent Smirk") ? scripted.map((x) => ({ ...x, amount: x.amount * 0.8 })) : scripted, notes, idleItems: s.bag.filter((i) => !specialItem(i) && !isOre(i)).length, summoned: tp.kits.reduce((n, k) => n + k.kit.summons.length, 0),
-  };
-  return { input, placed, enemyNames, level, boost, frenzied, weak: 1 - weak };
+  const companion = s.escapade?.variant === "bw-weaken" && lastCombat ? ESCAPADE_ASSUMED.weakenedMult : 1;
+  const placed = placedOf(s).filter((x) => !x.u.npc);
+  const oppData = pack.opponents?.find((o) => o.name === s.nodeOpponent);
+  const { input, enemyNames, weak } = assembleFight({
+    squad: tp,
+    rank: rankNumber(s.rank), actionRecovery: !!s.advantage?.includes("action-recovery"),
+    idleItems: s.bag.filter((i) => !specialItem(i) && !isOre(i)).length,
+    opposition: {
+      kind, plane: s.plane, countdown: countdownPartsOf(s, kind), boost, active, siphoned, frenzied, companion, lastCombat,
+      strength: enemyPower(s, pack, kind), trotterMult: trotter ? ESCAPADE_ASSUMED.trotterMult : 1,
+      ...enemyItemEffects(s, tp),
+      opponent: oppData, hardEncounter: s.encounter === "hard",
+    },
+  }, rng);
+  return { input, placed, enemyNames, level, boost, frenzied, weak };
 }
 
 /** How this fight goes when replayed `n` times with different luck: the share won, and averages. */
@@ -2553,6 +2395,55 @@ export function fightOdds(s: RunState, pack: CwPack, n = 30, tp: ReturnType<type
     cleared += out.cleared; falls += out.falls; end += out.end;
   }
   return { win: win / n, cleared: cleared / n, falls: falls / n, end: end / n };
+}
+
+/** Attribute actual changes at each grant, including item conversions, consumed boxes,
+ * HP caps and XP spent crossing levels. A state snapshot never goes in the report. */
+function paymentRecorder(start: RunState, payments: Payment[]): RecordPayment {
+  let before = start;
+  return (source, next, collisions) => {
+    const p: Payment = { source };
+    if (next.gold !== before.gold) p.gold = next.gold - before.gold;
+    if (next.hp !== before.hp) p.hp = next.hp - before.hp;
+    let tp = (next.tsr?.tp ?? 0) - (before.tsr?.tp ?? 0);
+    for (const e of collisions ?? []) {
+      if (e.kind !== "collision" || !e.fuel) continue;
+      payments.push({ source: "Express Fuel", tp: e.fuel, event: e.seq });
+      tp -= e.fuel;
+    }
+    if (tp) p.tp = tp;
+    let xp = next.xp - before.xp;
+    for (let level = before.level; level < next.level; level++) xp += xpToNext(level);
+    if (xp) p.xp = xp;
+    if (next.aha !== before.aha || next.on !== before.on || next.off !== before.off || next.bench !== before.bench || next.waiting !== before.waiting) {
+      // Merges preserve copy count. Items moving from a merged character to the bag are recorded separately.
+      const roster = (s: RunState) => [...units(s), ...(s.waiting ?? [])];
+      const copies = new Map<string, number>();
+      const held = new Map<string, number>();
+      for (const [s, sign] of [[before, -1], [next, 1]] as const) {
+        const gear = (item: string) => held.set(item, (held.get(item) ?? 0) + sign);
+        for (const u of roster(s)) {
+          copies.set(u.name, (copies.get(u.name) ?? 0) + sign * copiesFor(u.stars));
+          u.items.forEach(gear);
+        }
+        s.aha?.items.forEach(gear);
+      }
+      for (const [name, count] of copies) if (count) (p.characters ??= []).push({ name, count });
+      for (const [name, count] of held) if (count) (p.equipped ??= []).push({ name, count });
+    }
+    if (next.bag !== before.bag) {
+      const counts = new Map<string, number>();
+      for (const item of before.bag) counts.set(item, (counts.get(item) ?? 0) + 1);
+      for (const item of next.bag) {
+        const n = counts.get(item) ?? 0;
+        if (n) counts.set(item, n - 1);
+        else (p.items ??= []).push(item);
+      }
+      for (const [item, n] of counts) for (let i = 0; i < n; i++) (p.consumed ??= []).push(item);
+    }
+    if (Object.keys(p).length > 1) payments.push(p);
+    before = next;
+  };
 }
 
 /** Fight the current node, then pay out gold and XP. */
@@ -2571,7 +2462,7 @@ export function battle(s0: RunState, pack: CwPack): RunState {
   const { power } = tp;
   // Bubble Wolf's Trotters (own RNG stream, so other rolls stay the same).
   const trotterRng = createRng(`${s.seed}:trotter:${s.tick}`);
-  const virus = wornBy(s, "Trotter Virus");
+  const virus = combatItem(tp, "Trotter Virus")?.name;
   const trotter = enemyMods(s, kind, false, trotterRng).trotter || (!!s.advantage?.includes("fauna") && kind !== "Boss" && kind !== "Reward" && trotterRng() < 0.15)
     || (!!virus && kind !== "Boss" && kind !== "Reward" && trotterRng() < (virus.endsWith("+") ? ITEM_ASSUMED.trotterVirusPlus : ITEM_ASSUMED.trotterVirus));
   const enemy = enemyPower(s, pack, kind) * (trotter ? ESCAPADE_ASSUMED.trotterMult : 1) * (tp.rules?.enemyMult ?? 1);
@@ -2580,15 +2471,23 @@ export function battle(s0: RunState, pack: CwPack): RunState {
   const chance = kind === "Reward" ? 1 : fightOdds(s, pack, 24, tp).win;
   const setup = buildFight(s, pack, tp, kind, rng, trotter);
   const timeline = simulateFight(setup.input, rng);
-  let won = kind === "Reward" || timeline.won;
+  const { elation: el, express, ...combat } = settleFight(timeline);
+  const payments: Payment[] = [];
+  let won = kind === "Reward" || combat.won;
   // Woof Woof Dan: the first failed fight (per plane, or from a plane on) becomes a Perfect Clear.
   const saved = !won && woofSave(s);
   if (saved) { won = true; s = spendWoofSave(s); }
   const base = RULES.hpLoss[s.plane][boss ? 1 : 0];
-  const cleared = won ? 1 : Math.max(0.05, Math.min(0.95, timeline.cleared));
+  const cleared = won ? 1 : combat.cleared;
+  // ASSUMED existing loss bands apply only to the HP charge. Report actual progress.
+  const band = Math.max(0.05, Math.min(0.95, cleared));
   // Minimum progress (Boss nodes from A3, Encounter nodes from A4): falling short costs more Squad HP.
-  const short = !won && cleared < AFFIX_ASSUMED.minProgress && ((boss && rankNumber(s.rank) >= 3) || (kind === "Encounter" && rankNumber(s.rank) >= 4)) ? AFFIX_ASSUMED.minProgressPenalty : 1;
-  const hpLost = (won ? 0 : Math.round(short * (base + Math.round((1 - cleared) * base)) * (s.advantage?.includes("safety") ? 0.9 : 1) * (owns(s, "Cost of Expansion") ? 2 : 1) * (owns(s, "Resolution: Planet of Entertainment") ? 2 : 1)) + (owns(s, "Obstinate") ? 5 : 0)) + timeline.squadHpHits;
+  const short = !won && band < AFFIX_ASSUMED.minProgress && ((boss && rankNumber(s.rank) >= 3) || (kind === "Encounter" && rankNumber(s.rank) >= 4)) ? AFFIX_ASSUMED.minProgressPenalty : 1;
+  const loss = (won ? 0 : Math.round(short * (base + Math.round((1 - band) * base)) * (s.advantage?.includes("safety") ? 0.9 : 1) * (owns(s, "Cost of Expansion") ? 2 : 1) * (owns(s, "Resolution: Planet of Entertainment") ? 2 : 1)) + (owns(s, "Obstinate") ? 5 : 0));
+  const direct = Math.min(s.hp, combat.squadHpHits);
+  const hpLost = Math.min(s.hp, direct + loss);
+  if (direct) payments.push({ source: "Squad Life Assassin", hp: -direct });
+  if (hpLost > direct) payments.push({ source: "Uncleared node", hp: direct - hpLost });
   // Obstinate: a lost fight keeps the win streak.
   const streak = kind === "Reward" ? s.streak : won ? s.streak + 1 : owns(s, "Obstinate") ? s.streak : 0;
   const interest = Math.min(s.interestCap, Math.floor(s.gold / RULES.interestPer));
@@ -2598,12 +2497,16 @@ export function battle(s0: RunState, pack: CwPack): RunState {
   if (adv.includes("claims") && kind !== "Reward" && streak === 0) streakGold = Math.max(streakGold, 1);
   let drops = 0, item: string | undefined;
   const ores: string[] = [];
+  const drop = (source: string, ore: string, event?: number) => {
+    ores.push(ore);
+    payments.push({ source, items: [ore], event });
+  };
   if (kind === "Reward") {
     // Economic Hyperheat: Super Warp Trotters drop more (amount assumed).
     const loot = owns(s, "Economic Hyperheat") ? RULE_ASSUMED.hyperheatLoot : owns(s, "Economic Overheat") ? RULE_ASSUMED.overheatLoot : 1;
     drops = (ASSUMED.rewardGold[0] + Math.floor(rng() * (ASSUMED.rewardGold[1] - ASSUMED.rewardGold[0] + 1))) * loot;
-    for (let k = 0; k < ASSUMED.rewardOres * loot; k++) ores.push(randomOre(s.plane, rng));
-    ores.push(...(s.pendingOres ?? []));
+    for (let k = 0; k < ASSUMED.rewardOres * loot; k++) drop("Reward", randomOre(s.plane, rng));
+    for (const ore of s.pendingOres ?? []) drop("Pending ore", ore);
   }
   if (kind === "Encounter" && won && s.encounter) {
     // Complimentary Upgrade: rewards one level higher (the hard fight's rewards for the easy one; a bonus item on the hard one).
@@ -2611,50 +2514,85 @@ export function battle(s0: RunState, pack: CwPack): RunState {
     const e = ASSUMED.encounter[up ? "hard" : s.encounter];
     drops = e.gold;
     if (e.item) item = randomBasic(pack, rng) ?? undefined;
-    if (up && s.encounter === "hard") { const extra = randomBasic(pack, rng); if (extra) s = log(addBasics(s, [extra]), `Complimentary Upgrade: bonus ${extra}.`); }
+    if (up && s.encounter === "hard") {
+      const extra = randomBasic(pack, rng);
+      if (extra) {
+        const next = addBasics(s, [extra]);
+        payments.push({ source: "Complimentary Upgrade", items: next.bag.slice(s.bag.length) });
+        s = log(next, `Complimentary Upgrade: bonus ${next.bag[s.bag.length]}.`);
+      }
+    }
   }
   const gold = { base: ASSUMED.baseIncome, streak: streakGold, interest, drops };
   const earned = gold.base + gold.streak + gold.interest + gold.drops;
+  payments.push({ source: "Base income", gold: gold.base });
+  if (interest) payments.push({ source: "Interest", gold: interest });
+  if (streakGold) payments.push({ source: "Streak", gold: streakGold });
+  if (drops) payments.push({ source: kind, gold: drops });
   const enemies = setup.enemyNames;
-  const el: ElationResult = tp.elation;
-  if (el.active && kind !== "Reward" && el.ore) ores.push(randomOre(s.plane, rng));
-  if (s.oreOnKill) for (let k = 0; k < timeline.kills; k++) if (rng() < s.oreOnKill) ores.push(randomOre(s.plane, rng));
-  if (trotter && won) ores.push(oreName("Blue"));
-  const report: BattleReport = { kind, won, chance, power, enemy, cleared, hpLost, gold, xp: ASSUMED.xpPerBattle, opponent: s.nodeOpponent, enemies, item, ores, timeline, saved, trotter, express: tp.express.collisions ? { collisions: tp.express.collisions, bonus: tp.express.bonus } : undefined,
-    elation: el.active && kind !== "Reward" ? { instants: el.instants, ahaSpd: Math.round(el.ahaSpd), punchlineStart: el.punchlineStart, punchlinePeak: el.punchlinePeak, luckyStrikes: el.luckyStrikes, participants: el.participants, share: tp.power > 0 ? tp.elationPower / tp.power : 0, hiddenMmr: el.hiddenMmr } : undefined };
+  if (el?.ore) drop("Aha", randomOre(s.plane, rng), timeline.events.find((e) => e.kind === "ore")?.seq);
+  if (s.oreOnKill) for (const e of timeline.events) {
+    if (e.kind === "kill" && rng() < s.oreOnKill) drop("Kill", randomOre(s.plane, rng), e.seq);
+  }
+  if (trotter && won) drop("Trotter", oreName("Blue"));
+  const report: BattleReport = { kind, won, chance, power, enemy, estimates: true, combat, payments,
+    cleared, hpLost, gold, xp: 0, opponent: s.nodeOpponent, enemies, ores, timeline, saved, trotter, express: tp.express ? express : undefined,
+    elation: el ? { instants: el.instants, ahaSpd: el.ahaSpd, punchlineStart: el.punchlineStart, punchlinePeak: el.punchlinePeak, luckyStrikes: el.luckyStrikes, participants: el.participants, share: el.share, hiddenMmr: el.hiddenMmr, damage: Math.round(el.damage), ore: el.ore } : undefined };
   s = {
     ...s, gold: s.gold + earned, hp: Math.max(0, s.hp - hpLost), streak, last: report, phase: "result",
     bag: [...s.bag, ...ores],
     pendingOres: kind === "Reward" ? [] : s.pendingOres,
     stats: { ...s.stats, goldEarned: s.stats.goldEarned + earned, interest: s.stats.interest + interest, wins: s.stats.wins + (won && kind !== "Reward" ? 1 : 0), losses: s.stats.losses + (won ? 0 : 1), bestStreak: Math.max(s.stats.bestStreak, streak) },
   };
-  if (item) s = addBasics(s, [item]);
-  s = levelUp(s, ASSUMED.xpPerBattle);
+  const record = paymentRecorder(s, payments);
+  if (item) {
+    const index = s.bag.length;
+    s = addBasics(s, [item]);
+    report.item = s.bag[index];
+    record("Encounter", s);
+  }
+  s = levelUp(s, ASSUMED.xpPerBattle, record);
   if (kind !== "Reward") {
     // Trailblaze Power after each combat phase (and Fuel from Express crashes).
     const tsrLevel = tp.bonds.find((b) => b.bond.name === TSR_BOND)?.count ?? placedBondStates(s, pack).find((b) => b.bond.name === TSR_BOND)?.count ?? 0;
-    s = afterCombat(s, pack, tsrLevel, tp.express.collisions);
+    s = afterCombat(s, pack, tsrLevel, express.fuel);
+    record("Trailblaze Power", s, timeline.events);
     s = wishpower(s, pack, won);
+    record("Wishpower", s);
     s = afterFight(s, won);
-    s = itemsAfterFight(s, pack, timeline.kills, rng);
+    s = itemsAfterFight(s, pack, tp, combat.kills, rng, record);
   }
   const finalNode = s.plane === RULES.planes.length - 1 && s.node === nodeKinds(s.plane, s).length - 1;
-  s = ruleAfterFight(s, pack, { kind, won, avLeft: won && timeline.limit ? Math.max(0, timeline.limit - timeline.end) : 0, idle: tp.idle.length + deployed(s).filter((u) => u.npc).length, bonds: tp.bonds.length, groupBonds: tp.bonds.filter((b) => b.bond.category === "Faction" || b.bond.category === "School").length, last: finalNode, falls: timeline.events.filter((e) => e.kind === "fall").length, maxPower: Math.max(0, ...tp.per.map((p) => p.power)) });
+  // What is left on the countdown at the end, penalties included: the battle clock's own sum (0 when the fight had no countdown or ran out).
+  const avLeft = combat.avLeft ?? 0;
+  s = ruleAfterFight(s, pack, { kind, won, avLeft: won ? avLeft : 0, idle: tp.idle.length + deployed(s).filter((u) => u.npc).length, bonds: tp.bonds.length, groupBonds: tp.bonds.filter((b) => b.bond.category === "Faction" || b.bond.category === "School").length, last: finalNode, falls: combat.falls, maxPower: Math.max(0, ...tp.per.map((p) => p.offense)) }, record);
   // Advantage Layout after-fight effects.
   // Safety first: at 0 HP the run is over unless the Safety Mechanism catches it; healing never revives.
   if (adv.includes("safety") && s.hp <= 0 && !(s.advantageUsed ?? []).includes("safety")) s = log({ ...s, hp: 1, advantageUsed: [...(s.advantageUsed ?? []), "safety"] }, "Safety Mechanism: squad HP stays at 1.");
+  record("Safety Mechanism", s);
   if (adv.includes("claims") && s.hp > 0 && s.hp < 50 && !(s.advantageUsed ?? []).includes("claims")) s = log({ ...s, gold: s.gold + 5, advantageUsed: [...(s.advantageUsed ?? []), "claims"] }, "Claims Settlement: +5 gold.");
+  record("Claims Settlement", s);
   if (adv.includes("sustained-combat") && kind !== "Reward" && s.hp > 0) s = heal(s, 2);
+  record("Sustained Combat", s);
   if (adv.includes("basic-armament") && kind === "Boss" && won && s.plane < 2) { const b = randomBasic(pack, rng); if (b) s = log({ ...s, bag: [...s.bag, b] }, `Basic Armament: ${b}.`); }
-  if (adv.includes("victory") && kind === "Boss" && won && s.plane === RULES.planes.length - 1 && (timeline.end <= (timeline.limit ?? 0) - 100)) s = log(heal(s, 40), "Victory Commendation: +40 squad HP.");
-  if (kind !== "Reward") s = fireTriggers(s, pack, "combat", rng);
-  if (kind === "Encounter") s = fireTriggers(s, pack, "encounter", rng);
-  if (kind === "Boss") s = fireTriggers(s, pack, "boss", rng);
+  record("Basic Armament", s);
+  // ASSUMED: a remaining cycle is 100 AV (as for Ultimate Instant) and the listed 40% uses
+  // squad Max HP, including increases from Strategies. Squad HP is a whole number, so 40% of a
+  // Max HP that is not a multiple of 5 is rounded to the nearest. Log only the HP that fit.
+  if (adv.includes("victory") && kind === "Boss" && won && s.plane === RULES.planes.length - 1 && avLeft >= 100) {
+    const healed = heal(s, Math.round(maxHpOf(s) * 0.4));
+    s = log(healed, `Victory Commendation: +${healed.hp - s.hp} squad HP.`);
+  }
+  record("Victory Commendation", s);
+  if (kind !== "Reward") s = fireTriggers(s, pack, "combat", rng, record);
+  if (kind === "Encounter") s = fireTriggers(s, pack, "encounter", rng, record);
+  if (kind === "Boss") s = fireTriggers(s, pack, "boss", rng, record);
+  report.xp = payments.reduce((n, p) => n + (p.xp ?? 0), 0);
   s = log(s, `P${s.plane + 1}-${s.node + 1} ${kind}${s.nodeOpponent ? ` vs ${s.nodeOpponent}` : ""}${trotter ? " (Trotters!)" : ""}: ${won ? "cleared" : `not cleared (−${hpLost} HP)`} · +${earned} gold.`);
   const last = s.plane === RULES.planes.length - 1 && s.node === nodeKinds(s.plane, s).length - 1;
   if (s.hp <= 0) return log({ ...s, phase: "over", result: "defeated" }, "Squad HP hit 0. Run over.");
   if (last) return log({ ...s, phase: "over", result: "cleared" }, `Run cleared with ${s.hp} squad HP.`);
-  return settle(s, pack);
+  return settle(s, pack, record);
 }
 
 /** Go to the next node (or plane). */

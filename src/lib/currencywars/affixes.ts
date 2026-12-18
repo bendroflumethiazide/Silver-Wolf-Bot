@@ -59,7 +59,7 @@ export const AFFIXES: Affix[] = [
   { name: "Overheat Protection", where: "fight", text: "After an on-field ally takes consecutive actions, they have a 24% chance to become Frozen." },
   { name: "Break and Rebuild", where: "fight", text: "After an enemy target is Weakness Broken, action advances by 20% and DMG dealt increases by 40%." },
   { name: "Caught in Recollection", where: "fight", text: "When an ally summons a memosprite, reduces the countdown by 5." },
-  { name: "Malevolent Smirk", where: "fight", text: "After an enemy target attacks, reduces Punchline by 10.", approx: "Elation DMG −20% (Punchline is simulated before the fight)" },
+  { name: "Malevolent Smirk", where: "fight", text: "After an enemy target attacks, reduces Punchline by 10." },
   { name: "Stalled on Repeat", where: "fight", text: "After every 7 action(s) taken by all enemies in total, Stalls all allies. Their next attack can only deal 1 DMG. This effect is dispelled after using 1 attack(s)." },
   { name: "Enemy Incoming", where: "fight", text: "At the start of an enemy target's turn, increases DMG dealt by all enemies by 10%, up to 10 stack(s)." },
   { name: "Squad Life Assassin", where: "fight", text: "Squad Life Assassin will appear in Combat Notes, and its attacks reduce Squad HP by 2." },

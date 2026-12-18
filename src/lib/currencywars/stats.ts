@@ -4,6 +4,7 @@
  * Bond, Plot Armor and in-battle effects aren't added. Base Lucky Strike Rate (5%) and Lucky Strike DMG
  * (100%) are the values the game's Stats Details shows.
  */
+import { RULE_ASSUMED } from "./rules";
 import type { CwPack } from "./sim";
 
 export type StatKey =
@@ -69,15 +70,42 @@ export interface StatRow {
 }
 
 export const BASE_LUCKY_RATE = 5;
+/**
+ * The same base as the rate a fight rolls against (0.05). It enters combat in one place: the resolved fighter's rate
+ * (fight/squad.ts), for every eligible character, and nowhere after that.
+ */
+export const BASE_LUCKY = BASE_LUCKY_RATE / 100;
 export const BASE_LUCKY_DMG = 100;
 
-/** Highest star the character's page lists (3, or 4 for a few). */
-export const maxStars = (pack: CwPack, name: string) => Math.max(3, pack.info?.[name]?.onField.length ?? 3);
+/** A missing fourth value borrows only that field's third value (ASSUMED). Zero is data. */
+export function starField(values: readonly number[] | undefined, stars: number) {
+  const value = values?.[stars - 1];
+  if (value !== undefined) return { value, source: "page" as const };
+  if (stars === 4 && values?.[2] !== undefined) return { value: values[2], source: "ASSUMED third star" as const };
+  return { value: 0, source: "MISSING" as const };
+}
+
+/** Only positional Strength uses the ASSUMED multiplier when a fourth value is absent. */
+export function starStrength(values: readonly number[] | undefined, stars: number) {
+  const field = starField(values, stars);
+  return field.source === "ASSUMED third star"
+    ? { value: field.value * RULE_ASSUMED.fourStar, source: "ASSUMED fourth Strength" as const }
+    : field;
+}
+
+/** A page can give a fourth SPD or Off-Field value without a fourth On-Field Strength. */
+export function maxStars(pack: CwPack, name: string) {
+  const i = pack.info?.[name];
+  return [i?.onField, i?.offField, i?.hp, i?.spd, i?.healing, i?.shield].some((a) => a?.[3] !== undefined) ? 4 : 3;
+}
 
 export function characterStats(pack: CwPack, name: string, stars: number, items: string[] = []): StatRow[] {
   const info = pack.info?.[name];
-  const i = Math.max(0, stars - 1);
-  const at = (arr: number[] | undefined) => (arr?.length ? arr[Math.min(i, arr.length - 1)] : 0);
+  const on = starStrength(info?.onField, stars), off = starStrength(info?.offField, stars);
+  const spd = starField(info?.spd, stars), hp = starField(info?.hp, stars);
+  const healing = starField(info?.healing, stars), shield = starField(info?.shield, stars);
+  const baseLabel = (label: string, field: ReturnType<typeof starStrength> | ReturnType<typeof starField>) =>
+    field.source.startsWith("ASSUMED") ? `${label} (${field.source})` : label;
   const b = itemBoosts(pack, items);
   const v = (k: StatKey) => b[k] ?? 0;
   const scaled = (key: StatKey, label: string, base: number, baseLabel: string, boostLabel: string): StatRow => ({
@@ -89,8 +117,8 @@ export function characterStats(pack: CwPack, name: string, stars: number, items:
     parts: [...(base !== null ? [{ label: baseLabel, value: base, percent: true }] : []), { label: boostLabel, value: v(key), boost: true, percent: true }],
   });
   const rows: StatRow[] = [
-    scaled("onField", "On-Field Strength", at(info?.onField), "Base On-Field Strength", "On-Field Strength Boost"),
-    scaled("offField", "Off-Field Strength", at(info?.offField), "Base Off-Field Strength", "Increases Off-Field Strength"),
+    scaled("onField", "On-Field Strength", on.value, baseLabel("Base On-Field Strength", on), "On-Field Strength Boost"),
+    scaled("offField", "Off-Field Strength", off.value, baseLabel("Base Off-Field Strength", off), "Increases Off-Field Strength"),
     {
       key: "dmgAmp", label: "DMG Amplification", total: v("dmgAmp"), percent: true,
       parts: ([["dmgAmp", "DMG Amplification"], ["basicAmp", "Basic ATK DMG Amplification"], ["skillAmp", "Skill DMG Amplification"], ["ultAmp", "Ultimate DMG Amplification"], ["fuaAmp", "Follow-Up ATK DMG Amplification"], ["dotAmp", "DoT Amplification"], ["breakAmp", "Break DMG Amplification"], ["elationAmp", "Elation DMG Amplification"]] as [StatKey, string][])
@@ -99,10 +127,10 @@ export function characterStats(pack: CwPack, name: string, stars: number, items:
     added("mitigation", "DMG Mitigation", null, "", "DMG Mitigation"),
     added("luckyRate", "Lucky Strike Rate", BASE_LUCKY_RATE, "Base Lucky Strike Rate", "Lucky Strike Rate Boost"),
     added("luckyDmg", "Lucky Strike DMG", BASE_LUCKY_DMG, "Base Lucky Strike DMG", "Lucky Strike DMG Boost"),
-    added("spdAmp", "SPD Amplification", at(info?.spd), "Base SPD Amplification", "SPD Amplification Boost"),
-    scaled("healing", "Healing Strength", at(info?.healing), "Base Healing Strength", "Increases Healing Strength"),
-    scaled("shield", "Shield Strength", at(info?.shield), "Base Shield Strength", "Increases Shield Strength"),
-    added("hpAmp", "HP Amplification", at(info?.hp), "Base HP Amplification", "HP Amplification Boost"),
+    added("spdAmp", "SPD Amplification", spd.value, baseLabel("Base SPD Amplification", spd), "SPD Amplification Boost"),
+    scaled("healing", "Healing Strength", healing.value, baseLabel("Base Healing Strength", healing), "Increases Healing Strength"),
+    scaled("shield", "Shield Strength", shield.value, baseLabel("Base Shield Strength", shield), "Increases Shield Strength"),
+    added("hpAmp", "HP Amplification", hp.value, baseLabel("Base HP Amplification", hp), "HP Amplification Boost"),
   ];
   if (v("breakEff")) rows.push(added("breakEff", "Break Efficiency", null, "", "Break Efficiency"));
   if (v("initialEnergy")) rows.push({ key: "initialEnergy", label: "Initial Energy", total: v("initialEnergy"), percent: false, parts: [{ label: "Initial Energy", value: v("initialEnergy"), boost: true, percent: false }] });

@@ -6,6 +6,7 @@
  * simulator's single "strength" number (the weights in EFFECT_WEIGHTS) and a few unstated values
  * (summons' base SPD, the share of damage a summon deals) are stated assumptions (SUMMON_ASSUMED).
  */
+import { helperShare } from "./fight/express";
 import { parseStatLine, type StatKey } from "./stats";
 import { baseItem, isPrivileged } from "./items";
 import { specialItem } from "./specialItems";
@@ -41,8 +42,13 @@ export function powerMult(s: Stats, place: "on" | "off"): number {
 /** DMG multiplier of one action for the battle engine: strength and DMG bonuses only (SPD, HP, Mitigation, Energy and Lucky Strikes are played out in the fight). */
 export function offenseMult(s: Stats, place: "on" | "off"): number {
   const strength = 1 + (place === "on" ? s.on : s.off) + s.str;
-  const soft = s.dmg >= 0 ? s.dmg / (1 + s.dmg / EFFECT_WEIGHTS.softCap) : s.dmg;
-  return Math.max(0, strength) * Math.max(0.1, 1 + soft) * (1 + s.dealt);
+  return Math.max(0, strength) * damageFactor(s.dmg) * (1 + s.dealt);
+}
+
+/** The same ASSUMED DMG Amplification conversion for permanent and earned stats. */
+export function damageFactor(dmg: number): number {
+  const soft = dmg >= 0 ? dmg / (1 + dmg / EFFECT_WEIGHTS.softCap) : dmg;
+  return Math.max(0.1, 1 + soft);
 }
 
 const KEY: Record<StatKey, keyof Stats> = {
@@ -103,8 +109,10 @@ type Dyn = (ctx: ItemCtx) => { self?: Partial<Stats>; squad?: Partial<Stats>; no
 const R = (ctx: ItemCtx) => ctx.rating ?? 0;
 /** Elation Cartridges: "Elation +X% and Elation DMG Amplification +Y%" as a multiplier on the squad's Elation DMG. */
 export const elationCartridge = (items: readonly string[]) => (items.includes("Elation Cartridge+") ? (1 + 0.6 * COMPONENT_ASSUMED.elationWeight) * 1.3 : items.includes("Elation Cartridge") ? (1 + 0.4 * COMPONENT_ASSUMED.elationWeight) * 1.2 : 1);
+/** Hidden MMR thresholds (Silver Wolf LV.999's kit at the first; Awesome Shades at each). */
+export const HIDDEN_MMR_TIERS = [180, 240, 300] as const;
 /** Awesome Shades: DMG Amplification by the Hidden MMR reached (180 / 240 / 300). */
-const shades = (tiers: number[]) => (ctx: ItemCtx) => { const m = ctx.mmr ?? 0; const k = m >= 300 && tiers[2] ? 2 : m >= 240 ? 1 : m >= 180 ? 0 : -1; return k >= 0 ? { self: { dmg: tiers[Math.min(k, tiers.length - 1)] }, note: `Hidden MMR ${m}: +${Math.round(tiers[Math.min(k, tiers.length - 1)] * 100)}% DMG` } : {}; };
+const shades = (tiers: number[]) => (ctx: ItemCtx) => { const m = ctx.mmr ?? 0; const [t0, t1, t2] = HIDDEN_MMR_TIERS; const k = m >= t2 && tiers[2] ? 2 : m >= t1 ? 1 : m >= t0 ? 0 : -1; return k >= 0 ? { self: { dmg: tiers[Math.min(k, tiers.length - 1)] }, note: `Hidden MMR ${m}: +${Math.round(tiers[Math.min(k, tiers.length - 1)] * 100)}% DMG` } : {}; };
 /** Fight effects of Meal Components (The Grand Restaurant) and Hacking Components (Silver Wolf LV.999), from the wiki's Equipment page. */
 export const COMPONENTS: Record<string, Dyn> = {
   "Braised Meatballs": (c) => ({ self: { hp: COMPONENT_ASSUMED.meatballsHp * (c.meal4 ? 2 : 1), dmg: 0.08 * R(c) * 0.5 }, note: `Basic ATK/Skill DMG +${8 * R(c)}% (Restaurant Star Rating ${R(c)}); Max HP grows when hit` }),
@@ -138,7 +146,7 @@ export function itemEffect(pack: CwPack, name: string, ctx: ItemCtx): ItemEffect
       for (const l of sp.lines ?? []) add("self", statLine(l));
       if (dyn) { if (dyn.self) add("self", dyn.self); if (dyn.squad) add("squad", dyn.squad); if (dyn.note) out.notes.push(dyn.note); }
     } else if (sp.stats) add("self", sp.stats);
-    else if (sp.kind === "component" && name !== "Imploding Singularity") add("self", { str: sp.power ?? 0.15 });
+    else if (sp.kind === "component" && name !== "Imploding Singularity" && name !== "Trailblaze's Whistle") add("self", { str: sp.power ?? 0.15 });
     return out;
   }
   // Privileged equipment: the advanced item's second (privileged) values.
@@ -221,23 +229,24 @@ export interface Summon {
   emoji: string;
   /** SPD on the action bar. */
   spd: number;
-  /** Share of the squad's strength it adds (or a fixed strength when `power` is set). */
+  /** Share of the eligible fighters’ offensive contributions, or fixed owner-based damage power. */
   share: number;
+  quintet?: { mult: number; amp: number };
   power?: number;
   /** A real character (Dan Heng • Permansor Terrae): shown with a portrait and stars. */
-  character?: { name: string; cost: number; stars: 1 | 2 | 3; place: "on" | "off" };
+  character?: { sourceUid: number; name: string; cost: number; stars: 1 | 2 | 3 | 4; place: "on" | "off" };
   note: string;
 }
 
 export const SUMMON_ASSUMED = {
-  crimsonThornsSpd: 200, starskiffSpd: 100, svarogSpd: 90, chimeraSpd: 100, summonSpd: 110, ahaSpd: 100,
+  crimsonThornsSpd: 200, starskiffSpd: 100, svarogSpd: 90, chimeraSpd: 100, summonSpd: 110,
   maxChimeras: 5,
   /** A chimera's strength per star above 1 while the Beast Garden is below 7 (at 7 the wiki gives +150% multiplier and +40 SPD per star). */
   chimeraStarMult: 1.5,
 } as const;
 
 export interface BondCtx {
-  /** Deployed (non-NPC) characters. */
+  /** Eligible characters. base is offensive Strength with equipment, before Bond bonuses. */
   placed: { uid: number; name: string; cost: number; stars: number; items: string[]; place: "on" | "off"; base: number }[];
   /** Nodes entered so far this run (Chimera Energy, Clara's modifications). */
   nodes: number;
@@ -246,8 +255,6 @@ export interface BondCtx {
   /** Chimera Projectors used (more chimeras) and Trick Snacks used (stars above 1). */
   chimeraExtra?: number;
   chimeraStar?: number;
-  /** AV limit of this fight. */
-  av: number;
   boss: boolean;
   storeLevel: number;
   /** Advanced-equipment check (Xianzhou Fleet). */
@@ -289,12 +296,15 @@ export function bondEffect(pack: CwPack, b: BondState, ctx: BondCtx): BondEffect
   const addTo = (s: Partial<Stats>, more: Partial<Stats>, k = 1) => { for (const key of Object.keys(more) as (keyof Stats)[]) s[key] = (s[key] ?? 0) + (more[key] ?? 0) * k; };
   const unit = (uid: number, more: Partial<Stats>) => { const cur = out.perUnit.get(uid) ?? {}; addTo(cur, more); out.perUnit.set(uid, cur); };
   // Constant effects written in the Bond's summary (e.g. DoT "Ally squad gains 20% DMG Mitigation"), then the highest active level.
+  // The Quintet's DMG Amplification is a grant after each attack. Parsing
+  // its stack as a permanent stat as well would pay it before the first turn.
   const [sm, ss] = levelStats(b.bond.summary);
   const [lm, ls] = levelStats(b.active.effect);
+  if (family === "High-Cloud Quintet") {
+    for (const stats of [sm, ss, lm, ls]) delete stats.dmg;
+  }
   addTo(out.members, sm); addTo(out.squad, ss); addTo(out.members, lm); addTo(out.squad, ls);
   const parsed = Object.keys(out.members).length + Object.keys(out.squad).length > 0;
-  const av = ctx.av;
-  const actions = (spd: number) => Math.max(1, Math.floor((av * spd) / 10000));
 
   switch (family) {
     case "DoT": {
@@ -319,9 +329,7 @@ export function bondEffect(pack: CwPack, b: BondState, ctx: BondCtx): BondEffect
     case "High-Cloud Quintet": {
       const steps: [number, number, number, number][] = [[2, 200, 300, 0.1], [3, 250, 600, 0.2], [4, 300, 1200, 0.4], [5, 400, 2400, 0.6]];
       const [, spd, mult, amp] = [...steps].reverse().find(([c]) => lvl >= c) ?? steps[0];
-      const acts = actions(spd);
-      addTo(out.squad, { dmg: amp * Math.min(acts, 6) * 0.5 });
-      out.summons.push({ name: "Quintet Joint", bond: name, emoji: "🎐", spd, share: Math.min(1.2, (mult / 100) * acts * 0.01), note: `${mult}% base DMG; squad +${Math.round(amp * 100)}% DMG Amplification per attack (stacks)` });
+      out.summons.push({ name: "Quintet Joint", bond: name, emoji: "🎐", spd, share: helperShare(mult), quintet: { mult, amp }, note: `${mult}% base DMG; squad +${Math.round(amp * 100)}% DMG Amplification per attack (stacks)` });
       break;
     }
     case "AoE ATK": {
@@ -332,7 +340,10 @@ export function bondEffect(pack: CwPack, b: BondState, ctx: BondCtx): BondEffect
     case "Elation": {
       const stars = lvl >= 8 ? 4 : lvl >= 6 ? 3 : lvl >= 5 ? 2 : 1;
       addTo(out.squad, { str: 0.03 * stars });
-      out.summons.push({ name: "Aha", bond: name, emoji: "🎭", spd: SUMMON_ASSUMED.ahaSpd, share: 0.02 * stars, note: `${stars}★ Aha with ${Math.min(4, stars + 1)} equipment slots buffs the squad` });
+      // Aha is not a generic summon: THEY are the one Aha actor the fight is assembled with (fight/assemble.ts), and
+      // what THEY deal is "Interplay of Tragicomedy", played in the Aha Instant (elation.ts). 2.0.1 also listed a
+      // helper here that attacked with a share of the squad's Strength: a second attacking Aha (defect 7).
+      out.notes.push(`${stars}★ Aha`);
       break;
     }
     case "Twin Dragons' Call": {
@@ -340,8 +351,8 @@ export function bondEffect(pack: CwPack, b: BondState, ctx: BondCtx): BondEffect
       // The wiki's character list doesn't include Dan Heng • Permansor Terrae (he has no page of his own): same cost as Imbibitor Lunae.
       const pt = pack.characters.find((c) => c.name === "Dan Heng • Permansor Terrae") ?? (dhil ? { name: "Dan Heng • Permansor Terrae", cost: dhil.cost } : undefined);
       if (dhil && pt && !mine.some((u) => u.name === pt.name)) {
-        const stars = Math.min(3, dhil.stars) as 1 | 2 | 3;
-        out.summons.push({ name: pt.name, bond: name, emoji: "🐉", spd: 100, share: 0, character: { name: pt.name, cost: pt.cost, stars, place: "off" }, note: `copies ${stars} of Dan Heng • Imbibitor Lunae's equipment` });
+        const stars = dhil.stars as 1 | 2 | 3 | 4;
+        out.summons.push({ name: pt.name, bond: name, emoji: "🐉", spd: 100, share: 0, character: { sourceUid: dhil.uid, name: pt.name, cost: pt.cost, stars, place: "off" }, note: `copies ${stars} of Dan Heng • Imbibitor Lunae's equipment` });
       }
       break;
     }

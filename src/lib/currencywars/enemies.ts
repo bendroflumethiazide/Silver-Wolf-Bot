@@ -12,7 +12,8 @@ import type { CwDifficulty } from "./parse";
 
 export const ENEMY_ASSUMED = {
   /**
-   * Enemy HP = node strength × countdown / 100 × this. Tuned so a scripted player's clear rates stay where they were:
+   * Enemy HP = node strength × the node's own countdown / 100 × this (the countdown before Showdown Impending and
+   * Satisfying Brawl, which change the clock only). Tuned so a scripted player's clear rates stay where they were:
    * 0.95 until 2.0.0 (87% / 66% / 14% at A2 / A4 / A6 over 100 runs each), 1.08 since 2.0.1 read more of each kit's
    * damage (93% / 63% / 16%; A0 98%, A8 0%). The targets are a judgement, not data from the game.
    */

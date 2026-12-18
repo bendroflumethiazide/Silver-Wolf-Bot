@@ -24,7 +24,8 @@ export const ESCAPADE_ASSUMED = {
   weakenedMult: 0.85,
   trotterChance: 0.25,
   trotterMult: 0.6,
-  robot: { spd: 150, mult: 400, plusMult: 800 },
+  /** ASSUMED: the higher-grade dispatch is twice the standard Robot's 400%. */
+  robotPlusMult: 800,
   /** Imploding Singularity: the wiki gives no lowest value; here its bonus can't drop below 0%. */
   singularity: { floor: 0 },
   malfunctionRefreshes: 7,
@@ -437,11 +438,14 @@ export function woofSave(s: RunState): boolean {
 }
 export const spendWoofSave = (s: RunState) => record(patch(s, { savesUsed: [...(s.escapade!.savesUsed ?? []), s.plane] }), "protected you: the failed fight became a Perfect Clear!");
 
-/** Belobog Robot for this fight (Mr. Yang). */
+/** VERIFIED for Mr. Yang's regular plan (voyageCompanions.ts). */
+const ROBOT = { spd: 150, mult: 400 } as const;
+
+/** ASSUMED: designated Nodes are Bosses and the dispatch reuses the regular SPD. */
 export function robotFor(s: RunState, kind: NodeKind): { spd: number; mult: number } | null {
   const v = s.escapade?.variant;
-  if (v === "my-robot" && kind !== "Reward") return { spd: ESCAPADE_ASSUMED.robot.spd, mult: ESCAPADE_ASSUMED.robot.mult };
-  if ((v === "my-robot-node" || v === "my-robot-plus") && kind === "Boss") return { spd: ESCAPADE_ASSUMED.robot.spd, mult: v === "my-robot-plus" ? ESCAPADE_ASSUMED.robot.plusMult : ESCAPADE_ASSUMED.robot.mult };
+  if (v === "my-robot" && kind !== "Reward") return ROBOT;
+  if ((v === "my-robot-node" || v === "my-robot-plus") && kind === "Boss") return v === "my-robot-plus" ? { ...ROBOT, mult: ESCAPADE_ASSUMED.robotPlusMult } : ROBOT;
   return null;
 }
 

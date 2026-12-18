@@ -9,8 +9,9 @@
  *  - Every good's name, description and listed cost.
  * PROVISIONAL (TSR_ASSUMED): which level unlocks each good (apart from the above), the number of stock
  * slots and when stock rolls over, that "Others" goods cost Gold Coins, the Perfect Projector's
- * price (none listed), and how the Express turns into strength in this simulator's combat model.
+ * price (none listed), and how each Express collision is converted to damage (fight/express.ts).
  */
+import { EXPRESS_ASSUMED } from "./fight/express";
 import { gain, log, makeUnit, note, step, units, type RunState } from "./run";
 import { createRng } from "../warp/simulator";
 import type { CwPack } from "./sim";
@@ -32,13 +33,7 @@ export const TSR_ASSUMED = {
   /** "Refresh All" costs 1; its currency (and that of the TP goods) isn't shown in text, assumed Gold. */
   refreshAllCost: 1,
   perfectProjectorCost: 150,
-  /** Express → strength: each 100% of base DMG it deals adds this share of team strength. */
-  expressPer100: 0.01,
-  expressCap: 1.5,
-  /** Light Rail (30% per stack, verified) is up for about half a fight on average. */
-  lightRailUptime: 0.5,
-  /** Strength from the store's stat bonuses: Lucky Strike counts at its base 100% DMG; Mitigation at half. */
-  mitigationWeight: 0.5,
+  ...EXPRESS_ASSUMED,
 } as const;
 
 export type StatKey = "on" | "off" | "dmgAmp" | "mitigation" | "lucky" | "spd";
@@ -221,33 +216,17 @@ export function refreshTsr(s0: RunState, pack: CwPack, level: number): RunState 
   return { ...s, gold: s.gold - TSR_ASSUMED.refreshAllCost, tsr: { ...t, stock: rollStock(pack, t, level, rng) } };
 }
 
-/** The Express in a fight: collisions and the strength it adds. */
-export function expressPower(s: RunState, avLimit: number | null, whistles = 0) {
-  const t = tsrOf(s);
-  if (!t.express && !whistles) return { bonus: 0, collisions: 0, spd: 0, mult: 0, rail: 0 };
-  const spd = t.express >= 4 ? 999 + 200 * t.enh.spd : t.express >= 2 ? 300 + 200 * t.enh.spd : 0;
-  const mult = t.express >= 4 ? 5000 + 5 * t.consumed : t.express === 3 ? 400 + 2.5 * t.consumed : t.express === 2 ? 250 + 2.5 * t.consumed : 250;
-  const av = avLimit ?? 150;
-  const actions = t.express >= 2 ? Math.max(1, Math.floor((av * spd) / 10000)) : t.express === 1 ? 1 : 0;
-  const collisions = actions + whistles;
-  const railCap = 2 * (t.enh.rail + whistles);
-  const rail = Math.min(railCap, collisions);
-  const bonus = Math.min(TSR_ASSUMED.expressCap, (mult / 100) * (t.expressMult ?? 1) * collisions * TSR_ASSUMED.expressPer100) + 0.3 * rail * TSR_ASSUMED.lightRailUptime;
-  return { bonus, collisions, spd, mult, rail };
-}
-
-/** Team-wide shares from bought stats (On-/Off-Field are per position). */
+/** Purchased percentages stay in their own combat channels. */
 export function storeStats(s: RunState) {
   const st = tsrOf(s).stats;
   const pct = (k: StatKey) => (st[k] ?? 0) / 100;
-  return { on: pct("on"), off: pct("off"), team: pct("dmgAmp") + pct("lucky") + pct("spd") + pct("mitigation") * TSR_ASSUMED.mitigationWeight, spd: pct("spd") };
+  return { on: pct("on"), off: pct("off"), dmg: pct("dmgAmp"), lucky: pct("lucky"), spd: pct("spd"), mit: pct("mitigation") };
 }
 
 /** After a combat phase: TP income, Fuel from Express crashes, and new stock. */
-export function afterCombat(s: RunState, pack: CwPack, level: number, collisions: number): RunState {
+export function afterCombat(s: RunState, pack: CwPack, level: number, fuel: number): RunState {
   const t0 = tsrOf(s);
   const income = level >= 2 ? tsrIncome(pack, level) : 0;
-  const fuel = 5 * t0.enh.fuel * collisions;
   if (!income && !fuel && !s.tsr) return s;
   const gainTp = income + fuel;
   const rng = createRng(`${s.seed}:tsr:${s.tick}`);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { hpAt, turnOrder, turnsOf } from "../currencywars/timeline";
-import { profileFactor, simulateFight, type EnemyIn, type FighterIn } from "../currencywars/engine";
+import { elationSummary, hpAt, turnOrder, turnsOf } from "../currencywars/timeline";
+import { profileFactor, simulateFight, type EnemyIn, type FighterIn, type FightIn, type FightOut } from "../currencywars/engine";
 import { activeAffixes, affix, affixStats } from "../currencywars/affixes";
 import { enemyBoost } from "../currencywars/enemies";
 import { bondNames, membersOf, trackedMatches } from "../currencywars/bonds";
@@ -19,7 +19,7 @@ import {
   nodeKind, nodeKinds, objectives, pickStrategy, pickSupply, recipe, refresh, RULES, sell, teamPower, toggleLock, unitItems, unitPower, units, type RunState, pickTea, choosePlotArmor, settle, useSwap, nextInterlude,
 } from "../currencywars/run";
 import { chooseProtagonist, eligible, refreshPlot, refreshPrice, changeProtagonist, plotOf, plotOptions, PLOT_ARMOR_CONFIG } from "../currencywars/plotArmor";
-import { buyTsr, expressPower, refreshTsr, tsrIncome, tsrOf, priceOf, tsrGood, TSR_GOODS } from "../currencywars/trailblazeStore";
+import { buyTsr, refreshTsr, tsrIncome, tsrOf, priceOf, tsrGood, TSR_GOODS } from "../currencywars/trailblazeStore";
 import { COMPANIONS } from "../currencywars/voyageCompanions";
 import { afterFight, boxOptions, openBox, shiftEarlier, SINGULARITY } from "../currencywars/escapade";
 import { COMPONENTS, elationCartridge, EMBLEM_PASSIVE, itemEffect, levelStats, powerMult, zeroStats } from "../currencywars/combat";
@@ -30,129 +30,13 @@ import { KIT_ACTIONS, kitCoverage, kitEffect, starValue } from "../currencywars/
 import { kitScale, profileFor, profileOf, profileSummary, typicalMoves } from "../currencywars/profiles";
 import { describeHits, hasNumbers, hitsTotal, moveSet, MOVES_ASSUMED, readHits, usesNumbers } from "../currencywars/moves";
 import { emptyLayout, lockReason, payRun, resetLayout, syncSeason, unlockNode, advNode } from "../currencywars/advantage";
-import { ahaSpeed, PUNCHLINE, simulateElation, type ElationUnit } from "../currencywars/elation";
+import { ahaSpeed, elationPrep, PUNCHLINE } from "../currencywars/elation";
 import { bondVariants, CW_PACK_SCHEMA, downloadCwPack, withVariants, type CwPack } from "../currencywars/sim";
 import { advise, adviceEffect, outlook, outlookScore, teamLab } from "../currencywars/advisor";
 import { createRng } from "../warp/simulator";
-
-const EQUIP = `==Equipment==
-===Basic Equipment===
-{|class="wikitable tdc1 thc1"
-! width="100px" | Equipment
-! Tags !! Stats
-|-
-| [[File:Equipment Roller Skates.png|50px]]<br />Roller Skates
-| SPD
-| {{Icon|SPD Amplification}} SPD Amplification: 5%
-|-
-| [[File:Equipment Folding Knife.png|50px]]<br />Folding Knife
-| On-Field
-| {{Icon|On Field}} On-Field Strength: 10%
-|}
-
-===Advanced/Privileged Equipment===
-{| class="wikitable"
-! Equipment !! Tags !! Stats !! Effect !! Users !! Synthesis
-|-
-| [[File:Equipment Firestorm Surge.png|50px]]<br />Firestorm Surge
-| Consecutive Action<br />DPS
-| {{Icon|SPD Amplification}} SPD Amplification 10%/20%<br />{{Icon|On Field}} On-Field Strength 25%/50%
-| After each attack by the wearer, their strength increases by 6%/12%.
-| {{Card List|Kafka,Welt|type=Currency Wars Character}}
-| {{nowrap|[[File:Equipment Folding Knife.png|40px]] + [[File:Equipment Roller Skates.png|40px]]}}
-|-
-| [[File:Equipment Anti-Grav Boots.png|50px]]<br />Anti-Grav Boots
-| SPD
-| {{Icon|SPD Amplification}} SPD Amplification: 25%/50%
-| SPD up each turn.
-| {{Card List|Pearl|type=Currency Wars Character}}
-| {{nowrap|[[File:Equipment Roller Skates.png|40px]] + [[File:Equipment Roller Skates.png|40px]]}}
-|}`;
-
-const OPP = `==Difficulty==
-===Stat Modifiers===
-{| class="wikitable"
-!Difficulty Level
-!Enemy Stat Boosts (Planes 1/2/3)
-!Additional Effects
-|-
-! colspan="3" style="text-align: center;"| A0 Black Iron
-|-
-|A0-1
-|
-* Plane 1: ATK 1%/HP 4%/SPD 1%
-* Planes 2/3: ATK 1%/HP 5%/SPD 1%
-|
-* The match starts with a "Precision Disassembly Wrench"
-* Enemy difficulty +1 (1)
-|-
-|A0-2
-|
-* Plane 1: ATK 2%/HP 8%/SPD \`2%
-* Plane 2: ATK 2%/HP 9%/SPD 2%
-* Plane 3: Plane: ATK 2%/HP 11%/SPD 2%
-|
-* Enemy difficulty +1 (2)
-|}
-
-==Bosses==
-{| class="article-table tdc"
-! colspan="2" | Boss
-! Elite Enemies
-! Normal Enemies
-|- id="Strifront Legion"
-| Strifront Legion
-| {{Card|Savage God, Mad King, Incarnation of Strife|show_caption=1|notext=1}}
-| {{Card List|Furiae Praetor; Moonlit Pegasus|delim=;|show_caption=1|notext=1}}
-| {{Card List|Furiae Warrior; Furiae Archer|delim=;|show_caption=1|notext=1}}
-|- id="Everwinter"
-| Everwinter Trade Union
-| {{Card|Cocolia (Complete)|show_caption=1|notext=1}}
-| {{Card List|Silvermane Lieutenant|delim=;}}
-| {{Card List|Silvermane Soldier; Silvermane Gunner|delim=;}}
-|- id="Ironwill"
-| Ironwill Corps
-| {{Card|Alloy Mechatron: King Pom-Pom|show_caption=1|notext=1}}
-| {{Card List|Senior Staff: Team Leader|delim=;}}
-| {{Card List|Grunt: Field Personnel|delim=;}}
-|}`;
-
-const ENV = `==List of Investment Environments==
-{| class="wikitable tdc1"
-! Name !! Effect
-|-
-|{{Icon/Dark|Investment Environment Scent of Gunpowder Icon.png|50}}<br />Scent of Gunpowder
-|Starts with 2 Basic Weapon Box(es).
-|-
-|{{Icon/Dark|X.png|50}}<br />Talent Recruitment
-|Start with 1 random {{Color|#927fe7|4-cost character(s)}}.
-|}`;
-
-const STRAT = `==Investment Strategy by Rarity==
-===Prismatic===
-{| class="wikitable tdc1"
-! Name !! Effect !! Plane of Appearance
-|-
-|{{Icon/Dark|A.png|50}}<br />Interest Rate Increase
-|Gain 25 Gold Coin(s). Your maximum Interest is increased to 10 Gold Coins.
-|Plane 1
-|}
-===Gold===
-{| class="wikitable tdc1"
-! Name !! Effect !! Plane of Appearance
-|-
-|{{Icon/Dark|B.png|50}}<br />Buy-Out
-|You no longer gain Interest. Instantly gain 15 Gold Coins. Gain 4 Experience whenever you enter a new Node.
-|Plane 1, Plane 2
-|}
-===Silver===
-{| class="wikitable tdc1"
-! Name !! Effect !! Plane of Appearance
-|-
-|{{Icon/Dark|C.png|50}}<br />Small Help
-|When a fight ends, gain 1 Gold Coin(s).
-|Plane 1, Plane 2, Plane 3
-|}`;
+// Shared fixtures (moved to fixtures/cw/packs.ts unchanged, so other test files can use them).
+import { at47, autoplay, ENV, EQUIP, fa, fe, OPP, P47, PACK, playFull47, STR, STRAT, u47, waves5 } from "./fixtures/cw/packs";
+import { SCENARIOS, SP } from "./fixtures/cw/scenarios";
 
 const KAFKA = `{{Currency Wars Character Infobox
 |name           = Kafka
@@ -216,84 +100,6 @@ describe("Currency Wars table parsers", () => {
     expect(cleanWikitext("for every {{Color|highlight|nobold=1|10 Gold Coins}} and {{Color|highlight|15%|nobold=1}}")).toBe("for every 10 Gold Coins and 15%");
   });
 });
-
-// A small but complete pack: 2 characters per cost so shops and supplies always have something.
-const NAMES: [string, number, "on" | "off" | "both"][] = [
-  ["Welt", 1, "both"], ["Pearl", 1, "off"], ["Natasha", 2, "off"], ["Robin", 2, "on"], ["Feixiao", 3, "on"], ["Luocha", 3, "both"],
-  ["Serval", 4, "on"], ["Huohuo", 4, "off"], ["Kafka", 5, "on"], ["Jade", 5, "off"], ["Aeon ★ Aha", 7, "on"],
-];
-const STR: Record<number, number[]> = { 1: [100, 160, 220], 2: [125, 200, 275], 3: [150, 240, 330], 4: [175, 280, 500], 5: [200, 320, 2000], 7: [175, 280, 385] };
-const eq = parseEquipment(EQUIP);
-const PACK: CwPack = {
-  schema: 2, season: "Test", version: "4.7",
-  characters: NAMES.map(([name, cost]) => ({ name, cost })),
-  bonds: [
-    { name: "Stellaron Hunters", category: "Faction", members: ["Kafka", "Welt", "Pearl"], summary: "", levels: [{ count: 2, effect: "a", tier: "bronze" }, { count: 3, effect: "b", tier: "gold" }] },
-    { name: "Heal", category: "School", members: ["Natasha", "Luocha", "Huohuo"], summary: "", levels: [{ count: 2, effect: "c", tier: "silver" }] },
-  ],
-  odds: [[1, [1, 0, 0, 0, 0]], [2, [1, 0, 0, 0, 0]], [3, [1, 0, 0, 0, 0]], [4, [0.65, 0.25, 0.1, 0, 0]], [5, [0.45, 0.33, 0.2, 0.02, 0]], [6, [0.3, 0.4, 0.25, 0.05, 0]], [7, [0.19, 0.3, 0.4, 0.1, 0.01]], [8, [0.18, 0.25, 0.32, 0.22, 0.03]], [9, [0.15, 0.2, 0.25, 0.3, 0.1]], [10, [0.05, 0.1, 0.2, 0.4, 0.25]]].map(([level, odds]) => ({ level: level as number, odds: odds as number[] })),
-  oddsFrom: "test",
-  equipment: {
-    ...eq,
-    emblems: [
-      { name: "Stellaron Hunters Emblem", bond: "Stellaron Hunters", stats: ["DMG Mitigation 15%"], effect: 'Grants wearer the "Stellaron Hunters" Bond.', users: [], recipe: ["Red Gem", "Folding Knife"] },
-      { name: "Heal Emblem", bond: "Heal", stats: [], effect: 'Grants the wearer the "Heal" Bond.', users: [], recipe: null },
-    ],
-    gems: [
-      { name: "Red Gem", effect: "Used to synthesize Faction Emblems.", recipes: [] },
-      { name: "Blue Gem", effect: "Used to synthesize School Emblems.", recipes: [] },
-      { name: "Wealth Gem", effect: "Owning a Gem increases the team size limit by 1.", recipes: [["Red Gem", "Red Gem"], ["Red Gem", "Blue Gem"]] },
-    ],
-  },
-  environments: parseEnvironments(ENV),
-  strategies: parseStrategies(STRAT),
-  opponents: parseOpponents(OPP),
-  difficulty: parseDifficulty(OPP),
-  info: Object.fromEntries(NAMES.map(([name, cost, field]) => [name, { cost, field, roles: [], bonds: [], onField: field === "off" ? [100, 160, 220] : STR[cost], offField: field === "on" ? [0, 0, 0] : STR[cost], hp: [0, 30, 60] }])),
-  fetchedAt: "2026-11-26", source: "test", license: "test",
-};
-
-/** Plays a run with a simple, sensible policy; returns the final state. */
-function autoplay(seed: string, rank = "A0-1", smart = true): RunState {
-  let s = newRun(PACK, seed, rank);
-  for (let guard = 0; guard < 600 && s.phase !== "over"; guard++) {
-    if (s.phase === "environment") s = chooseEnvironment(s, PACK, 0);
-    else if (s.phase === "teaBreak") s = pickTea(s, PACK, 0);
-    else if (s.phase === "plotArmor") {
-      const cur = s.plotArmor!.current!;
-      s = cur.uid === undefined ? chooseProtagonist(s, PACK, eligible(s)[0].uid) : choosePlotArmor(s, PACK, 0);
-    }
-    else if (s.phase === "strategy") s = pickStrategy(s, PACK, 0);
-    else if (s.phase === "supply") { const n = pickSupply(s, PACK, 0); s = n.phase === "supply" ? skipSupply(n, PACK) : n; }
-    else if (s.phase === "encounter") s = { ...s, phase: "prep", encounter: "easy" };
-    else if (s.phase === "result") s = advance(s, PACK);
-    else {
-      if (smart) {
-        while (s.level < 8 && s.gold >= s.xpCost + 6) { const n = buyXp(s); if (n === s) break; s = n; }
-        s.shop.forEach((slot, i) => { if (slot && s.gold - slot.cost >= 4) s = buy(s, PACK, i); });
-        for (let i = 0; i < s.bench.length; i++) {
-          const u = s.bench[i];
-          if (!u || !PACK.info![u.name]) continue;
-          const zone = PACK.info![u.name].field === "off" ? "off" : "on";
-          const free = s[zone].findIndex((x) => !x);
-          if (free >= 0) s = moveUnit(s, { zone: "bench", index: i }, { zone, index: free });
-        }
-        for (let g = 0; g < 20; g++) { const i = s.bag.findIndex((x) => /Crystal Ore/.test(x)); if (i < 0) break; const n = openOre(s, PACK, i); if (n.bag.length >= s.bag.length && n.gold === s.gold) break; s = n; }
-        for (let g = 0; g < 20; g++) {
-          const bi = s.bag.findIndex((x) => !/Crystal Ore/.test(x));
-          const target = deployed(s).find((u) => u.items.length < 3);
-          if (bi < 0 || !target) break;
-          const spot = (["on", "off"] as const).map((z) => ({ zone: z, index: s[z].findIndex((x) => x?.uid === target.uid) })).find((x) => x.index >= 0)!;
-          const n = equip(s, PACK, bi, spot);
-          if (n.bag.length >= s.bag.length) break;
-          s = n;
-        }
-      }
-      s = battle(s, PACK);
-    }
-  }
-  return s;
-}
 
 describe("variant bonds", () => {
   const b = (name: string) => ({ name, category: "Faction", members: ["A"], summary: "", levels: [] });
@@ -393,7 +199,8 @@ describe("Currency Wars run simulator", () => {
     expect(unitPower(s.on[0]!, "off", PACK)).toBe(0);
     expect(unitPower(s.on[0]!, "on", PACK)).toBeGreaterThan(0);
     const moved = moveUnit(s, { zone: "on", index: 0 }, { zone: "off", index: 0 });
-    expect(teamPower(moved, PACK).idle).toEqual(["Kafka"]);
+    // Pearl's page allows Off-Field only, even though this fixture also lists On-Field Strength.
+    expect(teamPower(moved, PACK).idle).toEqual(["Pearl", "Kafka"]);
     expect(teamPower(s, PACK).bonds.map((b) => b.bond.name)).toEqual(["Stellaron Hunters"]);
   });
 
@@ -557,11 +364,6 @@ describe("emblems, gems and Crystal Ores", () => {
   });
 });
 
-/** A fighter / enemy for engine tests. */
-const fa = (name: string, hit: number, spd = 0, extra: Partial<FighterIn> = {}): FighterIn => ({ name, cost: 3, stars: 2, place: "on", hit, spd, maxHp: 1500, mit: 0, lucky: 0, luckyDmg: 0, ...extra });
-const fe = (name: string, hp: number, extra: Partial<EnemyIn> = {}): EnemyIn => ({ name, hp, atk: 100, spd: 100, wave: 1, ...extra });
-const waves5 = (hp: number) => Array.from({ length: 5 }, (_, i) => fe(`Grunt ${i}`, hp, { wave: i < 3 ? 1 : 2 }));
-
 describe("battle engine: the fight decides the result", () => {
   it("a win ends with every enemy at 0 HP before the countdown; idle allies never act; waves come in turn", () => {
     const tl = simulateFight({ allies: [fa("Kafka", 600), fa("Pearl", 0, 0, { idle: true })], enemies: waves5(200), limit: 300, reviveCost: 15, boss: false }, createRng("w"));
@@ -592,12 +394,51 @@ describe("battle engine: the fight decides the result", () => {
     expect(boss.events.filter((e) => e.kind === "phase")).toHaveLength(2);
     expect(boss.events.some((e) => e.kind === "kill")).toBe(true);
   });
-  it("a killing blow revives the character at once and takes Action Value off the countdown", () => {
-    const tl = simulateFight({ allies: [fa("Glass", 1, 0, { maxHp: 50 })], enemies: [fe("Brute", 1e6, { atk: 500, spd: 200 })], limit: 300, reviveCost: 35, boss: false }, createRng("k"));
+  it("a killing blow revives the character at once and takes Action Value off the countdown; the fight never ends before its last blow", () => {
+    const glass = (limit: number) => simulateFight({ allies: [fa("Glass", 1, 0, { maxHp: 50 })], enemies: [fe("Brute", 1e6, { atk: 500, spd: 200 })], limit, reviveCost: 35, boss: false }, createRng("k"));
+    const tl = glass(300);
     expect(tl.falls).toBeGreaterThan(0);
     expect(tl.penalty).toBe(35 * tl.falls);
-    expect(tl.end).toBeCloseTo(300 - tl.penalty, 5);
     expect(tl.events.some((e) => e.kind === "revive" && e.av === 35)).toBe(true);
+    // Corrected in 3.0 (defect 4). 2.0.1 asserted only `end = limit − penalty` here. That is where a fight ends when
+    // the countdown runs out between two blows, as it does in this one, but the engine also set it when a blow's
+    // penalty was larger than the time left, which put the end before that blow. What holds in both cases: nothing
+    // is left, the end is the last thing recorded, and it is never earlier than `limit − penalty`.
+    const ended = (x: typeof tl) => [x.avLeft, x.events.at(-1)!.kind, Math.max(...x.events.map((e) => e.t)) === x.end];
+    expect(ended(tl)).toEqual([0, "end", true]);
+    expect(tl.end).toBeCloseTo(300 - tl.penalty, 5);
+    // The Brute acts at about 50 and 100: with 140 on the clock the second blow is in time (140 − 35 − 100 ≥ 0) and
+    // uses up what is left. The fight stops at that blow; 2.0.1 moved its end back to 140 − 70 = 70.
+    const spent = glass(140);
+    const lastFall = spent.events.filter((e) => e.kind === "fall").at(-1)!;
+    expect([spent.falls, spent.penalty]).toEqual([2, 70]);
+    expect(ended(spent)).toEqual([0, "end", true]);
+    expect(spent.end).toBe(lastFall.t);
+    expect(spent.end).toBeGreaterThan(140 - spent.penalty);
+  });
+  it("after a won fight, Surplus Value and Cost Control pay for the Action Value the clock shows, penalties included (defect 4)", () => {
+    // A 1-star Welt alone in front of two 3-star healers at A3: he falls once (−35) and the fight is still won.
+    const unit = (uid: number, name: string, stars: 1 | 2 | 3) => ({ uid, name, cost: SP.characters.find((c) => c.name === name)!.cost, stars, items: [] as string[] });
+    const pad = <T,>(list: T[], n: number): (T | null)[] => [...list, ...Array<null>(n).fill(null)].slice(0, n);
+    const rule = (name: string) => ({ name, effect: "", rarity: "Silver" as const, planes: [1, 2, 3] });
+    const s: RunState = {
+      ...SCENARIOS.find((x) => x.name === "main-combat-p1")!.state(), seed: "settle:2", rank: "A3-1", plane: 0, node: 3, hp: 50, gold: 50,
+      on: pad([unit(1, "Welt", 1)], 4), off: pad([unit(2, "Natasha", 3), unit(3, "Luocha", 3)], 6), strategies: [rule("Surplus Value"), rule("Cost Control")],
+    };
+    const after = battle(s, SP);
+    const report = after.last!, tl = report.timeline!;
+    // Worked out from the event list alone.
+    const penalty = tl.events.reduce((n, e) => n + (e.av ?? 0), 0);
+    expect([tl.won, tl.limit, penalty, tl.events.filter((e) => e.kind === "fall").length]).toEqual([true, 300, 35, 1]);
+    const left = tl.limit! - tl.end - penalty;
+    const gold = Math.min(4, Math.floor(left / 30)), hp = Math.min(8, Math.floor(left / 10));
+    // 2.0.1 paid for limit − end, as if the killing blow had cost nothing: 3 gold and 8 HP here.
+    expect([gold, hp]).toEqual([2, 6]);
+    expect([Math.min(4, Math.floor((tl.limit! - tl.end) / 30)), Math.min(8, Math.floor((tl.limit! - tl.end) / 10))]).toEqual([3, 8]);
+    const earned = report.gold.base + report.gold.streak + report.gold.interest + report.gold.drops;
+    expect(after.gold).toBe(s.gold + earned + gold);
+    expect(after.hp).toBe(s.hp - report.hpLost + hp);
+    expect(after.log.some((l) => l === `Surplus Value: +${gold} gold.`)).toBe(true);
   });
   it("sustain protects the clock: mitigation and shields mean fewer knock-downs", () => {
     const foes = () => [fe("Brute", 1e6, { atk: 700, spd: 250 })];
@@ -984,32 +825,6 @@ describe("store refresh", () => {
 
 // --------------------------------------------------------------------------------------------- 4.7: Trailblaze Store, Escapade, Plot Armor
 
-const TSR_MEMBERS: [string, number][] = [["March 7th (The Hunt)", 1], ["Sunday", 2], ["Trailblazer (Elation)", 3], ["Himeko • Nova", 4], ["Dan Heng • Imbibitor Lunae", 5], ["King Pom-Pom", 5]];
-const PHANTASMOON: [string, number][] = [["Sparxie", 2], ["Evanescia", 3], ["Silver Wolf LV.999", 4], ["Ashveil", 4], ["Mortenax Blade", 5]];
-const P47: CwPack = {
-  ...PACK,
-  characters: [...PACK.characters, ...[...TSR_MEMBERS, ...PHANTASMOON].map(([name, cost]) => ({ name, cost }))],
-  bonds: [
-    ...PACK.bonds,
-    { name: "Trailblaze Silver Rail", category: "Faction", members: ["Welt", ...TSR_MEMBERS.map(([n]) => n)], summary: "", levels: [
-      { count: 2, effect: '20 "Trailblaze Power." Astral Express, all aboard!', tier: "bronze" }, { count: 4, effect: '45 "Trailblaze Power." Goods become better.', tier: "silver" },
-      { count: 6, effect: '75 "Trailblaze Power." Goods become better, and Bond-exclusive Components appear.', tier: "gold" }, { count: 8, effect: '125 "Trailblaze Power."', tier: "gold" }, { count: 10, effect: '225 "Trailblaze Power"! Express evolution!', tier: "plat" }] },
-    { name: "Phantasmoon Games: Roll-Call", category: "Faction", members: ["Pearl", "Sunday", ...PHANTASMOON.map(([n]) => n)], summary: "", levels: [
-      { count: 3, effect: "The strongest character performs Roll-Call.", tier: "bronze" }, { count: 5, effect: 'Immediately gains 1 "Imagenae: Plot Armor."', tier: "silver" }, { count: 7, effect: "All characters with Plot Armor perform Roll-Call.", tier: "gold" }] },
-    { name: "Follow-Up ATK", category: "School", members: ["Feixiao", "March 7th (The Hunt)"], summary: "", levels: [{ count: 3, effect: "x", tier: "bronze" }] },
-    { name: "Joint Follow-Up ATK", category: "Plot Armor", members: [], summary: 'Only takes effect on "Follow-Up ATK" characters:', levels: [{ count: 1, effect: "After taking action, there is a 15% chance of advancing action by 100%.", tier: "bronze" }, { count: 2, effect: "KO x2", tier: "gold" }] },
-    { name: "Deliverer", category: "Plot Armor", members: [], summary: 'Become "Deliverer."', levels: [{ count: 1, effect: "Gains all non-independent Bond effects activated by on-field characters.", tier: "gold" }] },
-  ],
-  info: { ...PACK.info, ...Object.fromEntries([...TSR_MEMBERS, ...PHANTASMOON].map(([name, cost]) => [name, { cost, field: "both" as const, roles: [], bonds: [], onField: STR[cost], offField: STR[cost], hp: [0, 30, 60] }])) },
-};
-const u47 = (uid: number, name: string, stars: 1 | 2 | 3 = 1, items: string[] = []) => ({ uid, name, cost: P47.characters.find((c) => c.name === name)!.cost, stars, items });
-/** A run in preparation at a node, with `on` deployed (On-Field first, then Off-Field). */
-function at47(names: string[], extra: Partial<RunState> = {}, opts: { companion?: string; variant?: string } = { companion: "Sundove", variant: "sd-gift" }): RunState {
-  const s = chooseEnvironment(newRun(P47, "t47", "A0-1", opts), P47, 0);
-  const all = names.map((n, i) => u47(500 + i, n));
-  return { ...s, phase: "prep", level: 10, gold: 50, on: [...all.slice(0, 4), ...Array(4).fill(null)].slice(0, 4), off: [...all.slice(4, 10), ...Array(6).fill(null)].slice(0, 6), bench: Array(9).fill(null), bag: [], ...extra };
-}
-
 describe("4.7 Trailblaze Silver Rail: Trailblaze Power and the Trailblaze Store", () => {
   it("TP per combat phase by Bond level comes from the Bond text (20/45/75/125/225)", () => {
     expect([1, 2, 3, 4, 6, 8, 10].map((l) => tsrIncome(P47, l))).toEqual([0, 20, 20, 45, 75, 125, 225]);
@@ -1060,20 +875,23 @@ describe("4.7 Trailblaze Silver Rail: Trailblaze Power and the Trailblaze Store"
     expect(buyTsr({ ...s, tsr: { ...tsrOf(s), tp: 5 } }, P47, "char-Sunday", lvl).note).toMatch(/costs 35/);
   });
 
-  it("the Express fights with you: warp → Forward II → III, Fuel makes TP from crashes", () => {
+  it("played Express collisions: Warp at entry, Forward II → III and Fuel per attack", () => {
     let s = settle(at47(["Welt", "March 7th (The Hunt)", "Sunday", "Trailblazer (Elation)", "Himeko • Nova", "Dan Heng • Imbibitor Lunae"], { plane: 0, node: 3 }), P47);
     s = { ...s, tsr: { ...tsrOf(s), tp: 500 } };
     expect(buyTsr(s, P47, "forward2", 6).note).toMatch(/Needs the Express/);
-    const base = teamPower(s, P47).power;
     s = buyTsr(s, P47, "warp", 6);
-    expect(expressPower(s, 150).collisions).toBe(1);
-    expect(teamPower(s, P47).power).toBeGreaterThan(base);
-    s = buyTsr(buyTsr(buyTsr(s, P47, "forward2", 6), P47, "forward3", 6), P47, "fuel", 6);
-    const ex = expressPower(s, 150);
-    expect(ex.collisions).toBe(4);
+    const warp = battle(s, P47).last!;
+    expect(warp.timeline!.events.filter((e) => e.kind === "collision").map((e) => e.t)).toEqual([0]);
+    expect(warp.express!.collisions).toBe(1);
+    s = buyTsr(s, P47, "forward2", 6);
+    expect(teamPower(s, P47).express).toMatchObject({ level: 2, spd: 300, mult: 275 });
+    s = buyTsr(buyTsr(s, P47, "forward3", 6), P47, "fuel", 6);
+    expect(teamPower(s, P47).express).toMatchObject({ level: 3, spd: 300, mult: 550 });
     const fought = battle(s, P47);
-    // The fight uses the node's whole countdown (two cycles), so the Express crashes in more often than in 150 Action Value.
-    expect(fought.last!.express!.collisions).toBeGreaterThanOrEqual(4);
+    const collisions = fought.last!.timeline!.events.filter((e) => e.kind === "collision");
+    expect(collisions.length).toBeGreaterThan(0);
+    expect(collisions.map((e) => e.t)).toEqual(collisions.map((_, i) => (i + 1) * 10000 / 300));
+    expect(fought.last!.express!.collisions).toBe(collisions.length);
     expect(fought.last!.timeline!.units.some((x) => x.name === "Astral Express")).toBe(true);
     expect(fought.tsr!.tp - s.tsr!.tp).toBe(75 + 5 * fought.last!.express!.collisions);
   });
@@ -1266,7 +1084,10 @@ describe("4.7 Plot Armor", () => {
     const seven = { ...done, off: [...done.off.slice(0, 1), u47(600, "Mortenax Blade"), u47(601, "Sunday"), ...done.off.slice(3)] };
     const pb = (x: RunState) => teamPower(x, P47).per.find((p) => p.uid === 500)!.plot;
     expect(teamPower(seven, P47).rollCall7).toBe(true);
-    expect(pb(seven) - pb(done)).toBeCloseTo(1, 5);
+    // Membership is independent of placement. Only an eligible holder receives the combat bonus.
+    expect(pb(seven)).toBe(0);
+    const placePearl = (x: RunState) => moveUnit(x, { zone: "on", index: 0 }, { zone: "off", index: 0 });
+    expect(pb(placePearl(seven)) - pb(placePearl(done))).toBeCloseTo(1, 5);
   });
 
   it("Bubble Wolf's System, Activate! stops Plot Armor adding enemy difficulty", () => {
@@ -1278,21 +1099,7 @@ describe("4.7 Plot Armor", () => {
   });
 
   it("a whole run with all three systems survives save/load at every step and replays the same", () => {
-    const play = (roundTrip: boolean) => {
-      let s = newRun(P47, "full47", "A0-1", { companion: "Pearliefin", variant: "pf-gifts" });
-      for (let g = 0; g < 600 && s.phase !== "over"; g++) {
-        if (roundTrip) s = JSON.parse(JSON.stringify(s));
-        if (s.phase === "environment") s = chooseEnvironment(s, P47, 0);
-        else if (s.phase === "teaBreak") s = pickTea(s, P47, 0);
-        else if (s.phase === "plotArmor") s = s.plotArmor!.current!.uid === undefined ? chooseProtagonist(s, P47, eligible(s)[0].uid) : choosePlotArmor(s, P47, 0);
-        else if (s.phase === "strategy") s = pickStrategy(s, P47, 0);
-        else if (s.phase === "supply") s = skipSupply(s, P47);
-        else if (s.phase === "encounter") s = { ...s, phase: "prep", encounter: "easy" };
-        else if (s.phase === "result") s = advance(s, P47);
-        else s = battle(settle(s, P47), P47);
-      }
-      return s;
-    };
+    const play = (roundTrip: boolean) => playFull47(roundTrip);
     const a = play(false), b = play(true);
     expect(a.phase).toBe("over");
     expect(b).toEqual(a);
@@ -1594,8 +1401,18 @@ describe("ability labels on character cards", () => {
 
 // --------------------------------------------------------------------------------------------- Elation: Aha Instant, Punchline, Certified Banger, Lucky Strike
 
-const eu = (uid: number, name: string, stars = 2, place: "on" | "off" = "off", power = 400): ElationUnit => ({ uid, name, stars, place, power, spdAmp: 0, lucky: 0, luckyDmg: 0, elation: 0 });
+// These fights are played by the battle engine. Until stage 1 of 3.0 this block tested a forecast (simulateElation)
+// that ran before the fight; the same subjects are asserted here on the fight's own events. The Elation state on its
+// own, the fight-level rules and settlement are tested in cw-fight-elation.test.ts.
 const AHA2 = { star: 2, strength: 0.16, dmg: 0.08, lucky: 0.08, luckyDmg: 0.08, spdAmp: 0 };
+const eu = (name: string, stars = 2, place: "on" | "off" = "off", extra: Partial<FighterIn> = {}): FighterIn => fa(name, 400, 0, { stars: stars as FighterIn["stars"], place, ...extra });
+/** A fight for an Elation squad: `team`, then the Aha actor (the Elation Bond's Aha when `aha` is given). */
+const elationFight = (team: FighterIn[], aha: typeof AHA2 | null, extra: Partial<FightIn> = {}): FightIn => ({
+  allies: [...team, fa("Aha", 0, 0, { summon: { emoji: "🎭", bond: "Elation", spd: 0, ...(aha ? { once: "bond:Elation" } : {}) } })],
+  enemies: [fe("Wall", 1e9, { atk: 1 })], limit: 300, reviveCost: 15, boss: false,
+  elation: { aha: team.length, bond: aha, base: [...team.map(() => 4000), 0], ahaBase: 4000, cartridge: 1 }, ...extra,
+});
+const elationHitsOf = (out: FightOut) => { const ids = new Set(out.effects.filter((x) => x.path === "elation").map((x) => x.id)); return out.events.filter((e) => e.kind === "hit" && ids.has(e.effect ?? "")); };
 
 describe("Elation combat", () => {
   it("uses the wiki formulas: Punchline multiplier and Aha's SPD", () => {
@@ -1605,52 +1422,58 @@ describe("Elation combat", () => {
     expect(ahaSpeed([100], 30, 0.5)).toBe((80 + 20 + 30) * 1.5);
   });
 
-  it("nothing happens without Elation characters or Aha", () => {
-    expect(simulateElation([eu(1, "Kafka")], null, 150, "x").active).toBe(false);
+  it("played in the fight: nothing happens without Elation characters or Aha", () => {
+    expect(elationPrep([{ name: "Kafka", stars: 2, spd: 100 }], null, 150).active).toBe(false);
+    const out = simulateFight({ allies: [fa("Kafka", 400)], enemies: [fe("Wall", 1e9, { atk: 1 })], limit: 150, reviveCost: 15, boss: false }, createRng("x"));
+    expect(out.events.some((e) => ["aha", "elation", "punchline", "banger", "laughter", "ore", "mmr"].includes(e.kind))).toBe(false);
+    expect(out.effects.some((x) => x.path === "elation")).toBe(false);
+    expect(elationSummary(out)).toBeNull();
   });
 
-  it("Aha Instant: Elation Skills in Participant ID order, Aha at 199, Aeon ★ Aha last; Punchline grows during it", () => {
-    const team = [eu(1, "Silver Wolf LV.999", 2, "on"), eu(2, "Sparxie"), eu(3, "Pearl"), eu(4, "Yao Guang"), eu(5, "Aeon ★ Aha", 1, "on")];
-    const r = simulateElation(team, AHA2, 300, "order");
-    expect(r.instants).toBeGreaterThan(0);
-    const first = r.events.find((e) => e.kind === "aha")!;
-    const seq = r.events.filter((e) => e.kind === "elation" && e.t > first.t && e.t < first.t + 1).map((e) => e.who);
-    expect(seq).toEqual(["Pearl", "Yao Guang", "Sparxie", "Aha", "Silver Wolf LV.999", "Aeon ★ Aha"]);
+  it("played in the fight: Aha Instant with Elation Skills in Participant ID order, Aha at 199, Aeon ★ Aha last; Punchline grows during it", () => {
+    const team = [eu("Silver Wolf LV.999", 2, "on"), eu("Sparxie"), eu("Pearl"), eu("Yao Guang"), eu("Aeon ★ Aha", 1, "on")];
+    const out = simulateFight(elationFight(team, AHA2), createRng("order"));
+    expect(elationSummary(out)!.instants).toBeGreaterThan(0);
+    const first = out.events.find((e) => e.kind === "aha")!;
+    const instant = out.events.filter((e) => e.t === first.t && e.seq! > first.seq!);
+    const name = (id?: string) => out.units.find((u) => u.id === id)!.name;
+    expect(instant.filter((e) => e.kind === "elation").map((e) => name(e.from))).toEqual(["Pearl", "Yao Guang", "Sparxie", "Aha", "Silver Wolf LV.999", "Aeon ★ Aha"]);
     // Silver Wolf LV.999 (999) acts after Aha gained Punchline in the same Instant, so her hits count more Punchline than Sparxie's.
-    const inFirst = (who: string) => r.events.find((e) => (e.kind === "hit" || e.kind === "lucky") && e.who === who && /all enemies/.test(e.text) && e.t > first.t && e.t < first.t + 1)!.punchline!;
-    expect(inFirst("Silver Wolf LV.999")).toBeGreaterThan(inFirst("Sparxie"));
+    const punchlineAt = (who: string) => { const skill = instant.find((e) => e.kind === "elation" && name(e.from) === who)!; return [first, ...instant].filter((e) => (e.kind === "punchline" || e.kind === "aha") && e.seq! < skill.seq!).at(-1)!.punchline!; };
+    expect(punchlineAt("Silver Wolf LV.999")).toBe(punchlineAt("Sparxie") + 20);
     // Aeon ★ Aha deals True DMG from the Instant's total.
-    expect(r.events.some((e) => e.who === "Aeon ★ Aha" && /True DMG/.test(e.text))).toBe(true);
+    expect(instant.some((e) => e.kind === "hit" && name(e.from) === "Aeon ★ Aha" && /True DMG/.test(e.text ?? ""))).toBe(true);
   });
 
-  it("after an Instant: Certified Banger for participants, Punchline consumed, then +1 per Elation character", () => {
-    const team = [eu(1, "Sparxie"), eu(2, "Pearl"), eu(3, "Yao Guang")];
-    const r = simulateElation(team, AHA2, 300, "banger");
-    const banger = r.events.find((e) => e.kind === "banger")!;
+  it("played in the fight: after an Instant, Certified Banger for participants, Punchline consumed, then +1 per Elation character", () => {
+    const out = simulateFight(elationFight([eu("Sparxie"), eu("Pearl"), eu("Yao Guang")], AHA2), createRng("banger"));
+    const banger = out.events.find((e) => e.kind === "banger")!;
     expect(banger.text).toMatch(/Certified Banger \d+ → Pearl, Yao Guang, Sparxie \(2 turns\)/);
-    const consumed = r.events.find((e) => e.kind === "punchline" && e.punchline === 0)!;
-    expect(consumed.t).toBeGreaterThan(banger.t);
-    const after = r.events.find((e) => e.kind === "punchline" && e.t > consumed.t)!;
-    expect(after.punchline).toBe(3);
-    expect(r.punchlineStart).toBe(3);
+    const consumed = out.events.find((e) => e.kind === "punchline" && e.punchline === 0)!;
+    expect(consumed.seq).toBe(banger.seq! + 1);
+    const after = out.events[consumed.seq! + 1];
+    expect(after).toMatchObject({ kind: "punchline", punchline: 3, t: consumed.t });
+    expect(elationSummary(out)!.punchlineStart).toBe(3);
   });
 
-  it("Lucky Strike is rolled per hit, separately from Punchline", () => {
-    const sure = simulateElation([{ ...eu(1, "Sparxie"), lucky: 0.95 }], AHA2, 300, "lucky");
-    // Without Aha (whose own hits roll the base 5%), a -100% rate never strikes.
-    const never = simulateElation([{ ...eu(1, "Sparxie"), lucky: -1 }], null, 300, "lucky");
-    expect(sure.luckyStrikes).toBeGreaterThan(10);
-    expect(sure.events.filter((e) => e.lucky).length).toBe(sure.luckyStrikes);
-    expect(never.luckyStrikes).toBe(0);
-    const sameNoAha = simulateElation([{ ...eu(1, "Sparxie"), lucky: 0.95 }], null, 300, "lucky");
-    expect(sameNoAha.punchlinePeak).toBe(never.punchlinePeak);
-    expect(sameNoAha.damage).toBeGreaterThan(never.damage);
+  it("played in the fight: Lucky Strike is rolled per hit, separately from Punchline", () => {
+    const lone = (lucky: number, aha: typeof AHA2 | null) => simulateFight(elationFight([eu("Sparxie", 2, "off", { lucky })], aha), createRng("lucky"));
+    const sure = lone(0.95, AHA2);
+    // Without the Bond's Aha (whose own hits roll the Bond's rate), a -100% rate never strikes.
+    const never = lone(-1, null);
+    expect(elationSummary(sure)!.luckyStrikes).toBeGreaterThan(10);
+    expect(elationHitsOf(sure).filter((e) => e.lucky).length).toBe(elationSummary(sure)!.luckyStrikes);
+    expect(elationSummary(never)!.luckyStrikes).toBe(0);
+    const sameNoAha = lone(0.95, null);
+    expect(elationSummary(sameNoAha)!.punchlinePeak).toBe(elationSummary(never)!.punchlinePeak);
+    expect(elationSummary(sameNoAha)!.damage).toBeGreaterThan(elationSummary(never)!.damage);
   });
 
-  it("Punchline with no Elation Skill users and no Aha: \"Let There Be Laughter\"", () => {
-    const r = simulateElation([eu(1, "Sparkle", 2, "on")], null, 300, "laughter");
-    expect(r.events.some((e) => e.kind === "laughter")).toBe(true);
-    expect(r.participants).toEqual([]);
+  it("played in the fight: Punchline with no Elation Skill users and no Aha is \"Let There Be Laughter\"", () => {
+    const out = simulateFight(elationFight([eu("Sparkle", 2, "on")], null), createRng("laughter"));
+    expect(out.events.some((e) => e.kind === "laughter")).toBe(true);
+    expect(elationSummary(out)!.participants).toEqual([]);
+    expect(out.effects.filter((x) => x.path === "elation").map((x) => x.source)).toContain("Let There Be Laughter");
   });
 });
 
@@ -1664,7 +1487,7 @@ const PE: CwPack = {
 };
 
 describe("Elation in a run", () => {
-  it("Aha descends with 3 basic pieces when the Bond activates, takes equipment, and fights in Aha Instants", () => {
+  it("played in the fight: Aha descends with 3 basic pieces when the Bond activates, takes equipment, and fights in Aha Instants", () => {
     const pe = (uid: number, name: string) => ({ uid, name, cost: PE.characters.find((c) => c.name === name)!.cost, stars: 2 as const, items: [] as string[] });
     let s = at47([], { plane: 1, node: 0, bag: ["Folding Knife"], on: [pe(1, "Silver Wolf LV.999"), pe(2, "Aventurine • Waveflair"), pe(3, "Sparkle"), null], off: [pe(4, "Sparxie"), pe(5, "Yao Guang"), null, null, null, null] });
     expect(ahaStar(s, PE)).toBe(2);
@@ -1676,9 +1499,11 @@ describe("Elation in a run", () => {
     expect(synth.bag).toEqual(["Hacking Console Lv. 1", "Hacking Console Lv. 2"]); // Silver Wolf LV.999 was deployed at 2 stars
     const tp = teamPower(synth, PE);
     expect(tp.elation.active).toBe(true);
-    expect(tp.elationPower).toBeGreaterThan(0);
+    // Before the fight there is only preparation information: who takes part and how fast Aha is.
+    expect(tp.elation).toMatchObject({ participants: ["Yao Guang", "Sparxie", "Aventurine • Waveflair", "Silver Wolf LV.999"], punchlineStart: 4, hiddenMmrStart: 60 });
+    expect(tp.elation.bond).toMatchObject({ star: 2 });
     const fought = battle(synth, PE);
-    const tl = fought.last!.timeline!;
+    const tl = fought.last!.timeline! as FightOut;
     const aha = tl.units.find((u) => u.name === "Aha")!;
     expect(aha.summon).toMatchObject({ bond: "Elation" });
     expect(tl.turns!.some((x) => x.id === aha.id)).toBe(true);
@@ -1686,6 +1511,12 @@ describe("Elation in a run", () => {
     expect(tl.events.some((e) => e.kind === "punchline")).toBe(true);
     expect(fought.last!.elation).toMatchObject({ participants: expect.arrayContaining(["Yao Guang", "Sparxie"]) });
     expect(fought.last!.elation!.instants).toBeGreaterThan(0);
+    // The report is the fight: its Instants are the fight's "aha" events and its Elation DMG the fight's Elation hits.
+    expect(fought.last!.elation!.instants).toBe(tl.events.filter((e) => e.kind === "aha").length);
+    expect(fought.last!.elation!.damage).toBeGreaterThan(0);
+    expect(fought.last!.elation!.damage).toBe(Math.round(elationHitsOf(tl).reduce((n, e) => n + e.amount!, 0)));
+    // Aha is the one attacker the Elation Bond adds (2.0.1 added a second, a helper with a share of the squad's Strength).
+    expect(tl.units.filter((u) => u.summon?.bond === "Elation")).toHaveLength(1);
   });
 
   it("a squad without Elation characters is unchanged", () => {
@@ -2567,7 +2398,8 @@ describe("Bug sweep (1.13.1): fixes found by checking every character, item, pla
     const pt = tp.summons.find((m) => m.name === "Dan Heng • Permansor Terrae")!;
     expect(pt.character).toMatchObject({ name: "Dan Heng • Permansor Terrae", cost: 5, stars: 2, place: "off" });
     // Off-Field Strength = Imbibitor Lunae's On-Field Strength at the same star (wiki: 200 / 320 / 2000 for both).
-    expect(pt.power).toBeCloseTo(unitBase({ uid: 9, name: "Dan Heng • Imbibitor Lunae", cost: 5, stars: 2, items: [] }, "on", real));
+    expect(pt.power).toBe(320);
+    expect(pt.fighter?.ownStrength).toBe(real.info!["Dan Heng • Imbibitor Lunae"].onField[1]);
     expect(infoOf(real, "Dan Heng • Permansor Terrae")).toMatchObject({ field: "off", onField: [100, 160, 200] });
     expect(infoOf(real, "Nobody")).toBeUndefined();
   });
