@@ -11,13 +11,18 @@ export type NodeKind = "Reward" | "Strategy" | "Combat" | "Supply" | "Encounter"
  * A node's countdown in its parts: the node's own Action Value (`base`), what the active affixes add or take
  * (`affix`), and what the fight is given (`limit`). Null for Reward nodes, which have none.
  * The affixes change the clock only: enemy HP is sized from `base` (buildOpposition).
+ *
+ * `base` is the wiki's Action Value for the node, taken whole: it is the entire countdown, not one of two cycles
+ * (RULES.actionValue in run.ts has the evidence; until stage 2 this function doubled it). Each affix is applied once,
+ * to the whole countdown.
  */
-export function countdown(kind: NodeKind, actionValue: readonly number[] | undefined, cycles: number, active: readonly string[]): Countdown | null {
+export function countdown(kind: NodeKind, actionValue: readonly number[] | undefined, active: readonly string[]): Countdown | null {
   if (kind === "Reward") return null;
-  const base = (actionValue?.[kind === "Boss" ? 1 : 0] ?? 150) * cycles;
+  // 150 when a plane has no row: a fallback 2.0.1 chose (ASSUMED), equal to the First Plane's own value. Every plane has a row.
+  const base = actionValue?.[kind === "Boss" ? 1 : 0] ?? 150;
   // Showdown Impending: Boss −30, Encounter +20. Satisfying Brawl: Combat −30, Boss +20.
   const affix = (active.includes("Showdown Impending") ? (kind === "Boss" ? -30 : kind === "Encounter" ? 20 : 0) : 0) + (active.includes("Satisfying Brawl") ? (kind === "Boss" ? 20 : kind === "Combat" || kind === "Strategy" ? -30 : 0) : 0);
-  // The floor of 50 is 2.0.1's own (ASSUMED); no countdown on the wiki comes near it.
+  // The floor of 50 is 2.0.1's own (ASSUMED); the shortest countdown the table and the affixes give is 100 − 30 = 70.
   return { base, affix, limit: Math.max(50, base + affix) };
 }
 

@@ -406,9 +406,13 @@ describe("the report against an independent reading of the events", () => {
     for (const run of WHOLE_RUNS) {
       let n = 0;
       const end = run.play((after, before) => check(`${run.name} #${++n}`, before, after, RUN_PACKS[run.name], t));
-      expect(n, run.name).toBeGreaterThan(10);
+      // Changed in stage 2 (defect 10): this was "more than 10". On the wiki's countdown run-full47 ends after exactly
+      // 10 fights (it was 11) and run-s3-smart after 16 (it was 15), so the same 26 fights are asked for as a total
+      // below and each run must still be a long one.
+      expect(n, run.name).toBeGreaterThanOrEqual(10);
       expect(end.result, run.name).not.toBeNull();
     }
+    expect(t.fights, "fights in the whole runs").toBeGreaterThanOrEqual(26);
     for (const kind of ["Reward", "Strategy", "Combat", "Boss"]) expect(t.kinds[kind] ?? 0, `${kind} nodes in the whole runs`).toBeGreaterThan(0);
     met(t, "kills", "Reward gold", "Streak", "Aha Instant", "Squad HP charged", "countdown ran out");
     expect(Math.min(t.wins, t.losses, t.elation, t.rolls), "won, lost and Elation fights and rolls in the whole runs").toBeGreaterThan(5);
@@ -416,7 +420,9 @@ describe("the report against an independent reading of the events", () => {
 
   it("extra seeds: every node kind, won and lost", () => {
     const t = newTally();
-    for (const [seed, rank, smart] of [["oracle-1", "A0-1", true], ["oracle-2", "A2-1", true], ["oracle-3", "A3-1", true], ["oracle-4", "A2-1", false], ["oracle-5", "A0-1", false]] as const) {
+    // "oracle-7" was added in stage 2 (defect 10): on the wiki's countdown none of the first five runs has a fight in
+    // which a character falls, and this one does. The five are all kept.
+    for (const [seed, rank, smart] of [["oracle-1", "A0-1", true], ["oracle-2", "A2-1", true], ["oracle-3", "A3-1", true], ["oracle-4", "A2-1", false], ["oracle-5", "A0-1", false], ["oracle-7", "A2-1", false]] as const) {
       let n = 0;
       autoplay(seed, rank, smart, (after, before) => check(`${seed} ${rank} #${++n}`, before, after, PACK, t));
     }

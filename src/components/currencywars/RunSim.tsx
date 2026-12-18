@@ -4,6 +4,7 @@ import { ArrowDownToLine, CalendarDays, Lightbulb, Link2, Search, ThumbsUp, Coff
 import { useEffect, useMemo, useRef, useState } from "react";
 import { WolfComment } from "@/components/SilverWolf";
 import { kvGet, kvSet } from "@/lib/db";
+import { cycleText } from "@/lib/currencywars/fight/clock";
 import { loadSavedRun } from "@/lib/currencywars/savedRun";
 import {
   nextNode, ASSUMED, at, autoSpot, battle, buy, buyXp, chooseEnvironment, combineBag, deployed, enemyPower, equip, lineupValue, openOre, units,
@@ -596,7 +597,7 @@ export function RunSim({ pack }: { pack: CwPack }) {
           <div className="glass space-y-3 p-3">
             {prep && (
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-                <span>Next: <b className="text-text">{NODE_LABEL[kind]}</b>{run.nodeOpponent ? ` vs ${run.nodeOpponent}` : ""}{kind !== "Reward" && av ? ` · countdown ${av} Action Value (2 cycles)` : ""}{run.encounter ? ` (${run.encounter})` : ""}</span>
+                <span>Next: <b className="text-text">{NODE_LABEL[kind]}</b>{run.nodeOpponent ? ` vs ${run.nodeOpponent}` : ""}{kind !== "Reward" && av ? ` · countdown ${av} Action Value (${cycleText(av)})` : ""}{run.encounter ? ` (${run.encounter})` : ""}</span>
                 {tp && <span>Strength <b className="text-text">{Math.round(tp.power)}</b>{tp.bonus > 0 && <span className="text-cyan"> (+{Math.round(tp.bonus * 100)}% bonds)</span>} vs enemy <b className="text-text">{Math.round(enemy)}</b> · win chance ≈ <b className={chance >= 0.6 ? "text-ok" : chance >= 0.4 ? "text-amber-300" : "text-bad"}>{Math.round(chance * 100)}%</b></span>}
               </div>
             )}
