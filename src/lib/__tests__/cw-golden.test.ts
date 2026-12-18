@@ -39,7 +39,7 @@ interface Baseline {
 let baselineFile: Baseline | undefined;
 const baseline = (): Baseline => (baselineFile ??= JSON.parse(read("baseline-2.0.1.json")) as Baseline);
 
-// The kit cache in engine.ts lasts as long as the test worker, so the golden build always runs first, whatever tests are selected.
+// Preserve the frozen baseline's build order. Task 8 tests cache independence separately.
 let golden: Golden;
 beforeAll(() => { golden = buildGolden(); }, 120_000);
 

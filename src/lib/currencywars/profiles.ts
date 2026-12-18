@@ -16,13 +16,13 @@ import { fieldOf, type CwCharInfo } from "./parse";
 /** The typical turn move and Ultimate (ATK multiples by star): what a kit uses for a part its page doesn't list. */
 export interface TypicalMoves { turn: number[]; ult: number[] }
 type PackLike = { characters: { name: string; cost: number }[]; info?: Record<string, CwCharInfo> };
-const TYP_MOVES = new WeakMap<object, TypicalMoves>();
+// Both medians depend on the pack's roster as well as its pages. Different pack snapshots can share info.
+const TYP_MOVES = new WeakMap<PackLike, TypicalMoves>();
 const median = (xs: number[]) => { const v = [...xs].sort((a, b) => a - b); return v.length ? (v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2) : 1; };
 const positions = (info: CwCharInfo) => { const f = fieldOf(info); return (f === "both" ? ["on", "off"] : [f]) as ("on" | "off")[]; };
 /** Medians of the turn moves and Ultimates the wiki does give, against one target, at 1/2/3 stars. */
 export function typicalMoves(pack: PackLike): TypicalMoves {
-  const key = pack.info ?? pack;
-  const hit = TYP_MOVES.get(key);
+  const hit = TYP_MOVES.get(pack);
   if (hit) return hit;
   const turn: number[][] = [[], [], []], ult: number[][] = [[], [], []];
   for (const c of pack.characters) {
@@ -35,7 +35,7 @@ export function typicalMoves(pack: PackLike): TypicalMoves {
     }
   }
   const out: TypicalMoves = { turn: turn.map((x) => (x.length ? median(x) : 1)), ult: ult.map((x) => (x.length ? median(x) : 3)) };
-  TYP_MOVES.set(key, out);
+  TYP_MOVES.set(pack, out);
   return out;
 }
 const one = (mult: number): Hit[] => [{ mult, target: "one", count: 1, stat: "ATK", raw: mult }];
@@ -87,11 +87,10 @@ const REF = { limit: 300, spd: 0, boss: true } as const;
 const kitPower = (pack: PackLike, info: CwCharInfo, name: string, stars: number, place: "on" | "off", cost?: number) => profileFactor(profileOf(info, name, stars, place, cost, typicalMoves(pack)), REF);
 
 interface Typical { one: number; growth: Map<string, number[]> }
-const TYPICAL = new WeakMap<object, Typical>();
+const TYPICAL = new WeakMap<PackLike, Typical>();
 /** The typical kit: the median 1-star kit among characters whose page has numbers, and how kits grow per star by cost and position. */
 function typicalOf(pack: PackLike): Typical {
-  const key = pack.info ?? pack;
-  const hit = TYPICAL.get(key);
+  const hit = TYPICAL.get(pack);
   if (hit) return hit;
   const ones: number[] = [];
   const grow = new Map<string, number[][]>();
@@ -111,7 +110,7 @@ function typicalOf(pack: PackLike): Typical {
     }
   }
   const out: Typical = { one: median(ones), growth: new Map([...grow].map(([k, list]) => [k, [0, 1, 2].map((i) => median(list.map((g) => g[i])))])) };
-  TYPICAL.set(key, out);
+  TYPICAL.set(pack, out);
   return out;
 }
 

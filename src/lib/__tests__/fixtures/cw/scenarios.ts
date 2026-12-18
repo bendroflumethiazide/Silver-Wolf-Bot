@@ -14,8 +14,7 @@
  * Everything here is test data. The scenario pack SP extends the test pack P47; its numbers (kit multipliers, the
  * A2-1/A3-1 difficulty rows, the two extra basic items) are fixture values, not wiki data.
  *
- * Order matters: engine.profileFactor keeps a cache keyed by rounded values for the life of the test worker, so a
- * fight's numbers can depend on which fights ran before it. buildGolden() therefore always runs in one fixed order.
+ * Keep the baseline build order for comparison. In 2.0.1 a rounded kit key let earlier fights change later ones.
  */
 import { createHash } from "node:crypto";
 import { teamLab } from "../../../currencywars/advisor";
@@ -582,8 +581,8 @@ export const MEASURE_ORDER = [
 ];
 
 /**
- * Defect 13 shown directly. engine.profileFactor() keeps its result under a key that rounds the enemies' SPD to the
- * nearest 10, but measures with the exact SPD. So whichever SPD is asked first decides the answer for both. The two
+ * Defect 13 probe. In 2.0.1 the key rounded enemy SPD to the nearest 10 while the measurement used exact SPD.
+ * Whichever SPD was asked first decided the answer for both. The two
  * kits fight the same way (`taunt: false` changes nothing) and differ only so each has its own cache entries.
  */
 export function kitCacheOrder() {

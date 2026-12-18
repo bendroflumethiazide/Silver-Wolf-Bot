@@ -6,7 +6,7 @@
   "main-strategy-p1 | Strategy P1-3 A0-1 | lost | cleared 76.7% | end 300 of 300 | kills 3 | falls 0 | penalty 0 | events 30",
   "main-combat-p1-elite | Combat P1-6 A0-1 | won | cleared 100% | end 99.8 of 300 | kills 6 | falls 0 | penalty 0 | events 27",
   "main-reward-p1 | Reward P1-2 A0-1 | won | cleared 100% | end 99.5 of none | kills 4 | falls 0 | penalty 0 | events 12",
-  "main-encounter-easy | Encounter P1-7 A2-1 | won | cleared 100% | end 191.5 of 300 | kills 5 | falls 0 | penalty 0 | events 23",
+  "main-encounter-easy | Encounter P1-7 A2-1 | won | cleared 100% | end 191.5 of 300 | kills 5 | falls 0 | penalty 0 | events 24",
   "main-encounter-hard | Encounter P1-7 A2-1 | won | cleared 100% | end 199.1 of 300 | kills 5 | falls 0 | penalty 0 | events 28",
   "main-boss-p1 | Boss P1-9 A0-1 | won | cleared 100% | end 287.8 of 360 | kills 1 | falls 0 | penalty 0 | events 41",
   "main-boss-p3 | Boss P3-7 A0-1 | won | cleared 100% | end 277.5 of 300 | kills 1 | falls 0 | penalty 0 | events 26",
@@ -29,11 +29,11 @@
   "main-affix-showdown-encounter | Encounter P1-7 A2-1 | won | cleared 100% | end 191.2 of 320 | kills 5 | falls 0 | penalty 0 | events 20",
   "main-affix-brawl-combat | Combat P1-4 A2-1 | won | cleared 100% | end 99.6 of 270 | kills 5 | falls 0 | penalty 0 | events 16",
   "main-affix-brawl-boss | Boss P1-9 A2-1 | won | cleared 100% | end 288.2 of 380 | kills 1 | falls 0 | penalty 0 | events 46",
-  "main-affix-jail | Combat P1-6 A2-1 | won | cleared 100% | end 298.7 of 300 | kills 6 | falls 0 | penalty 0 | events 56",
+  "main-affix-jail | Combat P1-6 A2-1 | won | cleared 100% | end 298.7 of 300 | kills 6 | falls 0 | penalty 0 | events 55",
   "main-lucky-items | Combat P1-6 A2-1 | won | cleared 100% | end 99.9 of 300 | kills 6 | falls 0 | penalty 0 | events 26",
   "main-affix-lost-luck | Combat P1-6 A2-1 | won | cleared 100% | end 192.1 of 300 | kills 6 | falls 0 | penalty 0 | events 36",
-  "main-affix-lead-by-example | Combat P1-6 A2-1 | won | cleared 100% | end 99.7 of 300 | kills 6 | falls 0 | penalty 0 | events 28",
-  "main-affix-time-assassin | Combat P1-4 A2-1 | lost | cleared 27.5% | end 271 of 300 | kills 1 | falls 1 | penalty 29 | events 32",
+  "main-affix-lead-by-example | Combat P1-6 A2-1 | won | cleared 100% | end 182 of 300 | kills 6 | falls 0 | penalty 0 | events 29",
+  "main-affix-time-assassin | Combat P1-4 A2-1 | lost | cleared 27.4% | end 271 of 300 | kills 1 | falls 1 | penalty 29 | events 32",
   "main-ore-on-kill | Combat P1-4 A0-1 | won | cleared 100% | end 98.9 of 300 | kills 5 | falls 0 | penalty 0 | events 17",
   "elation-pearl | Combat P1-6 A0-1 | won | cleared 100% | end 199 of 300 | kills 6 | falls 0 | penalty 0 | events 48",
   "elation-yao-guang | Combat P2-1 A0-1 | lost | cleared 60.8% | end 250 of 250 | kills 3 | falls 0 | penalty 0 | events 79",
@@ -122,7 +122,7 @@
     "main-affix-jail: breaks, dealt, end, ultimates",
     "main-lucky-items: dealt",
     "main-affix-lost-luck: dealt, ultimates",
-    "main-affix-lead-by-example: dealt",
+    "main-affix-lead-by-example: dealt, end",
     "main-affix-time-assassin: cleared, dealt",
     "main-ore-on-kill: bag, dealt, ores",
     "elation-pearl: dealt, elation, power",
@@ -1110,11 +1110,11 @@
     "breaks": 1,
     "cleared": 1,
     "dealt": [
-     15412.917359078116,
-     1881.1234257997705,
-     5023.244667940867,
+     15461.733539041976,
+     1788.7398539089809,
+     5195.874660362893,
      4251.719364003541,
-     2042.4382162265958
+     1913.3756157314995
     ],
     "effects": [
      {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
@@ -1158,18 +1158,19 @@
      {"amount":770.3410758581724,"attack":5,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":8,"t":98.72135599085595,"to":"e2"},
      {"kind":"kill","seq":9,"t":98.72135599085595,"text":"Furiae Archer defeated","to":"e2"},
      {"kind":"wave","seq":10,"t":98.72135599085595,"text":"Wave 2"},
-     {"amount":2042.4382162265958,"attack":6,"effect":"a4:turn","from":"a4","kind":"hit","lucky":false,"seq":11,"t":98.79793479084037,"to":"e3"},
+     {"amount":1913.3756157314995,"attack":6,"effect":"a4:turn","from":"a4","kind":"hit","lucky":false,"seq":11,"t":98.79793479084037,"to":"e3"},
      {"amount":156,"from":"a4","kind":"heal","seq":12,"t":98.79793479084037,"text":"Luocha heals Welt","to":"a2"},
-     {"amount":3679.8503903831825,"attack":7,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":13,"t":98.81138010323048,"to":"e3"},
+     {"amount":3808.912990878279,"attack":7,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":13,"t":98.81138010323048,"to":"e3"},
      {"kind":"kill","seq":14,"t":98.81138010323048,"text":"Furiae Archer defeated","to":"e3"},
-     {"amount":571.8689736203587,"attack":7,"effect":"a3:overkill","from":"a3","kind":"hit","lucky":false,"seq":15,"t":98.81138010323048,"to":"e4"},
-     {"amount":1110.782349941598,"attack":8,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":16,"t":98.81138010323048,"text":"Feixiao: Follow-Up ATK","to":"e4"},
+     {"amount":442.8063731252623,"attack":7,"effect":"a3:overkill","from":"a3","kind":"hit","lucky":false,"seq":15,"t":98.81138010323048,"to":"e4"},
+     {"amount":1018.3987780508083,"attack":8,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":16,"t":98.81138010323048,"text":"Feixiao: Follow-Up ATK","to":"e4"},
      {"amount":1169.7664749127728,"attack":9,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":17,"t":98.984816211625,"to":"e4"},
      {"amount":2344.8858474059116,"attack":10,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":18,"t":191.53032321673192,"to":"e4"},
      {"attack":10,"from":"a2","kind":"break","seq":19,"t":191.53032321673192,"text":"Welt breaks Furiae Archer's Weakness","to":"e4"},
-     {"amount":524.9849607291371,"attack":10,"effect":"a2:break","from":"a2","kind":"hit","lucky":false,"seq":20,"t":191.53032321673192,"to":"e4"},
-     {"kind":"kill","seq":21,"t":191.53032321673192,"text":"Furiae Archer defeated","to":"e4"},
-     {"kind":"end","seq":22,"t":191.53032321673192,"text":"All enemies defeated"}
+     {"amount":697.6149531511636,"attack":10,"effect":"a2:break","from":"a2","kind":"hit","lucky":false,"seq":20,"t":191.53032321673192,"to":"e4"},
+     {"amount":48.81617996385933,"attack":11,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":21,"t":191.53032321673192,"text":"Kafka: Follow-Up ATK","to":"e4"},
+     {"kind":"kill","seq":22,"t":191.53032321673192,"text":"Furiae Archer defeated","to":"e4"},
+     {"kind":"end","seq":23,"t":191.53032321673192,"text":"All enemies defeated"}
     ],
     "falls": 0,
     "kills": 5,
@@ -1205,10 +1206,10 @@
     "affixes": [],
     "allies": [
      {"brk":0,"cost":5,"energy":0,"healingStrength":0,"hit":802.5210084033614,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1800,"mit":0.08,"name":"Kafka","place":"on","plotArmor":false,"profile":{"dot":{"share":0.4,"turns":2},"moves":{"entry":[{"count":2,"mult":8,"raw":8,"stat":"ATK","target":"one"}],"followUp":{"cap":1,"every":1,"hits":[{"count":1,"mult":3,"raw":3,"stat":"ATK","target":"all"}],"ownTurn":false},"turn":[{"count":1,"mult":1.6,"raw":1.6,"stat":"ATK","target":"one"},{"count":1,"mult":0.6,"raw":0.6,"stat":"ATK","target":"adjacent"}],"ult":[{"count":1,"mult":0.8,"raw":0.8,"stat":"ATK","target":"all"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0,"stars":1,"support":0},
-     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":1365.451388888888,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1820,"mit":0.08,"name":"Feixiao","place":"on","plotArmor":false,"profile":{"followUp":{"every":3,"mult":0.8},"ult":{"aoe":false,"cost":100}},"shieldStrength":0,"spd":0,"stars":2,"support":0},
+     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":1251.8870380010405,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1820,"mit":0.08,"name":"Feixiao","place":"on","plotArmor":false,"profile":{"followUp":{"every":3,"mult":0.8},"ult":{"aoe":false,"cost":100}},"shieldStrength":0,"spd":0,"stars":2,"support":0},
      {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":1347.1666983945674,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1300,"mit":0.08,"name":"Welt","place":"on","plotArmor":false,"profile":{"moves":{"assumed":["turn"],"turn":[{"count":1,"mult":1.75,"raw":1.75,"stat":"ATK","target":"one"}],"ult":[{"count":1,"mult":0.9,"raw":0.9,"stat":"ATK","target":"all"},{"count":4,"mult":0.45,"raw":0.45,"stat":"ATK","target":"random"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0.04,"stars":2,"support":0},
      {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":4482.956259426848,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1560,"mit":0.08,"name":"Natasha","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":2204.3137254901962,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1400,"mit":0.08,"name":"Luocha","place":"off","plotArmor":false,"profile":{"heal":0.12},"shieldStrength":0,"spd":0,"stars":1,"support":0}
+     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":2065.0221378874135,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1400,"mit":0.08,"name":"Luocha","place":"off","plotArmor":false,"profile":{"heal":0.12},"shieldStrength":0,"spd":0,"stars":1,"support":0}
     ],
     "boss": false,
     "enemies": [
@@ -1357,10 +1358,10 @@
     "cleared": 1,
     "dealt": [
      19077.16362824446,
-     3073.215176802353,
+     2871.7544945983564,
      5533.936234046123,
-     11551.726149908423,
-     2091.598747624815
+     11885.355908961892,
+     1959.429670775346
     ],
     "effects": [
      {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
@@ -1408,17 +1409,17 @@
      {"amount":650.9341865854863,"attack":7,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":12,"t":99.07492948509753,"text":"Feixiao: Follow-Up ATK","to":"e2"},
      {"kind":"kill","seq":13,"t":99.07492948509753,"text":"Furiae Archer defeated","to":"e2"},
      {"kind":"wave","seq":14,"t":99.07492948509753,"text":"Wave 2"},
-     {"amount":2091.598747624815,"attack":8,"effect":"a4:turn","from":"a4","kind":"hit","lucky":false,"seq":15,"t":99.35505271772854,"to":"e3"},
-     {"amount":1237.2505375703129,"attack":9,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":16,"t":99.7688065636903,"to":"e3"},
+     {"amount":1959.429670775346,"attack":8,"effect":"a4:turn","from":"a4","kind":"hit","lucky":false,"seq":15,"t":99.35505271772854,"to":"e3"},
+     {"amount":1134.348628847551,"attack":9,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":16,"t":99.7688065636903,"to":"e3"},
      {"amount":2303.9924728342635,"attack":10,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":17,"t":191.25851468975623,"to":"e3"},
      {"attack":10,"from":"a2","kind":"break","seq":18,"t":191.25851468975623,"text":"Welt breaks Furiae Archer's Weakness","to":"e3"},
      {"amount":682.7735587044086,"attack":10,"effect":"a2:break","from":"a2","kind":"hit","lucky":false,"seq":19,"t":191.25851468975623,"to":"e3"},
      {"amount":1540.2535402454562,"attack":11,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":20,"t":198.56442910630722,"to":"e3"},
      {"amount":496.0525310287221,"attack":11,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":21,"t":198.56442910630722,"to":"e4"},
-     {"amount":409.6591303459779,"attack":12,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":22,"t":198.56442910630722,"text":"Feixiao: Follow-Up ATK","to":"e3"},
+     {"amount":644.7301159182105,"attack":12,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":22,"t":198.56442910630722,"text":"Feixiao: Follow-Up ATK","to":"e3"},
      {"kind":"kill","seq":23,"t":198.56442910630722,"text":"Furiae Archer defeated","to":"e3"},
-     {"amount":775.3713223005759,"attack":12,"effect":"a1:overkill","from":"a1","kind":"hit","lucky":false,"seq":24,"t":198.56442910630722,"to":"e4"},
-     {"amount":6994.1041339959365,"attack":13,"effect":"a3:turn","from":"a3","kind":"hit","lucky":true,"seq":25,"t":199.07492948509753,"text":"Natasha: Lucky Strike! 6994","to":"e4"},
+     {"amount":441.74156324710816,"attack":12,"effect":"a1:overkill","from":"a1","kind":"hit","lucky":false,"seq":24,"t":198.56442910630722,"to":"e4"},
+     {"amount":7327.733893049404,"attack":13,"effect":"a3:turn","from":"a3","kind":"hit","lucky":true,"seq":25,"t":199.07492948509753,"text":"Natasha: Lucky Strike! 7328","to":"e4"},
      {"kind":"kill","seq":26,"t":199.07492948509753,"text":"Furiae Warrior defeated","to":"e4"},
      {"kind":"end","seq":27,"t":199.07492948509753,"text":"All enemies defeated"}
     ],
@@ -1457,10 +1458,10 @@
     "affixes": [],
     "allies": [
      {"brk":0,"cost":5,"energy":0,"healingStrength":0,"hit":802.5210084033614,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1800,"mit":0.08,"name":"Kafka","place":"on","plotArmor":false,"profile":{"dot":{"share":0.4,"turns":2},"moves":{"entry":[{"count":2,"mult":8,"raw":8,"stat":"ATK","target":"one"}],"followUp":{"cap":1,"every":1,"hits":[{"count":1,"mult":3,"raw":3,"stat":"ATK","target":"all"}],"ownTurn":false},"turn":[{"count":1,"mult":1.6,"raw":1.6,"stat":"ATK","target":"one"},{"count":1,"mult":0.6,"raw":0.6,"stat":"ATK","target":"adjacent"}],"ult":[{"count":1,"mult":0.8,"raw":0.8,"stat":"ATK","target":"all"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0,"stars":1,"support":0},
-     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":1365.451388888888,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1820,"mit":0.08,"name":"Feixiao","place":"on","plotArmor":false,"profile":{"followUp":{"every":3,"mult":0.8},"ult":{"aoe":false,"cost":100}},"shieldStrength":0,"spd":0,"stars":2,"support":0},
+     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":1251.8870380010405,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1820,"mit":0.08,"name":"Feixiao","place":"on","plotArmor":false,"profile":{"followUp":{"every":3,"mult":0.8},"ult":{"aoe":false,"cost":100}},"shieldStrength":0,"spd":0,"stars":2,"support":0},
      {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":1347.1666983945674,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1300,"mit":0.08,"name":"Welt","place":"on","plotArmor":false,"profile":{"moves":{"assumed":["turn"],"turn":[{"count":1,"mult":1.75,"raw":1.75,"stat":"ATK","target":"one"}],"ult":[{"count":1,"mult":0.9,"raw":0.9,"stat":"ATK","target":"all"},{"count":4,"mult":0.45,"raw":0.45,"stat":"ATK","target":"random"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0.04,"stars":2,"support":0},
      {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":4482.956259426848,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1560,"mit":0.08,"name":"Natasha","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":2204.3137254901962,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1400,"mit":0.08,"name":"Luocha","place":"off","plotArmor":false,"profile":{"heal":0.12},"shieldStrength":0,"spd":0,"stars":1,"support":0}
+     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":2065.0221378874135,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1400,"mit":0.08,"name":"Luocha","place":"off","plotArmor":false,"profile":{"heal":0.12},"shieldStrength":0,"spd":0,"stars":1,"support":0}
     ],
     "boss": false,
     "enemies": [
@@ -5829,10 +5830,10 @@
     "cleared": 1,
     "dealt": [
      15325.368558975908,
-     4950.386170292167,
-     3119.4157365245483,
+     4538.663426701217,
+     3811.215665690186,
      784.0021409939127,
-     4432.270426262354
+     4152.193240687667
     ],
     "effects": [
      {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
@@ -5875,14 +5876,14 @@
      {"amount":784.0021409939127,"attack":5,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":7,"t":98.81079632428009,"to":"e2"},
      {"kind":"kill","seq":8,"t":98.81079632428009,"text":"Furiae Warrior defeated","to":"e2"},
      {"kind":"wave","seq":9,"t":98.81079632428009,"text":"Wave 2"},
-     {"amount":4432.270426262354,"attack":6,"effect":"a4:turn","from":"a4","kind":"hit","lucky":true,"seq":10,"t":99.12554643244948,"text":"Luocha: Lucky Strike! 4432","to":"e3"},
-     {"amount":1290.0181803474243,"attack":7,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":true,"seq":11,"t":99.12554643244948,"text":"Feixiao: Follow-Up ATK","to":"e3"},
+     {"amount":4152.193240687667,"attack":6,"effect":"a4:turn","from":"a4","kind":"hit","lucky":true,"seq":10,"t":99.12554643244948,"text":"Luocha: Lucky Strike! 4152","to":"e3"},
+     {"amount":1570.0953659221113,"attack":7,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":true,"seq":11,"t":99.12554643244948,"text":"Feixiao: Follow-Up ATK","to":"e3"},
      {"kind":"kill","seq":12,"t":99.12554643244948,"text":"Furiae Archer defeated","to":"e3"},
-     {"amount":749.1437049008,"attack":7,"effect":"a1:overkill","from":"a1","kind":"hit","lucky":false,"seq":13,"t":99.12554643244948,"to":"e4"},
+     {"amount":299.46978542708007,"attack":7,"effect":"a1:overkill","from":"a1","kind":"hit","lucky":false,"seq":13,"t":99.12554643244948,"to":"e4"},
      {"amount":199.51554406263472,"from":"a4","kind":"heal","seq":14,"t":99.12554643244948,"text":"Luocha heals Feixiao","to":"a1"},
-     {"amount":2911.2242850439425,"attack":8,"effect":"a1:turn","from":"a1","kind":"hit","lucky":true,"seq":15,"t":99.13221508159768,"text":"Feixiao: Lucky Strike! 2911","to":"e4"},
+     {"amount":2669.098275352025,"attack":8,"effect":"a1:turn","from":"a1","kind":"hit","lucky":true,"seq":15,"t":99.13221508159768,"text":"Feixiao: Lucky Strike! 2669","to":"e4"},
      {"amount":1236.3752567492613,"attack":9,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":16,"t":99.68530388001818,"to":"e4"},
-     {"amount":825.5453599157743,"attack":10,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":17,"t":191.20837534014404,"to":"e4"},
+     {"amount":1517.3452890814117,"attack":10,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":17,"t":191.20837534014404,"to":"e4"},
      {"kind":"kill","seq":18,"t":191.20837534014404,"text":"Furiae Archer defeated","to":"e4"},
      {"kind":"end","seq":19,"t":191.20837534014404,"text":"All enemies defeated"}
     ],
@@ -5922,10 +5923,10 @@
     ],
     "allies": [
      {"brk":0,"cost":5,"energy":0,"healingStrength":0,"hit":802.5210084033614,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1800,"mit":0.08,"name":"Kafka","place":"on","plotArmor":false,"profile":{"dot":{"share":0.4,"turns":2},"moves":{"entry":[{"count":2,"mult":8,"raw":8,"stat":"ATK","target":"one"}],"followUp":{"cap":1,"every":1,"hits":[{"count":1,"mult":3,"raw":3,"stat":"ATK","target":"all"}],"ownTurn":false},"turn":[{"count":1,"mult":1.6,"raw":1.6,"stat":"ATK","target":"one"},{"count":1,"mult":0.6,"raw":0.6,"stat":"ATK","target":"adjacent"}],"ult":[{"count":1,"mult":0.8,"raw":0.8,"stat":"ATK","target":"all"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0,"stars":1,"support":0},
-     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":1365.451388888888,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1820,"mit":0.08,"name":"Feixiao","place":"on","plotArmor":false,"profile":{"followUp":{"every":3,"mult":0.8},"ult":{"aoe":false,"cost":100}},"shieldStrength":0,"spd":0,"stars":2,"support":0},
+     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":1251.8870380010405,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1820,"mit":0.08,"name":"Feixiao","place":"on","plotArmor":false,"profile":{"followUp":{"every":3,"mult":0.8},"ult":{"aoe":false,"cost":100}},"shieldStrength":0,"spd":0,"stars":2,"support":0},
      {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":1347.1666983945674,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1300,"mit":0.08,"name":"Welt","place":"on","plotArmor":false,"profile":{"moves":{"assumed":["turn"],"turn":[{"count":1,"mult":1.75,"raw":1.75,"stat":"ATK","target":"one"}],"ult":[{"count":1,"mult":0.9,"raw":0.9,"stat":"ATK","target":"all"},{"count":4,"mult":0.45,"raw":0.45,"stat":"ATK","target":"random"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0.04,"stars":2,"support":0},
      {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":4482.956259426848,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1560,"mit":0.08,"name":"Natasha","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":2204.3137254901962,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1400,"mit":0.08,"name":"Luocha","place":"off","plotArmor":false,"profile":{"heal":0.12},"shieldStrength":0,"spd":0,"stars":1,"support":0}
+     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":2065.0221378874135,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1400,"mit":0.08,"name":"Luocha","place":"off","plotArmor":false,"profile":{"heal":0.12},"shieldStrength":0,"spd":0,"stars":1,"support":0}
     ],
     "boss": false,
     "enemies": [
@@ -6070,10 +6071,10 @@
     "cleared": 1,
     "dealt": [
      10210.575258993445,
-     1700.5008011687723,
+     1831.907486506137,
      2522.584204108232,
      4708.73840557181,
-     2079.5337686605353
+     1948.1270833231706
     ],
     "effects": [
      {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
@@ -6117,9 +6118,9 @@
      {"amount":4244.386487700559,"attack":4,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":8,"t":98.76524551620241,"to":"e3"},
      {"kind":"kill","seq":9,"t":98.76524551620241,"text":"Furiae Archer defeated","to":"e3"},
      {"amount":464.3519178712513,"attack":4,"effect":"a3:overkill","from":"a3","kind":"hit","lucky":false,"seq":10,"t":98.76524551620241,"to":"e4"},
-     {"amount":2079.5337686605353,"attack":5,"effect":"a4:turn","from":"a4","kind":"hit","lucky":false,"seq":11,"t":99.13901237514801,"to":"e4"},
-     {"amount":1076.003647056511,"attack":6,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":12,"t":99.13901237514801,"text":"Feixiao: Follow-Up ATK","to":"e4"},
-     {"amount":624.4971541122613,"attack":7,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":13,"t":99.5653986230027,"to":"e4"},
+     {"amount":1948.1270833231706,"attack":5,"effect":"a4:turn","from":"a4","kind":"hit","lucky":false,"seq":11,"t":99.13901237514801,"to":"e4"},
+     {"amount":986.5126137430778,"attack":6,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":12,"t":99.13901237514801,"text":"Feixiao: Follow-Up ATK","to":"e4"},
+     {"amount":845.3948727630592,"attack":7,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":13,"t":99.5653986230027,"to":"e4"},
      {"kind":"kill","seq":14,"t":99.5653986230027,"text":"Furiae Archer defeated","to":"e4"},
      {"kind":"end","seq":15,"t":99.5653986230027,"text":"All enemies defeated"}
     ],
@@ -6156,10 +6157,10 @@
     ],
     "allies": [
      {"brk":0,"cost":5,"energy":0,"healingStrength":0,"hit":802.5210084033614,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1800,"mit":0.08,"name":"Kafka","place":"on","plotArmor":false,"profile":{"dot":{"share":0.4,"turns":2},"moves":{"entry":[{"count":2,"mult":8,"raw":8,"stat":"ATK","target":"one"}],"followUp":{"cap":1,"every":1,"hits":[{"count":1,"mult":3,"raw":3,"stat":"ATK","target":"all"}],"ownTurn":false},"turn":[{"count":1,"mult":1.6,"raw":1.6,"stat":"ATK","target":"one"},{"count":1,"mult":0.6,"raw":0.6,"stat":"ATK","target":"adjacent"}],"ult":[{"count":1,"mult":0.8,"raw":0.8,"stat":"ATK","target":"all"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0,"stars":1,"support":0},
-     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":1365.451388888888,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1820,"mit":0.08,"name":"Feixiao","place":"on","plotArmor":false,"profile":{"followUp":{"every":3,"mult":0.8},"ult":{"aoe":false,"cost":100}},"shieldStrength":0,"spd":0,"stars":2,"support":0},
+     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":1251.8870380010405,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1820,"mit":0.08,"name":"Feixiao","place":"on","plotArmor":false,"profile":{"followUp":{"every":3,"mult":0.8},"ult":{"aoe":false,"cost":100}},"shieldStrength":0,"spd":0,"stars":2,"support":0},
      {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":1347.1666983945674,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1300,"mit":0.08,"name":"Welt","place":"on","plotArmor":false,"profile":{"moves":{"assumed":["turn"],"turn":[{"count":1,"mult":1.75,"raw":1.75,"stat":"ATK","target":"one"}],"ult":[{"count":1,"mult":0.9,"raw":0.9,"stat":"ATK","target":"all"},{"count":4,"mult":0.45,"raw":0.45,"stat":"ATK","target":"random"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0.04,"stars":2,"support":0},
      {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":4482.956259426848,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1560,"mit":0.08,"name":"Natasha","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":2204.3137254901962,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1400,"mit":0.08,"name":"Luocha","place":"off","plotArmor":false,"profile":{"heal":0.12},"shieldStrength":0,"spd":0,"stars":1,"support":0}
+     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":2065.0221378874135,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1400,"mit":0.08,"name":"Luocha","place":"off","plotArmor":false,"profile":{"heal":0.12},"shieldStrength":0,"spd":0,"stars":1,"support":0}
     ],
     "boss": false,
     "enemies": [
@@ -6565,10 +6566,10 @@
     "cleared": 1,
     "dealt": [
      13940.772354672159,
-     4491.9971665957455,
-     5967.242161304872,
-     3032.055980190463,
-     4119.420551410566
+     4307.412519395567,
+     6050.073045152078,
+     3389.2404820546576,
+     3859.1124918207697
     ],
     "effects": [
      {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
@@ -6613,10 +6614,10 @@
      {"amount":350.5178988121693,"attack":5,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":8,"t":98.67478748701978,"to":"e1"},
      {"kind":"kill","seq":9,"t":98.67478748701978,"text":"Furiae Archer defeated","to":"e1"},
      {"kind":"wave","seq":10,"t":98.67478748701978,"text":"Wave 2"},
-     {"amount":1985.6210622301546,"attack":6,"effect":"a4:turn","from":"a4","kind":"hit","lucky":false,"seq":11,"t":98.69814711110666,"to":"e2"},
-     {"amount":1164.80278907971,"attack":7,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":12,"t":98.69814711110666,"text":"Feixiao: Follow-Up ATK","to":"e2"},
+     {"amount":1860.1487635563094,"attack":6,"effect":"a4:turn","from":"a4","kind":"hit","lucky":false,"seq":11,"t":98.69814711110666,"to":"e2"},
+     {"amount":1067.9263468053118,"attack":7,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":12,"t":98.69814711110666,"text":"Feixiao: Follow-Up ATK","to":"e2"},
      {"kind":"boon","seq":13,"t":99.16871978179552,"text":"Furiae Archer: Get Out of Jail Free Card","to":"e2"},
-     {"amount":4.237237999658419,"attack":8,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":14,"t":99.16871978179552,"to":"e2"},
+     {"amount":226.58597894790182,"attack":8,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":14,"t":99.16871978179552,"to":"e2"},
      {"attack":8,"from":"a3","kind":"break","seq":15,"t":99.16871978179552,"text":"Natasha breaks Furiae Archer's Weakness","to":"e2"},
      {"amount":0,"attack":8,"effect":"a3:break","from":"a3","kind":"hit","lucky":false,"seq":16,"t":99.16871978179552,"to":"e2"},
      {"amount":345.4690785640586,"attack":9,"effect":"e5:enemy","from":"e5","kind":"hit","seq":17,"t":179.78780019791222,"to":"a0"},
@@ -6626,38 +6627,37 @@
      {"amount":219.44069951379424,"attack":12,"effect":"e3:enemy","from":"e3","kind":"hit","seq":21,"t":192.35174945097722,"to":"a2"},
      {"amount":1178.7866607724745,"attack":13,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":22,"t":198.65549725980964,"to":"e3"},
      {"amount":497.92176147680266,"attack":13,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":23,"t":198.65549725980964,"to":"e4"},
-     {"amount":1980.7517496156236,"attack":14,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":true,"seq":24,"t":198.65549725980964,"text":"Feixiao: Follow-Up ATK","to":"e3"},
+     {"amount":1816.0129763824664,"attack":14,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":true,"seq":24,"t":198.65549725980964,"text":"Feixiao: Follow-Up ATK","to":"e3"},
      {"kind":"boon","seq":25,"t":198.67478748701978,"text":"Furiae Archer: Get Out of Jail Free Card","to":"e3"},
-     {"amount":0,"attack":15,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":26,"t":198.67478748701978,"to":"e3"},
-     {"amount":4.877321078575051,"kind":"heal","seq":27,"t":198.67478748701978,"to":"e3"},
-     {"attack":15,"from":"a1","kind":"break","seq":28,"t":198.67478748701978,"text":"Feixiao breaks Furiae Archer's Weakness","to":"e3"},
-     {"amount":0,"attack":15,"effect":"a1:break","from":"a1","kind":"hit","lucky":false,"seq":29,"t":198.67478748701978,"to":"e3"},
-     {"amount":350.5178988121693,"attack":16,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":30,"t":198.67478748701978,"text":"Kafka: Follow-Up ATK","to":"e3"},
-     {"kind":"kill","seq":31,"t":198.67478748701978,"text":"Furiae Archer defeated","to":"e3"},
-     {"amount":2227.1127304257902,"attack":16,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":32,"t":198.67478748701978,"to":"e4"},
-     {"amount":2500.816377535454,"attack":16,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":33,"t":198.67478748701978,"to":"e5"},
-     {"amount":2133.7994891804115,"attack":17,"effect":"a4:turn","from":"a4","kind":"hit","lucky":false,"seq":34,"t":198.69814711110666,"to":"e4"},
-     {"amount":216,"from":"a4","kind":"heal","seq":35,"t":198.69814711110666,"text":"Luocha heals Kafka","to":"a0"},
-     {"kind":"boon","seq":36,"t":199.16871978179552,"text":"Furiae Praetor: Get Out of Jail Free Card","to":"e4"},
-     {"amount":3027.818742190804,"attack":18,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":37,"t":199.16871978179552,"to":"e4"},
-     {"amount":291.9970044091559,"attack":19,"effect":"e5:enemy","from":"e5","kind":"hit","seq":38,"t":269.6350598564926,"to":"a0"},
-     {"amount":328.3574496792579,"attack":20,"effect":"e4:enemy","from":"e4","kind":"hit","seq":39,"t":275.23640564219113,"to":"a0"},
-     {"from":"a2","kind":"ultimate","seq":40,"t":287.5933933011346,"text":"Welt: Ultimate"},
-     {"amount":876.2947470304231,"attack":21,"effect":"a2:ultimate","from":"a2","kind":"hit","lucky":false,"seq":41,"t":287.5933933011346,"to":"e4"},
-     {"kind":"kill","seq":42,"t":287.5933933011346,"text":"Furiae Praetor defeated","to":"e4"},
-     {"amount":1227.152202899691,"attack":21,"effect":"a2:ultimate","from":"a2","kind":"hit","lucky":false,"seq":43,"t":287.5933933011346,"to":"e5"},
-     {"amount":601.6764799383457,"attack":21,"effect":"a2:ultimate","from":"a2","kind":"hit","lucky":false,"seq":44,"t":287.5933933011346,"to":"e5"},
-     {"amount":600.9869926642605,"attack":21,"effect":"a2:ultimate","from":"a2","kind":"hit","lucky":false,"seq":45,"t":287.5933933011346,"to":"e5"},
-     {"amount":655.0891944783541,"attack":21,"effect":"a2:ultimate","from":"a2","kind":"hit","lucky":false,"seq":46,"t":287.5933933011346,"to":"e5"},
-     {"amount":655.846537691304,"attack":21,"effect":"a2:ultimate","from":"a2","kind":"hit","lucky":false,"seq":47,"t":287.5933933011346,"to":"e5"},
-     {"amount":995.924729088243,"attack":22,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":48,"t":287.5933933011346,"text":"Feixiao: Follow-Up ATK","to":"e5"},
-     {"kind":"boon","seq":49,"t":287.5933933011346,"text":"Moonlit Pegasus: Get Out of Jail Free Card","to":"e5"},
-     {"amount":649.1602089781553,"attack":23,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":50,"t":287.5933933011346,"to":"e5"},
-     {"from":"a0","kind":"ultimate","seq":51,"t":298.65549725980964,"text":"Kafka: Ultimate"},
-     {"amount":622.1737386237737,"attack":24,"effect":"a0:ultimate","from":"a0","kind":"hit","lucky":false,"seq":52,"t":298.65549725980964,"to":"e5"},
-     {"amount":254.12100840664937,"attack":25,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":53,"t":298.65549725980964,"to":"e5"},
-     {"kind":"kill","seq":54,"t":298.65549725980964,"text":"Moonlit Pegasus defeated","to":"e5"},
-     {"kind":"end","seq":55,"t":298.65549725980964,"text":"All enemies defeated"}
+     {"amount":159.86145215458214,"attack":15,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":26,"t":198.67478748701978,"to":"e3"},
+     {"attack":15,"from":"a1","kind":"break","seq":27,"t":198.67478748701978,"text":"Feixiao breaks Furiae Archer's Weakness","to":"e3"},
+     {"amount":0,"attack":15,"effect":"a1:break","from":"a1","kind":"hit","lucky":false,"seq":28,"t":198.67478748701978,"to":"e3"},
+     {"amount":350.5178988121693,"attack":16,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":29,"t":198.67478748701978,"text":"Kafka: Follow-Up ATK","to":"e3"},
+     {"kind":"kill","seq":30,"t":198.67478748701978,"text":"Furiae Archer defeated","to":"e3"},
+     {"amount":2227.1127304257902,"attack":16,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":31,"t":198.67478748701978,"to":"e4"},
+     {"amount":2500.816377535454,"attack":16,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":32,"t":198.67478748701978,"to":"e5"},
+     {"amount":1998.96372826446,"attack":17,"effect":"a4:turn","from":"a4","kind":"hit","lucky":false,"seq":33,"t":198.69814711110666,"to":"e4"},
+     {"amount":216,"from":"a4","kind":"heal","seq":34,"t":198.69814711110666,"text":"Luocha heals Kafka","to":"a0"},
+     {"kind":"boon","seq":35,"t":199.16871978179552,"text":"Furiae Praetor: Get Out of Jail Free Card","to":"e4"},
+     {"amount":3162.654503106756,"attack":18,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":36,"t":199.16871978179552,"to":"e4"},
+     {"amount":291.9970044091559,"attack":19,"effect":"e5:enemy","from":"e5","kind":"hit","seq":37,"t":269.6350598564926,"to":"a0"},
+     {"amount":328.3574496792579,"attack":20,"effect":"e4:enemy","from":"e4","kind":"hit","seq":38,"t":275.23640564219113,"to":"a0"},
+     {"from":"a2","kind":"ultimate","seq":39,"t":287.5933933011346,"text":"Welt: Ultimate"},
+     {"amount":876.2947470304231,"attack":21,"effect":"a2:ultimate","from":"a2","kind":"hit","lucky":false,"seq":40,"t":287.5933933011346,"to":"e4"},
+     {"kind":"kill","seq":41,"t":287.5933933011346,"text":"Furiae Praetor defeated","to":"e4"},
+     {"amount":1227.152202899691,"attack":21,"effect":"a2:ultimate","from":"a2","kind":"hit","lucky":false,"seq":42,"t":287.5933933011346,"to":"e5"},
+     {"amount":601.6764799383457,"attack":21,"effect":"a2:ultimate","from":"a2","kind":"hit","lucky":false,"seq":43,"t":287.5933933011346,"to":"e5"},
+     {"amount":600.9869926642605,"attack":21,"effect":"a2:ultimate","from":"a2","kind":"hit","lucky":false,"seq":44,"t":287.5933933011346,"to":"e5"},
+     {"amount":655.0891944783541,"attack":21,"effect":"a2:ultimate","from":"a2","kind":"hit","lucky":false,"seq":45,"t":287.5933933011346,"to":"e5"},
+     {"amount":655.846537691304,"attack":21,"effect":"a2:ultimate","from":"a2","kind":"hit","lucky":false,"seq":46,"t":287.5933933011346,"to":"e5"},
+     {"amount":913.0938452410371,"attack":22,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":47,"t":287.5933933011346,"text":"Feixiao: Follow-Up ATK","to":"e5"},
+     {"kind":"boon","seq":48,"t":287.5933933011346,"text":"Moonlit Pegasus: Get Out of Jail Free Card","to":"e5"},
+     {"amount":731.9910928253613,"attack":23,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":49,"t":287.5933933011346,"to":"e5"},
+     {"from":"a0","kind":"ultimate","seq":50,"t":298.65549725980964,"text":"Kafka: Ultimate"},
+     {"amount":622.1737386237737,"attack":24,"effect":"a0:ultimate","from":"a0","kind":"hit","lucky":false,"seq":51,"t":298.65549725980964,"to":"e5"},
+     {"amount":254.12100840664937,"attack":25,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":52,"t":298.65549725980964,"to":"e5"},
+     {"kind":"kill","seq":53,"t":298.65549725980964,"text":"Moonlit Pegasus defeated","to":"e5"},
+     {"kind":"end","seq":54,"t":298.65549725980964,"text":"All enemies defeated"}
     ],
     "falls": 0,
     "kills": 6,
@@ -6706,10 +6706,10 @@
     ],
     "allies": [
      {"brk":0,"cost":5,"energy":0,"healingStrength":0,"hit":802.5210084033614,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1800,"mit":0.08,"name":"Kafka","place":"on","plotArmor":false,"profile":{"dot":{"share":0.4,"turns":2},"moves":{"entry":[{"count":2,"mult":8,"raw":8,"stat":"ATK","target":"one"}],"followUp":{"cap":1,"every":1,"hits":[{"count":1,"mult":3,"raw":3,"stat":"ATK","target":"all"}],"ownTurn":false},"turn":[{"count":1,"mult":1.6,"raw":1.6,"stat":"ATK","target":"one"},{"count":1,"mult":0.6,"raw":0.6,"stat":"ATK","target":"adjacent"}],"ult":[{"count":1,"mult":0.8,"raw":0.8,"stat":"ATK","target":"all"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0,"stars":1,"support":0},
-     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":1365.451388888888,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1820,"mit":0.08,"name":"Feixiao","place":"on","plotArmor":false,"profile":{"followUp":{"every":3,"mult":0.8},"ult":{"aoe":false,"cost":100}},"shieldStrength":0,"spd":0,"stars":2,"support":0},
+     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":1251.8870380010405,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1820,"mit":0.08,"name":"Feixiao","place":"on","plotArmor":false,"profile":{"followUp":{"every":3,"mult":0.8},"ult":{"aoe":false,"cost":100}},"shieldStrength":0,"spd":0,"stars":2,"support":0},
      {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":1347.1666983945674,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1300,"mit":0.08,"name":"Welt","place":"on","plotArmor":false,"profile":{"moves":{"assumed":["turn"],"turn":[{"count":1,"mult":1.75,"raw":1.75,"stat":"ATK","target":"one"}],"ult":[{"count":1,"mult":0.9,"raw":0.9,"stat":"ATK","target":"all"},{"count":4,"mult":0.45,"raw":0.45,"stat":"ATK","target":"random"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0.04,"stars":2,"support":0},
      {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":4482.956259426848,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1560,"mit":0.08,"name":"Natasha","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":2204.3137254901962,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1400,"mit":0.08,"name":"Luocha","place":"off","plotArmor":false,"profile":{"heal":0.12},"shieldStrength":0,"spd":0,"stars":1,"support":0}
+     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":2065.0221378874135,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1400,"mit":0.08,"name":"Luocha","place":"off","plotArmor":false,"profile":{"heal":0.12},"shieldStrength":0,"spd":0,"stars":1,"support":0}
     ],
     "boss": false,
     "enemies": [
@@ -6856,11 +6856,11 @@
     "breaks": 0,
     "cleared": 1,
     "dealt": [
-     19604.1306827323,
-     2603.190759006375,
+     19970.505489058996,
+     2386.683843279141,
      2136.4196007662485,
      4831.184281173596,
-     2371.6855694167134
+     2221.8176788172486
     ],
     "effects": [
      {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
@@ -6910,14 +6910,14 @@
      {"amount":2252.2219246705336,"attack":6,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":13,"t":95.72555476132459,"to":"e5"},
      {"amount":1183.5794702181588,"attack":7,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":14,"t":98.72963983833324,"to":"e3"},
      {"kind":"kill","seq":15,"t":98.72963983833324,"text":"Furiae Archer defeated","to":"e3"},
-     {"amount":220.70326747573836,"attack":7,"effect":"a1:overkill","from":"a1","kind":"hit","lucky":false,"seq":16,"t":98.72963983833324,"to":"e4"},
+     {"amount":103.90932016503416,"attack":7,"effect":"a1:overkill","from":"a1","kind":"hit","lucky":false,"seq":16,"t":98.72963983833324,"to":"e4"},
      {"amount":4831.184281173596,"attack":8,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":17,"t":98.85706154815853,"to":"e4"},
-     {"amount":1232.9693876453166,"attack":9,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":18,"t":99.79682173044421,"to":"e4"},
+     {"amount":1349.763334956021,"attack":9,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":18,"t":99.79682173044421,"to":"e4"},
      {"kind":"kill","seq":19,"t":99.79682173044421,"text":"Moonlit Pegasus defeated","to":"e4"},
      {"amount":1042.1673274331358,"attack":9,"effect":"a0:turn","from":"a0","kind":"hit","lucky":true,"seq":20,"t":99.79682173044421,"text":"Kafka: Lucky Strike! 1042","to":"e5"},
-     {"amount":1198.908021312478,"attack":10,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":21,"t":99.79682173044421,"text":"Feixiao: Follow-Up ATK","to":"e5"},
-     {"amount":2371.6855694167134,"attack":11,"effect":"a4:turn","from":"a4","kind":"hit","lucky":false,"seq":22,"t":99.93522292457055,"to":"e5"},
-     {"amount":1897.9646274713696,"attack":12,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":23,"t":99.93522292457055,"text":"Kafka: Follow-Up ATK","to":"e5"},
+     {"amount":1099.1950528959478,"attack":10,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":21,"t":99.79682173044421,"text":"Feixiao: Follow-Up ATK","to":"e5"},
+     {"amount":2221.8176788172486,"attack":11,"effect":"a4:turn","from":"a4","kind":"hit","lucky":false,"seq":22,"t":99.93522292457055,"to":"e5"},
+     {"amount":2147.5454864873645,"attack":12,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":23,"t":99.93522292457055,"text":"Kafka: Follow-Up ATK","to":"e5"},
      {"kind":"kill","seq":24,"t":99.93522292457055,"text":"Moonlit Pegasus defeated","to":"e5"},
      {"kind":"end","seq":25,"t":99.93522292457055,"text":"All enemies defeated"}
     ],
@@ -6957,10 +6957,10 @@
     "affixes": [],
     "allies": [
      {"brk":0,"cost":5,"energy":0,"healingStrength":0,"hit":802.5210084033614,"idle":false,"items":2,"lucky":0.25,"luckyDmg":0,"maxHp":1800,"mit":0.08,"name":"Kafka","place":"on","plotArmor":false,"profile":{"dot":{"share":0.4,"turns":2},"moves":{"entry":[{"count":2,"mult":8,"raw":8,"stat":"ATK","target":"one"}],"followUp":{"cap":1,"every":1,"hits":[{"count":1,"mult":3,"raw":3,"stat":"ATK","target":"all"}],"ownTurn":false},"turn":[{"count":1,"mult":1.6,"raw":1.6,"stat":"ATK","target":"one"},{"count":1,"mult":0.6,"raw":0.6,"stat":"ATK","target":"adjacent"}],"ult":[{"count":1,"mult":0.8,"raw":0.8,"stat":"ATK","target":"all"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0,"stars":1,"support":0},
-     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":1365.451388888888,"idle":false,"items":2,"lucky":0.25,"luckyDmg":0,"maxHp":1820,"mit":0.08,"name":"Feixiao","place":"on","plotArmor":false,"profile":{"followUp":{"every":3,"mult":0.8},"ult":{"aoe":false,"cost":100}},"shieldStrength":0,"spd":0,"stars":2,"support":0},
+     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":1251.8870380010405,"idle":false,"items":2,"lucky":0.25,"luckyDmg":0,"maxHp":1820,"mit":0.08,"name":"Feixiao","place":"on","plotArmor":false,"profile":{"followUp":{"every":3,"mult":0.8},"ult":{"aoe":false,"cost":100}},"shieldStrength":0,"spd":0,"stars":2,"support":0},
      {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":1347.1666983945674,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1300,"mit":0.08,"name":"Welt","place":"on","plotArmor":false,"profile":{"moves":{"assumed":["turn"],"turn":[{"count":1,"mult":1.75,"raw":1.75,"stat":"ATK","target":"one"}],"ult":[{"count":1,"mult":0.9,"raw":0.9,"stat":"ATK","target":"all"},{"count":4,"mult":0.45,"raw":0.45,"stat":"ATK","target":"random"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0.04,"stars":2,"support":0},
      {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":4482.956259426848,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1560,"mit":0.08,"name":"Natasha","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":2204.3137254901962,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1400,"mit":0.08,"name":"Luocha","place":"off","plotArmor":false,"profile":{"heal":0.12},"shieldStrength":0,"spd":0,"stars":1,"support":0}
+     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":2065.0221378874135,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1400,"mit":0.08,"name":"Luocha","place":"off","plotArmor":false,"profile":{"heal":0.12},"shieldStrength":0,"spd":0,"stars":1,"support":0}
     ],
     "boss": false,
     "enemies": [
@@ -7108,11 +7108,11 @@
     "breaks": 0,
     "cleared": 1,
     "dealt": [
-     16773.915412953203,
-     2320.2979292267655,
+     17096.002367154328,
+     2127.319160196053,
      6105.152874837128,
      4304.085074395355,
-     2043.1596016827789
+     1914.0514165123693
     ],
     "effects": [
      {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
@@ -7163,12 +7163,12 @@
      {"amount":340.68878771595365,"attack":7,"effect":"e4:enemy","from":"e4","kind":"hit","seq":14,"t":98.35685144771836,"to":"a1"},
      {"amount":977.2678277722844,"attack":8,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":15,"t":99.03630085359327,"to":"e3"},
      {"kind":"kill","seq":16,"t":99.03630085359327,"text":"Furiae Warrior defeated","to":"e3"},
-     {"amount":294.46807954696555,"attack":8,"effect":"a1:overkill","from":"a1","kind":"hit","lucky":false,"seq":17,"t":99.03630085359327,"to":"e4"},
+     {"amount":188.6980287119809,"attack":8,"effect":"a1:overkill","from":"a1","kind":"hit","lucky":false,"seq":17,"t":99.03630085359327,"to":"e4"},
      {"amount":4304.085074395355,"attack":9,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":18,"t":99.37575919809751,"to":"e4"},
-     {"amount":1760.0260509377586,"attack":10,"effect":"a4:turn","from":"a4","kind":"hit","lucky":false,"seq":19,"t":99.37925523892045,"to":"e4"},
+     {"amount":1865.796101772744,"attack":10,"effect":"a4:turn","from":"a4","kind":"hit","lucky":false,"seq":19,"t":99.37925523892045,"to":"e4"},
      {"kind":"kill","seq":20,"t":99.37925523892045,"text":"Moonlit Pegasus defeated","to":"e4"},
-     {"amount":283.13355074502033,"attack":10,"effect":"a4:overkill","from":"a4","kind":"hit","lucky":false,"seq":21,"t":99.37925523892045,"to":"e5"},
-     {"amount":1048.5620219075154,"attack":11,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":22,"t":99.37925523892045,"text":"Feixiao: Follow-Up ATK","to":"e5"},
+     {"amount":48.25531473962542,"attack":10,"effect":"a4:overkill","from":"a4","kind":"hit","lucky":false,"seq":21,"t":99.37925523892045,"to":"e5"},
+     {"amount":961.3533037117878,"attack":11,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":22,"t":99.37925523892045,"text":"Feixiao: Follow-Up ATK","to":"e5"},
      {"amount":156,"from":"a4","kind":"heal","seq":23,"t":99.37925523892045,"text":"Luocha heals Welt","to":"a2"},
      {"amount":1252.9786535070725,"attack":12,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":24,"t":99.49286206008401,"to":"e5"},
      {"amount":321.00840336134456,"attack":12,"effect":"a0:dot","from":"a0","kind":"hit","lucky":false,"seq":25,"t":183.3413649720256,"to":"e5"},
@@ -7179,7 +7179,7 @@
      {"amount":661.8548393590576,"attack":14,"effect":"a2:ultimate","from":"a2","kind":"hit","lucky":false,"seq":30,"t":192.13681561724607,"to":"e5"},
      {"amount":586.5952690638709,"attack":14,"effect":"a2:ultimate","from":"a2","kind":"hit","lucky":false,"seq":31,"t":192.13681561724607,"to":"e5"},
      {"amount":644.7325585871137,"attack":14,"effect":"a2:ultimate","from":"a2","kind":"hit","lucky":false,"seq":32,"t":192.13681561724607,"to":"e5"},
-     {"amount":17.26515450799434,"attack":15,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":33,"t":192.13681561724607,"text":"Kafka: Follow-Up ATK","to":"e5"},
+     {"amount":339.3521087091167,"attack":15,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":33,"t":192.13681561724607,"text":"Kafka: Follow-Up ATK","to":"e5"},
      {"kind":"kill","seq":34,"t":192.13681561724607,"text":"Furiae Praetor defeated","to":"e5"},
      {"kind":"end","seq":35,"t":192.13681561724607,"text":"All enemies defeated"}
     ],
@@ -7224,10 +7224,10 @@
     ],
     "allies": [
      {"brk":0,"cost":5,"energy":0,"healingStrength":0,"hit":802.5210084033614,"idle":false,"items":2,"lucky":0.25,"luckyDmg":0,"maxHp":1800,"mit":0.08,"name":"Kafka","place":"on","plotArmor":false,"profile":{"dot":{"share":0.4,"turns":2},"moves":{"entry":[{"count":2,"mult":8,"raw":8,"stat":"ATK","target":"one"}],"followUp":{"cap":1,"every":1,"hits":[{"count":1,"mult":3,"raw":3,"stat":"ATK","target":"all"}],"ownTurn":false},"turn":[{"count":1,"mult":1.6,"raw":1.6,"stat":"ATK","target":"one"},{"count":1,"mult":0.6,"raw":0.6,"stat":"ATK","target":"adjacent"}],"ult":[{"count":1,"mult":0.8,"raw":0.8,"stat":"ATK","target":"all"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0,"stars":1,"support":0},
-     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":1365.451388888888,"idle":false,"items":2,"lucky":0.25,"luckyDmg":0,"maxHp":1820,"mit":0.08,"name":"Feixiao","place":"on","plotArmor":false,"profile":{"followUp":{"every":3,"mult":0.8},"ult":{"aoe":false,"cost":100}},"shieldStrength":0,"spd":0,"stars":2,"support":0},
+     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":1251.8870380010405,"idle":false,"items":2,"lucky":0.25,"luckyDmg":0,"maxHp":1820,"mit":0.08,"name":"Feixiao","place":"on","plotArmor":false,"profile":{"followUp":{"every":3,"mult":0.8},"ult":{"aoe":false,"cost":100}},"shieldStrength":0,"spd":0,"stars":2,"support":0},
      {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":1347.1666983945674,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1300,"mit":0.08,"name":"Welt","place":"on","plotArmor":false,"profile":{"moves":{"assumed":["turn"],"turn":[{"count":1,"mult":1.75,"raw":1.75,"stat":"ATK","target":"one"}],"ult":[{"count":1,"mult":0.9,"raw":0.9,"stat":"ATK","target":"all"},{"count":4,"mult":0.45,"raw":0.45,"stat":"ATK","target":"random"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0.04,"stars":2,"support":0},
      {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":4482.956259426848,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1560,"mit":0.08,"name":"Natasha","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":2204.3137254901962,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1400,"mit":0.08,"name":"Luocha","place":"off","plotArmor":false,"profile":{"heal":0.12},"shieldStrength":0,"spd":0,"stars":1,"support":0}
+     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":2065.0221378874135,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1400,"mit":0.08,"name":"Luocha","place":"off","plotArmor":false,"profile":{"heal":0.12},"shieldStrength":0,"spd":0,"stars":1,"support":0}
     ],
     "boss": false,
     "enemies": [
@@ -7370,15 +7370,15 @@
    },
    "family": "main",
    "fight": {
-    "avLeft": 200.2926356458338,
+    "avLeft": 117.9612497473596,
     "breaks": 0,
     "cleared": 1,
     "dealt": [
-     19982.992604498664,
-     2481.9479619641425,
+     20146.80463450271,
+     2479.043269274916,
      2837.8902614798517,
      3697.3933214922044,
-     2546.386743660367
+     2385.4794063455497
     ],
     "effects": [
      {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
@@ -7410,7 +7410,7 @@
      {"id":"e4:enemy","owner":"e4","path":"enemy","source":"attack"},
      {"id":"e5:enemy","owner":"e5","path":"enemy","source":"attack"}
     ],
-    "end": 99.7073643541662,
+    "end": 182.0387502526404,
     "events": [
      {"amount":3505.1789881216923,"attack":1,"effect":"a0:entry","from":"a0","kind":"hit","lucky":false,"seq":0,"t":0,"text":"Kafka: enters combat","to":"e0"},
      {"kind":"kill","seq":1,"t":0,"text":"Furiae Archer defeated","to":"e0"},
@@ -7431,15 +7431,16 @@
      {"amount":2851.8327344011273,"attack":7,"effect":"a3:overkill","from":"a3","kind":"hit","lucky":false,"seq":16,"t":98.56673136609606,"to":"e4"},
      {"amount":1314.902495190846,"attack":8,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":17,"t":99.1427903912263,"to":"e4"},
      {"amount":487.46798684161183,"attack":8,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":18,"t":99.1427903912263,"to":"e5"},
-     {"amount":1217.8720485625893,"attack":9,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":19,"t":99.1427903912263,"text":"Feixiao: Follow-Up ATK","to":"e4"},
-     {"amount":872.7125467546796,"attack":10,"effect":"a4:turn","from":"a4","kind":"hit","lucky":false,"seq":20,"t":99.30141321138944,"to":"e4"},
+     {"amount":1116.5818453485385,"attack":9,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":19,"t":99.1427903912263,"text":"Feixiao: Follow-Up ATK","to":"e4"},
+     {"amount":974.0027499687303,"attack":10,"effect":"a4:turn","from":"a4","kind":"hit","lucky":false,"seq":20,"t":99.30141321138944,"to":"e4"},
      {"kind":"kill","seq":21,"t":99.30141321138944,"text":"Furiae Praetor defeated","to":"e4"},
-     {"amount":1673.6741969056873,"attack":10,"effect":"a4:overkill","from":"a4","kind":"hit","lucky":false,"seq":22,"t":99.30141321138944,"to":"e5"},
+     {"amount":1411.4766563768194,"attack":10,"effect":"a4:overkill","from":"a4","kind":"hit","lucky":false,"seq":22,"t":99.30141321138944,"to":"e5"},
      {"amount":2870.8601648998138,"attack":11,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":23,"t":99.30141321138944,"text":"Kafka: Follow-Up ATK","to":"e5"},
      {"amount":216,"from":"a4","kind":"heal","seq":24,"t":99.30141321138944,"text":"Luocha heals Kafka","to":"a0"},
-     {"amount":1264.0759134015534,"attack":12,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":25,"t":99.7073643541662,"to":"e5"},
-     {"kind":"kill","seq":26,"t":99.7073643541662,"text":"Furiae Praetor defeated","to":"e5"},
-     {"kind":"end","seq":27,"t":99.7073643541662,"text":"All enemies defeated"}
+     {"amount":1362.4614239263774,"attack":12,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":25,"t":99.7073643541662,"to":"e5"},
+     {"amount":163.81203000404457,"attack":11,"effect":"a0:dot","from":"a0","kind":"hit","lucky":false,"seq":26,"t":182.0387502526404,"to":"e5"},
+     {"kind":"kill","seq":27,"t":182.0387502526404,"text":"Furiae Praetor defeated","to":"e5"},
+     {"kind":"end","seq":28,"t":182.0387502526404,"text":"All enemies defeated"}
     ],
     "falls": 0,
     "kills": 6,
@@ -7455,7 +7456,8 @@
      {"id":"a3","t":98.56673136609606},
      {"id":"a0","t":99.1427903912263},
      {"id":"a4","t":99.30141321138944},
-     {"id":"a1","t":99.7073643541662}
+     {"id":"a1","t":99.7073643541662},
+     {"id":"e5","t":182.0387502526404}
     ],
     "ultimates": 0,
     "units": [
@@ -7479,10 +7481,10 @@
     ],
     "allies": [
      {"brk":0,"cost":5,"energy":0,"healingStrength":0,"hit":802.5210084033614,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1800,"mit":0.08,"name":"Kafka","place":"on","plotArmor":false,"profile":{"dot":{"share":0.4,"turns":2},"moves":{"entry":[{"count":2,"mult":8,"raw":8,"stat":"ATK","target":"one"}],"followUp":{"cap":1,"every":1,"hits":[{"count":1,"mult":3,"raw":3,"stat":"ATK","target":"all"}],"ownTurn":false},"turn":[{"count":1,"mult":1.6,"raw":1.6,"stat":"ATK","target":"one"},{"count":1,"mult":0.6,"raw":0.6,"stat":"ATK","target":"adjacent"}],"ult":[{"count":1,"mult":0.8,"raw":0.8,"stat":"ATK","target":"all"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0,"stars":1,"support":0},
-     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":1365.451388888888,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1820,"mit":0.08,"name":"Feixiao","place":"on","plotArmor":false,"profile":{"followUp":{"every":3,"mult":0.8},"ult":{"aoe":false,"cost":100}},"shieldStrength":0,"spd":0,"stars":2,"support":0},
+     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":1251.8870380010405,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1820,"mit":0.08,"name":"Feixiao","place":"on","plotArmor":false,"profile":{"followUp":{"every":3,"mult":0.8},"ult":{"aoe":false,"cost":100}},"shieldStrength":0,"spd":0,"stars":2,"support":0},
      {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":1347.1666983945674,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1300,"mit":0.08,"name":"Welt","place":"on","plotArmor":false,"profile":{"moves":{"assumed":["turn"],"turn":[{"count":1,"mult":1.75,"raw":1.75,"stat":"ATK","target":"one"}],"ult":[{"count":1,"mult":0.9,"raw":0.9,"stat":"ATK","target":"all"},{"count":4,"mult":0.45,"raw":0.45,"stat":"ATK","target":"random"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0.04,"stars":2,"support":0},
      {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":4482.956259426848,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1560,"mit":0.08,"name":"Natasha","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":2,"support":0},
-     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":2204.3137254901962,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1400,"mit":0.08,"name":"Luocha","place":"off","plotArmor":false,"profile":{"heal":0.12},"shieldStrength":0,"spd":0,"stars":1,"support":0}
+     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":2065.0221378874135,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1400,"mit":0.08,"name":"Luocha","place":"off","plotArmor":false,"profile":{"heal":0.12},"shieldStrength":0,"spd":0,"stars":1,"support":0}
     ],
     "boss": false,
     "enemies": [
@@ -7625,10 +7627,10 @@
    "fight": {
     "avLeft": 0,
     "breaks": 1,
-    "cleared": 0.27534254827391863,
+    "cleared": 0.27368084531342024,
     "dealt": [
-     2106.246302803764,
-     3632.820646458372,
+     1931.0701697431218,
+     3758.6264123742344,
      2441.5543904178776
     ],
     "effects": [
@@ -7659,9 +7661,9 @@
      {"from":"e6","kind":"boon","seq":2,"t":96.93447093533901,"text":"Squad Life Assassin: −2 Squad HP"},
      {"amount":694.3768988808761,"attack":3,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":3,"t":99.00322765531018,"to":"e0"},
      {"amount":1262.9507167148404,"attack":4,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":4,"t":99.02507705497555,"to":"e0"},
-     {"amount":697.6864033085467,"attack":5,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":5,"t":99.86836680816486,"to":"e0"},
+     {"amount":639.6599483503178,"attack":5,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":5,"t":99.86836680816486,"to":"e0"},
      {"attack":5,"from":"a0","kind":"break","seq":6,"t":99.86836680816486,"text":"Feixiao breaks Furiae Warrior's Weakness","to":"e0"},
-     {"amount":352.85762853753926,"attack":5,"effect":"a0:break","from":"a0","kind":"hit","lucky":false,"seq":7,"t":99.86836680816486,"to":"e0"},
+     {"amount":323.5105218834541,"attack":5,"effect":"a0:break","from":"a0","kind":"hit","lucky":false,"seq":7,"t":99.86836680816486,"to":"e0"},
      {"av":7,"cause":"Time Assassin","from":"e5","kind":"boon","seq":8,"t":108.49832403616908,"text":"Time Assassin: −7 Action Value"},
      {"amount":228.81540179058914,"attack":6,"effect":"e0:enemy","from":"e0","kind":"hit","seq":9,"t":132.25278790296602,"to":"a1"},
      {"amount":217.4192473392487,"attack":7,"effect":"e2:enemy","from":"e2","kind":"hit","seq":10,"t":192.9195406694102,"to":"a1"},
@@ -7679,11 +7681,11 @@
      {"amount":203.28635762183407,"attack":9,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":22,"t":199.00322765531018,"to":"e1"},
      {"amount":205.4644333196406,"attack":9,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":23,"t":199.00322765531018,"to":"e2"},
      {"amount":199.1873850729497,"attack":9,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":24,"t":199.00322765531018,"to":"e2"},
-     {"amount":462.0931334003453,"attack":10,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":25,"t":199.00322765531018,"text":"Feixiao: Follow-Up ATK","to":"e0"},
-     {"amount":210.30498925308405,"attack":11,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":26,"t":199.00322765531018,"to":"e0"},
+     {"amount":423.6609290967968,"attack":10,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":25,"t":199.00322765531018,"text":"Feixiao: Follow-Up ATK","to":"e0"},
+     {"amount":336.1107551689466,"attack":11,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":26,"t":199.00322765531018,"to":"e0"},
      {"kind":"kill","seq":27,"t":199.00322765531018,"text":"Furiae Warrior defeated","to":"e0"},
      {"amount":1178.6036737030372,"attack":12,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":28,"t":199.02507705497555,"to":"e2"},
-     {"amount":593.6091375573327,"attack":13,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":29,"t":199.86836680816486,"to":"e2"},
+     {"amount":544.2387704125532,"attack":13,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":29,"t":199.86836680816486,"to":"e2"},
      {"av":7,"cause":"Time Assassin","from":"e5","kind":"boon","seq":30,"t":207.80318997460006,"text":"Time Assassin: −7 Action Value"},
      {"kind":"end","seq":31,"t":271,"text":"Out of Action Value"}
     ],
@@ -7735,7 +7737,7 @@
      "Squad Life Assassin"
     ],
     "allies": [
-     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":639.4675925925926,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1400,"mit":0,"name":"Feixiao","place":"on","plotArmor":false,"profile":{"followUp":{"every":3,"mult":0.8},"ult":{"aoe":false,"cost":100}},"shieldStrength":0,"spd":0,"stars":1,"support":0},
+     {"brk":0,"cost":3,"energy":0,"healingStrength":0,"hit":586.283185840708,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1400,"mit":0,"name":"Feixiao","place":"on","plotArmor":false,"profile":{"followUp":{"every":3,"mult":0.8},"ult":{"aoe":false,"cost":100}},"shieldStrength":0,"spd":0,"stars":1,"support":0},
      {"brk":0,"cost":1,"energy":0,"healingStrength":0,"hit":525.8899676375404,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1000,"mit":0,"name":"Welt","place":"on","plotArmor":false,"profile":{"moves":{"assumed":["turn"],"turn":[{"count":1,"mult":1.4,"raw":1.4,"stat":"ATK","target":"one"}],"ult":[{"count":1,"mult":0.72,"raw":0.72,"stat":"ATK","target":"all"},{"count":4,"mult":0.36,"raw":0.36,"stat":"ATK","target":"random"}]},"ult":{"aoe":true,"cost":120}},"shieldStrength":0,"spd":0,"stars":1,"support":0},
      {"brk":0,"cost":2,"energy":0,"healingStrength":0,"hit":1250,"idle":false,"items":0,"lucky":0.05,"luckyDmg":0,"maxHp":1200,"mit":0,"name":"Natasha","place":"off","plotArmor":false,"profile":{},"shieldStrength":0,"spd":0,"stars":1,"support":0}
     ],
@@ -7758,7 +7760,7 @@
    "name": "main-affix-time-assassin",
    "report": {
     "chance": 0,
-    "cleared": 0.27534254827391863,
+    "cleared": 0.27368084531342024,
     "enemies": [
      "Furiae Warrior",
      "Furiae Archer"
