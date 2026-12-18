@@ -1,4 +1,5 @@
 /** Translate a calculated squad and its opposition into the engine's fight input. */
+import { helperShare } from "./express";
 import { elationCartridge } from "../combat";
 import type { ElationIn } from "../elation";
 import { ENGINE_ASSUMED, profileFactor, type FighterIn, type FightIn } from "../engine";
@@ -26,6 +27,7 @@ export function assembleFight(ctx: AssemblyContext, rng: () => number) {
   // DMG_SCALE only makes the numbers read like the game's (a 1-cost hits for about a thousand); it scales DMG and enemy HP alike.
   // Nothing else is in it: 2.0.1 also multiplied every hit by a share of Pearl's Repellency, a defensive effect.
   const squadMult = ENGINE_ASSUMED.dmgScale;
+  const changingStats = tp.express?.railCap || tp.summons.some((s) => s.quintet) || tp.rules?.earlyPush || tp.rules?.delayedReturns;
   const fighter = (p: ResolvedFighter): FighterIn => {
     const ks = p.measurement;
     // ASSUMED existing conversion: offensive Strength × damage scale / measured kit factor.
@@ -38,19 +40,32 @@ export function assembleFight(ctx: AssemblyContext, rng: () => number) {
       maxHp: (ENGINE_ASSUMED.allyHp.base + ENGINE_ASSUMED.allyHp.perCost * p.cost) * Math.max(0.3, 1 + p.defense.hp),
       mit: p.defense.mit, lucky: p.lucky, luckyDmg: p.luckyDmg, energy: p.energy, brk: p.brk, support: p.support,
       healingStrength: p.healingStrength, shieldStrength: p.shieldStrength,
+      // Only the additive channels to which played bonuses will be applied.
+      ...(changingStats && p.eligible ? { initial: { strength: 1 + p.stats[p.place] + p.stats.str, dmg: p.stats.dmg } } : {}),
       items: p.items.length, plotArmor: p.plotArmor, profile: p.profile, idle: !p.eligible,
     };
   };
   const allies = tp.per.map(fighter);
-  const squadHit = allies.reduce((n, a) => n + a.hit, 0);
-  // Bond summons, the Astral Express and Mr. Yang's Belobog Robot fight alongside the squad: a helper's strength is per 100 Action Value, so a faster one hits lighter and more often.
-  const helper = (name: string, powerPer100: number, summon: NonNullable<FighterIn["summon"]>, cost = 3): FighterIn => ({ name, cost, stars: 1, place: "on", hit: summon.spd ? (powerPer100 * 100) / summon.spd : powerPer100, spd: 0, maxHp: 1, mit: 0, lucky: 0, luckyDmg: 0, summon });
+  // ASSUMED base DMG for Express and Robot as before: each eligible fighter
+  // contributes its ordinary hit, already converted from its own offence and kit.
+  // No display Strength and no helper's damage feeds another helper.
+  const ordinary = allies.reduce((n, a) => n + (a.idle ? 0 : a.hit), 0);
+  const helper = (name: string, hit: number, summon: NonNullable<FighterIn["summon"]>, cost = 3): FighterIn =>
+    ({ name, cost, stars: 1, place: "on", hit, spd: 0, maxHp: 1, mit: 0, lucky: 0, luckyDmg: 0, summon });
   for (const m of tp.summons) {
-    if (m.fighter) allies.push(fighter(m.fighter));
-    else allies.push(helper(m.name, m.power * squadMult, { emoji: m.emoji, bond: m.bond, spd: m.spd, note: m.note }));
+    if (m.fighter) { allies.push(fighter(m.fighter)); continue; }
+    // Ordinary Bond shares are per 100 AV. Quintet already has a per-action share.
+    const hit = m.power * squadMult;
+    const f = helper(m.name, m.quintet || !m.spd ? hit : hit * 100 / m.spd, { emoji: m.emoji, bond: m.bond, spd: m.spd, note: m.note });
+    if (m.quintet) f.quintet = m.quintet;
+    allies.push(f);
   }
-  if (tp.express.bonus > 0) allies.push({ ...helper("Astral Express", squadHit * tp.express.bonus, { emoji: "🚂", bond: "Trailblaze Silver Rail", spd: tp.express.spd, note: tp.express.spd ? `${tp.express.spd} SPD` : "crashes in at the start" }, 5), express: true });
-  if (tp.robot) allies.push(helper("Belobog Robot", squadHit * tp.robot.bonus, { emoji: "🤖", bond: "Mr. Yang", spd: tp.robot.spd, note: `${tp.robot.mult}% base DMG` }, 4));
+  const ex = tp.express;
+  if (ex) {
+    const note = ex.spd ? `${ex.spd} SPD` : ex.level ? "Warp at battle start" : "Whistle after Ultimate";
+    allies.push({ ...helper("Astral Express", ordinary * ex.share, { emoji: "🚂", bond: "Trailblaze Silver Rail", spd: ex.spd, note, once: "store:express" }, 5), express: ex });
+  }
+  if (tp.robot) allies.push({ ...helper("Belobog Robot", ordinary * helperShare(tp.robot.mult), { emoji: "🤖", bond: "Mr. Yang", spd: tp.robot.spd, note: `${tp.robot.mult}% base DMG` }, 4), robot: true });
   // Elation. One Aha actor joins the fight: the Aha Instant's clock, and the Elation Bond's attacker when the Bond is
   // active. The Bond's contribution is named (`once`), so a second Aha claiming it would be rejected by the registry.
   // Everything Elation does is played by the engine from this fight's own events (elation.ts); nothing is sized here
@@ -79,6 +94,8 @@ export function assembleFight(ctx: AssemblyContext, rng: () => number) {
     allies, enemies, limit, boss,
     reviveCost: Math.max(0, (ctx.rank >= 3 ? 35 : 15) - (ctx.actionRecovery ? 10 : 0) - (tp.rules?.reviveCut ?? 0)),
     affixes: active, idleItems: ctx.idleItems, summoned: tp.kits.reduce((n, k) => n + k.kit.summons.length, 0),
+    ...(tp.rules?.earlyPush ? { earlyPush: true } : {}),
+    ...(tp.rules?.delayedReturns ? { delayedReturns: true } : {}),
     ...(elation ? { elation } : {}),
   };
   return { input, enemyNames, weak };

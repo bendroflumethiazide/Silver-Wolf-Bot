@@ -857,6 +857,21 @@ describe("Elation in the fight (engine.ts)", () => {
     expectElationLedger(pearl, "pearl burnt");
   });
 
+  it("a suppressed Lucky Strike cannot increase a fractional hit or change a loss into a win", () => {
+    // On f07a4cc the discarded multiplier raised 20 hits from 0.766 to 1 and won the 18 HP fight.
+    for (const affix of ["Backend Shutdown", "Stalled on Repeat"]) {
+      const fight = (lucky: number) => simulateFight(elFight([fa("Sparxie", 1, -0.5, { stars: 1, place: "off", lucky })], {
+        flat: false, limit: 120, base: [500], affixes: [affix],
+        enemies: [fe("Wall", 18, { atk: 0, spd: affix === "Backend Shutdown" ? 20 : 700 })],
+      }), () => 0.5);
+      const ordinary = fight(0), guaranteed = fight(0.95);
+      expect(elationHits(ordinary)[1].amount).toBeCloseTo(0.25 * 500 * SCALE * pm(1), 9);
+      expect(elationHits(guaranteed)).toEqual(elationHits(ordinary));
+      expect(elationSummary(guaranteed)!.luckyStrikes).toBe(0);
+      expect(guaranteed.won).toBe(false);
+    }
+  });
+
   it("review: an Elation hit announces a Lucky Strike only when the engine resolved one: text, flag and summary agree under a Shutdown and Stalled on Repeat", () => {
     // Sparxie's every roll is a Lucky Strike (rate 100%). She acts at SPD 50 (about 200); Aha (SPD 80 + 50/5 = 90)
     // at about 110 and 221. So her first attack is her Elation Skill in the first Instant: 62.5% to all, then 20 hits.

@@ -19,7 +19,7 @@ import {
   nodeKind, nodeKinds, objectives, pickStrategy, pickSupply, recipe, refresh, RULES, sell, teamPower, toggleLock, unitItems, unitPower, units, type RunState, pickTea, choosePlotArmor, settle, useSwap, nextInterlude,
 } from "../currencywars/run";
 import { chooseProtagonist, eligible, refreshPlot, refreshPrice, changeProtagonist, plotOf, plotOptions, PLOT_ARMOR_CONFIG } from "../currencywars/plotArmor";
-import { buyTsr, expressPower, refreshTsr, tsrIncome, tsrOf, priceOf, tsrGood, TSR_GOODS } from "../currencywars/trailblazeStore";
+import { buyTsr, refreshTsr, tsrIncome, tsrOf, priceOf, tsrGood, TSR_GOODS } from "../currencywars/trailblazeStore";
 import { COMPANIONS } from "../currencywars/voyageCompanions";
 import { afterFight, boxOptions, openBox, shiftEarlier, SINGULARITY } from "../currencywars/escapade";
 import { COMPONENTS, elationCartridge, EMBLEM_PASSIVE, itemEffect, levelStats, powerMult, zeroStats } from "../currencywars/combat";
@@ -875,20 +875,23 @@ describe("4.7 Trailblaze Silver Rail: Trailblaze Power and the Trailblaze Store"
     expect(buyTsr({ ...s, tsr: { ...tsrOf(s), tp: 5 } }, P47, "char-Sunday", lvl).note).toMatch(/costs 35/);
   });
 
-  it("the Express fights with you: warp → Forward II → III, Fuel makes TP from crashes", () => {
+  it("played Express collisions: Warp at entry, Forward II → III and Fuel per attack", () => {
     let s = settle(at47(["Welt", "March 7th (The Hunt)", "Sunday", "Trailblazer (Elation)", "Himeko • Nova", "Dan Heng • Imbibitor Lunae"], { plane: 0, node: 3 }), P47);
     s = { ...s, tsr: { ...tsrOf(s), tp: 500 } };
     expect(buyTsr(s, P47, "forward2", 6).note).toMatch(/Needs the Express/);
-    const base = teamPower(s, P47).power;
     s = buyTsr(s, P47, "warp", 6);
-    expect(expressPower(s, 150).collisions).toBe(1);
-    expect(teamPower(s, P47).power).toBeGreaterThan(base);
-    s = buyTsr(buyTsr(buyTsr(s, P47, "forward2", 6), P47, "forward3", 6), P47, "fuel", 6);
-    const ex = expressPower(s, 150);
-    expect(ex.collisions).toBe(4);
+    const warp = battle(s, P47).last!;
+    expect(warp.timeline!.events.filter((e) => e.kind === "collision").map((e) => e.t)).toEqual([0]);
+    expect(warp.express!.collisions).toBe(1);
+    s = buyTsr(s, P47, "forward2", 6);
+    expect(teamPower(s, P47).express).toMatchObject({ level: 2, spd: 300, mult: 275 });
+    s = buyTsr(buyTsr(s, P47, "forward3", 6), P47, "fuel", 6);
+    expect(teamPower(s, P47).express).toMatchObject({ level: 3, spd: 300, mult: 550 });
     const fought = battle(s, P47);
-    // The fight uses the node's whole countdown (two cycles), so the Express crashes in more often than in 150 Action Value.
-    expect(fought.last!.express!.collisions).toBeGreaterThanOrEqual(4);
+    const collisions = fought.last!.timeline!.events.filter((e) => e.kind === "collision");
+    expect(collisions.length).toBeGreaterThan(0);
+    expect(collisions.map((e) => e.t)).toEqual(collisions.map((_, i) => (i + 1) * 10000 / 300));
+    expect(fought.last!.express!.collisions).toBe(collisions.length);
     expect(fought.last!.timeline!.units.some((x) => x.name === "Astral Express")).toBe(true);
     expect(fought.tsr!.tp - s.tsr!.tp).toBe(75 + 5 * fought.last!.express!.collisions);
   });

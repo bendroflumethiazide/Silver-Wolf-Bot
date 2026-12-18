@@ -198,7 +198,7 @@ function Report({ run, pack, onNext }: { run: RunState; pack: CwPack; onNext: ()
           {r.saved && <p className="mt-1 text-xs text-ok">Woof Woof Dan turned this failed fight into a Perfect Clear!</p>}
           {r.trotter && <p className="mt-1 text-xs text-amber-200">Trotters! (Bubble Wolf) Easier fight, extra ore.</p>}
           {r.elation && <p className="mt-1 text-xs text-[#ffb3a5]">Elation: {r.elation.instants} Aha Instant{r.elation.instants === 1 ? "" : "s"} (Aha SPD {r.elation.ahaSpd}), Punchline {r.elation.punchlineStart} → {r.elation.punchlinePeak}, {r.elation.luckyStrikes} Lucky Strike{r.elation.luckyStrikes === 1 ? "" : "s"}, {r.elation.damage === undefined ? `about ${Math.round(r.elation.share * 100)}% of the squad's strength (an estimate from an older version)` : `${r.elation.damage.toLocaleString()} Elation DMG (${Math.round(r.elation.share * 100)}% of the squad's DMG)`}{r.elation.hiddenMmr !== undefined ? `, Hidden MMR ${r.elation.hiddenMmr}` : ""}{r.elation.ore ? ", Aha dropped a crystal ore" : ""}.</p>}
-          {r.express && <p className="mt-1 text-xs text-amber-200">Astral Express: {r.express.collisions} collision{r.express.collisions === 1 ? "" : "s"} (+{Math.round(r.express.bonus * 100)}% strength).</p>}
+          {r.express && <p className="mt-1 text-xs text-amber-200">Astral Express: {r.express.collisions} collision{r.express.collisions === 1 ? "" : "s"}{r.express.bonus !== undefined ? ` (older estimate, +${Math.round(r.express.bonus * 100)}% strength)` : ` · ${r.express.rail} Light Rail stacks · +${r.express.fuel} TP from Fuel`}.</p>}
           {run.tsr && <p className="mt-1 text-xs text-muted">Trailblaze Power now {run.tsr.tp}.</p>}</div>
       </div>
     </Panel>

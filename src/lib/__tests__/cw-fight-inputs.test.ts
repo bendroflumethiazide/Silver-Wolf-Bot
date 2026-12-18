@@ -139,7 +139,8 @@ describe("eligibility and offensive Strength", () => {
     expect(squad.summons).toEqual([]);
     expect(squad.squadItems).toEqual(alone.squad.squadItems);
     expect(squad.elation.active).toBe(false);
-    expect(squad.express.collisions).toBe(0);
+    expect(squad.express).toBeNull();
+    expect(input.allies.some((a) => a.express)).toBe(false);
     expect(input.allies[1]).toMatchObject({ idle: true, hit: 0 });
     const timeline = simulateFight(input, () => 0.5);
     expect(timeline.turns?.some((t) => t.id === "a1")).toBe(false);

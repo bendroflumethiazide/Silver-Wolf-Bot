@@ -35,6 +35,8 @@
  * against a plain attacker in two reference fights (a wave fight and a boss fight). So an AoE kit is better against
  * waves and worse against a boss, a DoT kit better against fast enemies, a counter kit better when enemies attack a lot.
  */
+import { damageFactor } from "./combat";
+import { LIGHT_RAIL, type Express } from "./fight/express";
 import { createElation, elationActors, elationUltCost, type ElationAlly, type ElationIn } from "./elation";
 import { createClock, type Penalty } from "./fight/clock";
 import { allyId, createEffects, enemyId, type DamagePath, type DamageTag, type Effect } from "./fight/effects";
@@ -136,13 +138,17 @@ export interface FighterIn {
   plotArmor?: boolean;
   profile?: Profile;
   /**
-   * A summon or helper: never targeted, acts on its own SPD (0 = one strike at the start worth the whole fight).
+   * A summon or helper: never targeted, acts on its own SPD (0 = one opening strike or a triggered helper).
    * `once` names a contribution that exists once in a fight (a Bond's single helper): its effect is registered under
    * that id, so a second helper claiming the same contribution is rejected by the registry (fight/effects.ts).
    */
   summon?: { emoji: string; bond: string; spd: number; note?: string; once?: string };
   /** This helper is the Astral Express: its strikes are recorded as Express hits. */
-  express?: boolean;
+  express?: Express;
+  robot?: boolean;
+  quintet?: { mult: number; amp: number };
+  /** Initial factors for additive Strength and DMG bonuses earned during combat. */
+  initial?: { strength: number; dmg: number };
   idle?: boolean;
 }
 export interface EnemyIn {
@@ -152,6 +158,8 @@ export interface EnemyIn {
   assassin?: "time" | "squad";
 }
 export interface FightIn {
+  delayedReturns?: boolean;
+  earlyPush?: boolean;
   allies: FighterIn[];
   enemies: EnemyIn[];
   /** Countdown in Action Value (null = none). */
@@ -244,6 +252,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       const tag: DamageTag = { effect, attack: fx.open(effect) };
       const reached = new Set<E>();
       return {
+        suppressed: a.shut || a.stalled,
         hit(amount, o) {
           const pool = alive();
           if (stop() || !pool.length || !(amount > 0)) return 0;
@@ -271,9 +280,17 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     const gap = isAha ? 10000 / Math.max(1, elation!.ahaSpd) : gapOf(i, f);
     // ASSUMED stand-in: an Elation kit that acts on an Ultimate the page gives no Energy cost for uses the default cost (elation.ts).
     const ultCost = f.profile?.ult?.cost ?? (el ? elationUltCost(elAllies[i], X.energy.defaultCost) : 0);
+    // Exact intervals for the three helpers. Warp acts at entry and Whistle
+    // has no independent clock. Early Push advances only the first character turn.
+    const first = () => {
+      if (f.idle) return Infinity;
+      if (f.express || f.robot || f.quintet) return f.summon?.spd ? gap : Infinity;
+      if (f.summon && !f.summon.spd && !isAha) return 1;
+      return gap * (input.flat ? 1 : 0.985 + rng() * 0.015) * (input.earlyPush && !f.summon ? 1 - 0.4 : 1);
+    };
     units.push({ id: allyId(i), name: f.name, side: "ally", maxHp: Math.round(f.maxHp), cost: f.cost, stars: f.stars, place: f.place, idle: !!f.idle, summon: f.summon && isAha ? { ...f.summon, spd: Math.round(elation!.ahaSpd) } : f.summon });
     // Energy starts half full (as in the main game) plus any initial Energy; the first turn comes at 10000 / SPD.
-    return { i, f, id: allyId(i), hp: f.maxHp, shield: 0, energy: (ultCost ? ultCost * X.energy.start : 0) + (f.energy ?? 0), ultCost, amp: 1, next: f.idle ? Infinity : f.summon && !f.summon.spd && !isAha ? 1 : gap * (input.flat ? 1 : 0.985 + rng() * 0.015), acts: 0, ramp: 0, fua: 0, fuLeft: f.profile?.moves?.followUp?.cap ?? Infinity, countered: -1, frozen: 0,
+    return { i, f, id: allyId(i), hp: f.maxHp, shield: 0, energy: (ultCost ? ultCost * X.energy.start : 0) + (f.energy ?? 0), ultCost, amp: 1, next: first(), acts: 0, ramp: 0, fua: 0, fuLeft: f.profile?.moves?.followUp?.cap ?? Infinity, countered: -1, frozen: 0,
       shut: (affix.has("Frontend Shutdown") && f.place === "on") || (affix.has("Backend Shutdown") && f.place === "off"), stalled: false, burn: [], gap };
   });
   const enemies: E[] = input.enemies.map((f, i) => {
@@ -360,6 +377,19 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
    * enemy damages an ally goes through it: an attack (hurt), a Self-Defense strike back and a Magma Bombardment burn.
    */
   const repel = (a: A) => (elation ? 1 - elation.offset(a.i) : 1);
+  const train = fighters.find((a) => a.f.express);
+  let rail = 0, quintetStacks = 0, quintetDmg = 0;
+  // Only character damage reads the earned stats. ASSUMED: apply each change
+  // through the existing offensive conversion at hit time, including DoT ticks.
+  const earned = (a: A) => {
+    if (a.f.summon) return 1;
+    const strength = rail * LIGHT_RAIL + (input.earlyPush ? Math.max(0, 60 - clock.now) / 100 : 0);
+    const dmg = quintetDmg + (input.delayedReturns && clock.now >= 60 ? 0.4 : 0);
+    if (!strength && !dmg) return 1;
+    const initial = a.f.initial ?? { strength: 1, dmg: 0 };
+    return (initial.strength > 0 ? 1 + strength / initial.strength : 1)
+      * (damageFactor(initial.dmg + dmg) / damageFactor(initial.dmg));
+  };
   /**
    * One instance of DMG from an ally to an enemy. `raw`: the amount is a share of DMG this fight has already dealt
    * (True DMG), so every modifier is in it already: the attacker's, the fight's (Rusting Treasury) and the target's
@@ -367,7 +397,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
    */
   const strike = (a: A, e: E, base: number, tag: DamageTag, o: { lucky?: boolean; text?: string | ((lucky: boolean) => string); direct?: boolean; dot?: boolean; raw?: boolean } = {}) => {
     if (over() || e.hp <= 0) return 0;
-    let amount = base;
+    let amount = o.raw ? base : base * earned(a);
     let lucky = false;
     if (!o.dot && !o.raw) {
       if (a.shut || a.stalled) amount = Math.min(amount, 1);
@@ -496,6 +526,44 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     }
     a.shut = false; a.stalled = false;
   };
+  // One attack per action, one full hit per living enemy of this wave.
+  // The collision is recorded before damage so even the winning blow earns Fuel.
+  // No new grant or action follows the end of the fight.
+  const areaAction = (a: A, wearer?: A) => {
+    const pool = alive();
+    if (stop() || !pool.length) return;
+    const ex = a.f.express;
+    const effect = effectOf(a, ex ? "express" : "helper");
+    const tag = { effect, attack: fx.open(effect) };
+    if (ex) {
+      log({ kind: "collision", from: a.id, ...tag, wearer: wearer?.id, fuel: input.limit === null ? 0 : ex.fuel,
+        text: wearer ? `${wearer.f.name}: Trailblaze's Whistle summons the Astral Express` : "Astral Express collision" });
+    }
+    for (const e of pool) strike(a, e, a.f.hit, tag);
+    for (const e of pool) touch(a, e, true, tag.attack);
+    a.shut = false;
+    a.stalled = false;
+    if (stop()) return;
+    if (ex && rail < ex.railCap) {
+      rail++;
+      log({ kind: "rail", from: a.id, ...tag, stacks: rail, text: `Light Rail ×${rail}` });
+    }
+    // ASSUMED six-stack limit retained from the old Bond conversion.
+    if (a.f.quintet && quintetStacks < 6) {
+      quintetDmg = ++quintetStacks * a.f.quintet.amp;
+      log({ kind: "quintet", from: a.id, ...tag, stacks: quintetStacks, text: `Quintet Joint ×${quintetStacks}` });
+    }
+    if (a.f.robot) {
+      // Use the existing advance hook. ASSUMED: board order breaks ties,
+      // including the first turn when no character has dealt damage yet.
+      const leader = fighters.filter((o) => !o.f.summon).sort((x, y) => dealt[y.i] - dealt[x.i])[0];
+      if (leader) {
+        leader.next = clock.now;
+        log({ kind: "boon", from: a.id, to: leader.id, ...tag, text: `Belobog Robot advances ${leader.f.name}` });
+      }
+    }
+  };
+
   const energize = (a: A, n: number) => { if (a.ultCost) a.energy = Math.min(X.energy.max, a.energy + n); };
   const afterAllyAttack = (by: A) => {
     for (const o of fighters) {
@@ -530,10 +598,14 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       return;
     }
     if (a.f.summon) {
-      // A one-strike helper (SPD 0) brings the whole fight's worth at once. That size is still a forecast from the
-      // countdown; it moves into the fight with the Express task.
-      attack(a, a.f.summon.spd ? 1 : (input.limit ?? 150) / 100, false, a.f.express ? "express" : "helper");
-      a.next = a.f.summon.spd ? t + a.gap : Infinity;
+      if (a.f.express || a.f.robot || a.f.quintet) {
+        areaAction(a);
+        // Compute from the turn number to keep an action due exactly at the limit in time.
+        a.next = (a.acts + 2) * 10000 / a.f.summon.spd;
+      } else {
+        attack(a, 1, false, "helper");
+        a.next = a.f.summon.spd ? t + a.gap : Infinity;
+      }
       a.acts++;
       return;
     }
@@ -543,8 +615,12 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       // Without `p.ult` this is the Elation stand-in: the Ultimate is cast for what the Elation kit does on it, and deals nothing itself.
       if (p.ult) {
         if (p.moves?.ult) strikeHits(a, p.moves.ult, "ultimate"); else attack(a, p.ult.mult ?? X.ultMult, p.ult.aoe, "ultimate");
-        afterAllyAttack(a);
       }
+      // A Whistle follows even a non-damaging cast and leaves the train's clock alone.
+      // ASSUMED tie order: resolve it first so a Follow-Up ATK cannot take its target away.
+      if (train?.f.express?.whistles.includes(a.i)) areaAction(train, a);
+      if (stop()) return;
+      if (p.ult) afterAllyAttack(a);
       elation?.ultimate(a.i);
       // The Ultimate, or a Follow-Up ATK to it, won the fight: the turn move is never used.
       if (stop()) return;
@@ -668,6 +744,11 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
   // Elation's start of battle: Punchline and Certified Banger. An opening penalty that already used up the countdown
   // (Caught in Recollection) ended the fight before it: nothing is granted or written.
   if (!over()) elation?.start();
+  // ASSUMED opening order: Warp before character entry moves.
+  if (!stop() && train?.f.express?.level === 1) {
+    turns.push({ t: clock.now, id: train.id });
+    areaAction(train);
+  }
   // "When entering combat…" moves happen once, before anyone acts.
   for (const a of fighters) { const en = a.f.profile?.moves?.entry; if (en && !a.f.summon) strikeHits(a, en, "entry"); }
   let won = false;
@@ -688,8 +769,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     checkInstant();
     if ("shield" in who) allyTurn(who); else enemyTurn(who);
   }
-  // A win is shown for at least 1 Action Value (a fight won by entry moves alone would otherwise have no length).
-  if (won) clock.reach(1);
+  // An opening win consumes zero AV. The viewer already accepts an end at zero.
   const end = clock.now;
   log({ kind: "end", text: won ? "All enemies defeated" : input.limit === null ? "Fight over" : "Out of Action Value" });
   closed = true;

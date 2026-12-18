@@ -7,6 +7,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { resolveExpress } from "../currencywars/fight/express";
 import { describe, expect, it } from "vitest";
 import { ENGINE_ASSUMED, simulateFight, type FightIn, type FightOut, type FighterIn } from "../currencywars/engine";
 import { createClock, remainingAv } from "../currencywars/fight/clock";
@@ -111,6 +112,7 @@ const FIGHT_AFFIXES = [
   "Enemy Incoming", "Stalled on Repeat", "Carried by Inertia",
 ];
 
+const WARP = resolveExpress({ express: 1, consumed: 0, enh: { fuel: 0, rail: 0, spd: 0 } }, [])!;
 /** The Elation Bond's Aha at 2★, for hand-written fights. */
 const BOND2 = { star: 2, strength: 0.16, dmg: 0.08, lucky: 0.08, luckyDmg: 0.08, spdAmp: 0 };
 /** A squad that uses every part of the engine: kits, wiki moves, helpers, an Elation character and the Bond's Aha. */
@@ -122,7 +124,7 @@ const fullSquad = (): FighterIn[] => [
   fa("Moves", 400, 0, { place: "off", profile: { moves: { entry: [hit(1, "all")], turn: [hit(0.6, "one", 3), hit(0.4, "adjacent")], ult: [hit(2, "split")], followUp: { hits: [hit(0.5, "random", 2)], every: 3, ownTurn: false }, counter: [hit(0.5, "one")], dot: { mult: 0.3, turns: 2 }, brokenHit: 1 }, ult: { cost: 100, aoe: false }, breaker: 2 } }),
   fa("Idle", 0, 0, { idle: true }),
   fa("Drone", 250, 0, { summon: { emoji: "🤖", bond: "Test Bond", spd: 250 } }),
-  { ...fa("Train", 600, 0, { summon: { emoji: "🚂", bond: "Trailblaze Silver Rail", spd: 0 } }), express: true },
+  { ...fa("Train", 600, 0, { summon: { emoji: "🚂", bond: "Trailblaze Silver Rail", spd: 0 } }), express: WARP },
   fa("Aha", 0, 0, { summon: { emoji: "🎭", bond: "Elation", spd: 0, once: "bond:Elation" } }),
   fa("Sparxie", 350, 0.1, { lucky: 0.2, luckyDmg: 0.3 }),
 ];
@@ -253,10 +255,11 @@ describe("effect ownership (fight/effects.ts)", () => {
       fa("Echo", 400, 0, { profile: { followUp: { every: 1, mult: 0.5 }, counter: { mult: 0.5 } } }),
       fa("Opener", 300, 0, { place: "off", profile: { moves: { entry: [hit(0.5, "all")] } } }),
       fa("Drone", 200, 0, { summon: { emoji: "🤖", bond: "Test Bond", spd: 200 } }),
-      { ...fa("Train", 300, 0, { summon: { emoji: "🚂", bond: "Trailblaze Silver Rail", spd: 0 } }), express: true },
+      { ...fa("Train", 300, 0, { summon: { emoji: "🚂", bond: "Trailblaze Silver Rail", spd: 0 } }), express: WARP },
       fa("Aha", 0, 0, { summon: { emoji: "🎭", bond: "Elation", spd: 0, once: "bond:Elation" } }),
     ];
-    const input: FightIn = { allies: squad, enemies: [fe("Small", 900, { atk: 150, spd: 160 }), fe("Big", 90000, { atk: 150, spd: 160 }), fe("Other", 90000, { atk: 150, spd: 160 })], limit: 300, reviveCost: 15, boss: false, affixes: ["Magma Bombardment"], elation: { aha: 5, bond: BOND2, base: [8000, 0, 0, 0, 0, 0], ahaBase: 8000, cartridge: 1 } };
+    // Warp now hits all enemies once. Leave Small for Drone's single-target overkill after Warp and entry.
+    const input: FightIn = { allies: squad, enemies: [fe("Small", 550, { atk: 150, spd: 160 }), fe("Big", 90000, { atk: 150, spd: 160 }), fe("Other", 90000, { atk: 150, spd: 160 })], limit: 300, reviveCost: 15, boss: false, affixes: ["Magma Bombardment"], elation: { aha: 5, bond: BOND2, base: [8000, 0, 0, 0, 0, 0], ahaBase: 8000, cartridge: 1 } };
     const out = play(input, "paths");
     expectWellFormed(out, input, "paths");
     const effects = new Map(out.effects.map((e) => [e.id, e]));
@@ -531,6 +534,15 @@ describe("nothing is played after the fight is won", () => {
       expect(out.won).toBe(false);
     }
     expect(checked).toBe(5);
+  });
+
+  it("an entry win ends at the actual kill with the whole countdown left", () => {
+    const input: FightIn = { allies: [fa("Opener", 300, 0, { profile: { moves: { entry: [hit(1, "all")] } } })],
+      enemies: [fe("Target", 10)], limit: 300, reviveCost: 15, boss: false };
+    const o = play(input, "entry");
+    expect(o.events.find((e) => e.kind === "kill")!.t).toBe(0);
+    expect(o).toMatchObject({ end: 0, avLeft: 300, won: true });
+    expectWellFormed(o, input, "entry");
   });
 
   it("a lethal Ultimate ends the turn: no turn move, no HP cost, no heal", () => {
