@@ -64,14 +64,23 @@ export const RULES = {
   ] as NodeKind[][],
   /** Squad HP lost when a node isn't cleared in time, [combat, boss] per plane, before the clear-% part. */
   hpLoss: [[5, 10], [10, 15], [15, 20]],
-  /** Action Value per node in Voyage Into the Canvas, [combat/encounter, boss] per plane. Two cycles each. */
-  actionValue: [[150, 180], [125, 150], [100, 150]],
   /**
-   * "There are two cycles allotted for every combat and boss node" (wiki): the countdown is two cycles of the table's
-   * Action Value. The wiki also calls 100 Action Value "1 Cycle" (Ultimate Instant), so whether the second cycle is
-   * the table value or 100 isn't certain; Strategies that pay per 30 remaining Action Value (up to 4 times) fit this reading.
+   * Action Value per node in Voyage Into the Canvas, [combat/encounter, boss] per plane (wiki, VERIFIED).
+   *
+   * The number is the node's WHOLE countdown. "There are two cycles allotted for every combat and boss node" (wiki):
+   * the last 100 Action Value are the second cycle and whatever is above 100 is the first. Until stage 2 the simulator
+   * read it as two cycles of the table's value each, which made every fight twice as long (defect 10).
+   *
+   * Evidence: a recording of real 4.7 fights (youtube.com/watch?v=g2SUML849uw, published 17 November 2026). The marker
+   * in the action order shows the cycles left and the Action Value left in this cycle:
+   *   Plane 1 Boss (180) starts at "1" and 80 (14:07); Plane 1 Encounter (150) at "1" and 50 (10:15);
+   *   Plane 2 Encounter (125) at "1" and 25 (25:49); in the Plane 1 Boss fight it goes from "1" and 5 (16:12) to
+   *   "0" and 96 (16:38), so the last cycle is 100.
+   * ASSUMED to follow the same rule, because the recording does not show them readably: the Plane 2 and Plane 3 Boss
+   * fights (150), and Plane 3 nodes (100), whose countdown would then be a single cycle. Nothing in the table is above 200.
+   * How the marker is read from the Action Value left: cycleMark() in fight/clock.ts.
    */
-  cycles: 2,
+  actionValue: [[150, 180], [125, 150], [100, 150]],
   supplyOffers: 5,
   strategyOffers: 3,
   environmentOffers: 3,
@@ -2348,7 +2357,7 @@ export function enemyLevel(s: RunState, pack: CwPack, kind: NodeKind = nodeKind(
 
 /** A node's countdown in its parts: its own Action Value, what the active affixes add or take, and the limit the fight gets. Null for Reward nodes. */
 export function countdownPartsOf(s: RunState, kind: NodeKind = nodeKind(s)) {
-  return countdown(kind, RULES.actionValue[s.plane], RULES.cycles, affixesOf(s).active);
+  return countdown(kind, RULES.actionValue[s.plane], affixesOf(s).active);
 }
 
 /** Countdown (Action Value) the fight at a node is given, or null for Reward nodes. */

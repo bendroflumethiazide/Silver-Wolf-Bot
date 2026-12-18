@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { elationSummary, hpAt, turnOrder, turnsOf } from "../currencywars/timeline";
 import { profileFactor, simulateFight, type EnemyIn, type FighterIn, type FightIn, type FightOut } from "../currencywars/engine";
@@ -246,12 +248,36 @@ describe("Currency Wars run simulator", () => {
     expect(at("A0-2")).toBeGreaterThan(at("A0-1"));
   });
 
-  it("a sensible player usually clears A0 and a passive one doesn't; runs replay from their seed", () => {
+  it("on the wiki's countdown, untuned, a sensible player clears 12 of 40 A0 runs and a passive one none; the stage 1 cohort cleared more than half; runs replay from their seed", () => {
     const smart = Array.from({ length: 40 }, (_, i) => autoplay(`s${i}`));
     const idle = Array.from({ length: 40 }, (_, i) => autoplay(`s${i}`, "A0-1", false));
-    const rate = (xs: RunState[]) => xs.filter((x) => x.result === "cleared").length / xs.length;
-    expect(rate(smart)).toBeGreaterThan(0.5);
-    expect(rate(idle)).toBeLessThan(0.2);
+    const rate = (xs: { result: string | null }[]) => xs.filter((x) => x.result === "cleared").length / xs.length;
+    const clearedSeeds = (xs: RunState[]) => xs.flatMap((x, i) => (x.result === "cleared" ? [`s${i}`] : []));
+    // Changed in stage 2 (defect 10). This test asked for more than half of the sensible runs to clear and fewer than
+    // a fifth of the passive ones ("usually clears A0"). The stage 1 code met that only because its countdown was
+    // twice the wiki's. Stage 2 corrects the countdown and may not retune, so the two things are now checked apart.
+    //
+    // 1. The original thresholds, unchanged, against the cohort they were written for: the same 80 runs on the stage 1
+    //    code, frozen seed by seed in fixtures/cw/clear-rates-stage2-countdown.json ("before"). That file's content
+    //    hash is pinned by cw-stage2-measurements.test.ts. The rate is counted here from its runs, not read from it.
+    const frozen = JSON.parse(readFileSync(join(process.cwd(), "src/lib/__tests__/fixtures/cw/clear-rates-stage2-countdown.json"), "utf8")) as
+      Record<"before", { clearRates: Record<"smart" | "passive", { runs: { seed: string; result: string | null }[] }> }>;
+    const stage1 = frozen.before.clearRates;
+    expect(stage1.smart.runs.map((r) => r.seed)).toEqual(smart.map((_, i) => `s${i}`));
+    expect(stage1.passive.runs.map((r) => r.seed)).toEqual(idle.map((_, i) => `s${i}`));
+    expect(rate(stage1.smart.runs)).toBeGreaterThan(0.5);
+    expect(rate(stage1.passive.runs)).toBeLessThan(0.2);
+    // 2. Today's code, pinned exactly: which of the 40 sensible runs clear on the wiki's countdown with every balance
+    //    number as stage 1 left it. 12 of 40 is below the "more than half" target, and that is the measured cost of
+    //    the correction, not a target. STAGE 3 MUST RESTORE `rate(smart) > 0.5` on live runs when it rebalances.
+    //    Until then a task that moves these runs on purpose corrects the list and gives its reason in
+    //    docs/CURRENCY_WARS_STAGE2.md; a run that stops clearing by accident fails here by seed.
+    //    The list is written out here on purpose: it is not read from the frozen file (later code need not reproduce
+    //    that) nor from clear-rates-stage1.json (which CW_GOLDEN_UPDATE=1 rewrites).
+    const SMART_CLEARS = ["s2", "s5", "s10", "s11", "s22", "s25", "s27", "s28", "s29", "s31", "s32", "s36"];
+    expect(SMART_CLEARS).toHaveLength(12);
+    expect(clearedSeeds(smart)).toEqual(SMART_CLEARS);
+    expect(clearedSeeds(idle)).toEqual([]);
     expect(smart.every((x) => x.phase === "over")).toBe(true);
     expect(autoplay("s3")).toEqual(smart[3]);
     const goals = objectives(smart[0], PACK);
@@ -418,23 +444,26 @@ describe("battle engine: the fight decides the result", () => {
   });
   it("after a won fight, Surplus Value and Cost Control pay for the Action Value the clock shows, penalties included (defect 4)", () => {
     // A 1-star Welt alone in front of two 3-star healers at A3: he falls once (−35) and the fight is still won.
+    // Rebuilt in stage 2 (defect 10): on the Combat node this used (150 Action Value now, not 300) the same squad no
+    // longer falls and wins, so there was no penalty to count. At the First Plane Boss (180) under Boss Enhancement
+    // it does both. The two payments still differ from what 2.0.1 would have paid.
     const unit = (uid: number, name: string, stars: 1 | 2 | 3) => ({ uid, name, cost: SP.characters.find((c) => c.name === name)!.cost, stars, items: [] as string[] });
     const pad = <T,>(list: T[], n: number): (T | null)[] => [...list, ...Array<null>(n).fill(null)].slice(0, n);
     const rule = (name: string) => ({ name, effect: "", rarity: "Silver" as const, planes: [1, 2, 3] });
     const s: RunState = {
-      ...SCENARIOS.find((x) => x.name === "main-combat-p1")!.state(), seed: "settle:2", rank: "A3-1", plane: 0, node: 3, hp: 50, gold: 50,
+      ...SCENARIOS.find((x) => x.name === "main-combat-p1")!.state(), seed: "settle:0", rank: "A3-1", plane: 0, node: 8, hp: 50, gold: 50, affixes: ["Boss Enhancement"],
       on: pad([unit(1, "Welt", 1)], 4), off: pad([unit(2, "Natasha", 3), unit(3, "Luocha", 3)], 6), strategies: [rule("Surplus Value"), rule("Cost Control")],
     };
     const after = battle(s, SP);
     const report = after.last!, tl = report.timeline!;
     // Worked out from the event list alone.
     const penalty = tl.events.reduce((n, e) => n + (e.av ?? 0), 0);
-    expect([tl.won, tl.limit, penalty, tl.events.filter((e) => e.kind === "fall").length]).toEqual([true, 300, 35, 1]);
+    expect([tl.won, tl.limit, penalty, tl.events.filter((e) => e.kind === "fall").length]).toEqual([true, 180, 35, 1]);
     const left = tl.limit! - tl.end - penalty;
     const gold = Math.min(4, Math.floor(left / 30)), hp = Math.min(8, Math.floor(left / 10));
-    // 2.0.1 paid for limit − end, as if the killing blow had cost nothing: 3 gold and 8 HP here.
-    expect([gold, hp]).toEqual([2, 6]);
-    expect([Math.min(4, Math.floor((tl.limit! - tl.end) / 30)), Math.min(8, Math.floor((tl.limit! - tl.end) / 10))]).toEqual([3, 8]);
+    // 2.0.1 paid for limit − end, as if the killing blow had cost nothing: 2 gold and 8 HP here.
+    expect([gold, hp]).toEqual([1, 4]);
+    expect([Math.min(4, Math.floor((tl.limit! - tl.end) / 30)), Math.min(8, Math.floor((tl.limit! - tl.end) / 10))]).toEqual([2, 8]);
     const earned = report.gold.base + report.gold.streak + report.gold.interest + report.gold.drops;
     expect(after.gold).toBe(s.gold + earned + gold);
     expect(after.hp).toBe(s.hp - report.hpLost + hp);
@@ -1936,8 +1965,11 @@ describe("Enemy difficulty levels and affixes", () => {
     const xp = buyXp({ ...s, level: 8, xp: 0, gold: 20 }, P47);
     expect(xp.gold).toBe(20 - s.xpCost - 1);
     const bossNode = RULES.planes[0].indexOf("Boss"), combatNode = RULES.planes[0].indexOf("Combat");
-    expect(countdownOf({ ...s, plane: 0, node: bossNode })).toBe(RULES.actionValue[0][1] * RULES.cycles - 30 + 20);
-    expect(countdownOf({ ...s, plane: 0, node: combatNode })).toBe(RULES.actionValue[0][0] * RULES.cycles - 30);
+    // Corrected in stage 2 (defect 10): these multiplied the table's value by RULES.cycles (2), which is gone. The
+    // table's value is the whole countdown; both affixes still apply to it once.
+    expect(countdownOf({ ...s, plane: 0, node: bossNode })).toBe(180 - 30 + 20);
+    expect(countdownOf({ ...s, plane: 0, node: combatNode })).toBe(150 - 30);
+    expect("cycles" in RULES).toBe(false);
     const s0 = { ...newRun(P47, "flank", "A2-1") };
     const env = chooseEnvironment({ ...s0, offers: { environments: [{ name: "Flank Destruction", effect: "Start with disabling one enemy's affixes that have already spawned." }] } }, P47, 0);
     expect(env.affixOff).toEqual(s0.affixes);

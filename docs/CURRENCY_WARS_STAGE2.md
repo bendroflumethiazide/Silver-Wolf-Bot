@@ -1,0 +1,375 @@
+# Currency Wars 3.0, stage 2: characters, rules and data on the new battle core
+
+Stage 1 is described in `CURRENCY_WARS_STAGE1.md`. This document is written task by task; each task adds its own
+section below. Line numbers in the stage brief are from commit `2a8a40e`.
+
+Words used as in `CURRENCY_WARS_MISSING_AND_ASSUMED.txt`: **VERIFIED** is the HSR Wiki, **ASSUMED** is a reading or a
+number the simulator chose (or a source that is not the wiki), **NOT PLAYED** is an effect no fight plays.
+
+## Task 1: the countdown (defect 10)
+
+Done by Claude on stage 1's merge (`794b0a9`). Nothing but the countdown was changed, and nothing was retuned.
+
+### Measured results
+
+Two measurements with the same code and the same seeds: **before**, on stage 1 as merged, and **after**, with the
+countdown change alone. Both are frozen in `src/lib/__tests__/fixtures/cw/clear-rates-stage2-countdown.json`
+(SHA-256 of its content `4d6e75f35d9665628214b1f9a471a58f61adf579c47c585514f316f27ae66d76`).
+
+**Clear rate, seeds `s0` to `s39` at A0-1 (the small test pack `PACK`).**
+
+| Policy | Before (countdown × 2) | After (the wiki's countdown) |
+| --- | --- | --- |
+| smart (buys) | **34 of 40** (85%) | **12 of 40** (30%) |
+| passive | 0 of 40 | 0 of 40 |
+
+- Smart, before: lost `s3`, `s14`, `s17`, `s19`, `s34`, `s39`, at P3-4 (2), P3-5 (3) and P3-7 (1).
+- Smart, after: 22 more seeds lost and none gained. All 28 losses are on the Third Plane: P3-1 (5), P3-2 (4),
+  P3-4 (8), P3-5 (8), P3-7 (3). The 12 that still clear are `s2`, `s5`, `s10`, `s11`, `s22`, `s25`, `s27`, `s28`,
+  `s29`, `s31`, `s32`, `s36`.
+- Passive, before: ended at P2-4 (8), P2-5 (28), P2-6 (2) and P3-4 (2). After: P2-4 (37), P2-5 (1), P3-4 (2).
+- The "before" cohorts are equal, seed for seed, to `clear-rates-stage1.json` as stage 1 committed it, and the
+  "after" cohorts to that file as re-recorded here. This was checked when this section was written.
+
+**Assembled enemy HP.** 35 fixed boards: one squad (Kafka 1★, Feixiao 2★, Welt 2★ on the field; Natasha 2★ and
+Luocha 1★ off it), level 10, no affix, Strategy or item, opponent Strifront Legion, on the scenario pack `SP`. Every
+Strategy, Combat, Encounter and Boss node of every plane at A0-1 and at A2-1 (below A2 an Encounter node is played
+as a Combat node; at A2-1 both the easy and the hard fight), and one Reward node as a control. HP is the sum over the
+enemies `buildFight()` assembles.
+
+| Board | Node kind | Countdown before | after | Enemies | Enemy HP before | after | Ratio |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A0-1 P1-2 | Reward | none | none | 4 | 1,319 | 1,319 | 1.00 |
+| A0-1 P1-3 | Strategy | 300 | 150 | 5 | 16,007 | 8,003 | 0.50 |
+| A0-1 P1-4 | Combat | 300 | 150 | 5 | 18,173 | 9,087 | 0.50 |
+| A0-1 P1-6 | Combat (last of the plane) | 300 | 150 | 6 | 27,015 | 13,507 | 0.50 |
+| A0-1 P1-7 | Combat | 300 | 150 | 5 | 27,224 | 13,612 | 0.50 |
+| A0-1 P1-9 | Boss | 360 | 180 | 1 | 52,553 | 26,277 | 0.50 |
+| A0-1 P2-1 | Combat | 250 | 125 | 5 | 31,191 | 15,596 | 0.50 |
+| A0-1 P2-2 | Strategy | 250 | 125 | 5 | 36,049 | 18,025 | 0.50 |
+| A0-1 P2-4 | Combat (last of the plane) | 250 | 125 | 6 | 45,307 | 22,653 | 0.50 |
+| A0-1 P2-5 | Combat | 250 | 125 | 5 | 43,878 | 21,939 | 0.50 |
+| A0-1 P2-7 | Boss | 300 | 150 | 1 | 78,200 | 39,100 | 0.50 |
+| A0-1 P3-1 | Combat | 200 | 100 | 5 | 42,962 | 21,481 | 0.50 |
+| A0-1 P3-2 | Strategy | 200 | 100 | 5 | 44,685 | 22,342 | 0.50 |
+| A0-1 P3-4 | Combat (last of the plane) | 200 | 100 | 6 | 56,142 | 28,071 | 0.50 |
+| A0-1 P3-5 | Combat | 200 | 100 | 5 | 52,968 | 26,484 | 0.50 |
+| A0-1 P3-7 | Boss | 300 | 150 | 1 | 107,872 | 53,936 | 0.50 |
+| A2-1 P1-2 | Reward | none | none | 4 | 1,541 | 1,541 | 1.00 |
+| A2-1 P1-3 | Strategy | 300 | 150 | 5 | 18,692 | 9,346 | 0.50 |
+| A2-1 P1-4 | Combat | 300 | 150 | 5 | 21,222 | 10,611 | 0.50 |
+| A2-1 P1-6 | Combat (last of the plane) | 300 | 150 | 6 | 31,547 | 15,773 | 0.50 |
+| A2-1 P1-7 easy | Encounter | 300 | 150 | 5 | 28,611 | 14,306 | 0.50 |
+| A2-1 P1-7 hard | Encounter | 300 | 150 | 5 | 41,328 | 20,664 | 0.50 |
+| A2-1 P1-9 | Boss | 360 | 180 | 1 | 61,369 | 30,685 | 0.50 |
+| A2-1 P2-1 | Combat | 250 | 125 | 5 | 36,782 | 18,391 | 0.50 |
+| A2-1 P2-2 | Strategy | 250 | 125 | 5 | 42,511 | 21,256 | 0.50 |
+| A2-1 P2-4 | Combat (last of the plane) | 250 | 125 | 6 | 53,429 | 26,714 | 0.50 |
+| A2-1 P2-5 easy | Encounter | 250 | 125 | 5 | 46,569 | 23,285 | 0.50 |
+| A2-1 P2-5 hard | Encounter | 250 | 125 | 5 | 67,266 | 33,633 | 0.50 |
+| A2-1 P2-7 | Boss | 300 | 150 | 1 | 92,219 | 46,109 | 0.50 |
+| A2-1 P3-1 | Combat | 200 | 100 | 5 | 51,315 | 25,658 | 0.50 |
+| A2-1 P3-2 | Strategy | 200 | 100 | 5 | 53,373 | 26,687 | 0.50 |
+| A2-1 P3-4 | Combat (last of the plane) | 200 | 100 | 6 | 67,058 | 33,529 | 0.50 |
+| A2-1 P3-5 easy | Encounter | 200 | 100 | 5 | 56,940 | 28,470 | 0.50 |
+| A2-1 P3-5 hard | Encounter | 200 | 100 | 5 | 82,246 | 41,123 | 0.50 |
+| A2-1 P3-7 | Boss | 300 | 150 | 1 | 128,846 | 64,423 | 0.50 |
+
+Every node with a countdown has exactly half the HP it had (the test asks for 0.5 to 12 decimal places on each
+board; the sum over the 33 boards went from 1,661,550 to 830,775). The Reward node has no countdown and did not
+move. The node's strength (`enemyPower`, the difficulty curve) is the same number before and after on all 35 boards.
+A test asserts all of this from the frozen file.
+
+**Why the clear rate fell although HP halved with the time.** These are observations from the recorded fights, not
+a full analysis; stage 3 owns the answer.
+
+- Turns are whole. A character at base SPD takes its first turn at 100 Action Value. In a First Plane Combat node it
+  took 3 turns in 300 and now takes 1 in 150: the squad of `main-combat-p1` had 9 turns and 2 Ultimates, and now has
+  3 turns and no Ultimate, against half the HP. It cleared 64.2% before and 33.4% now.
+- Energy starts at half the Ultimate's cost, so Ultimates came late in the old countdown. In the 47 scenario fights
+  with a countdown there were 28 Ultimates before and there is none now. The three generic Energy values are
+  ASSUMED (defect 8); they were chosen on the doubled clock.
+- A Boss fight enters Ultimate Instant when less than 100 Action Value is left. That used to be the last 100 of 300
+  or 360. It is now everything after 80 (First Plane) or 50 (Second and Third Plane) has passed, which is before a
+  base-SPD character's first turn. Boss boards got easier (`main-boss-p1` won at 287.8 of 360, now at 98.6 of 180),
+  Combat boards harder.
+- A fight on the Third Plane (100) ends at the very moment a base-SPD character's first turn is due. That turn is
+  still played (stage 1's ASSUMED rule that an action due exactly when the countdown reaches zero happens).
+- Per-kit sizes moved with the reference fight (see "What reads the countdown" below).
+
+### What changed
+
+- `RULES.cycles` is gone, and `countdown()` in `fight/opposition.ts` lost its `cycles` argument. The wiki's table
+  (`RULES.actionValue`: 150/180, 125/150, 100/150) is the whole countdown.
+- Showdown Impending and Satisfying Brawl are applied where they were, once, to the whole countdown. Before, the
+  doubling happened first and the affix was added once after it, so nothing had to be divided.
+- Enemy HP is sized by the same line as before, `strength × (countdown.base ÷ 100) × hpScale × dmgScale …`
+  (`fight/opposition.ts`). Only `base` is smaller.
+- `fight/clock.ts` has `CYCLE_AV` (100), `cycleMark(remaining)` and `cycleText(limit)`. The preparation line
+  (`RunSim.tsx`) and the battle viewer (`BattleView.tsx`) both read them. Above 100 left: cycle 1 and the excess.
+  Otherwise: cycle 0 and what is left. No countdown: no marker.
+- The viewer used to show `Cycle floor(elapsed ÷ 100) + 1`, from elapsed time alone. It now reads
+  `avLeftAt(timeline, t)`, which is the limit less elapsed time less penalties, so a penalty moves the marker with no
+  time gone by. Elapsed time and penalties are still two separate numbers in the clock and in the record.
+- The guide's text (`CurrencyWarsGuide.tsx`) says what the table's number means and no longer says "two cycles".
+- The interface is still the app's own: one line of text under the turn order.
+- `timeline.ts` needed no change: `avLeftAt()` already gave the Action Value left.
+
+### Evidence and labels
+
+| Fact | Source | Label |
+| --- | --- | --- |
+| Action Value per node: 150/180, 125/150, 100/150 | HSR Wiki | VERIFIED (unchanged) |
+| The table's number is the whole countdown; the last 100 are the final cycle, the rest the first | A recording of real 4.7 fights, `youtube.com/watch?v=g2SUML849uw`, published 17 November 2026. The marker in the action order shows the cycles left and the Action Value left in this cycle. Plane 1 Boss (180) starts at 1 and 80, at 14:07. Plane 1 Encounter (150) starts at 1 and 50, at 10:15. Plane 2 Encounter (125) starts at 1 and 25, at 25:49. In the Plane 1 Boss fight the marker goes from 1 and 5 at 16:12 to 0 and 96 at 16:38 | ASSUMED (a recording, not the wiki). The timestamps are as supplied in the stage brief; this task did not re-watch the recording |
+| Plane 2 and Plane 3 Boss fights (150) follow the same rule | Not readable in the recording | ASSUMED |
+| A countdown that starts at 100 or less (Plane 3 nodes; 70 under Satisfying Brawl) is in cycle 0 from the start | Not covered by the recording | ASSUMED |
+| More than 200 left reads cycle 1 with an excess above 100 | Not covered. Only a fight saved before stage 2 can show it; nothing the table and the affixes give is above 200 | ASSUMED |
+| The countdown is never shorter than 50 after affixes | 2.0.1's own floor, kept. The shortest real one is 100 − 30 = 70 | ASSUMED |
+| 150 when a plane has no row in the table | 2.0.1's own fallback, kept. Every plane has a row | ASSUMED |
+| Each affix changes the whole countdown once (Boss −30, Encounter +20; Combat −30, Boss +20) | Amounts from the wiki; "once, not per cycle" from the stage brief | amounts VERIFIED, unchanged |
+
+The same text is in the code at `RULES.actionValue` (`run.ts`) and `cycleMark()` (`fight/clock.ts`).
+
+`CURRENCY_WARS_MISSING_AND_ASSUMED.txt`, section 4, still has the old entry ("the simulator reads that as the
+node's Action Value × 2 cycles"). That file is rebuilt by the document generator (Codex's task), whose generated
+block already carries the new reading and says the archived entry is superseded. It was left alone here so the two
+tasks do not edit the same file.
+
+### Coefficients left unchanged
+
+`git diff 794b0a9 -- src/lib/currencywars` touches three files: `run.ts` (the comment and the removed `cycles`),
+`fight/opposition.ts` (the argument) and `fight/clock.ts` (the new helper). So every number below is as stage 1 left
+it.
+
+- The Action Value table, the affix amounts (−30, +20), the floor of 50 and the fallback of 150.
+- Enemy sizing: `ENEMY_ASSUMED.hpScale` 1.08, `ENEMY_ASSUMED.openCountdown` 100 (Reward nodes),
+  `ENGINE_ASSUMED.dmgScale` 10, and every other entry of `ENEMY_ASSUMED` and `ENGINE_ASSUMED`.
+- `profiles.ts` `REF = { limit: 300, spd: 0, boss: true }`, the reference fight behind the kit Strength shown on
+  character sheets. It is still 300, which no real countdown now reaches. Stage 3 decides.
+- `kitSize.ts`: 200 when a reference has no countdown.
+- Penalties: revive 15 (35 from A3), Caught in Recollection 5 per summon, Time Assassin 7.
+- Squad HP lost for an uncleared node (`RULES.hpLoss`), the difficulty curve, store odds, gold and XP.
+- "One cycle" for Ultimate Instant (`engine.ts`, fewer than 100 left) and for Victory Commendation (`run.ts`, 100 or
+  more left) is still the literal 100 in both places, the same value as `CYCLE_AV`.
+- The viewer's 12 Action Value per second.
+
+### What reads the countdown, and so moved without being edited
+
+These read the node's countdown and now get half of what they got. None was retuned.
+
+- **The kit's reference fight** (`fight/assemble.ts`, `profileFactor` over `countdown.base`). A kit is measured
+  against a plain kit over the node's own countdown, and its ordinary hit is sized so that the kit as a whole is
+  worth the character's Strength. Over half the time a kit with an Ultimate or a Follow-Up ATK does less of its
+  damage, so its ordinary hit is larger: on the scenario boards Feixiao's is ×1.52 at a First Plane Combat node,
+  ×1.66 at an A2 Combat or Encounter node, ×1.77 on the Second Plane and ×1.48 at a Boss; Luocha's is ×1.07 or
+  ×0.92. The Belobog Robot's hit follows the squad's (×1.07).
+- Bond effects, the Elation preparation estimate and the Robot that are sized from the countdown (`fight/squad.ts`,
+  `av`), and Faster, Luckier's average over the countdown (`rules.ts`).
+- Strategies that pay per Action Value left (Surplus Value per 30, Cost Control per 10): there is half as much left
+  to be paid for.
+- Victory Commendation needs 100 or more left at the final Boss (ASSUMED reading, stage 1). On a countdown of 150
+  that is a win in the first 50 Action Value.
+
+### Tests
+
+New, in `cw-countdown.test.ts` (12 tests). Each fails on stage 1's code: the table tests on the doubled numbers, the
+rest because there was no marker.
+
+- Every plane and node kind gets the table's number at A2 and at A0, and the fight is given exactly that. The table
+  is written out again in the test.
+- Showdown Impending and Satisfying Brawl, each alone and both in either order, at every node of every plane: the
+  limit moves by −30, −10, 0 or +20 and enemy HP does not move.
+- Enemy HP is proportional to the node's own Action Value and never to the limit.
+- The marker: 180, 150, 125 and 100; the boundary (100.5 is cycle 1, 100 is cycle 0); 0 and below; 200 and 70; none
+  without a countdown.
+- 103 left, one Caught in Recollection summon: 98, cycle 0, at time 0. Elapsed 98 and penalty 5 stay separate.
+- 6 left, a Time Assassin's 7: 0 left, one `end` event, the second Assassin due at the same moment and the ally due
+  a moment later do not act, and the settlement reads the same numbers. Events appended after the end do not change
+  the settlement.
+- Exhaustion at the same moment: exactly 7 left for a 7; time and a penalty together at the last moment; a killing
+  blow at the last moment. One end each.
+- A whole run charges a fight that ran out once.
+- A Reward fight has no countdown, no marker and waives the penalty.
+- A fight saved by 2.0.1 keeps its 250 and still reads.
+
+New, in `cw-saved-run.test.tsx` (1 test): the real preparation screen shows "countdown 125 Action Value (cycle 1:
+25, then cycle 0: 100)" for the 2.0.1 save, and the real battle viewer shows the marker for 180 at the start and at
+the end, for 103 with and without the memosprite charge, for a Reward fight and for the saved 2.0.1 fight.
+
+New, in `cw-stage2-measurements.test.ts` (3 tests and the recorder): the frozen file is unedited, holds both
+measurements of the same cohorts and boards, and its HP rows differ only by the countdown.
+
+**Existing tests corrected.** Each encoded the doubled countdown or had lost the fight it needed.
+
+| Test | What it had | What it has now |
+| --- | --- | --- |
+| `currencywars-run.test.ts`, "Enemy difficulty levels and affixes" (was at 1939-1940) | `RULES.actionValue × RULES.cycles − 30 + 20` | `180 − 30 + 20` and `150 − 30`, and `RULES` has no `cycles` |
+| `cw-fight-assembly.test.ts`, "returns the countdown as base, affix delta and limit…" | bases 300 and 360 | bases 150 and 180; the affix amounts are the same |
+| `cw-fight-timeline.test.ts`, "countdown affixes change only the clock" | `{ base: 360, affix: −10, limit: 350 }` | `{ base: 180, affix: −10, limit: 170 }` |
+| `currencywars-run.test.ts`, "after a won fight, Surplus Value and Cost Control pay for the Action Value the clock shows…" | a Combat node (300) where Welt fell once and the fight was still won | On 150 the same squad does not both fall and win, so the witness was gone. Rebuilt at the First Plane Boss (180) under Boss Enhancement: won, one fall (−35), pays 1 gold and 4 HP where 2.0.1's rule would have paid 2 and 8. The positive case and the comparison with 2.0.1 are both kept |
+| `cw-fight-express.test.ts`, the Whistle on `express-forward2-boss` | nine boards at 300 with a cast | At 150 nobody reached an Ultimate, so no Whistle was left to check. Tactical Eyepiece's Energy lets Welt cast. Eighteen boards now: two stars win after three crashes, one star lasts the countdown with five and Light Rail stopped at its cap of four. The count of Whistles is now exact (18), not "more than 0" |
+| `cw-fight-express.test.ts`, "a Whistle on a non-caster earns nothing…" | the scenario's own node | On 150 nobody cast, so the refusal refused nothing. Same board at the First Plane Boss with Energy: Welt casts, the wearer does not, nothing is earned |
+| `cw-fight-kitsize.test.ts`, the shared-cache check | two boards whose Feixiao measurement differed at 300 | At 150 they measure the same, so the check could not fail. A third board (First Plane Boss) differs and is played in every order, and a Counter kit still tells the two enemy SPDs apart at 150 |
+| `cw-report-oracle.test.ts`, whole runs | each run "more than 10" fights | `run-full47`, which buys nothing, now ends after exactly 10 (was 11), and no seed makes that walk longer (31 tried). Each run is now held to its own exact fights in order, written out in the test (node kind, won or lost): `run-s3-smart` 16, `run-full47` 10. A third run, `run-47-buying`, was added so that a 4.7 run of more than 10 fights stays under the oracle: the same walk with the buying policy, seed `oracle-47-11`, 15 fights, both bosses won. "More than 10" is asserted for the longest run on each pack, and the total is exact (41). No run can make up for another |
+| `cw-report-oracle.test.ts`, extra seeds | five seeds | None of the five has a fall on the new countdown. A sixth, `oracle-7` (A2-1, passive), has one. All five are kept, and so are all 29 refusal cases |
+| `currencywars-run.test.ts`, "a sensible player usually clears A0…", renamed "on the wiki's countdown, untuned, a sensible player clears 12 of 40 A0 runs and a passive one none; the stage 1 cohort cleared more than half…" | live smart clear rate above 0.5, passive below 0.2 | Split in two, neither part looser than before. The original thresholds (above 0.5, below 0.2) are applied unchanged to the cohort they were written for: the stage 1 runs frozen in `clear-rates-stage2-countdown.json` ("before", 34 and 0 of 40, counted from the runs). The live runs are pinned exactly, by seed, in the test itself: `s2 s5 s10 s11 s22 s25 s27 s28 s29 s31 s32 s36` clear (12 of 40) and no passive run does. 12 of 40 does not meet "above 0.5" and this task may not retune, so the title no longer says "usually". **Stage 3 must restore "above 0.5" on live runs when it rebalances.** A later task that moves these runs on purpose corrects the list and gives its reason here |
+
+`cw-settlement.test.ts` needed no change. Its witnesses were checked one by one on the new records and still
+qualify: an Elation fight with ore, Instants and Hidden MMR; an Express fight with Fuel and Light Rail; the Squad
+Life Assassin; `main-boss-p3-rewards` with 150 left (100 or more); `main-revive35-falls` with 2 falls;
+`main-boss-p3` with 51.2 left (under 100, so no Victory Commendation).
+
+### Working records re-recorded
+
+`golden-fights.json` and `clear-rates-stage1.json` were rewritten with `CW_GOLDEN_UPDATE=1`, and the suite was then
+run without the flag and compares equal. `baseline-2.0.1.json` and the three files in `saved-runs-2.0.1/` are
+untouched (`git diff 794b0a9` lists neither).
+
+**`golden-fights.json`.** The ten engine cases are identical: they give the engine their own limit and never read
+the table. `main-reward-p1` is identical. The other 47 scenarios and both whole runs moved, all for one reason: the
+countdown is half as long, so enemy HP is half and there are fewer turns. In every one of the 47 the enemy HP total
+is exactly half. The table says how that showed in each.
+
+- **A**: won at exactly the same moment as before, compared on the unrounded end time (3).
+- **B**: won on both clocks, sooner now (24). In six of them the old win already came inside the new countdown and
+  the new one is 0.1 to 1.1 Action Value earlier; those rows show two decimals. In the other eighteen the old win
+  came after the new countdown would have ended.
+- **C**: won before, not cleared now; the old win came after the new countdown ends (8).
+- **D**: not cleared on either clock (12).
+
+The first number in each cell is the countdown. "Turns" are the allies' turns. "Re-measured" names the characters
+whose ordinary hit was resized by the kit's reference fight, with the factor.
+
+| Record | Stage 1 | Now | Why |
+| --- | --- | --- | --- |
+| `main-combat-p1` | 300; lost, 64.2%; 9 turns, 2 Ult | 150; lost, 33.4%; 3 turns | D. Not cleared on either clock. Re-measured: Feixiao ×1.52. |
+| `main-strategy-p1` | 300; lost, 76.7%; 9 turns, 2 Ult | 150; lost, 33%; 3 turns | D. Not cleared on either clock. Re-measured: Feixiao ×1.52. |
+| `main-combat-p1-elite` | 300; won at 99.78; 5 turns | 150; won at 99.15; 3 turns | B. Won 0.63 Action Value sooner. The old win already came inside the new countdown; with half the enemy HP it comes slightly earlier. Re-measured: Feixiao ×1.52. |
+| `main-reward-p1` | no countdown; won at 99.5 | identical | A Reward node has no countdown, so nothing moved. |
+| `main-encounter-easy` | 300; won at 191.5; 6 turns | 150; won at 98.8; 4 turns | B. Half the HP is gone sooner. Re-measured: Feixiao ×1.66, Luocha ×1.07. |
+| `main-encounter-hard` | 300; won at 199.1; 8 turns | 150; won at 99.1; 3 turns | B. Half the HP is gone sooner. Re-measured: Feixiao ×1.66, Luocha ×1.07. |
+| `main-boss-p1` | 360; won at 287.8; 11 turns, 1 Ult | 180; won at 98.6; 2 turns | B. Half the HP is gone sooner. Re-measured: Feixiao ×1.48, Luocha ×0.92. |
+| `main-boss-p3` | 300; won at 277.5; 9 turns, 1 Ult | 150; won at 98.8; 3 turns | B. Half the HP is gone sooner. Re-measured: Feixiao ×1.48, Luocha ×0.92. |
+| `main-boss-p3-rewards` | 300; won at 0; 0 turns | 150; won at 0; 0 turns | A. Won at exactly the same moment (the unrounded end times are equal). Re-measured: Feixiao ×1.48, Luocha ×0.92. |
+| `main-revive35-falls` | 300; lost, 1.4%; 3 turns, 4 falls (−140) | 150; lost, 0%; 0 turns, 2 falls (−70) | D. Not cleared on either clock. Falls 4 → 2: half as long under attack. |
+| `main-boss-p3-loss` | 300; lost, 11.4%; 6 turns, 1 Ult, 1 fall (−15) | 150; lost, 10.2%; 3 turns | D. Not cleared on either clock. Falls 1 → 0: half as long under attack. Re-measured: Feixiao ×1.48. |
+| `main-star-shifting` | 300; lost, 84.8%; 9 turns, 2 Ult | 150; lost, 44.1%; 3 turns | D. Not cleared on either clock. Re-measured: Feixiao ×1.52. |
+| `main-natural-3star` | 300; lost, 83.9%; 9 turns, 2 Ult | 150; lost, 46.1%; 3 turns | D. Not cleared on either clock. Re-measured: Feixiao ×1.52. |
+| `main-ftl-4star-page` | 300; lost, 82.9%; 9 turns, 2 Ult | 150; lost, 45.5%; 3 turns | D. Not cleared on either clock. Re-measured: Feixiao ×1.52. |
+| `main-ftl-no-4star-page` | 300; won at 199.7; 5 turns | 150; lost, 69.7%; 3 turns | C. The old win came at 199.7, after the new countdown ends. Re-measured: Feixiao ×1.52. |
+| `main-wrong-placement` | 300; won at 287.3; 7 turns, 2 Ult | 150; lost, 37.7%; 3 turns | C. The old win came at 287.3, after the new countdown ends. Re-measured: Feixiao ×1.52. |
+| `main-store-stats` | 250; won at 177.3; 7 turns | 125; won at 88.5; 4 turns | B. Half the HP is gone sooner. Re-measured: Feixiao ×1.77. |
+| `main-summons-dot-quintet` | 250; won at 75; 4 turns | 125; won at 50; 3 turns | B. Half the HP is gone sooner. Re-measured: Feixiao ×1.77. |
+| `main-quintet-level2` | 300; won at 299; 12 turns, 1 Ult | 150; lost, 96.4%; 6 turns | C. The old win came at 299, after the new countdown ends. Re-measured: Feixiao ×1.52. |
+| `main-twin-dragons` | 250; lost, 79.5%; 8 turns | 125; lost, 92.9%; 4 turns | D. Not cleared on either clock. Re-measured: Feixiao ×1.77. |
+| `main-belobog-robot` | 300; won at 133.3; 8 turns | 150; won at 98.6; 4 turns | B. Half the HP is gone sooner. Re-measured: Feixiao ×1.52, Belobog Robot ×1.07. |
+| `main-adjacent-kit` | 300; won at 199.6; 5 turns | 150; lost, 84%; 3 turns | C. The old win came at 199.6, after the new countdown ends. |
+| `main-overkill` | 300; won at 199.1; 3 turns | 150; won at 99.2; 2 turns | B. Half the HP is gone sooner. Re-measured: Feixiao ×1.52. |
+| `main-affix-showdown-boss` | 330; won at 288.4; 11 turns, 2 Ult | 150; won at 98.8; 3 turns | B. Half the HP is gone sooner. Showdown Impending moves the whole countdown once. Re-measured: Feixiao ×1.48, Luocha ×0.92. |
+| `main-affix-showdown-encounter` | 320; won at 191.2; 6 turns | 170; won at 99.1; 3 turns | B. Half the HP is gone sooner. Showdown Impending moves the whole countdown once. Re-measured: Feixiao ×1.66, Luocha ×1.07. |
+| `main-affix-brawl-combat` | 270; won at 99.57; 4 turns | 120; won at 98.77; 2 turns | B. Won 0.80 Action Value sooner. The old win already came inside the new countdown; with half the enemy HP it comes slightly earlier. Satisfying Brawl moves the whole countdown once. Re-measured: Feixiao ×1.66, Luocha ×1.07. |
+| `main-affix-brawl-boss` | 380; won at 288.2; 11 turns, 1 Ult | 200; won at 160.5; 5 turns | B. Half the HP is gone sooner. Satisfying Brawl moves the whole countdown once. Re-measured: Feixiao ×1.48, Luocha ×0.92. |
+| `main-affix-jail` | 300; won at 298.7; 12 turns, 2 Ult | 150; lost, 97.2%; 5 turns | C. The old win came at 298.7, after the new countdown ends. Re-measured: Feixiao ×1.66, Luocha ×1.07. |
+| `main-lucky-items` | 300; won at 99.94; 5 turns | 150; won at 98.86; 3 turns | B. Won 1.08 Action Value sooner. The old win already came inside the new countdown; with half the enemy HP it comes slightly earlier. Re-measured: Feixiao ×1.66, Luocha ×1.07. |
+| `main-affix-lost-luck` | 300; won at 192.1; 6 turns, 1 Ult | 150; won at 99.4; 3 turns | B. Half the HP is gone sooner. Re-measured: Feixiao ×1.66, Luocha ×1.07. |
+| `main-affix-lead-by-example` | 300; won at 182; 5 turns | 150; won at 99.1; 3 turns | B. Half the HP is gone sooner. Re-measured: Feixiao ×1.66, Luocha ×1.07. |
+| `main-affix-time-assassin` | 300; lost, 27.4%; 6 turns, 1 Ult, 1 fall (−29) | 150; lost, 20.3%; 3 turns (−7) | D. Not cleared on either clock. Falls 1 → 0: half as long under attack. Re-measured: Feixiao ×1.66. |
+| `main-ore-on-kill` | 300; won at 98.9; 3 turns | 150; won at 98.9; 3 turns | A. Won at exactly the same moment (the unrounded end times are equal). Re-measured: Feixiao ×1.52. |
+| `elation-pearl` | 300; won at 199; 9 turns, 1 Ult | 150; won at 99.4; 5 turns | B. Half the HP is gone sooner. Re-measured: Feixiao ×1.52. |
+| `elation-yao-guang` | 250; lost, 60.8%; 15 turns, 1 Ult | 125; lost, 53.3%; 6 turns | D. Not cleared on either clock. Re-measured: Feixiao ×1.77. |
+| `elation-bond3-aha1` | 250; lost, 95.2%; 20 turns | 125; lost, 72.7%; 8 turns | D. Not cleared on either clock. Re-measured: Feixiao ×1.77. |
+| `elation-bond5-aha2` | 250; won at 178.2; 22 turns | 125; won at 89.2; 10 turns | B. Half the HP is gone sooner. |
+| `elation-silver-wolf-mmr` | 250; won at 88.32; 9 turns | 125; won at 88.21; 8 turns | B. Won 0.11 Action Value sooner. The old win already came inside the new countdown; with half the enemy HP it comes slightly earlier. |
+| `elation-malevolent-smirk` | 250; won at 178.3; 25 turns | 125; won at 116.8; 14 turns | B. Half the HP is gone sooner. |
+| `elation-sparkle-laughter` | 300; lost, 75%; 8 turns, 2 Ult | 150; lost, 50.7%; 3 turns | D. Not cleared on either clock. Re-measured: Feixiao ×1.52. |
+| `elation-bond5-boss-early-win` | 360; won at 88.56; 8 turns | 180; won at 88.46; 6 turns | B. Won 0.10 Action Value sooner. The old win already came inside the new countdown; with half the enemy HP it comes slightly earlier. |
+| `express-warp` | 300; won at 199.9; 9 turns | 150; lost, 78.1%; 5 turns | C. The old win came at 199.9, after the new countdown ends. |
+| `express-forward2-fuel-rail` | 250; won at 198.6; 11 turns | 125; won at 99.2; 5 turns | B. Half the HP is gone sooner. |
+| `express-forward2-early-win` | 300; won at 99.58; 5 turns | 150; won at 99.38; 4 turns | B. Won 0.20 Action Value sooner. The old win already came inside the new countdown; with half the enemy HP it comes slightly earlier. |
+| `express-forward4-spd` | 200; won at 16.7; 2 turns | 100; won at 16.7; 2 turns | A. Won at exactly the same moment (the unrounded end times are equal). |
+| `express-whistle` | 250; won at 199.2; 12 turns | 125; lost, 96.1%; 7 turns | C. The old win came at 199.2, after the new countdown ends. |
+| `express-whistle-only` | 300; won at 287; 9 turns, 1 Ult | 150; lost, 84%; 4 turns | C. The old win came at 287, after the new countdown ends. |
+| `express-forward2-boss` | 300; won at 199.1; 11 turns | 150; won at 99.1; 4 turns | B. Half the HP is gone sooner. |
+
+| Whole run | Stage 1 | Now | Why |
+| --- | --- | --- | --- |
+| `run-s3-smart` | 15 fights, 7 won, defeated at P3-4 | 16 fights, 5 won, defeated at P3-5 | The same halved clock in every fight. It now loses P1-3 to P1-7, which it won, wins P3-2 and P3-4, which it lost, and lasts one node longer |
+| `run-full47` | 11 fights, 2 won, defeated at P2-5 | 10 fights, 2 won, defeated at P2-4 | The same. Its losses cost Squad HP sooner, so it ends one node earlier |
+
+**`clear-rates-stage1.json`** holds the current measurements of the frozen cohorts and boards.
+
+- Clear rates: as in "Measured results" above (smart 12 of 40, passive 0 of 40). Against 2.0.1 that is 37 → 12.
+- `fightOdds` (30 seeds on each of the 48 scenario boards): the win share is the same on 32 boards, lower on 14 and
+  higher on 2 (`main-twin-dragons`, `elation-bond5-aha2`). The mean win share went from 0.770 to 0.597.
+- `teamLab` (30 seeds, three boards, two ranks, Combat and Boss on each plane): the low board wins nothing and the
+  high board everything, before and after. The mid board moved on the later planes: at A0-1, Third Plane Combat
+  0.27 → 0.93 and Boss 0.07 → 0.23; at A2-1, Second Plane Combat 0.70 → 1.00 and Boss 0.97 → 0.77, Third Plane
+  Combat 0.00 → 0.43.
+
+### The frozen measurement file
+
+`clear-rates-stage2-countdown.json` was recorded once, in two steps, by `cw-stage2-measurements.test.ts`:
+`CW_STAGE2_COUNTDOWN_RECORD=before` on stage 1's code, then `=after` on the changed code. The recorder refuses to
+write a part the file already has, and refuses everything once the file carries its hash, so setting the variable
+now only fails a test. Without the variable the test checks the file's content hash against the value pinned in the
+test and checks what the file says. It never compares the file with what the code measures today: later tasks move
+fights on purpose, and their numbers go to `clear-rates-stage1.json`.
+
+### Saved runs
+
+- A run saved by 2.0.1 in preparation loads unchanged and its next fight uses the new countdown.
+- A fight recorded by 2.0.1 keeps its own limit (250 in the fixture) and is shown as recorded. Its marker reads
+  cycle 1 with 150 at the start (ASSUMED, above 200 left). Nothing rewrites it and nothing is paid again.
+
+### Corrections after review
+
+Codex reviewed the first version of this task and asked for four changes. All four were made; no production code
+changed except one sentence of the guide, and no record was re-recorded.
+
+- The smart clear-rate test had been loosened to "above passive by 0.2", which 9 of 40 would have passed. It now
+  applies the original thresholds to the frozen stage 1 cohort and pins the live result by seed (see the table of
+  corrected tests).
+- The oracle's whole-run test had been lowered to "at least 10 fights each, 26 in total". It now holds each run to
+  its own exact fights, and a longer 4.7 run was added. For that, `fixtures/cw/packs.ts` gained `prepare()` (the
+  buying policy, moved out of `autoplay()` unchanged) and `play47(seed, smart)`; `playFull47()` is `play47("full47",
+  false)` and plays as before, which the unchanged golden record of `run-full47` confirms.
+- The golden comparison called nine wins "at the same moment". On the unrounded end times three are (A) and six are
+  0.1 to 1.1 Action Value earlier (B, now 24). The totals and those six rows were corrected.
+- The guide said a 180 countdown "ends with 0 cycles left, 100". That is where the final cycle begins; it ends at 0.
+
+### Verification
+
+Run on 18 December 2026 on the finished task.
+
+- The coordinator's command (`tsc --noEmit`, `eslint src`, the whole Vitest suite): passes. 565 tests in 40 files,
+  564 passed and 1 skipped. The skipped one is the recorder of the frozen file, which runs only with its variable.
+  That count includes the two test files of the coverage record, merged alongside this task; this task alone ended
+  on 554 tests in 38 files. Stage 1 ended on 537 tests in 36 files.
+- The golden comparison ran in that suite without `CW_GOLDEN_UPDATE`, so both working records replay unflagged.
+- The recording guard: with `CW_STAGE2_COUNTDOWN_RECORD=after` set, the recorder fails with "complete and frozen"
+  and the file is not written.
+- `baseline-2.0.1.json` and `saved-runs-2.0.1/` are byte-identical to stage 1's (`git diff 794b0a9` is empty for
+  both).
+- End-to-end, as in stage 1 and for the same reasons: `next build` compiled and generated all 31 pages, and its last
+  step (copying the standalone desktop server) failed with `EPERM` on symlinks, so the build command itself exits
+  with an error, `npm run test:e2e` as written
+  cannot run here and no Playwright browser is installed. The same build was served by `next start` on port 3100
+  and the tests were run with a temporary, untracked Playwright config pointing at the installed Microsoft Edge:
+  all 13 desktop and both mobile tests passed, the Currency Wars ones among them (a played run, the 4.7 run, the
+  tools, the phone layout). `local-ai.spec.ts` was **not run** (WebGPU flags; not Currency Wars). The build was
+  made before the last test was added to `cw-saved-run.test.tsx`; no production file changed after it.
+- **Not run:** the new tests against stage 1's code. `cw-countdown.test.ts` calls `countdown()` without the
+  `cycles` argument and imports `cycleMark`, neither of which stage 1 has, so it cannot load there. What stage 1 did
+  in each case is said in the tests' comments and in the table of corrected tests above.
+- The recording's timestamps were not re-checked; they are the stage brief's.
+
+### Open points this task leaves
+
+- The clear rate. 12 of 40 is the simulator on the game's real countdown with stage 1's balance. Later stage 2
+  tasks will move it; stage 3 retunes. The measurements at the end of the stage go in their own section.
+- Whether "1 or more Cycles remaining" (Victory Commendation) and "less than one cycle left" (Ultimate Instant) mean
+  the marker's cycle number or 100 Action Value. They differ only at exactly 100 left. Both keep stage 1's reading
+  (ASSUMED).
+- `REF.limit` 300 and the 200 fallback in `kitSize.ts` were chosen when countdowns were 200 to 360 long.
+- The second-cycle length of the Plane 2 and 3 Boss fights, and a Third Plane node as a single cycle, are ASSUMED
+  until a readable source shows them.

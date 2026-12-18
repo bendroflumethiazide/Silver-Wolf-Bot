@@ -701,7 +701,7 @@ describe("Ultimate Instant follows the clock, not the turn order", () => {
 
 describe("countdown affixes change only the clock (defect 14)", () => {
   const ctx = (kind: NodeKind, active: string[]): OppositionContext => ({
-    kind, plane: 0, countdown: countdown(kind, [150, 180], 2, active), boost: { atk: 0, hp: 0, spd: 0 },
+    kind, plane: 0, countdown: countdown(kind, [150, 180], active), boost: { atk: 0, hp: 0, spd: 0 },
     active, siphoned: 0, frenzied: false, companion: 1, weakened: 0, strength: 100, trotterMult: 1,
     opponent: { name: "Test", normals: ["A", "B"], elites: ["C"], bosses: ["D"] }, hardEncounter: false, lastCombat: kind === "Combat",
   });
@@ -722,7 +722,8 @@ describe("countdown affixes change only the clock (defect 14)", () => {
       expect(hpOf(plain).every((hp) => hp > 0)).toBe(true);
     }
     const both = ctx("Boss", ["Showdown Impending", "Satisfying Brawl"]);
-    expect(both.countdown).toEqual({ base: 360, affix: -10, limit: 350 });
+    // Corrected in stage 2 (defect 10): this expected the doubled base, 360 and 350. The Boss value 180 is the whole countdown.
+    expect(both.countdown).toEqual({ base: 180, affix: -10, limit: 170 });
     expect(hpOf(both)).toEqual(hpOf(ctx("Boss", [])));
   });
 

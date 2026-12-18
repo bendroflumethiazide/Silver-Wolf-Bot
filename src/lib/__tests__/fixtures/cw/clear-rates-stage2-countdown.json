@@ -1,0 +1,553 @@
+{
+ "format": 1,
+ "about": "Currency Wars 3.0 stage 2, task 1 (defect 10): the smart and passive clear rates over seeds s0 to s39 at A0-1 (PACK) and the assembled enemy HP of fixed boards (the scenario pack SP), measured before and after the countdown became the wiki's Action Value instead of twice that. Nothing else changed between the two and no coefficient was retuned. Recorded once by cw-stage2-measurements.test.ts and frozen; later code is not expected to reproduce it. See docs/CURRENCY_WARS_STAGE2.md.",
+ "order": [
+  "1. clearCohort(true): autoplay(seed) for s0 to s39 in that order, A0-1, with the buying policy",
+  "2. clearCohort(false): the same seeds without the buying policy",
+  "3. hpBoards(): buildFight() on a fixed board at every Strategy, Combat, Encounter and Boss node of every plane, at A0-1 then A2-1, plus one Reward node"
+ ],
+ "before": {
+  "code": "stage 1 as merged (commit 794b0a9): countdown = the table's Action Value × RULES.cycles (2)",
+  "clearRates": {
+   "passive": {
+    "allOver": true,
+    "cleared": 0,
+    "of": 40,
+    "rate": 0,
+    "runs": [
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s0","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s1","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s2","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s3","wins":0},
+     {"hp":0,"losses":9,"node":5,"phase":"over","plane":1,"result":"defeated","seed":"s4","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s5","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s6","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s7","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s8","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s9","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s10","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s11","wins":0},
+     {"hp":0,"losses":9,"node":5,"phase":"over","plane":1,"result":"defeated","seed":"s12","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s13","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s14","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s15","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s16","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s17","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s18","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s19","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s20","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s21","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s22","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s23","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s24","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s25","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s26","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s27","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s28","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s29","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s30","wins":0},
+     {"hp":0,"losses":13,"node":3,"phase":"over","plane":2,"result":"defeated","seed":"s31","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s32","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s33","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s34","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s35","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s36","wins":0},
+     {"hp":0,"losses":13,"node":3,"phase":"over","plane":2,"result":"defeated","seed":"s37","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s38","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s39","wins":0}
+    ]
+   },
+   "smart": {
+    "allOver": true,
+    "cleared": 34,
+    "of": 40,
+    "rate": 0.85,
+    "runs": [
+     {"hp":66,"losses":3,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s0","wins":12},
+     {"hp":4,"losses":6,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s1","wins":9},
+     {"hp":40,"losses":3,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s2","wins":12},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":2,"result":"defeated","seed":"s3","wins":5},
+     {"hp":31,"losses":5,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s4","wins":10},
+     {"hp":100,"losses":0,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s5","wins":15},
+     {"hp":61,"losses":3,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s6","wins":12},
+     {"hp":40,"losses":4,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s7","wins":11},
+     {"hp":72,"losses":2,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s8","wins":13},
+     {"hp":6,"losses":5,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s9","wins":10},
+     {"hp":49,"losses":4,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s10","wins":11},
+     {"hp":52,"losses":4,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s11","wins":11},
+     {"hp":8,"losses":5,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s12","wins":10},
+     {"hp":61,"losses":3,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s13","wins":12},
+     {"hp":0,"losses":8,"node":6,"phase":"over","plane":2,"result":"defeated","seed":"s14","wins":7},
+     {"hp":73,"losses":2,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s15","wins":13},
+     {"hp":55,"losses":3,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s16","wins":12},
+     {"hp":0,"losses":9,"node":3,"phase":"over","plane":2,"result":"defeated","seed":"s17","wins":4},
+     {"hp":10,"losses":6,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s18","wins":9},
+     {"hp":0,"losses":7,"node":4,"phase":"over","plane":2,"result":"defeated","seed":"s19","wins":7},
+     {"hp":37,"losses":3,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s20","wins":12},
+     {"hp":100,"losses":0,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s21","wins":15},
+     {"hp":62,"losses":2,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s22","wins":13},
+     {"hp":45,"losses":4,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s23","wins":11},
+     {"hp":64,"losses":3,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s24","wins":12},
+     {"hp":100,"losses":0,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s25","wins":15},
+     {"hp":33,"losses":4,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s26","wins":11},
+     {"hp":100,"losses":0,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s27","wins":15},
+     {"hp":33,"losses":4,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s28","wins":11},
+     {"hp":73,"losses":2,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s29","wins":13},
+     {"hp":1,"losses":6,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s30","wins":9},
+     {"hp":100,"losses":2,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s31","wins":13},
+     {"hp":100,"losses":0,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s32","wins":15},
+     {"hp":71,"losses":2,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s33","wins":13},
+     {"hp":0,"losses":8,"node":4,"phase":"over","plane":2,"result":"defeated","seed":"s34","wins":6},
+     {"hp":26,"losses":4,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s35","wins":11},
+     {"hp":44,"losses":3,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s36","wins":12},
+     {"hp":66,"losses":4,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s37","wins":11},
+     {"hp":84,"losses":1,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s38","wins":14},
+     {"hp":0,"losses":7,"node":4,"phase":"over","plane":2,"result":"defeated","seed":"s39","wins":7}
+    ]
+   }
+  },
+  "enemyHp": [
+   {"at":"A0-1 P1-2","countdown":null,"enemies":4,"enemyHp":1319.2341169476,"kind":"Reward","lastCombat":false,"limit":null,"listed":"Reward","perEnemy":[329.8085292369,329.8085292369,329.8085292369,329.8085292369],"strength":122.15130712477774},
+   {"at":"A0-1 P1-3","countdown":{"affix":0,"base":300,"limit":300},"enemies":5,"enemyHp":16006.509533207143,"kind":"Strategy","lastCombat":false,"limit":300,"listed":"Strategy","perEnemy":[3201.3019066414286,3201.3019066414286,3201.3019066414286,3201.3019066414286,3201.3019066414286],"strength":494.0280720125661},
+   {"at":"A0-1 P1-4","countdown":{"affix":0,"base":300,"limit":300},"enemies":5,"enemyHp":18173.297494345785,"kind":"Combat","lastCombat":false,"limit":300,"listed":"Combat","perEnemy":[3634.659498869157,3634.659498869157,3634.659498869157,3634.659498869157,3634.659498869157],"strength":560.9042436526476},
+   {"at":"A0-1 P1-6","countdown":{"affix":0,"base":300,"limit":300},"enemies":6,"enemyHp":27014.785121945075,"kind":"Combat","lastCombat":true,"limit":300,"listed":"Combat","perEnemy":[3001.6427913272305,3001.6427913272305,3001.6427913272305,3001.6427913272305,7504.1069783180765,7504.1069783180765],"strength":833.789664257564},
+   {"at":"A0-1 P1-7","countdown":{"affix":0,"base":300,"limit":300},"enemies":5,"enemyHp":27223.631730411398,"kind":"Combat","lastCombat":false,"limit":300,"listed":"Encounter","perEnemy":[5444.72634608228,5444.72634608228,5444.72634608228,5444.72634608228,5444.72634608228],"strength":840.2355472349197},
+   {"at":"A0-1 P1-9","countdown":{"affix":0,"base":360,"limit":360},"enemies":1,"enemyHp":52553.204144514304,"kind":"Boss","lastCombat":false,"limit":360,"listed":"Boss","perEnemy":[52553.204144514304],"strength":1351.6770613301},
+   {"at":"A0-1 P2-1","countdown":{"affix":0,"base":250,"limit":250},"enemies":5,"enemyHp":31191.01461278651,"kind":"Combat","lastCombat":false,"limit":250,"listed":"Combat","perEnemy":[6238.2029225573015,6238.2029225573015,6238.2029225573015,6238.2029225573015,6238.2029225573015],"strength":1155.2227634365372},
+   {"at":"A0-1 P2-2","countdown":{"affix":0,"base":250,"limit":250},"enemies":5,"enemyHp":36049.04851863903,"kind":"Strategy","lastCombat":false,"limit":250,"listed":"Strategy","perEnemy":[7209.809703727806,7209.809703727806,7209.809703727806,7209.809703727806,7209.809703727806],"strength":1335.1499451347786},
+   {"at":"A0-1 P2-4","countdown":{"affix":0,"base":250,"limit":250},"enemies":6,"enemyHp":45306.80558070054,"kind":"Combat","lastCombat":true,"limit":250,"listed":"Combat","perEnemy":[5034.0895089667265,5034.0895089667265,5034.0895089667265,5034.0895089667265,12585.223772416815,12585.223772416815],"strength":1678.029836322242},
+   {"at":"A0-1 P2-5","countdown":{"affix":0,"base":250,"limit":250},"enemies":5,"enemyHp":43877.73875173901,"kind":"Combat","lastCombat":false,"limit":250,"listed":"Encounter","perEnemy":[8775.547750347801,8775.547750347801,8775.547750347801,8775.547750347801,8775.547750347801],"strength":1625.1014352495927},
+   {"at":"A0-1 P2-7","countdown":{"affix":0,"base":300,"limit":300},"enemies":1,"enemyHp":78200.26297038708,"kind":"Boss","lastCombat":false,"limit":300,"listed":"Boss","perEnemy":[78200.26297038708],"strength":2413.5883632835516},
+   {"at":"A0-1 P3-1","countdown":{"affix":0,"base":200,"limit":200},"enemies":5,"enemyHp":42961.94939637219,"kind":"Combat","lastCombat":false,"limit":200,"listed":"Combat","perEnemy":[8592.389879274438,8592.389879274438,8592.389879274438,8592.389879274438,8592.389879274438],"strength":1988.9791387209348},
+   {"at":"A0-1 P3-2","countdown":{"affix":0,"base":200,"limit":200},"enemies":5,"enemyHp":44684.96170822995,"kind":"Strategy","lastCombat":false,"limit":200,"listed":"Strategy","perEnemy":[8936.99234164599,8936.99234164599,8936.99234164599,8936.99234164599,8936.99234164599],"strength":2068.748227232868},
+   {"at":"A0-1 P3-4","countdown":{"affix":0,"base":200,"limit":200},"enemies":6,"enemyHp":56142.20521305108,"kind":"Combat","lastCombat":true,"limit":200,"listed":"Combat","perEnemy":[6238.022801450121,6238.022801450121,6238.022801450121,6238.022801450121,15595.0570036253,15595.0570036253],"strength":2599.1761672708835},
+   {"at":"A0-1 P3-5","countdown":{"affix":0,"base":200,"limit":200},"enemies":5,"enemyHp":52967.7695339779,"kind":"Combat","lastCombat":false,"limit":200,"listed":"Encounter","perEnemy":[10593.55390679558,10593.55390679558,10593.55390679558,10593.55390679558,10593.55390679558],"strength":2452.2115524989767},
+   {"at":"A0-1 P3-7","countdown":{"affix":0,"base":300,"limit":300},"enemies":1,"enemyHp":107872.44547776137,"kind":"Boss","lastCombat":false,"limit":300,"listed":"Boss","perEnemy":[107872.44547776137],"strength":3329.396465363005},
+   {"at":"A2-1 P1-2","countdown":null,"enemies":4,"enemyHp":1540.5403069608258,"kind":"Reward","lastCombat":false,"limit":null,"listed":"Reward","perEnemy":[385.13507674020644,385.13507674020644,385.13507674020644,385.13507674020644],"strength":142.64262101489126},
+   {"at":"A2-1 P1-3","countdown":{"affix":0,"base":300,"limit":300},"enemies":5,"enemyHp":18691.658131698972,"kind":"Strategy","lastCombat":false,"limit":300,"listed":"Strategy","perEnemy":[3738.3316263397946,3738.3316263397946,3738.3316263397946,3738.3316263397946,3738.3316263397946],"strength":576.9030287561411},
+   {"at":"A2-1 P1-4","countdown":{"affix":0,"base":300,"limit":300},"enemies":5,"enemyHp":21221.932438502794,"kind":"Combat","lastCombat":false,"limit":300,"listed":"Combat","perEnemy":[4244.386487700559,4244.386487700559,4244.386487700559,4244.386487700559,4244.386487700559],"strength":654.9979147686047},
+   {"at":"A2-1 P1-6","countdown":{"affix":0,"base":300,"limit":300},"enemies":6,"enemyHp":31546.610893095232,"kind":"Combat","lastCombat":true,"limit":300,"listed":"Combat","perEnemy":[3505.1789881216923,3505.1789881216923,3505.1789881216923,3505.1789881216923,8762.94747030423,8762.94747030423],"strength":973.6608300338033},
+   {"at":"A2-1 P1-7 easy","countdown":{"affix":0,"base":300,"limit":300},"enemies":5,"enemyHp":28611.44303304889,"kind":"Encounter","lastCombat":false,"limit":300,"listed":"Encounter","perEnemy":[5722.288606609778,5722.288606609778,5722.288606609778,5722.288606609778,5722.288606609778],"strength":883.0692294150892},
+   {"at":"A2-1 P1-7 hard","countdown":{"affix":0,"base":300,"limit":300},"enemies":5,"enemyHp":41327.639936626176,"kind":"Encounter","lastCombat":false,"limit":300,"listed":"Encounter","perEnemy":[8265.527987325235,8265.527987325235,8265.527987325235,8265.527987325235,8265.527987325235],"strength":1275.544442488462},
+   {"at":"A2-1 P1-9","countdown":{"affix":0,"base":360,"limit":360},"enemies":1,"enemyHp":61369.1900508822,"kind":"Boss","lastCombat":false,"limit":360,"listed":"Boss","perEnemy":[61369.1900508822],"strength":1578.4256700329781},
+   {"at":"A2-1 P2-1","countdown":{"affix":0,"base":250,"limit":250},"enemies":5,"enemyHp":36782.41721442661,"kind":"Combat","lastCombat":false,"limit":250,"listed":"Combat","perEnemy":[7356.483442885323,7356.483442885323,7356.483442885323,7356.483442885323,7356.483442885323],"strength":1362.3117486824672},
+   {"at":"A2-1 P2-2","countdown":{"affix":0,"base":250,"limit":250},"enemies":5,"enemyHp":42511.318059275865,"kind":"Strategy","lastCombat":false,"limit":250,"listed":"Strategy","perEnemy":[8502.263611855173,8502.263611855173,8502.263611855173,8502.263611855173,8502.263611855173],"strength":1574.4932614546615},
+   {"at":"A2-1 P2-4","countdown":{"affix":0,"base":250,"limit":250},"enemies":6,"enemyHp":53428.65072555459,"kind":"Combat","lastCombat":true,"limit":250,"listed":"Combat","perEnemy":[5936.516747283843,5936.516747283843,5936.516747283843,5936.516747283843,14841.291868209606,14841.291868209606],"strength":1978.8389157612808},
+   {"at":"A2-1 P2-5 easy","countdown":{"affix":0,"base":250,"limit":250},"enemies":5,"enemyHp":46569.064261135485,"kind":"Encounter","lastCombat":false,"limit":250,"listed":"Encounter","perEnemy":[9313.812852227096,9313.812852227096,9313.812852227096,9313.812852227096,9313.812852227096],"strength":1724.7801578198328},
+   {"at":"A2-1 P2-5 hard","countdown":{"affix":0,"base":250,"limit":250},"enemies":5,"enemyHp":67266.42615497347,"kind":"Encounter","lastCombat":false,"limit":250,"listed":"Encounter","perEnemy":[13453.285230994694,13453.285230994694,13453.285230994694,13453.285230994694,13453.285230994694],"strength":2491.349116850869},
+   {"at":"A2-1 P2-7","countdown":{"affix":0,"base":300,"limit":300},"enemies":1,"enemyHp":92218.69613935224,"kind":"Boss","lastCombat":false,"limit":300,"listed":"Boss","perEnemy":[92218.69613935224],"strength":2846.2560536837104},
+   {"at":"A2-1 P3-1","countdown":{"affix":0,"base":200,"limit":200},"enemies":5,"enemyHp":51315.20550057014,"kind":"Combat","lastCombat":false,"limit":200,"listed":"Combat","perEnemy":[10263.041100114027,10263.041100114027,10263.041100114027,10263.041100114027,10263.041100114027],"strength":2375.7039583597284},
+   {"at":"A2-1 P3-2","countdown":{"affix":0,"base":200,"limit":200},"enemies":5,"enemyHp":53373.22968488379,"kind":"Strategy","lastCombat":false,"limit":200,"listed":"Strategy","perEnemy":[10674.645936976758,10674.645936976758,10674.645936976758,10674.645936976758,10674.645936976758],"strength":2470.982855781657},
+   {"at":"A2-1 P3-4","countdown":{"affix":0,"base":200,"limit":200},"enemies":6,"enemyHp":67058.1488559309,"kind":"Combat","lastCombat":true,"limit":200,"listed":"Combat","perEnemy":[7450.905428436766,7450.905428436766,7450.905428436766,7450.905428436766,18627.263571091913,18627.263571091913],"strength":3104.5439285153184},
+   {"at":"A2-1 P3-5 easy","countdown":{"affix":0,"base":200,"limit":200},"enemies":5,"enemyHp":56939.84595808842,"kind":"Encounter","lastCombat":false,"limit":200,"listed":"Encounter","perEnemy":[11387.969191617685,11387.969191617685,11387.969191617685,11387.969191617685,11387.969191617685],"strength":2636.1039795411307},
+   {"at":"A2-1 P3-5 hard","countdown":{"affix":0,"base":200,"limit":200},"enemies":5,"enemyHp":82246.44416168329,"kind":"Encounter","lastCombat":false,"limit":200,"listed":"Encounter","perEnemy":[16449.288832336657,16449.288832336657,16449.288832336657,16449.288832336657,16449.288832336657],"strength":3807.7057482260775},
+   {"at":"A2-1 P3-7","countdown":{"affix":0,"base":300,"limit":300},"enemies":1,"enemyHp":128846.49754761366,"kind":"Boss","lastCombat":false,"limit":300,"listed":"Boss","perEnemy":[128846.49754761366],"strength":3976.743751469557}
+  ]
+ },
+ "after": {
+  "code": "the same code with the countdown change alone: countdown = the table's Action Value",
+  "clearRates": {
+   "passive": {
+    "allOver": true,
+    "cleared": 0,
+    "of": 40,
+    "rate": 0,
+    "runs": [
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s0","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s1","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s2","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s3","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s4","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s5","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s6","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s7","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s8","wins":0},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s9","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s10","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s11","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s12","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s13","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s14","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s15","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s16","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s17","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s18","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s19","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s20","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s21","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s22","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s23","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s24","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s25","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s26","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s27","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s28","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s29","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s30","wins":0},
+     {"hp":0,"losses":13,"node":3,"phase":"over","plane":2,"result":"defeated","seed":"s31","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s32","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s33","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s34","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s35","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s36","wins":0},
+     {"hp":0,"losses":13,"node":3,"phase":"over","plane":2,"result":"defeated","seed":"s37","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s38","wins":0},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s39","wins":0}
+    ]
+   },
+   "smart": {
+    "allOver": true,
+    "cleared": 12,
+    "of": 40,
+    "rate": 0.3,
+    "runs": [
+     {"hp":0,"losses":9,"node":0,"phase":"over","plane":2,"result":"defeated","seed":"s0","wins":2},
+     {"hp":0,"losses":10,"node":3,"phase":"over","plane":2,"result":"defeated","seed":"s1","wins":3},
+     {"hp":77,"losses":2,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s2","wins":13},
+     {"hp":0,"losses":11,"node":4,"phase":"over","plane":2,"result":"defeated","seed":"s3","wins":3},
+     {"hp":0,"losses":10,"node":0,"phase":"over","plane":2,"result":"defeated","seed":"s4","wins":1},
+     {"hp":19,"losses":8,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s5","wins":7},
+     {"hp":0,"losses":9,"node":3,"phase":"over","plane":2,"result":"defeated","seed":"s6","wins":4},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":2,"result":"defeated","seed":"s7","wins":5},
+     {"hp":0,"losses":8,"node":4,"phase":"over","plane":2,"result":"defeated","seed":"s8","wins":6},
+     {"hp":0,"losses":10,"node":0,"phase":"over","plane":2,"result":"defeated","seed":"s9","wins":1},
+     {"hp":4,"losses":8,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s10","wins":7},
+     {"hp":53,"losses":5,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s11","wins":10},
+     {"hp":0,"losses":10,"node":1,"phase":"over","plane":2,"result":"defeated","seed":"s12","wins":2},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":2,"result":"defeated","seed":"s13","wins":5},
+     {"hp":0,"losses":9,"node":6,"phase":"over","plane":2,"result":"defeated","seed":"s14","wins":6},
+     {"hp":0,"losses":9,"node":1,"phase":"over","plane":2,"result":"defeated","seed":"s15","wins":3},
+     {"hp":0,"losses":9,"node":6,"phase":"over","plane":2,"result":"defeated","seed":"s16","wins":6},
+     {"hp":0,"losses":8,"node":3,"phase":"over","plane":2,"result":"defeated","seed":"s17","wins":5},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":2,"result":"defeated","seed":"s18","wins":5},
+     {"hp":0,"losses":8,"node":0,"phase":"over","plane":2,"result":"defeated","seed":"s19","wins":3},
+     {"hp":0,"losses":7,"node":3,"phase":"over","plane":2,"result":"defeated","seed":"s20","wins":6},
+     {"hp":0,"losses":9,"node":3,"phase":"over","plane":2,"result":"defeated","seed":"s21","wins":4},
+     {"hp":2,"losses":8,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s22","wins":7},
+     {"hp":0,"losses":10,"node":4,"phase":"over","plane":2,"result":"defeated","seed":"s23","wins":4},
+     {"hp":0,"losses":10,"node":4,"phase":"over","plane":2,"result":"defeated","seed":"s24","wins":4},
+     {"hp":38,"losses":7,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s25","wins":8},
+     {"hp":0,"losses":9,"node":3,"phase":"over","plane":2,"result":"defeated","seed":"s26","wins":4},
+     {"hp":37,"losses":6,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s27","wins":9},
+     {"hp":9,"losses":9,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s28","wins":6},
+     {"hp":34,"losses":6,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s29","wins":9},
+     {"hp":0,"losses":10,"node":3,"phase":"over","plane":2,"result":"defeated","seed":"s30","wins":3},
+     {"hp":58,"losses":10,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s31","wins":5},
+     {"hp":1,"losses":8,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s32","wins":7},
+     {"hp":0,"losses":9,"node":3,"phase":"over","plane":2,"result":"defeated","seed":"s33","wins":4},
+     {"hp":0,"losses":9,"node":1,"phase":"over","plane":2,"result":"defeated","seed":"s34","wins":2},
+     {"hp":0,"losses":9,"node":4,"phase":"over","plane":2,"result":"defeated","seed":"s35","wins":5},
+     {"hp":4,"losses":8,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s36","wins":7},
+     {"hp":0,"losses":12,"node":6,"phase":"over","plane":2,"result":"defeated","seed":"s37","wins":3},
+     {"hp":0,"losses":10,"node":1,"phase":"over","plane":2,"result":"defeated","seed":"s38","wins":2},
+     {"hp":0,"losses":10,"node":0,"phase":"over","plane":2,"result":"defeated","seed":"s39","wins":1}
+    ]
+   }
+  },
+  "enemyHp": [
+   {"at":"A0-1 P1-2","countdown":null,"enemies":4,"enemyHp":1319.2341169476,"kind":"Reward","lastCombat":false,"limit":null,"listed":"Reward","perEnemy":[329.8085292369,329.8085292369,329.8085292369,329.8085292369],"strength":122.15130712477774},
+   {"at":"A0-1 P1-3","countdown":{"affix":0,"base":150,"limit":150},"enemies":5,"enemyHp":8003.254766603572,"kind":"Strategy","lastCombat":false,"limit":150,"listed":"Strategy","perEnemy":[1600.6509533207143,1600.6509533207143,1600.6509533207143,1600.6509533207143,1600.6509533207143],"strength":494.0280720125661},
+   {"at":"A0-1 P1-4","countdown":{"affix":0,"base":150,"limit":150},"enemies":5,"enemyHp":9086.648747172892,"kind":"Combat","lastCombat":false,"limit":150,"listed":"Combat","perEnemy":[1817.3297494345784,1817.3297494345784,1817.3297494345784,1817.3297494345784,1817.3297494345784],"strength":560.9042436526476},
+   {"at":"A0-1 P1-6","countdown":{"affix":0,"base":150,"limit":150},"enemies":6,"enemyHp":13507.392560972537,"kind":"Combat","lastCombat":true,"limit":150,"listed":"Combat","perEnemy":[1500.8213956636152,1500.8213956636152,1500.8213956636152,1500.8213956636152,3752.0534891590382,3752.0534891590382],"strength":833.789664257564},
+   {"at":"A0-1 P1-7","countdown":{"affix":0,"base":150,"limit":150},"enemies":5,"enemyHp":13611.815865205699,"kind":"Combat","lastCombat":false,"limit":150,"listed":"Encounter","perEnemy":[2722.36317304114,2722.36317304114,2722.36317304114,2722.36317304114,2722.36317304114],"strength":840.2355472349197},
+   {"at":"A0-1 P1-9","countdown":{"affix":0,"base":180,"limit":180},"enemies":1,"enemyHp":26276.602072257152,"kind":"Boss","lastCombat":false,"limit":180,"listed":"Boss","perEnemy":[26276.602072257152],"strength":1351.6770613301},
+   {"at":"A0-1 P2-1","countdown":{"affix":0,"base":125,"limit":125},"enemies":5,"enemyHp":15595.507306393254,"kind":"Combat","lastCombat":false,"limit":125,"listed":"Combat","perEnemy":[3119.1014612786507,3119.1014612786507,3119.1014612786507,3119.1014612786507,3119.1014612786507],"strength":1155.2227634365372},
+   {"at":"A0-1 P2-2","countdown":{"affix":0,"base":125,"limit":125},"enemies":5,"enemyHp":18024.524259319514,"kind":"Strategy","lastCombat":false,"limit":125,"listed":"Strategy","perEnemy":[3604.904851863903,3604.904851863903,3604.904851863903,3604.904851863903,3604.904851863903],"strength":1335.1499451347786},
+   {"at":"A0-1 P2-4","countdown":{"affix":0,"base":125,"limit":125},"enemies":6,"enemyHp":22653.40279035027,"kind":"Combat","lastCombat":true,"limit":125,"listed":"Combat","perEnemy":[2517.0447544833632,2517.0447544833632,2517.0447544833632,2517.0447544833632,6292.611886208408,6292.611886208408],"strength":1678.029836322242},
+   {"at":"A0-1 P2-5","countdown":{"affix":0,"base":125,"limit":125},"enemies":5,"enemyHp":21938.869375869504,"kind":"Combat","lastCombat":false,"limit":125,"listed":"Encounter","perEnemy":[4387.773875173901,4387.773875173901,4387.773875173901,4387.773875173901,4387.773875173901],"strength":1625.1014352495927},
+   {"at":"A0-1 P2-7","countdown":{"affix":0,"base":150,"limit":150},"enemies":1,"enemyHp":39100.13148519354,"kind":"Boss","lastCombat":false,"limit":150,"listed":"Boss","perEnemy":[39100.13148519354],"strength":2413.5883632835516},
+   {"at":"A0-1 P3-1","countdown":{"affix":0,"base":100,"limit":100},"enemies":5,"enemyHp":21480.974698186095,"kind":"Combat","lastCombat":false,"limit":100,"listed":"Combat","perEnemy":[4296.194939637219,4296.194939637219,4296.194939637219,4296.194939637219,4296.194939637219],"strength":1988.9791387209348},
+   {"at":"A0-1 P3-2","countdown":{"affix":0,"base":100,"limit":100},"enemies":5,"enemyHp":22342.480854114976,"kind":"Strategy","lastCombat":false,"limit":100,"listed":"Strategy","perEnemy":[4468.496170822995,4468.496170822995,4468.496170822995,4468.496170822995,4468.496170822995],"strength":2068.748227232868},
+   {"at":"A0-1 P3-4","countdown":{"affix":0,"base":100,"limit":100},"enemies":6,"enemyHp":28071.10260652554,"kind":"Combat","lastCombat":true,"limit":100,"listed":"Combat","perEnemy":[3119.0114007250604,3119.0114007250604,3119.0114007250604,3119.0114007250604,7797.52850181265,7797.52850181265],"strength":2599.1761672708835},
+   {"at":"A0-1 P3-5","countdown":{"affix":0,"base":100,"limit":100},"enemies":5,"enemyHp":26483.88476698895,"kind":"Combat","lastCombat":false,"limit":100,"listed":"Encounter","perEnemy":[5296.77695339779,5296.77695339779,5296.77695339779,5296.77695339779,5296.77695339779],"strength":2452.2115524989767},
+   {"at":"A0-1 P3-7","countdown":{"affix":0,"base":150,"limit":150},"enemies":1,"enemyHp":53936.222738880686,"kind":"Boss","lastCombat":false,"limit":150,"listed":"Boss","perEnemy":[53936.222738880686],"strength":3329.396465363005},
+   {"at":"A2-1 P1-2","countdown":null,"enemies":4,"enemyHp":1540.5403069608258,"kind":"Reward","lastCombat":false,"limit":null,"listed":"Reward","perEnemy":[385.13507674020644,385.13507674020644,385.13507674020644,385.13507674020644],"strength":142.64262101489126},
+   {"at":"A2-1 P1-3","countdown":{"affix":0,"base":150,"limit":150},"enemies":5,"enemyHp":9345.829065849486,"kind":"Strategy","lastCombat":false,"limit":150,"listed":"Strategy","perEnemy":[1869.1658131698973,1869.1658131698973,1869.1658131698973,1869.1658131698973,1869.1658131698973],"strength":576.9030287561411},
+   {"at":"A2-1 P1-4","countdown":{"affix":0,"base":150,"limit":150},"enemies":5,"enemyHp":10610.966219251397,"kind":"Combat","lastCombat":false,"limit":150,"listed":"Combat","perEnemy":[2122.1932438502795,2122.1932438502795,2122.1932438502795,2122.1932438502795,2122.1932438502795],"strength":654.9979147686047},
+   {"at":"A2-1 P1-6","countdown":{"affix":0,"base":150,"limit":150},"enemies":6,"enemyHp":15773.305446547616,"kind":"Combat","lastCombat":true,"limit":150,"listed":"Combat","perEnemy":[1752.5894940608462,1752.5894940608462,1752.5894940608462,1752.5894940608462,4381.473735152115,4381.473735152115],"strength":973.6608300338033},
+   {"at":"A2-1 P1-7 easy","countdown":{"affix":0,"base":150,"limit":150},"enemies":5,"enemyHp":14305.721516524445,"kind":"Encounter","lastCombat":false,"limit":150,"listed":"Encounter","perEnemy":[2861.144303304889,2861.144303304889,2861.144303304889,2861.144303304889,2861.144303304889],"strength":883.0692294150892},
+   {"at":"A2-1 P1-7 hard","countdown":{"affix":0,"base":150,"limit":150},"enemies":5,"enemyHp":20663.819968313088,"kind":"Encounter","lastCombat":false,"limit":150,"listed":"Encounter","perEnemy":[4132.763993662617,4132.763993662617,4132.763993662617,4132.763993662617,4132.763993662617],"strength":1275.544442488462},
+   {"at":"A2-1 P1-9","countdown":{"affix":0,"base":180,"limit":180},"enemies":1,"enemyHp":30684.5950254411,"kind":"Boss","lastCombat":false,"limit":180,"listed":"Boss","perEnemy":[30684.5950254411],"strength":1578.4256700329781},
+   {"at":"A2-1 P2-1","countdown":{"affix":0,"base":125,"limit":125},"enemies":5,"enemyHp":18391.208607213306,"kind":"Combat","lastCombat":false,"limit":125,"listed":"Combat","perEnemy":[3678.2417214426614,3678.2417214426614,3678.2417214426614,3678.2417214426614,3678.2417214426614],"strength":1362.3117486824672},
+   {"at":"A2-1 P2-2","countdown":{"affix":0,"base":125,"limit":125},"enemies":5,"enemyHp":21255.659029637933,"kind":"Strategy","lastCombat":false,"limit":125,"listed":"Strategy","perEnemy":[4251.131805927586,4251.131805927586,4251.131805927586,4251.131805927586,4251.131805927586],"strength":1574.4932614546615},
+   {"at":"A2-1 P2-4","countdown":{"affix":0,"base":125,"limit":125},"enemies":6,"enemyHp":26714.325362777294,"kind":"Combat","lastCombat":true,"limit":125,"listed":"Combat","perEnemy":[2968.2583736419215,2968.2583736419215,2968.2583736419215,2968.2583736419215,7420.645934104803,7420.645934104803],"strength":1978.8389157612808},
+   {"at":"A2-1 P2-5 easy","countdown":{"affix":0,"base":125,"limit":125},"enemies":5,"enemyHp":23284.532130567743,"kind":"Encounter","lastCombat":false,"limit":125,"listed":"Encounter","perEnemy":[4656.906426113548,4656.906426113548,4656.906426113548,4656.906426113548,4656.906426113548],"strength":1724.7801578198328},
+   {"at":"A2-1 P2-5 hard","countdown":{"affix":0,"base":125,"limit":125},"enemies":5,"enemyHp":33633.21307748673,"kind":"Encounter","lastCombat":false,"limit":125,"listed":"Encounter","perEnemy":[6726.642615497347,6726.642615497347,6726.642615497347,6726.642615497347,6726.642615497347],"strength":2491.349116850869},
+   {"at":"A2-1 P2-7","countdown":{"affix":0,"base":150,"limit":150},"enemies":1,"enemyHp":46109.34806967612,"kind":"Boss","lastCombat":false,"limit":150,"listed":"Boss","perEnemy":[46109.34806967612],"strength":2846.2560536837104},
+   {"at":"A2-1 P3-1","countdown":{"affix":0,"base":100,"limit":100},"enemies":5,"enemyHp":25657.60275028507,"kind":"Combat","lastCombat":false,"limit":100,"listed":"Combat","perEnemy":[5131.520550057014,5131.520550057014,5131.520550057014,5131.520550057014,5131.520550057014],"strength":2375.7039583597284},
+   {"at":"A2-1 P3-2","countdown":{"affix":0,"base":100,"limit":100},"enemies":5,"enemyHp":26686.614842441893,"kind":"Strategy","lastCombat":false,"limit":100,"listed":"Strategy","perEnemy":[5337.322968488379,5337.322968488379,5337.322968488379,5337.322968488379,5337.322968488379],"strength":2470.982855781657},
+   {"at":"A2-1 P3-4","countdown":{"affix":0,"base":100,"limit":100},"enemies":6,"enemyHp":33529.07442796545,"kind":"Combat","lastCombat":true,"limit":100,"listed":"Combat","perEnemy":[3725.452714218383,3725.452714218383,3725.452714218383,3725.452714218383,9313.631785545957,9313.631785545957],"strength":3104.5439285153184},
+   {"at":"A2-1 P3-5 easy","countdown":{"affix":0,"base":100,"limit":100},"enemies":5,"enemyHp":28469.92297904421,"kind":"Encounter","lastCombat":false,"limit":100,"listed":"Encounter","perEnemy":[5693.984595808843,5693.984595808843,5693.984595808843,5693.984595808843,5693.984595808843],"strength":2636.1039795411307},
+   {"at":"A2-1 P3-5 hard","countdown":{"affix":0,"base":100,"limit":100},"enemies":5,"enemyHp":41123.222080841646,"kind":"Encounter","lastCombat":false,"limit":100,"listed":"Encounter","perEnemy":[8224.644416168328,8224.644416168328,8224.644416168328,8224.644416168328,8224.644416168328],"strength":3807.7057482260775},
+   {"at":"A2-1 P3-7","countdown":{"affix":0,"base":150,"limit":150},"enemies":1,"enemyHp":64423.24877380683,"kind":"Boss","lastCombat":false,"limit":150,"listed":"Boss","perEnemy":[64423.24877380683],"strength":3976.743751469557}
+  ]
+ },
+ "change": {
+  "clearRates": {
+   "passive": {
+    "after": {"cleared":0,"of":40,"rate":0},
+    "before": {"cleared":0,"of":40,"rate":0},
+    "gained": [],
+    "lost": [],
+    "points": 0,
+    "resultChanged": ["s0: defeated at P2-5 -> defeated at P2-4","s1: defeated at P2-5 -> defeated at P2-4","s2: defeated at P2-5 -> defeated at P2-4","s3: defeated at P2-5 -> defeated at P2-4","s4: defeated at P2-6 -> defeated at P2-4","s5: defeated at P2-5 -> defeated at P2-4","s6: defeated at P2-5 -> defeated at P2-4","s8: defeated at P2-5 -> defeated at P2-4","s10: defeated at P2-5 -> defeated at P2-4","s11: defeated at P2-5 -> defeated at P2-4","s12: defeated at P2-6 -> defeated at P2-4","s13: defeated at P2-5 -> defeated at P2-4","s14: defeated at P2-5 -> defeated at P2-4","s15: defeated at P2-5 -> defeated at P2-4","s16: defeated at P2-5 -> defeated at P2-4","s17: defeated at P2-5 -> defeated at P2-4","s18: defeated at P2-5 -> defeated at P2-4","s23: defeated at P2-5 -> defeated at P2-4","s24: defeated at P2-5 -> defeated at P2-4","s25: defeated at P2-5 -> defeated at P2-4","s26: defeated at P2-5 -> defeated at P2-4","s27: defeated at P2-5 -> defeated at P2-4","s29: defeated at P2-5 -> defeated at P2-4","s32: defeated at P2-5 -> defeated at P2-4","s33: defeated at P2-5 -> defeated at P2-4","s34: defeated at P2-5 -> defeated at P2-4","s35: defeated at P2-5 -> defeated at P2-4","s36: defeated at P2-5 -> defeated at P2-4","s38: defeated at P2-5 -> defeated at P2-4"]
+   },
+   "smart": {
+    "after": {"cleared":12,"of":40,"rate":0.3},
+    "before": {"cleared":34,"of":40,"rate":0.85},
+    "gained": [],
+    "lost": ["s0","s1","s4","s6","s7","s8","s9","s12","s13","s15","s16","s18","s20","s21","s23","s24","s26","s30","s33","s35","s37","s38"],
+    "points": -55,
+    "resultChanged": ["s0: cleared with 66 HP -> defeated at P3-1","s1: cleared with 4 HP -> defeated at P3-4","s2: cleared with 40 HP -> cleared with 77 HP","s3: defeated at P3-4 -> defeated at P3-5","s4: cleared with 31 HP -> defeated at P3-1","s5: cleared with 100 HP -> cleared with 19 HP","s6: cleared with 61 HP -> defeated at P3-4","s7: cleared with 40 HP -> defeated at P3-5","s8: cleared with 72 HP -> defeated at P3-5","s9: cleared with 6 HP -> defeated at P3-1","s10: cleared with 49 HP -> cleared with 4 HP","s11: cleared with 52 HP -> cleared with 53 HP","s12: cleared with 8 HP -> defeated at P3-2","s13: cleared with 61 HP -> defeated at P3-5","s15: cleared with 73 HP -> defeated at P3-2","s16: cleared with 55 HP -> defeated at P3-7","s18: cleared with 10 HP -> defeated at P3-5","s19: defeated at P3-5 -> defeated at P3-1","s20: cleared with 37 HP -> defeated at P3-4","s21: cleared with 100 HP -> defeated at P3-4","s22: cleared with 62 HP -> cleared with 2 HP","s23: cleared with 45 HP -> defeated at P3-5","s24: cleared with 64 HP -> defeated at P3-5","s25: cleared with 100 HP -> cleared with 38 HP","s26: cleared with 33 HP -> defeated at P3-4","s27: cleared with 100 HP -> cleared with 37 HP","s28: cleared with 33 HP -> cleared with 9 HP","s29: cleared with 73 HP -> cleared with 34 HP","s30: cleared with 1 HP -> defeated at P3-4","s31: cleared with 100 HP -> cleared with 58 HP","s32: cleared with 100 HP -> cleared with 1 HP","s33: cleared with 71 HP -> defeated at P3-4","s34: defeated at P3-5 -> defeated at P3-2","s35: cleared with 26 HP -> defeated at P3-5","s36: cleared with 44 HP -> cleared with 4 HP","s37: cleared with 66 HP -> defeated at P3-7","s38: cleared with 84 HP -> defeated at P3-2","s39: defeated at P3-5 -> defeated at P3-1"]
+   }
+  },
+  "enemyHp": [
+   {
+    "at": "A0-1 P1-2",
+    "countdown": {"after":null,"before":null},
+    "enemyHp": {"after":1319.2341169476,"before":1319.2341169476},
+    "kind": "Reward",
+    "ratio": 1
+   },
+   {
+    "at": "A0-1 P1-3",
+    "countdown": {"after":150,"before":300},
+    "enemyHp": {"after":8003.254766603572,"before":16006.509533207143},
+    "kind": "Strategy",
+    "ratio": 0.5
+   },
+   {
+    "at": "A0-1 P1-4",
+    "countdown": {"after":150,"before":300},
+    "enemyHp": {"after":9086.648747172892,"before":18173.297494345785},
+    "kind": "Combat",
+    "ratio": 0.5
+   },
+   {
+    "at": "A0-1 P1-6",
+    "countdown": {"after":150,"before":300},
+    "enemyHp": {"after":13507.392560972537,"before":27014.785121945075},
+    "kind": "Combat",
+    "ratio": 0.5
+   },
+   {
+    "at": "A0-1 P1-7",
+    "countdown": {"after":150,"before":300},
+    "enemyHp": {"after":13611.815865205699,"before":27223.631730411398},
+    "kind": "Combat",
+    "ratio": 0.5
+   },
+   {
+    "at": "A0-1 P1-9",
+    "countdown": {"after":180,"before":360},
+    "enemyHp": {"after":26276.602072257152,"before":52553.204144514304},
+    "kind": "Boss",
+    "ratio": 0.5
+   },
+   {
+    "at": "A0-1 P2-1",
+    "countdown": {"after":125,"before":250},
+    "enemyHp": {"after":15595.507306393254,"before":31191.01461278651},
+    "kind": "Combat",
+    "ratio": 0.5
+   },
+   {
+    "at": "A0-1 P2-2",
+    "countdown": {"after":125,"before":250},
+    "enemyHp": {"after":18024.524259319514,"before":36049.04851863903},
+    "kind": "Strategy",
+    "ratio": 0.5
+   },
+   {
+    "at": "A0-1 P2-4",
+    "countdown": {"after":125,"before":250},
+    "enemyHp": {"after":22653.40279035027,"before":45306.80558070054},
+    "kind": "Combat",
+    "ratio": 0.5
+   },
+   {
+    "at": "A0-1 P2-5",
+    "countdown": {"after":125,"before":250},
+    "enemyHp": {"after":21938.869375869504,"before":43877.73875173901},
+    "kind": "Combat",
+    "ratio": 0.5
+   },
+   {
+    "at": "A0-1 P2-7",
+    "countdown": {"after":150,"before":300},
+    "enemyHp": {"after":39100.13148519354,"before":78200.26297038708},
+    "kind": "Boss",
+    "ratio": 0.5
+   },
+   {
+    "at": "A0-1 P3-1",
+    "countdown": {"after":100,"before":200},
+    "enemyHp": {"after":21480.974698186095,"before":42961.94939637219},
+    "kind": "Combat",
+    "ratio": 0.5
+   },
+   {
+    "at": "A0-1 P3-2",
+    "countdown": {"after":100,"before":200},
+    "enemyHp": {"after":22342.480854114976,"before":44684.96170822995},
+    "kind": "Strategy",
+    "ratio": 0.5
+   },
+   {
+    "at": "A0-1 P3-4",
+    "countdown": {"after":100,"before":200},
+    "enemyHp": {"after":28071.10260652554,"before":56142.20521305108},
+    "kind": "Combat",
+    "ratio": 0.5
+   },
+   {
+    "at": "A0-1 P3-5",
+    "countdown": {"after":100,"before":200},
+    "enemyHp": {"after":26483.88476698895,"before":52967.7695339779},
+    "kind": "Combat",
+    "ratio": 0.5
+   },
+   {
+    "at": "A0-1 P3-7",
+    "countdown": {"after":150,"before":300},
+    "enemyHp": {"after":53936.222738880686,"before":107872.44547776137},
+    "kind": "Boss",
+    "ratio": 0.5
+   },
+   {
+    "at": "A2-1 P1-2",
+    "countdown": {"after":null,"before":null},
+    "enemyHp": {"after":1540.5403069608258,"before":1540.5403069608258},
+    "kind": "Reward",
+    "ratio": 1
+   },
+   {
+    "at": "A2-1 P1-3",
+    "countdown": {"after":150,"before":300},
+    "enemyHp": {"after":9345.829065849486,"before":18691.658131698972},
+    "kind": "Strategy",
+    "ratio": 0.5
+   },
+   {
+    "at": "A2-1 P1-4",
+    "countdown": {"after":150,"before":300},
+    "enemyHp": {"after":10610.966219251397,"before":21221.932438502794},
+    "kind": "Combat",
+    "ratio": 0.5
+   },
+   {
+    "at": "A2-1 P1-6",
+    "countdown": {"after":150,"before":300},
+    "enemyHp": {"after":15773.305446547616,"before":31546.610893095232},
+    "kind": "Combat",
+    "ratio": 0.5
+   },
+   {
+    "at": "A2-1 P1-7 easy",
+    "countdown": {"after":150,"before":300},
+    "enemyHp": {"after":14305.721516524445,"before":28611.44303304889},
+    "kind": "Encounter",
+    "ratio": 0.5
+   },
+   {
+    "at": "A2-1 P1-7 hard",
+    "countdown": {"after":150,"before":300},
+    "enemyHp": {"after":20663.819968313088,"before":41327.639936626176},
+    "kind": "Encounter",
+    "ratio": 0.5
+   },
+   {
+    "at": "A2-1 P1-9",
+    "countdown": {"after":180,"before":360},
+    "enemyHp": {"after":30684.5950254411,"before":61369.1900508822},
+    "kind": "Boss",
+    "ratio": 0.5
+   },
+   {
+    "at": "A2-1 P2-1",
+    "countdown": {"after":125,"before":250},
+    "enemyHp": {"after":18391.208607213306,"before":36782.41721442661},
+    "kind": "Combat",
+    "ratio": 0.5
+   },
+   {
+    "at": "A2-1 P2-2",
+    "countdown": {"after":125,"before":250},
+    "enemyHp": {"after":21255.659029637933,"before":42511.318059275865},
+    "kind": "Strategy",
+    "ratio": 0.5
+   },
+   {
+    "at": "A2-1 P2-4",
+    "countdown": {"after":125,"before":250},
+    "enemyHp": {"after":26714.325362777294,"before":53428.65072555459},
+    "kind": "Combat",
+    "ratio": 0.5
+   },
+   {
+    "at": "A2-1 P2-5 easy",
+    "countdown": {"after":125,"before":250},
+    "enemyHp": {"after":23284.532130567743,"before":46569.064261135485},
+    "kind": "Encounter",
+    "ratio": 0.5
+   },
+   {
+    "at": "A2-1 P2-5 hard",
+    "countdown": {"after":125,"before":250},
+    "enemyHp": {"after":33633.21307748673,"before":67266.42615497347},
+    "kind": "Encounter",
+    "ratio": 0.5
+   },
+   {
+    "at": "A2-1 P2-7",
+    "countdown": {"after":150,"before":300},
+    "enemyHp": {"after":46109.34806967612,"before":92218.69613935224},
+    "kind": "Boss",
+    "ratio": 0.5
+   },
+   {
+    "at": "A2-1 P3-1",
+    "countdown": {"after":100,"before":200},
+    "enemyHp": {"after":25657.60275028507,"before":51315.20550057014},
+    "kind": "Combat",
+    "ratio": 0.5
+   },
+   {
+    "at": "A2-1 P3-2",
+    "countdown": {"after":100,"before":200},
+    "enemyHp": {"after":26686.614842441893,"before":53373.22968488379},
+    "kind": "Strategy",
+    "ratio": 0.5
+   },
+   {
+    "at": "A2-1 P3-4",
+    "countdown": {"after":100,"before":200},
+    "enemyHp": {"after":33529.07442796545,"before":67058.1488559309},
+    "kind": "Combat",
+    "ratio": 0.5
+   },
+   {
+    "at": "A2-1 P3-5 easy",
+    "countdown": {"after":100,"before":200},
+    "enemyHp": {"after":28469.92297904421,"before":56939.84595808842},
+    "kind": "Encounter",
+    "ratio": 0.5
+   },
+   {
+    "at": "A2-1 P3-5 hard",
+    "countdown": {"after":100,"before":200},
+    "enemyHp": {"after":41123.222080841646,"before":82246.44416168329},
+    "kind": "Encounter",
+    "ratio": 0.5
+   },
+   {
+    "at": "A2-1 P3-7",
+    "countdown": {"after":150,"before":300},
+    "enemyHp": {"after":64423.24877380683,"before":128846.49754761366},
+    "kind": "Boss",
+    "ratio": 0.5
+   }
+  ]
+ },
+ "sha256": "4d6e75f35d9665628214b1f9a471a58f61adf579c47c585514f316f27ae66d76"
+}

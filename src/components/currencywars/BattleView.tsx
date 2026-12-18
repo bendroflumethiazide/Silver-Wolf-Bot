@@ -2,13 +2,14 @@
 
 import { FastForward, Hourglass, Pause, Play, SkipForward, Skull } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { cycleMark } from "@/lib/currencywars/fight/clock";
 import { avLeftAt, hpAt, penaltyAt, turnOrder, type Timeline, type TlUnit } from "@/lib/currencywars/timeline";
 import { Button, cx, Panel } from "../ui";
 import { CwImg, Portrait } from "./shared";
 import { Verbose } from "./simple";
 import { cwIcon } from "@/lib/currencywars/icons";
 
-/** Action Value played per real second at 1× (a 150 AV fight lasts about 12 seconds). */
+/** Action Value played per real second at 1× (a 150 AV fight lasts about 12 seconds). A viewer setting, not part of the simulation. */
 const AV_PER_SECOND = 12;
 const SPEEDS = [1, 2, 4] as const;
 
@@ -73,7 +74,8 @@ function TurnOrder({ tl, t, showAv }: { tl: Timeline; t: number; showAv: boolean
   const { current, next } = turnOrder(tl, t, 8);
   const unit = (id: string) => tl.units.find((u) => u.id === id);
   const rows = [...(current ? [{ ...current, av: 0, now: true }] : []), ...next.map((n) => ({ ...n, now: false }))];
-  const cycle = Math.floor(t / 100) + 1;
+  // The cycle is read from the Action Value left (elapsed time and penalties together), never from elapsed time alone.
+  const mark = cycleMark(avLeftAt(tl, t));
   return (
     <div className="min-w-0" aria-label="Turn order">
       <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted">Turn order</p>
@@ -93,7 +95,10 @@ function TurnOrder({ tl, t, showAv }: { tl: Timeline; t: number; showAv: boolean
           })}
         </ol>
       </div>
-      <p className="mt-1.5 flex items-center gap-1 text-[11px] text-muted"><Hourglass size={12} aria-hidden /> Cycle <b className="text-text">{cycle}</b></p>
+      <p className="mt-1.5 flex flex-wrap items-center gap-1 text-[11px] text-muted" title={mark ? "Cycles left after this one, and the Action Value left in this one. The last cycle is 100 Action Value." : "A Reward node has no countdown."}>
+        <Hourglass size={12} aria-hidden /> Cycle <b className="text-text">{mark ? mark.cycle : "–"}</b>
+        <span>{mark ? <>· <b className="font-mono text-text">{Math.floor(mark.av)}</b> AV left in it</> : "· no countdown"}</span>
+      </p>
     </div>
   );
 }

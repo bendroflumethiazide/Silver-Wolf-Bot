@@ -75,14 +75,16 @@ describe("fight assembly from plain combat inputs", () => {
   });
 
   it("returns the countdown as base, affix delta and limit for both columns, and none for Reward nodes", () => {
+    // Corrected in stage 2 (defect 10): these expected twice the table's value (base 300 and 360). The table's value
+    // is the whole countdown, and each affix is applied to it once.
     const av = [150, 180];
-    expect(countdown("Combat", av, 2, [])).toEqual({ base: 300, affix: 0, limit: 300 });
-    expect(countdown("Boss", av, 2, [])).toEqual({ base: 360, affix: 0, limit: 360 });
-    expect(countdown("Boss", av, 2, ["Showdown Impending"])).toEqual({ base: 360, affix: -30, limit: 330 });
-    expect(countdown("Encounter", av, 2, ["Showdown Impending"])).toEqual({ base: 300, affix: 20, limit: 320 });
-    expect(countdown("Strategy", av, 2, ["Satisfying Brawl"])).toEqual({ base: 300, affix: -30, limit: 270 });
-    expect(countdown("Boss", av, 2, ["Showdown Impending", "Satisfying Brawl"])).toEqual({ base: 360, affix: -10, limit: 350 });
-    expect(countdown("Reward", av, 2, [])).toBeNull();
+    expect(countdown("Combat", av, [])).toEqual({ base: 150, affix: 0, limit: 150 });
+    expect(countdown("Boss", av, [])).toEqual({ base: 180, affix: 0, limit: 180 });
+    expect(countdown("Boss", av, ["Showdown Impending"])).toEqual({ base: 180, affix: -30, limit: 150 });
+    expect(countdown("Encounter", av, ["Showdown Impending"])).toEqual({ base: 150, affix: 20, limit: 170 });
+    expect(countdown("Strategy", av, ["Satisfying Brawl"])).toEqual({ base: 150, affix: -30, limit: 120 });
+    expect(countdown("Boss", av, ["Showdown Impending", "Satisfying Brawl"])).toEqual({ base: 180, affix: -10, limit: 170 });
+    expect(countdown("Reward", av, [])).toBeNull();
   });
 
   it("gives the fight the effective limit and sizes enemy HP from the base (defect 14)", () => {

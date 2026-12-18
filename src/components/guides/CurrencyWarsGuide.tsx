@@ -114,8 +114,8 @@ export function CurrencyWarsGuide() {
         "Supply: take 1 of 5 characters, with the basic item they carry, for free. Higher levels offer rarer characters.",
         "Encounter (from Jade Steel, A2): choose an easy or a hard fight. Harder fights pay better.",
         "Boss: two phases on planes 1 and 2, three on plane 3. Each match draws 3 of 20 opponent factions; each one supplies a plane's boss and the enemies of the fights tied to it.",
-        "Every fight except Reward has an Action Value limit of two cycles. Not clearing in time costs squad HP: 5/10/15 on planes 1/2/3 (boss 10/15/20), plus more the less you cleared.",
-        "A fallen character revives at full HP but costs 15 Action Value (35 from Cobalt Silver, A3). In boss fights, when less than one cycle is left, your squad enters “Ultimate Instant” and deals 200% DMG.",
+        "Every fight except Reward has an Action Value countdown (table below). The number is the whole countdown: its last 100 are the final cycle, and whatever is above 100 is the first. A 180 countdown starts at “1 cycle left, 80”, reaches “0 cycles left, 100” when the final cycle begins, and ends at “0 cycles left, 0”. Not clearing in time costs squad HP: 5/10/15 on planes 1/2/3 (boss 10/15/20), plus more the less you cleared.",
+        "A fallen character revives at full HP but costs 15 Action Value (35 from Cobalt Silver, A3). In boss fights, when less than one cycle (100 Action Value) is left, your squad enters “Ultimate Instant” and deals 200% DMG.",
       ]} />
       <Table head={["Action Value (4.7)", "Plane 1", "Plane 2", "Plane 3"]} rows={[["Combat / Encounter", "150", "125", "100"], ["Boss", "180", "150", "150"]]} />
       <H3>Seasonal mechanics <T k="seasonal">4.7</T></H3>
