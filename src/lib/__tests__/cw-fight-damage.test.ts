@@ -357,6 +357,36 @@ describe("defect 9: Get Out of Jail Free Card holds for the whole attack that tr
     expect(out.cleared).toBeCloseTo(0.9, 12);
     expect(out.dealt[0]).toBe(950);
   });
+
+  it("only the hit that triggers the card sets HP to 10%: a held tick gives nothing back after another attack", () => {
+    // 100: Poison's 995 triggers the card: 100 HP, and a DoT of 20% for 2 of the Guard's turns (SPD 250: every 40).
+    // 111.1: Chip (SPD 90) is another attack and takes 60: 40 HP. 120: the tick carries the id of Poison's attack and
+    // is held: it takes nothing, and the Guard stays on its 40. 133.3: Finisher (SPD 75) deals 50 and wins.
+    // Before the second review the tick "set" 10% again: 60 HP of healing the card gives once, Finisher's 50 left 50
+    // and the fight was lost at 150.
+    const poison = fa("Poison", 995, 0, { profile: { dot: { share: 0.2, turns: 2 } } });
+    const squad = () => [poison, fa("Chip", 60, -0.1), fa("Finisher", 50, -0.25)];
+    const out = simulateFight(fight(squad(), guard({ spd: 250 }), { affixes: [JAIL] }), fixed(0));
+    const taken = out.events.filter((e) => e.kind === "hit" && e.to === "e0");
+    expect(taken.map((e) => [Math.round(e.t), e.effect, e.amount])).toEqual([[100, "a0:turn", 900], [111, "a1:turn", 60], [120, "a0:dot", 0], [133, "a2:turn", 40]]);
+    // The tick is the held attack; Chip's and Finisher's are others.
+    expect(taken[2].attack).toBe(taken[0].attack);
+    expect(new Set(taken.map((e) => e.attack)).size).toBe(3);
+    expect(out.events.filter((e) => e.kind === "heal")).toEqual([]);
+    expect(out.events.filter((e) => e.kind === "boon")).toHaveLength(1);
+    expect(hpAt(out, 115).get("e0")).toBe(40);
+    expect(hpAt(out, 125).get("e0")).toBe(40);
+    expect(out).toMatchObject({ won: true, kills: 1 });
+    expect(out.cleared).toBe(1);
+    // The held attack still cannot defeat from under the floor: without Finisher the second tick (160) takes nothing
+    // either, and the Guard ends the fight on the 40 HP Chip left it.
+    const two = simulateFight(fight(squad().slice(0, 2), guard({ spd: 250 }), { affixes: [JAIL], limit: 190 }), fixed(0));
+    expect(two.events.filter((e) => e.kind === "hit" && e.to === "e0").map((e) => [Math.round(e.t), e.effect, e.amount])).toEqual([[100, "a0:turn", 900], [111, "a1:turn", 60], [120, "a0:dot", 0], [160, "a0:dot", 0]]);
+    expect(two.events.filter((e) => e.kind === "heal")).toEqual([]);
+    expect(hpAt(two, 180).get("e0")).toBe(40);
+    expect(two).toMatchObject({ won: false, kills: 0 });
+    expect(two.cleared).toBeCloseTo(0.96, 12);
+  });
 });
 
 // --------------------------------------------------------------------------------------------- defect 10
@@ -452,6 +482,44 @@ describe("defect 10: overkill carries what the hit really had left, once", () =>
     expect(landed(own, "a0:turn")).toEqual([["e0", 1100]]);
     expect(own).toMatchObject({ won: true, kills: 1 });
   });
+
+  it("a hit a Shutdown or Stalled on Repeat cut to 1 DMG carries what is left of that 1 DMG", () => {
+    // Two enemies with 0.5 HP each, and a hit of 1000 cut to 1 DMG: the first takes 0.5 and the 0.5 left over defeats
+    // the second. Before the second review a cut hit carried nothing: the second enemy lived and the fight was lost.
+    const halves = (more: Partial<EnemyIn> = {}) => [fe("A", 0.5, { ...QUIET, ...more }), fe("B", 0.5, { ...QUIET, ...more })];
+    const won = [["turn", "e0", 0.5], ["overkill", "e1", 0.5]];
+    const front = simulateFight(fight([fa("Hero", 1000)], halves(), { affixes: ["Frontend Shutdown"] }), never);
+    expect(attackOf(front, hits(front, "a0:turn")[0])).toEqual(won);
+    expect(front).toMatchObject({ won: true, end: 100, kills: 2 });
+    const back = simulateFight(fight([fa("Hero", 1000, 0, { place: "off" })], halves(), { affixes: ["Backend Shutdown"] }), never);
+    expect(attackOf(back, hits(back, "a0:turn")[0])).toEqual(won);
+    expect(back).toMatchObject({ won: true, end: 100, kills: 2 });
+    // The affix is what cut the hit: on the other side of the field the 1000 lands whole (0.5 each, the rest lost).
+    const free = simulateFight(fight([fa("Hero", 1000, 0, { place: "off" })], [fe("A", 600, QUIET), fe("B", 600, QUIET)], { affixes: ["Frontend Shutdown"] }), never);
+    expect(attackOf(free, hits(free, "a0:turn")[0])).toEqual([["turn", "e0", 600], ["overkill", "e1", 400]]);
+
+    // Stalled on Repeat: the two enemies (SPD 500, ATK 0) have acted 7 times by 80, so Hero's attack at 100 deals 1.
+    const stalled = simulateFight(fight([fa("Hero", 1000)], halves({ spd: 500 }), { affixes: ["Stalled on Repeat"] }), fixed(0));
+    const note = stalled.events.find((e) => e.kind === "boon" && /^Stalled on Repeat/.test(e.text ?? ""))!;
+    const first = hits(stalled, "a0:turn")[0];
+    expect(note.t).toBe(80);
+    expect(first.t).toBe(100);
+    expect(attackOf(stalled, first)).toEqual(won);
+    expect(stalled).toMatchObject({ won: true, end: 100, kills: 2 });
+
+    // The whole attack is never worth more than the 1 DMG the hit was cut to: 0.4, 0.4 and the 0.2 that is left.
+    const three = () => [fe("A", 0.4, QUIET), fe("B", 0.4, QUIET), fe("C", 5, QUIET)];
+    const bounded = simulateFight(fight([fa("Hero", 1000)], three(), { affixes: ["Frontend Shutdown"], limit: 250 }), never);
+    expect(attackOf(bounded, hits(bounded, "a0:turn")[0])).toEqual([["turn", "e0", 0.4], ["overkill", "e1", 0.4], ["overkill", "e2", 0.2]]);
+    expectBounded(bounded, 1);
+    expect(hpAt(bounded, 150).get("e2")).toBeCloseTo(4.8, 9);
+    // Rusting Treasury (10 idle pieces: enemies take 60%) is in the cut hit once: 0.6 → 0.4 and 0.2.
+    const rust = simulateFight(fight([fa("Hero", 1000)], three(), { affixes: ["Frontend Shutdown", "Rusting Treasury"], idleItems: 10 }), never);
+    expect(attackOf(rust, hits(rust, "a0:turn")[0])).toEqual([["turn", "e0", 0.4], ["overkill", "e1", 0.2]]);
+    expectBounded(rust, 0.6);
+    // The Shutdown is used up by that attack: the next turn's hit is whole again.
+    expect(kinds(bounded, 200)).toEqual(["a0:turn e2 4.8", "kill e2", "end"]);
+  });
 });
 
 // --------------------------------------------------------------------------------------------- the whole, over many fights
@@ -464,6 +532,9 @@ describe("damage attribution and totals agree, over many seeded fights", () => {
       // A slow character whose DoT does most of the work: enemies get turns (and ticks) between her attacks, so a
       // card is often still holding against the attack whose DoT is ticking.
       () => [fa("Poison", 700, -0.4, { lucky: 0.05, profile: { dot: { share: 0.6, turns: 3 } } })],
+      // The same with a fast, weak second attacker: her hits take a held enemy under its 10% between Poison's ticks,
+      // and those ticks must then leave it where it is.
+      () => [fa("Poison", 700, -0.4, { lucky: 0.05, profile: { dot: { share: 0.6, turns: 3 } } }), fa("Chip", 25, 1.5, { place: "off", lucky: 0.05 })],
     ];
     const waves: (() => EnemyIn[])[] = [
       () => Array.from({ length: 6 }, (_, i) => fe(`Grunt ${i}`, 600 + 350 * i, { atk: 60, spd: 110, wave: i < 3 ? 1 : 2 })),
@@ -471,7 +542,7 @@ describe("damage attribution and totals agree, over many seeded fights", () => {
       () => [fe("Boss", 30000, { boss: true, atk: 120, spd: 120 })],
     ];
     const affixSets = [[JAIL], [JAIL, "Lead by Example", "Lost Luck"], [JAIL, "Rusting Treasury"], ["Lead by Example"], []];
-    let fights = 0, cards = 0, overkills = 0, won = 0, held = 0, heldTicks = 0;
+    let fights = 0, cards = 0, overkills = 0, won = 0, held = 0, heldTicks = 0, raised = 0, heldUnder = 0;
     for (const [si, squad] of squads.entries()) for (const [wi, wave] of waves.entries()) for (const affixes of affixSets) for (let k = 0; k < 8; k++) {
       const label = `squad ${si}, wave ${wi}, [${affixes.join(", ")}] #${k}`;
       const input = fight(squad(), wave(), { flat: false, limit: 260, boss: wi === 2, affixes, idleItems: 4 });
@@ -491,20 +562,36 @@ describe("damage attribution and totals agree, over many seeded fights", () => {
           if (trigger.kind !== "hit" || trigger.to !== e.to) throw new Error(`${label}: no hit follows the card of ${e.to}`);
           holding.set(e.to!, trigger.attack!);
         }
-        if (e.kind === "heal" && e.to?.startsWith("e")) shown.set(e.to, shown.get(e.to)! + e.amount!);
+        /** The note of this enemy's card comes right before the hit that triggered it. */
+        const triggered = (j: number) => { const b = out.events[j - 1]; return b?.kind === "boon" && b.to === out.events[j].to && /Get Out of Jail Free Card$/.test(b.text ?? ""); };
+        if (e.kind === "heal" && e.to?.startsWith("e")) {
+          // The only HP an enemy gets back in these fights is what its card sets, once, on the hit that triggered it.
+          const hitBefore = out.events[i - 1];
+          if (hitBefore?.kind !== "hit" || hitBefore.to !== e.to || !triggered(i - 1)) throw new Error(`${label}: ${e.to} is healed without a card being triggered`);
+          raised++;
+          shown.set(e.to, shown.get(e.to)! + e.amount!);
+        }
         if (e.kind !== "hit" || !e.to?.startsWith("e")) return;
         if (e.effect!.endsWith(":overkill")) overkills++;
         dealt[Number(e.from!.slice(1))] += e.amount!;
-        const left = shown.get(e.to)! - e.amount!;
+        const prev = shown.get(e.to)!;
+        const left = prev - e.amount!;
         shown.set(e.to, left);
         if (left < -1e-6) throw new Error(`${label}: ${e.to} is shown at ${left} HP`);
         const next = out.events[i + 1];
-        // While the card holds (every hit with the id of the attack that triggered it, DoT ticks included), the enemy
-        // stays at 10% of Max HP or more. The HP the card gives back when it "sets" 10% is the healing recorded right
-        // after the hit.
-        const set = left + (next?.kind === "heal" && next.to === e.to ? next.amount! : 0);
-        if (holding.get(e.to) === e.attack) { held++; if (e.effect!.endsWith(":dot")) heldTicks++; }
-        if (holding.get(e.to) === e.attack && set < max.get(e.to)! * 0.1 - 1e-6) throw new Error(`${label}: ${e.to} went under its card's floor (${set}) during attack ${e.attack}`);
+        if (holding.get(e.to) === e.attack) {
+          // While the card holds (every hit with the id of the attack that triggered it, DoT ticks included): the hit
+          // that triggered it leaves the enemy at 10% of Max HP (the HP the card gives back is the healing recorded
+          // right after it). Every later hit of that attack leaves the enemy at 10% too, or, when another attack has
+          // taken it lower in between, exactly where it was: it takes nothing and gives nothing back.
+          const floor = max.get(e.to)! * 0.1;
+          const set = left + (next?.kind === "heal" && next.to === e.to ? next.amount! : 0);
+          const want = triggered(i) ? floor : Math.min(prev, floor);
+          held++; if (e.effect!.endsWith(":dot")) heldTicks++;
+          if (!triggered(i) && prev < floor - 1e-6) heldUnder++;
+          if (set < want - 1e-6) throw new Error(`${label}: ${e.to} went under its card's floor (${set} for ${want}) during attack ${e.attack}`);
+          if (!triggered(i) && set > prev + 1e-6) throw new Error(`${label}: ${e.to} was raised to ${set} by a later hit of attack ${e.attack}`);
+        }
         // A defeat is recorded exactly when the events have taken all the HP.
         const killed = next?.kind === "kill" && next.to === e.to;
         if (killed !== left <= 1e-6) throw new Error(`${label}: ${e.to} ${killed ? "is defeated with" : "is alive with"} ${left} HP shown`);
@@ -513,11 +600,14 @@ describe("damage attribution and totals agree, over many seeded fights", () => {
       // The same seed gives the same fight.
       if (k === 0) expect(simulateFight(input, createRng(`damage:${label}`)).events).toEqual(out.events);
     }
-    expect(fights).toBe(360);
+    expect(fights).toBe(480);
     // The sweep reaches what it is about.
     expect(cards).toBeGreaterThan(100);
     expect(held).toBeGreaterThan(cards);
     expect(heldTicks).toBeGreaterThan(0);
+    // Cards that raised an enemy to 10%, and held hits that met an enemy another attack had taken under 10%.
+    expect(raised).toBeGreaterThan(0);
+    expect(heldUnder).toBeGreaterThan(0);
     expect(overkills).toBeGreaterThan(100);
     expect(won).toBeGreaterThan(20);
     expect(won).toBeLessThan(fights);

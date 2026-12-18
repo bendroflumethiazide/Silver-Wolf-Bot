@@ -37,13 +37,17 @@
  *   replaced. Hits that choose on purpose still choose per hit: "random", "all" and "split" among the living, and a
  *   single-target hit whose target is down goes on to the weakest enemy left (as in 2.0.1).
  * - Lucky Strike: the rate is the fighter's resolved rate (the sheet's base 5% is in it once, fight/squad.ts) minus
- *   Lost Luck, clamped to 0–100%. A flat fight rolls nothing. A helper without a character sheet has rate 0.
+ *   Lost Luck, clamped to 0–100%. A helper without a character sheet has rate 0. A flat fight makes no Lucky Strike
+ *   roll and has no spread (of hits, of Action Value). It is not free of random numbers: a "random" hit still draws
+ *   its target, an enemy still draws whom it attacks, and It's A Trap, Overheat Protection and Elation's own chances
+ *   (Let There Be Laughter, the ore) are still drawn.
  * - Get Out of Jail Free Card holds its 10% floor for every hit of the attack that triggered it (same attack id):
  *   later hits, Execute, Break DMG, carried overkill and the ticks of the DoT it applied. Another attack, even at the
- *   same moment, can defeat.
+ *   same moment, can defeat. Only the hit that triggers the card sets HP to 10%: if another attack has since taken
+ *   the enemy under 10%, a later hit of the held attack takes nothing and gives nothing back.
  * - Overkill: what a single-target hit had left after the defeat, modifiers included, goes on to the next enemy as it
  *   is, however small. Nothing is applied to it a second time and a carry does not Execute, so a carry is never more
- *   than the leftover before it.
+ *   than the leftover before it. A hit a Shutdown or Stalled on Repeat cut to 1 DMG carries what is left of that 1.
  *
  * A character's damage stays anchored to their wiki On/Off-Field Strength: their kit (Profile) decides HOW it is
  * delivered (Ultimates, AoE, DoT, follow-ups, counters, ramping), and `profileFactor` normalises each profile
@@ -433,7 +437,8 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       if (a.shut || a.stalled) amount = Math.min(amount, 1);
       else {
         amount *= spread() * outMult(a) * a.amp * (instant ? 2 : 1);
-        // The resolved rate, base 5% included (fight/squad.ts). A forced result is not rolled; a flat fight rolls nothing.
+        // The resolved rate, base 5% included (fight/squad.ts). A forced result is not rolled, and a flat fight makes
+        // no Lucky Strike roll.
         const rate = luckOf(a.f);
         lucky = o.lucky ?? (!input.flat && rate > 0 && rng() < rate);
         if (lucky && o.lucky === undefined) amount *= X.luckyBase + (a.f.luckyDmg ?? 0);
@@ -457,16 +462,21 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     // Execute would deal more than that hit had left (2.0.1 let the carry Execute).
     const ex = a.f.profile?.execute;
     const executes = !held && !o.carry && !!ex && !e.f.boss && hpAfter > 0 && hpAfter < e.max * ex;
-    if (e.jail && (executes || hpAfter < e.max * 0.01)) {
+    const triggers = e.jail && (executes || hpAfter < e.max * 0.01);
+    if (triggers) {
       e.jail = false; held = true; e.guard = tag.attack;
       log({ kind: "boon", to: e.id, text: `${e.f.name}: Get Out of Jail Free Card` });
     }
-    if (held) { hpAfter = Math.max(hpAfter, e.max * 0.1); amount = Math.max(0, before - hpAfter); }
+    // "Set to 10%" happens once, on the hit that triggers the card. After that the card only stops the held attack
+    // from lowering HP under 10%: when ANOTHER attack has taken the enemy under 10% in between, a later hit of the
+    // held attack (a DoT tick, say) takes nothing and does not raise the enemy back to 10% (ASSUMED reading of
+    // "won't drop below this value"; setting 10% again would be the card healing more than once).
+    if (held) { hpAfter = Math.max(hpAfter, triggers ? e.max * 0.1 : Math.min(before, e.max * 0.1)); amount = Math.max(0, before - hpAfter); }
     else if (executes) { amount += hpAfter; hpAfter = 0; }
     // What this hit had left after the defeat, with every modifier in it (read by the overkill carry in `attack`).
     else if (hpAfter < 0) spare = amount - before;
-    // The DMG really applied. "Set to 10%" can also raise an enemy that was under it: that is recorded as healing,
-    // so the viewer's HP and the share cleared are the fight's own.
+    // The DMG really applied. The hit that triggers the card can also raise an enemy that was under 10%: that is
+    // recorded as healing, so the viewer's HP and the share cleared are the fight's own.
     const hit = Math.min(before, amount);
     const rise = Math.max(0, hpAfter - before);
     e.hp = Math.max(0, hpAfter);
@@ -518,7 +528,10 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       // since (Light Rail, Quintet): the leftover is DMG already worked out, and it only shrinks (ASSUMED).
       // Every leftover above zero is carried, however small (2.0.1 dropped a leftover of 1 DMG or less and stopped a
       // chain after eight enemies). The chain ends by itself: each carry defeats an enemy of this wave or is the last.
-      if (!aoe && e.hp <= 0 && !a.shut && !a.stalled) {
+      // A hit that a Shutdown or Stalled on Repeat cut to 1 DMG carries too: what is left of that 1 DMG (after the
+      // fight's and the target's modifiers, like the hit) goes on as it is, so the attack never deals more than the
+      // cut hit was worth. The first version of task 7 carried nothing for such a hit and lost the rest of it.
+      if (!aoe && e.hp <= 0) {
         let carry = spare * X.overkillCarry;
         while (carry > 0) {
           const rest = alive();

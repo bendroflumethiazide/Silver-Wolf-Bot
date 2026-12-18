@@ -840,7 +840,7 @@ All four were present at `31532bb`.
 - **Lucky Strike (defect 8).** `stats.ts` exports `BASE_LUCKY` (`BASE_LUCKY_RATE / 100`). It is used in one place for
   characters, the resolved fighter's rate in `fight/squad.ts`, and nowhere else. `PUNCHLINE.baseLucky` is gone:
   Elation rolls the resolved rate plus the Bond's own, minus Lost Luck, clamped, and like the engine it draws no roll
-  at 0%. The engine has one `luckOf()`: rate − Lost Luck, clamped to 0–1, no roll at 0, no roll in a flat fight, and
+  at 0%. The engine has one `luckOf()`: rate − Lost Luck, clamped to 0–1, no roll at 0, no Lucky Strike roll in a flat fight, and
   a result handed in (Elation, Break DMG) is not rolled again. Helpers are assembled with rate 0 (ASSUMED: no
   character sheet), the Bond's Aha included: THEIR hits roll the Bond's listed rate alone (changed in review, see
   "Review of task 7" below). A unit that does not fight has none. Rules that read a character's rate
@@ -852,7 +852,8 @@ All four were present at `31532bb`.
   too. A different attack id is not held, even at the same time. (The first version read a tick as outside the
   attack; changed in review, see below.) "Set to 10%" can raise an enemy that was under
   10%; that HP is now recorded as a `heal` event after the hit and taken off the share cleared (2.0.1 raised it
-  silently, so the viewer and `cleared` disagreed with the fight).
+  silently, so the viewer and `cleared` disagreed with the fight). Only the hit that triggers the card sets HP;
+  a later held hit never raises it (changed in the second review, see below).
 - **Overkill (defect 10, `engine.ts` `strike` and `attack`).** `strike` reports what a hit had left after a defeat,
   with every modifier in it. `attack` carries that (× `ENGINE_ASSUMED.overkillCarry`, still 1, still ASSUMED) as a
   `raw` hit: no spread, no attacker modifier, no Lucky Strike, no Ultimate Instant, no Rusting Treasury, no earned
@@ -861,13 +862,15 @@ All four were present at `31532bb`.
   a leftover of 1 DMG or less and stopped after eight enemies; changed in review, see below).
   ASSUMED: a carry does not Execute (it would deal more than the leftover) and does not gain the next enemy's
   Weakness Break vulnerability; an enemy's card stops the chain. Events record the DMG really applied, and `dealt`
-  and `cleared` are sums of those events.
+  and `cleared` are sums of those events. A hit a Shutdown or Stalled on Repeat cut to 1 DMG carries what is left
+  of that 1 DMG (changed in the second review, see below).
 
 ### Tests
 
-`cw-fight-damage.test.ts` (22 tests since the review, all on `simulateFight` or the assembled input, with a random source the test
-writes: `never` fails a flat fight that asks for a number, `rolls(…)` is a written list, `fixed(r)` answers every
-roll with `r`). Expected amounts are worked out by hand in the comments.
+`cw-fight-damage.test.ts` (24 tests since the second review, all on `simulateFight` or the assembled input, with a random source the test
+writes: `never` fails a fight that asks for a number, `rolls(…)` is a written list, `fixed(r)` answers every
+roll with `r`). Expected amounts are worked out by hand in the comments. A flat fight makes no Lucky Strike roll
+and has no spread, but it still draws targets: the flat fights in which an enemy gets a turn use `fixed(0)`.
 
 - Defect 6: a killing main hit in waves of two and three, at the end of the line, and with a surviving main target;
   a defeated neighbour skipped and not replaced by a fourth enemy; single-target hits that go on, "random" with
@@ -881,15 +884,20 @@ roll with `r`). Expected amounts are worked out by hand in the comments.
   Overflowing Luck reading the sheet's rate.
 - Defect 9: three hits of one move with a Follow-Up ATK by another character at the same moment; Execute; Break DMG;
   carried overkill meeting the next enemy's card; DoT ticks of the triggering attack taking nothing until a
-  separate attack defeats; a tick that triggers the card and the next tick held with it; the recorded rise to 10%.
+  separate attack defeats; a tick that triggers the card and the next tick held with it; the recorded rise to 10%;
+  a held tick after another attack has taken the enemy under 10% (it takes nothing and gives nothing back).
 - Defect 10: three kills in a row under Lead by Example (as the top dealer and not), a Lucky Strike with Lucky Strike
   DMG and Ultimate Instant, with every carry ≤ the leftover before it and the events adding up to the hit; the
   spread and Rusting Treasury counted once; leftovers of exactly 1, of 0.5 and of 0, and a chain of twelve; no
-  Execute on a carry.
-- The whole: 360 seeded fights (three squads, the third a slow DoT character; three line-ups, five affix sets). The
-  events alone reproduce `dealt`, the viewer's HP never goes under 0, a `kill` is written exactly when the events
-  have taken all the HP, no card is used twice, and no held enemy goes under its floor during the attack that
-  triggered its card, DoT ticks included (the sweep checks that it meets held ticks).
+  Execute on a carry; a hit cut to 1 DMG by Frontend Shutdown, Backend Shutdown and Stalled on Repeat carrying
+  what is left of it, with the whole attack worth 1 DMG at most (0.6 under Rusting Treasury).
+- The whole: 480 seeded fights (four squads, the third a slow DoT character and the fourth the same with a fast,
+  weak second attacker; three line-ups, five affix sets). The events alone reproduce `dealt`, the viewer's HP never
+  goes under 0, a `kill` is written exactly when the events have taken all the HP, no card is used twice, and
+  during the attack that triggered a card, DoT ticks included, the enemy is left at 10% by the triggering hit and
+  by every later hit either at 10% or, when another attack took it lower in between, exactly where it was. An
+  enemy is healed only by the hit that triggers its card. The sweep checks that it meets held ticks, recorded
+  rises and held hits on an enemy under 10%.
 
 Nineteen of the 22 fail on the task 6 code (run against it: the five source files swapped back, the tests as they
 are). The three that pass there pin behaviour this task had to keep, and say so: the engine rolling exactly the rate
@@ -989,12 +997,44 @@ at 0%.
 Clear rates, measured again the same way: smart 34 of 40 with the same six seeds lost (`s3`, `s14`, `s17`, `s19`,
 `s34`, `s39`), passive 0 of 40. Unchanged.
 
+### Second review of task 7 (Codex), fixed after `21c7c92`
+
+Three findings, all accepted. The two blocking ones are the reviewer's fights, written as tests that fail on
+`21c7c92`.
+
+| Finding | Before | Now |
+| --- | --- | --- |
+| A held hit set 10% again (`engine.ts`, `strike`: `Math.max(hpAfter, e.max * 0.1)` for every held hit). | A 1,000 HP enemy held at 100 was taken to 40 by another attack; the next tick of the held attack's DoT dealt 0 and raised it to 100, a second healing of 60, and a 50 DMG attack that should have won left 50. | Only the hit that triggers the card sets 10% (and can raise). A later hit of the held attack is limited to `min(HP before it, 10%)`: it takes nothing from an enemy already under 10% and gives nothing back. ASSUMED reading of "won't drop below this value", listed in the classification document. |
+| A hit cut to 1 DMG carried no overkill (`engine.ts`, `attack`: `!a.shut && !a.stalled` on the carry). The condition came from 2.0.1, where a carry went through the modifiers again. | Two enemies with 0.5 HP each: the cut hit defeated one, the other 0.5 was dropped and the fight was lost. | The condition is gone. The leftover of the cut hit is carried `raw` like any other, so the attack as a whole is worth the cut hit and no more. A cut hit still applies no DoT (unchanged). |
+| "A flat fight rolls nothing" (`engine.ts` header, classification document) said more than the code does. | | Both now say what a flat fight turns off (Lucky Strike rolls, the spread of hits and of Action Value) and what it still draws (a random hit's target, an enemy's target, It's A Trap, Overheat Protection, Elation's Let There Be Laughter and ore). No behaviour changed. |
+
+Tests:
+
+- New, `cw-fight-damage.test.ts`: "only the hit that triggers the card sets HP to 10%: a held tick gives nothing
+  back after another attack" (Poison's 995 triggers the card, Chip's 60 takes the enemy to 40, the tick deals 0
+  and there is no `heal` event, Finisher's attack wins; without Finisher the second tick leaves 40 too) and "a hit
+  a Shutdown or Stalled on Repeat cut to 1 DMG carries what is left of that 1 DMG" (both Shutdowns, Stalled on
+  Repeat after seven enemy actions, 0.4 + 0.4 + 0.2 = 1, and 0.6 under Rusting Treasury).
+- Corrected, not loosened: the seeded sweep's floor assertion required "10% or more after every held hit", which
+  is exactly what the re-healing produced. It now requires 10% after the triggering hit, and after a later held hit
+  `min(HP before, 10%)` at least and never more HP than before; an enemy `heal` must follow the hit that triggered
+  a card. A fourth squad makes the sweep meet the case (480 fights). On `21c7c92` it fails with "e0 was raised to
+  60 by a later hit of attack 8".
+
+Three tests fail on `21c7c92` with `engine.ts` swapped back (the two new ones and the sweep), the other 21 pass.
+
+Golden records: none moved (the comparison passes against the committed file, not rewritten). No recorded fight
+has a held enemy taken under 10% by another attack before a held hit, or a cut hit with something left over.
+
+Clear rates, measured again the same way (throwaway test, golden build first): smart 34 of 40 with the same six
+seeds lost (`s3`, `s14`, `s17`, `s19`, `s34`, `s39`, all on the Third Plane), passive 0 of 40. Unchanged.
+
 ### Verification
 
-Typecheck and lint pass. Vitest: 499 tests in 32 files pass, the golden comparison included (the file was rewritten
-for this task and once more for its review, with `CW_GOLDEN_UPDATE=1`). The clear-rate assertion in
-`currencywars-run.test.ts` passes as it was. End-to-end tests could not run (no build, no desktop server, no
-Playwright browser), as before.
+Typecheck and lint pass. Vitest: 501 tests in 32 files pass, the golden comparison included (the file was rewritten
+for this task and once more for its first review, with `CW_GOLDEN_UPDATE=1`; the second review did not move it).
+The clear-rate assertion in `currencywars-run.test.ts` passes as it was. End-to-end tests could not run (no build,
+no desktop server, no Playwright browser), as before.
 
 ## Golden records moved on purpose
 

@@ -350,8 +350,12 @@ PLAYED since this task.
   added a 5% of its own. Lost Luck comes off the rate and the result is kept between 0%
   and 100%; at 0% no roll is made, for an ordinary hit and for an Elation hit alike, so
   a 0% rate leaves the fight's random numbers as they would be without it. A flat
-  reference fight rolls nothing and has no hit spread, whatever the rate. A result that
-  is already decided (an Elation hit, Break DMG) is not rolled again.
+  reference fight makes no Lucky Strike roll and has no spread (of hits or of Action
+  Value), whatever the rate. It is not free of random numbers: a hit "to a random
+  enemy" still draws its target, an enemy still draws whom it attacks, and the chances
+  of It's A Trap, Overheat Protection and Elation (Let There Be Laughter, the ore) are
+  still drawn. A result that is already decided (an Elation hit, Break DMG) is not
+  rolled again.
 - Rules that read a character's Lucky Strike Rate (Lucky One, Hit Where It Hurts: Gold,
   Lucky Dodge EX, Overflowing Luck) read the sheet's rate too, base 5% included. In
   2.0.1 they read the bonuses alone.
@@ -361,9 +365,10 @@ PLAYED since this task.
   what kind of hit it is; the id decides. A different attack can defeat the enemy, even
   at the same moment (a Follow-Up ATK, a Whistle collision after the Ultimate). In 2.0.1
   the floor held for one hit, so the next hit of the same move defeated the enemy.
-- "Set to 10%" is played as written: an enemy below 10% is raised to it. The HP given
-  back is recorded as healing right after the hit, so the viewer and the share cleared
-  follow the fight. 2.0.1 raised the HP without recording it.
+- "Set to 10%" is played as written, once, on the hit that triggers the card: an enemy
+  below 10% is raised to it. The HP given back is recorded as healing right after the
+  hit, so the viewer and the share cleared follow the fight. 2.0.1 raised the HP
+  without recording it.
 - A move's targets are fixed before it deals damage: the main target and the enemies
   beside it in the wave's line-up at that moment. A neighbour that is down is skipped
   and never replaced. In 2.0.1 a main hit that defeated its target made the move pick a
@@ -400,6 +405,11 @@ ASSUMED, because the pages do not settle it. The reasons are beside the code in 
   held too. The card's text does not say whether a later tick is still the current
   attack; the simulator holds every hit with the id, so that no hit of the triggering
   attack can defeat the enemy. An enemy held this way falls to any other attack.
+- The card sets HP once. When another attack has taken a held enemy under 10% and a
+  later hit of the held attack lands (a DoT tick, say), that hit takes nothing and
+  the enemy stays where it is: it is not set back to 10%. "Won't drop below this
+  value during the current attack" is read as a limit on that attack's damage, not as
+  healing each time one of its hits lands.
 - Execute and the card. Execute takes an enemy from under the kit's share of HP to 0,
   which is under 1%, so it triggers the card like any defeat, and it cannot finish an
   enemy the card is holding. In 2.0.1 Execute defeated the enemy without using the card.
@@ -408,6 +418,10 @@ ASSUMED, because the pages do not settle it. The reasons are beside the code in 
 - Carried overkill is dealt as it is. It does not gain the next enemy's Weakness Break
   vulnerability or anything the squad has earned since (Light Rail, Quintet), and an
   enemy's card stops it: nothing carries out of an enemy that was held.
+- A hit that Frontend Shutdown, Backend Shutdown or Stalled on Repeat cut to 1 DMG
+  carries like any other: what is left of that 1 DMG after the defeat goes on as it is.
+  The whole attack is never worth more than the cut hit (the pages give the 1 DMG and
+  say nothing about overkill).
 - Area actions carry nothing: an Express collision, the Robot, the Quintet Joint and an
   "all enemies" move are one hit per enemy.
 - ENGINE_ASSUMED.overkillCarry (1) is unchanged and stays ASSUMED: the whole leftover
