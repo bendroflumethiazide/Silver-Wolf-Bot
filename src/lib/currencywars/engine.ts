@@ -11,7 +11,7 @@
  * - Off-field characters fight automatically with their off-field abilities; Energy fills toward each character's
  *   Ultimate (Energy costs are on the character pages).
  * - Every affix effect here is the wiki's text (see AFFIXES in affixes.ts).
- * ASSUMED (ENGINE_ASSUMED, all in one place): base SPD 100, ally base HP, Energy per action, how strongly enemies hit,
+ * ASSUMED (ENGINE_ASSUMED, Energy provenance in fight/energy.ts): base SPD 100, ally base HP, how strongly enemies hit,
  * Toughness sizes and what a Weakness Break does, hit variance, AoE share, and enemies' attack patterns. The game
  * doesn't publish these for Currency Wars.
  *
@@ -55,6 +55,7 @@
  * waves and worse against a boss, a DoT kit better against fast enemies, a counter kit better when enemies attack a lot.
  */
 import { damageFactor } from "./combat";
+import { ENERGY_ASSUMED } from "./fight/energy";
 import { LIGHT_RAIL, type Express } from "./fight/express";
 import { createElation, elationActors, elationUltCost, type ElationAlly, type ElationIn } from "./elation";
 import { createClock, type Penalty } from "./fight/clock";
@@ -67,7 +68,7 @@ export const ENGINE_ASSUMED = {
   baseSpd: 100,
   /** Ally Max HP = (base + perCost × cost) × (1 + HP Amplification). */
   allyHp: { base: 800, perCost: 200 },
-  energy: { perAction: 30, perHitTaken: 10, defaultCost: 100, max: 400, start: 0.5 },
+  energy: ENERGY_ASSUMED,
   /** An Ultimate is worth this many ordinary actions (before the profile is normalised). */
   ultMult: 3,
   /** Each target of an AoE action takes this share of a single-target hit. */
@@ -141,6 +142,8 @@ export interface Profile {
   spdMult?: number;
   /** Energy per own action when the wiki says ("Skill regenerates 30 Energy"). */
   energyPerAction?: number;
+  /** A listed zero has no known casting rule. Do not supply a stand-in Ultimate. */
+  zeroEnergyCost?: true;
 }
 
 export type CombatStar = 1 | 2 | 3 | 4;
@@ -311,7 +314,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     const isAha = !!elation && i === el!.aha;
     const gap = isAha ? 10000 / Math.max(1, elation!.ahaSpd) : gapOf(i, f);
     // ASSUMED stand-in: an Elation kit that acts on an Ultimate the page gives no Energy cost for uses the default cost (elation.ts).
-    const ultCost = f.profile?.ult?.cost ?? (el ? elationUltCost(elAllies[i], X.energy.defaultCost) : 0);
+    const ultCost = f.profile?.ult?.cost ?? (el && !f.profile?.zeroEnergyCost ? elationUltCost(elAllies[i], X.energy.defaultCost) : 0);
     // Exact intervals for the three helpers. Warp acts at entry and Whistle
     // has no independent clock. Early Push advances only the first character turn.
     const first = () => {
@@ -321,7 +324,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       return gap * (input.flat ? 1 : 0.985 + rng() * 0.015) * (input.earlyPush && !f.summon ? 1 - 0.4 : 1);
     };
     units.push({ id: allyId(i), name: f.name, side: "ally", maxHp: Math.round(f.maxHp), cost: f.cost, stars: f.stars, place: f.place, idle: !!f.idle, summon: f.summon && isAha ? { ...f.summon, spd: Math.round(elation!.ahaSpd) } : f.summon });
-    // Energy starts half full (as in the main game) plus any initial Energy; the first turn comes at 10000 / SPD.
+    // ASSUMED starting share (fight/energy.ts) plus any initial Energy from equipment and rules.
     return { i, f, id: allyId(i), hp: f.maxHp, shield: 0, energy: (ultCost ? ultCost * X.energy.start : 0) + (f.energy ?? 0), ultCost, amp: 1, next: first(), acts: 0, ramp: 0, fua: 0, fuLeft: f.profile?.moves?.followUp?.cap ?? Infinity, countered: -1, frozen: 0,
       shut: (affix.has("Frontend Shutdown") && f.place === "on") || (affix.has("Backend Shutdown") && f.place === "off"), stalled: false, burn: [], gap };
   });

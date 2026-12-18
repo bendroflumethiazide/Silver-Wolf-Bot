@@ -26,7 +26,7 @@ export function DataCheckPanel({ pack, onClose }: { pack: CwPack; onClose: () =>
   const n = c.counts;
   const plans = n.environments + n.strategies;
   const facts: [string, string][] = [
-    ["Characters", `${n.characters} · ${n.withPage} with a wiki page · ${n.withNumbers} with damage numbers the simulator plays`],
+    ["Characters", `${n.characters} · ${n.withPage} with a wiki page loaded · ${n.withNumbers} with damage numbers the simulator plays`],
     ["Equipment", `${n.basic} basic · ${n.advanced} advanced · ${n.emblems} Emblems · ${n.recipes} recipes that work`],
     ["Investments", `${plans} plans · ${n.full} fully simulated · ${n.partly} partly · ${n.none} not`],
     ["Bonds", `${n.bonds} Bonds · ${n.bondLevels} levels`],
@@ -37,7 +37,7 @@ export function DataCheckPanel({ pack, onClose }: { pack: CwPack; onClose: () =>
     <Panel id="cw-data-check" title="Data check" actions={<Button size="sm" variant="ghost" onClick={onClose}>Close</Button>}>
       <p className="text-sm text-muted">
         When the data is downloaded, every plan is read by the same parser a run uses, and characters, equipment, recipes, Bonds, ranks and opponents are checked against each other.
-        A <b className="text-text">problem</b> would misbehave in a run; a <b className="text-text">note</b> is a known limit of what the wiki says.
+        A <b className="text-text">problem</b> flags a failed download or data that can affect play. A <b className="text-text">note</b> explains the available data or a simulator assumption.
       </p>
       <dl className="mt-3 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
         {facts.map(([k, v]) => <div key={k} className="flex gap-2"><dt className="w-24 shrink-0 text-faint">{k}</dt><dd className="text-text">{v}</dd></div>)}

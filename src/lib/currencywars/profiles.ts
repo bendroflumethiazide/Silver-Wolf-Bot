@@ -1,13 +1,14 @@
 /**
  * A character's combat profile for the battle engine (engine.ts), for the position they stand in.
  *
- * VERIFIED: each character's card ability has an Energy cost on their wiki page ("energy" in the infobox); the
+ * VERIFIED where listed on the HSR Wiki: card Energy costs ("energy" in the infobox). The
  * engine fills Energy as they act and casts it when full. What the kit does (hits all enemies, DoT, Follow-Up ATK,
  * Counter, stacks, Toughness, heals, shields, Energy, action advance, HP cost, Execute) is read from the ability
  * text in kits.ts. How strong each piece is uses KIT_ACTIONS (assumed) and is then normalised by
  * engine.profileFactor, so the character's total DMG stays their wiki Strength.
  */
 import { abilityCard } from "./abilities";
+import { ENERGY_ASSUMED } from "./fight/energy";
 import { profileFactor, type Profile } from "./engine";
 import { kitEffect } from "./kits";
 import { describeHits, hasNumbers, hitsTotal, moveSet, MOVES_ASSUMED, type Hit } from "./moves";
@@ -50,13 +51,14 @@ export function profileOf(info: CwCharInfo | null | undefined, name: string, sta
   const p: Profile = { ...kit.profile };
   // The card ability: cast when Energy is full (numbers outside 40–400 on the wiki are charges, not Energy).
   const energy = card?.energy;
-  if (energy && energy >= 40 && energy <= 400) p.ult = { cost: energy, aoe: !!kit.ultAoe || /all enem|all targets/i.test(card?.desc ?? "") };
+  if (energy === 0) p.zeroEnergyCost = true;
+  else if (energy !== undefined && energy >= 40 && energy <= ENERGY_ASSUMED.max) p.ult = { cost: energy, aoe: !!kit.ultAoe || /all enem|all targets/i.test(card?.desc ?? "") };
   // Blade: "When Blade is knocked down, action value is not deducted".
   if (/action value is not deducted/i.test(card?.desc ?? "")) p.noPenalty = true;
   // Moves with the wiki's own numbers replace the matching generic pieces.
   const mv = moveSet(info, stars, place, cost);
   if (mv.spdMult && mv.spdMult > 0) p.spdMult = mv.spdMult;
-  if (mv.energy) p.energyPerAction = mv.energy;
+  if (mv.energy !== undefined) p.energyPerAction = mv.energy;
   if (hasNumbers(mv)) {
     p.moves = { turn: mv.turn, ult: p.ult ? mv.ult : undefined, followUp: mv.followUp, counter: mv.counter, dot: mv.dot, entry: mv.entry, brokenHit: mv.brokenHit };
     if (mv.turn) delete p.aoe;
@@ -64,7 +66,7 @@ export function profileOf(info: CwCharInfo | null | undefined, name: string, sta
     if (mv.counter) delete p.counter;
     if (mv.dot) delete p.dot;
     // An Ultimate the page gives numbers for but no Energy cost: a typical cost, so it is used.
-    if (mv.ult && !p.ult) { p.ult = { cost: 120, aoe: false }; p.moves.ult = mv.ult; }
+    if (mv.ult && !p.ult && !p.zeroEnergyCost) { p.ult = { cost: ENERGY_ASSUMED.damageMoveCost, aoe: false }; p.moves.ult = mv.ult; }
     // Parts the page doesn't list (the main game's kit, which the Currency Wars pages don't repeat): the typical move.
     // ASSUMED: missing parts use the third-star median at four stars. Explicit moves retain their own fourth values.
     const k = Math.min(4, Math.max(1, stars)) - 1;

@@ -2716,7 +2716,8 @@ describe("Data check: the downloaded pack read into a catalogue and cross-checke
     expect(has("problem", /Lost Emblem grants the Bond "Atlantis"/)).toBe(true);
     expect(has("problem", /Empty has no levels/)).toBe(true);
     expect(has("problem", /No rank table/)).toBe(true);
-    expect(has("note", /No wiki page yet for Nobody/)).toBe(true);
+    // Defect 7: an older pack has no evidence that the wiki page was missing.
+    expect(has("note", /Nobody .*Download history unknown.*ASSUMED fallback Strengths/)).toBe(true);
     expect(has("note", /Empty lists "Ghost"/)).toBe(true);
     expect(has("note", /recommended for "Stranger"/)).toBe(true);
   });

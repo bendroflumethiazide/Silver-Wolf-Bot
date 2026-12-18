@@ -13,8 +13,9 @@ export const WIKI = {
 type Json = Record<string, unknown>;
 
 /** GET the API with continuation, merging `query.pages` by page id. Max `maxRequests` round trips. */
-export async function wikiQueryAll(params: Record<string, string>, maxRequests = 30, fetchFn: typeof fetch = fetch): Promise<Record<string, Json>> {
-  const pages: Record<string, Json> = {};
+export async function wikiQueryAll(params: Record<string, string>, maxRequests = 30, fetchFn: typeof fetch = fetch,
+  // Callers that can use partial results keep completed pages even if a later continuation fails.
+  pages: Record<string, Json> = {}): Promise<Record<string, Json>> {
   let cont: Record<string, string> = {};
   for (let i = 0; i < maxRequests; i++) {
     const qs = new URLSearchParams({ action: "query", format: "json", origin: "*", formatversion: "1", ...params, ...cont });
@@ -35,12 +36,20 @@ export async function wikiQueryAll(params: Record<string, string>, maxRequests =
   return pages;
 }
 
-/** Plain wikitext of one page. */
-export async function wikiText(title: string, fetchFn: typeof fetch = fetch): Promise<string> {
+/** A missing title is confirmed only by MediaWiki's error code. Other API errors are failures. */
+export async function wikiPage(title: string, fetchFn: typeof fetch = fetch) {
   const qs = new URLSearchParams({ action: "parse", page: title, prop: "wikitext", format: "json", origin: "*", redirects: "1" });
   const res = await fetchFn(`${WIKI.api}?${qs}`);
   if (!res.ok) throw new Error(`The wiki answered ${res.status}.`);
-  const body = (await res.json()) as { parse?: { wikitext?: { "*": string } }; error?: { info?: string } };
-  if (!body.parse) throw new Error(body.error?.info ?? `No page “${title}”.`);
-  return body.parse.wikitext?.["*"] ?? "";
+  const body = (await res.json()) as { parse?: { title?: string; wikitext?: { "*": string } }; error?: { code?: string; info?: string } };
+  if (body.error?.code === "missingtitle") return null;
+  if (body.error || !body.parse) throw new Error(body.error?.info ?? body.error?.code ?? "Invalid wiki response.");
+  return { title: body.parse.title ?? title, text: body.parse.wikitext?.["*"] ?? "" };
+}
+
+/** Plain wikitext of one page. */
+export async function wikiText(title: string, fetchFn: typeof fetch = fetch): Promise<string> {
+  const page = await wikiPage(title, fetchFn);
+  if (!page) throw new Error(`No page “${title}”.`);
+  return page.text;
 }

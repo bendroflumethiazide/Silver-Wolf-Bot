@@ -11,6 +11,7 @@ import { combineResult } from "./items";
 import { ELATION_KITS } from "./elation";
 import { moveSet, usesNumbers } from "./moves";
 import { fieldOf } from "./parse";
+import { costMedian, infoOf, STRENGTH_FALLBACK } from "./fight/squad";
 import { effectCoverage, NAME_ALIAS, type EffectCoverage } from "./run";
 import type { CwPack } from "./sim";
 import { specialItem } from "./specialItems";
@@ -36,6 +37,56 @@ const TERMS = /^(Unknown|Chimera Energy|Trailblaze Power|Emblem Codex|Surprise B
 /** Characters the wiki's roster leaves out on purpose (they join through another character). */
 const VIA = new Set(["Dan Heng • Permansor Terrae"]);
 
+/** Explain the Strength read by fight/squad.ts before equipment and other bonuses.
+ * Missing fields on a usable page never use the missing-character fallback. */
+export function characterNotes(pack: CwPack, name: string, cost: number): DataNote[] {
+  const page = pack.pages?.[name];
+  const own = pack.info?.[name];
+  const info = infoOf(pack, name);
+  const notes: DataNote[] = [];
+  const add = (text: string, level: DataNote["level"] = "note") =>
+    notes.push({ area: "Characters", level, text: name + " — " + text });
+  const redirect = page?.redirect ? `Redirect to ${page.redirect}. ` : "";
+  if (!own) {
+    const problem = page?.status === "failed" || page?.status === "unreadable";
+    const why = page?.status === "failed" ? `Download failed. ${page.error ?? ""} Press Update to retry.` :
+      page?.status === "missing" ? "The wiki confirmed a missing page." :
+      page?.status === "unreadable" ? "The page downloaded but could not be read. Press Update to retry." :
+      "No character data. Download history unknown.";
+    if (info) {
+      add(redirect + why + ` Off-Field Strength comes from Dan Heng • Imbibitor Lunae’s On-Field table (${info.offField.join("/")}).`, problem ? "problem" : "note");
+    } else {
+      const values = costMedian(pack, cost);
+      // costMedian returns the actual fallback array when no pages qualify.
+      // A calculated median can have identical numbers without being built in.
+      const source = values === (STRENGTH_FALLBACK[cost] ?? STRENGTH_FALLBACK[1]) ? "built-in table" : "same-cost median from this pack";
+      add(redirect + why + ` Using ASSUMED fallback Strengths from the ${source} (${values.join("/")} at 1–3★ in either position).`, problem ? "problem" : "note");
+    }
+    return notes;
+  }
+  if (redirect) add(redirect + "Character data loaded.");
+  for (const [side, key, label, values] of [
+    ["on", "on_field", "On-Field", own.onField], ["off", "off_field", "Off-Field", own.offField],
+  ] as const) {
+    if (own.field !== "both" && own.field !== side) continue;
+    const missing: string[] = [], zero: string[] = [], unknown: string[] = [];
+    for (let star = 1; star <= 3; star++) {
+      const n = values[star - 1];
+      const slot = star + "★";
+      if (n === undefined || own.missingStats?.includes(key + star)) missing.push(slot);
+      else if (n === 0) (own.missingStats || (pack.schema ?? 0) >= 6 ? zero : unknown).push(slot);
+    }
+    const details = [
+      missing.length && `MISSING at ${missing.join(", ")}`,
+      zero.length && `listed zero at ${zero.join(", ")}`,
+      unknown.length && `zero or missing at ${unknown.join(", ")} (older pack)`,
+    ].filter(Boolean);
+    if (details.length) add(`${label} Strength is ${details.join(" and ")}. Combat uses 0 there. The character cannot fight in those slots.`,
+      missing.length && fieldOf(own) !== (side === "on" ? "off" : "on") ? "problem" : "note");
+  }
+  return notes;
+}
+
 /** Ends a sentence, unless it was already cut short with "…". */
 const stop = (t: string) => (t.endsWith("…") ? t : `${t}.`);
 
@@ -57,11 +108,12 @@ export function catalogOf(pack: CwPack): Catalog {
 
   // ---- characters
   let withPage = 0, withNumbers = 0, positions = 0;
-  const noPage: string[] = [], elation: string[] = [], skipped: string[] = [], plain: string[] = [];
+  const elation: string[] = [], skipped: string[] = [], plain: string[] = [];
   const unread = new Set<string>(), unreadOn = new Set<string>();
   for (const c of pack.characters) {
     const info = pack.info?.[c.name];
-    if (!info) { noPage.push(c.name); continue; }
+    notes.push(...characterNotes(pack, c.name, c.cost));
+    if (!info) continue;
     withPage++;
     const f = fieldOf(info);
     const places = (f === "both" ? ["on", "off"] : [f]) as ("on" | "off")[];
@@ -72,10 +124,10 @@ export function catalogOf(pack: CwPack): Catalog {
     else if (ELATION_KITS[c.name]) elation.push(c.name);
     else if (sets.some((m) => m.unread.length)) skipped.push(c.name);
     else plain.push(c.name);
-    if (!info.onField.some((x) => x > 0) && !info.offField.some((x) => x > 0)) say("problem", "Characters", `${c.name} has no Strength on their page: they can't fight.`);
+    if (!info.onField.some((x) => x > 0) && !info.offField.some((x) => x > 0)) say("problem", "Characters", `${c.name} has no positive Strength in this pack and cannot fight.`);
     for (const b of info.bonds ?? []) if (!bondNames.has(b)) say("note", "Characters", `${c.name}'s page lists the Bond "${b}", which the Bonds page doesn't have.`);
   }
-  if (noPage.length) say("note", "Characters", `No wiki page yet for ${noPage.join(", ")}: they use the typical strength of their cost.`);
+  if (!pack.pages) say("note", "Characters", "Download history unknown for this older pack. Press Update to check page availability.");
   // Why a character fights with the typical kit: nothing on the page to use, the Elation engine, or wording the reader skips.
   if (pack.info && plain.length) say("note", "Characters", `${plain.length} character${plain.length === 1 ? " has" : "s have"} no damage numbers on their page (healers, buffers, or a kit the page doesn't repeat) and ${plain.length === 1 ? "fights" : "fight"} with the typical kit: ${plain.join(", ")}.`);
   if (pack.info && elation.length) say("note", "Characters", `${elation.join(", ")}: no ATK-based numbers; their Elation DMG is played by the Elation engine.`);
