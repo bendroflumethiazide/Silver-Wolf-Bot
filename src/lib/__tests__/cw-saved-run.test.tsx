@@ -227,6 +227,50 @@ describe("restoring Currency Wars runs", () => {
     expect(screen.getByText(/Out of Action Value/)).toBeTruthy();
   });
 
+  it("keeps a saved report whose fight has a memosprite, its arrival and its points, and rejects a damaged one (stage 2, defect 2)", () => {
+    // A kit's summon writes two event kinds of its own ("summon", "resource") and names its owner and kind on its unit.
+    type Ev = { kind: string; t: number; from?: string; to?: string; amount?: number; stacks?: number; text?: string };
+    type Fight = { units: { id: string; name: string; summon?: { owner?: string; kind?: string } }[]; events: Ev[] };
+    const file = JSON.parse(readFileSync(join(process.cwd(), "src/lib/__tests__/fixtures/cw/golden-stage2.json"), "utf8")) as { fights: { name: string; fight: Fight }[] };
+    const fight = file.fights.find((r) => r.name === "s2-memosprite-points-extra-turn")!.fight;
+    const save = (timeline: unknown) => loadSavedRun({ ...result, last: { ...result.last, timeline } });
+    const got = save(fight);
+    expect(got.error).toBeUndefined();
+    expect(got.run?.last?.timeline).toEqual(fight);
+    // What the decoder must not drop: the memosprite's owner and kind, who summons whom, and each change of the points.
+    const shade = got.run!.last!.timeline!.units.find((u) => u.name === "Shade")!;
+    expect(shade.summon).toMatchObject({ owner: "a1", kind: "memosprite" });
+    const arrivals = fight.events.filter((e) => e.kind === "summon");
+    expect(arrivals.map((e) => [e.t, e.from, e.to])).toEqual([[0, "a1", shade.id]]);
+    const points = fight.events.filter((e) => e.kind === "resource");
+    expect(points.length).toBeGreaterThan(3);
+    expect(points.some((e) => e.amount! < 0 && e.stacks === 0)).toBe(true);
+    // Damaged: an arrival with nobody arriving, points without a holder, an amount or a total, a fraction of a point,
+    // a negative total, an owner that is no text. Refused, not repaired.
+    const change = (kind: string, bad: (e: Record<string, unknown>) => Record<string, unknown>) => {
+      const at = fight.events.findIndex((e) => e.kind === kind);
+      return save({ ...fight, events: fight.events.map((e, i) => (i === at ? bad({ ...e }) : e)) }).run;
+    };
+    expect(change("summon", (e) => e)).not.toBeNull();
+    for (const field of ["from", "to", "text"]) expect(change("summon", (e) => { delete e[field]; return e; }), `summon without ${field}`).toBeNull();
+    for (const field of ["from", "to", "text", "amount", "stacks"]) expect(change("resource", (e) => { delete e[field]; return e; }), `resource without ${field}`).toBeNull();
+    for (const bad of [{ amount: 1.5 }, { amount: "8" }, { stacks: -1 }, { stacks: 2.5 }, { to: "" }]) expect(change("resource", (e) => ({ ...e, ...bad })), JSON.stringify(bad)).toBeNull();
+    expect(save({ ...fight, units: fight.units.map((u) => (u.name === "Shade" ? { ...u, summon: { ...u.summon, kind: "pet" } } : u)) }).run).toBeNull();
+    expect(save({ ...fight, units: fight.units.map((u) => (u.name === "Shade" ? { ...u, summon: { ...u.summon, owner: 7 } } : u)) }).run).toBeNull();
+    // A summon that disappears when its owner is knocked down writes a "dismiss" event (revision of task 4): kept
+    // as it is, and refused without the owner, the summon or the sentence.
+    const left = file.fights.find((r) => r.name === "s2-summon-leaves-and-advances")!.fight;
+    const kept = save(left);
+    expect(kept.error).toBeUndefined();
+    expect(kept.run?.last?.timeline).toEqual(left);
+    const bye = left.events.filter((e) => e.kind === "dismiss");
+    expect(bye.map((e) => [e.from, e.to, e.text])).toEqual([["a0", "a2", "Bolt-Lord disappears: Bolt General was knocked down"]]);
+    const at = left.events.indexOf(bye[0]);
+    for (const field of ["from", "to", "text"] as const)
+      expect(save({ ...left, events: left.events.map((e, i) => { if (i !== at) return e; const bad = { ...e }; delete bad[field]; return bad; }) }).run, `dismiss without ${field}`).toBeNull();
+    // A fight saved before stage 2 has neither kind and no owner on its helpers: it loads as it did (the 48 boards above).
+  });
+
   it("loads a current run unchanged from every phase it can be saved in", () => {
     // A save the decoder refuses ends the run without rewards, and a field it drops changes the run: neither may
     // happen to a run this version wrote. Every state of 44 runs (both packs, A0 and A2, each Voyage Companion,

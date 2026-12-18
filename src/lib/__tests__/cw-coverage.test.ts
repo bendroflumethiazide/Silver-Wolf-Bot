@@ -1,16 +1,18 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import React from "react";
+import { readFileSync } from "node:fs";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { RosterAudit } from "../../components/currencywars/RosterAudit";
 import { readPack } from "../../../scripts/cw-coverage-input";
 import { coverageOf, sentenceStatus } from "../currencywars/coverage";
+import { GAPS, generateDocuments, PLANS, ROSTER } from "../currencywars/docgen";
 import { profileFor } from "../currencywars/profiles";
 import { simulateFight } from "../currencywars/engine";
 import type { CwCharInfo } from "../currencywars/parse";
 import type { CwPack } from "../currencywars/sim";
 import { fa, fe } from "./fixtures/cw/packs";
-import { STAGE2_PACK as pack, STAGE2_SYNTHETIC } from "./fixtures/cw/roster-stage2";
+import { STAGE2_PACK as pack, STAGE2_SYNTHETIC, TWIN_DRAGONS } from "./fixtures/cw/roster-stage2";
 import { WIKI } from "../wiki/fandom";
 
 const record = coverageOf(pack);
@@ -88,8 +90,15 @@ describe("position and component coverage (defect 6)", () => {
     expect(record.characters.find(c => c.owner === "Acheron")!.views[0].typical).toMatch(/normal kit without giving its damage amounts/);
   });
 
-  it("identifies helper overlap and all-other wording in the unchanged readers", () => {
-    expect(record.inventory.memoAndHelper).toContain("Evernight/off/1/1");
+  // Corrected for defect 2. This test expected the live inventory to name Evernight as a position whose owner
+  // carries a memosprite's hits while a helper is fielded for the same memosprite. That was the defect being
+  // reported, not a property to keep: no position has both now. The frozen record of the readers before the change
+  // still names it.
+  it("finds no owner-carried memosprite hits beside a helper any more, and all-other wording where it was", () => {
+    expect(record.inventory.memoAndHelper).toEqual([]);
+    expect(record.characters.flatMap(c => c.views).filter(v => v.memoHits)).toEqual([]);
+    expect(record.characters.find(c => c.owner === "Evernight")!.views.find(v => v.place === "off")!.summons).toEqual(["Evey"]);
+    expect(JSON.parse(readFileSync("src/lib/__tests__/fixtures/cw/coverage-before.json", "utf8")).fixture.inventory.memoAndHelper).toContain("Evernight/off/1/1");
     expect(record.inventory.others.map(id => decodeURIComponent(id.split("/")[0]))).toEqual(["Evernight", "Feixiao", "Dan Heng • Imbibitor Lunae"]);
   });
 
@@ -145,6 +154,56 @@ describe("position and component coverage (defect 6)", () => {
       expect(s.effects[0].reason).not.toMatch(/on its owner at the attacker/);
     }
     expect(profileFor({ ...pack, info: { [name]: STAGE2_SYNTHETIC[name] } }, name, 1, "off", 3).moves!.counterRule).toEqual({ every: 2, victim: "ally", victimFrom: "off-field", fallback: "none" });
+  });
+
+  it("lists the character a Bond summons beside the roster: counted once, shown in the app and in the generated table", () => {
+    const DHIL = "Dan Heng • Imbibitor Lunae", PT = "Dan Heng • Permansor Terrae";
+    // The offline roster's page of Imbibitor Lunae has no group in his name. He is listed all the same, with the
+    // reason, and no sentence is made up for him: the totals and every identity of the roster stay as they were.
+    const bare = record.characters.find(c => c.owner === PT)!;
+    expect(bare).toMatchObject({ cost: 5, views: [{ place: "off", cost: 5, sentences: [], summons: [] }], missing: "MISSING · no ability group in his name on that page: he fights with the typical moves." });
+    expect(bare.via).toMatch(/^Not in the roster: "Twin Dragons' Call" summons him Off-Field while Dan Heng • Imbibitor Lunae fights\./);
+    expect(record.characters).toHaveLength(pack.characters.length + 1);
+    expect(record.sentences.some(s => s.owner === PT)).toBe(false);
+    // With the page's group in his name (invented rows in the page's sentence forms) his seven sentences are counted.
+    const twins: CwPack = { ...pack, info: { ...pack.info, [DHIL]: TWIN_DRAGONS } };
+    const data = coverageOf(twins);
+    const mine = data.sentences.filter(s => s.owner === PT);
+    expect(mine.map(s => [s.place, s.cost, s.ability, s.status])).toEqual([
+      ["off", 5, "Omnibus", "description"], ["off", 5, "Omnibus", "partial"], ["off", 5, "Omnibus", "not-played"], ["off", 5, "Omnibus", "not-played"],
+      // The second is Souldragon's dispel: NOT PLAYED. The kit reader makes a dispel a stat for the squad, and the kit
+      // of a character a Bond summons is not in the squad's sum, so no fight is changed by it (cw-fight-summons.test.ts).
+      ["off", 5, "Forms Unfold", "partial"], ["off", 5, "Forms Unfold", "not-played"], ["off", 5, "Forms Unfold", "partial"],
+    ]);
+    expect(data.counts).toEqual({ played: record.counts.played, partial: record.counts.partial + 3, "not-played": record.counts["not-played"] + 3, description: record.counts.description + 1 });
+    expect(data.sentences.filter(s => s.owner !== PT).map(s => [s.id, s.status])).toEqual(record.sentences.map(s => [s.id, s.status]));
+    expect(new Set(data.sentences.map(s => s.id)).size).toBe(data.sentences.length);
+    expect(data.characters.find(c => c.owner === PT)!.views[0].summons).toEqual(["Souldragon"]);
+    // Souldragon's hit is one effect and the Bondmate's Additional DMG another: partly played and NOT PLAYED.
+    expect(mine[6].effects.map(e => [e.status, e.claimId, e.amount, e.target])).toEqual([
+      ["partial", "summon-action", "100%/200%/400%", "all enemies"], ["not-played", undefined, "100.0%/200.0%/400.0%", "all enemies"]]);
+    expect(mine.filter(s => s.status === "not-played").map(s => s.effects[0].reason)).toEqual([
+      'The fight makes no ally the "Bondmate": nobody is designated, and the ATK the sentence gives them is not given.',
+      'The fight makes no ally the "Bondmate", so no attack of theirs advances the summon\'s action. It acts at its stated SPD alone.',
+      "Debuffs on allies are not kept, so nothing is dispelled. For one of the squad's own fighters the kit reader counts a dispel as a small ASSUMED mitigation for the squad; the kit of a character a Bond summons is not part of that sum (fight/squad.ts), so nothing stands in for it here.",
+    ]);
+    // The generated roster table has his row, with where he comes from.
+    const manual = "A preserved stage note.\n";
+    const table = generateDocuments(twins, data, { [GAPS]: manual, [PLANS]: manual, [ROSTER]: manual })[ROSTER];
+    expect(table).toContain(`| ${PT} · Off · 5-cost | 0 | 3 | 3 | 1 | Not in the roster: "Twin Dragons' Call" summons him Off-Field while ${DHIL} fights.`);
+    expect(table).toContain(`· ${data.characters.length} characters`);
+    // The app's roster audit opens him and reads his kit as the fight does: Souldragon with its stated SPD.
+    vi.stubGlobal("React", React);
+    try {
+      render(React.createElement(RosterAudit, { pack: twins }));
+      fireEvent.click(screen.getByRole("button", { name: /Permansor Terrae/ }));
+      expect(screen.getByText(/^Not in the roster: "Twin Dragons' Call" summons him Off-Field/)).toBeTruthy();
+      expect(screen.getAllByText(/Souldragon \(summon · 220 SPD · arrives with its owner's first move\)/).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/there is no ATK to size this Additional DMG from/).length).toBe(1);
+    } finally {
+      cleanup();
+      vi.unstubAllGlobals();
+    }
   });
 
   it("does not treat Elation wording or participation as a played effect", () => {

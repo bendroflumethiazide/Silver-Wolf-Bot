@@ -37,7 +37,7 @@ export function assembleFight(ctx: AssemblyContext, rng: () => number) {
   // DMG_SCALE only makes the numbers read like the game's (a 1-cost hits for about a thousand); it scales DMG and enemy HP alike.
   // Nothing else is in it: 2.0.1 also multiplied every hit by a share of Pearl's Repellency, a defensive effect.
   const squadMult = ENGINE_ASSUMED.dmgScale;
-  const changingStats = tp.express?.railCap || tp.summons.some((s) => s.quintet) || tp.rules?.earlyPush || tp.rules?.delayedReturns;
+  const changingStats = tp.express?.railCap || tp.summons.some((s) => s.quintet) || tp.rules?.earlyPush || tp.rules?.delayedReturns || tp.rules?.strengthInNumbers;
   const fighter = (p: ResolvedFighter): FighterIn => {
     const ks = p.measurement;
     // ASSUMED existing conversion: offensive Strength × damage scale / measured kit factor.
@@ -53,6 +53,14 @@ export function assembleFight(ctx: AssemblyContext, rng: () => number) {
       // Only the additive channels to which played bonuses will be applied.
       ...(changingStats && p.eligible ? { initial: { strength: 1 + p.stats[p.place] + p.stats.str, dmg: p.stats.dmg } } : {}),
       items: p.items.length, plotArmor: p.plotArmor, profile: p.profile, idle: !p.eligible,
+      // The character's own kit summons are fielded by the fight from `profile.summons` (fight/summons.ts). The squad
+      // only adds what they are sized from: the ASSUMED helper share's base, the Summon Bond's multiplier, and the Max
+      // HP the character has from their own page alone (a summon's hit sized from Max HP grows with the HP
+      // Amplification the squad adds on top of it: SUMMONS_ASSUMED.hpDamage).
+      ...(p.eligible && p.profile?.summons?.length ? { summons: {
+        base: p.offense * squadMult, mult: tp.summons.find((m) => m.kit?.uid === p.uid)?.kit?.mult ?? 1,
+        hp: (ENGINE_ASSUMED.allyHp.base + ENGINE_ASSUMED.allyHp.perCost * p.cost) * Math.max(0.3, 1 + p.ownHp),
+      } } : {}),
     };
   };
   const allies = tp.per.map(fighter);
@@ -67,6 +75,8 @@ export function assembleFight(ctx: AssemblyContext, rng: () => number) {
     ({ name, cost, stars: 1, place: "on", hit, spd: 0, maxHp: 1, mit: 0, lucky: 0, luckyDmg: 0, summon });
   for (const m of tp.summons) {
     if (m.fighter) { allies.push(fighter(m.fighter)); continue; }
+    // A kit's own summon is not a helper of this list: it has one actor, made from its owner's profile (defect 2).
+    if (m.kit) continue;
     // Ordinary Bond shares are per 100 AV. Quintet already has a per-action share.
     const hit = m.power * squadMult;
     const f = helper(m.name, m.quintet || !m.spd ? hit : hit * 100 / m.spd, { emoji: m.emoji, bond: m.bond, spd: m.spd, note: m.note });
@@ -110,9 +120,13 @@ export function assembleFight(ctx: AssemblyContext, rng: () => number) {
   const input: FightIn = {
     allies, enemies, limit, boss: bossNode,
     reviveCost: Math.max(0, (ctx.rank >= 3 ? 35 : 15) - (ctx.actionRecovery ? 10 : 0) - (tp.rules?.reviveCut ?? 0)),
-    affixes: active, idleItems: ctx.idleItems, summoned: tp.kits.reduce((n, k) => n + k.kit.summons.length, 0),
+    // Caught in Recollection is charged by the fight when a memosprite arrives. (2.0.1 passed the number of kit
+    // summons here, memosprite or not, and all were charged at the start.) The count stays in the input, at 0, so
+    // that a recorded fight input keeps its shape.
+    affixes: active, idleItems: ctx.idleItems, summoned: 0,
     ...(tp.rules?.earlyPush ? { earlyPush: true } : {}),
     ...(tp.rules?.delayedReturns ? { delayedReturns: true } : {}),
+    ...(tp.rules?.strengthInNumbers ? { strengthInNumbers: tp.rules.strengthInNumbers } : {}),
     ...(elation ? { elation } : {}),
   };
   return { input, enemyNames, weak, node };

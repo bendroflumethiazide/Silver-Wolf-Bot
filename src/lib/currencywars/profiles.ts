@@ -9,6 +9,7 @@
  */
 import { abilityCard } from "./abilities";
 import { ENERGY_ASSUMED } from "./fight/energy";
+import { summonDefs } from "./fight/summons";
 import { namesOthers } from "./fight/targets";
 import { profileFactor, type Profile } from "./engine";
 import { kitEffect } from "./kits";
@@ -31,7 +32,7 @@ export function typicalMoves(pack: PackLike): TypicalMoves {
     const info = pack.info?.[c.name];
     if (!info) continue;
     for (const place of positions(info)) for (const s of [1, 2, 3]) {
-      const m = moveSet(info, s, place, c.cost);
+      const m = moveSet(info, s, place, c.cost, c.name);
       if (m.turn) turn[s - 1].push(hitsTotal(m.turn, 1));
       if (m.ult) ult[s - 1].push(hitsTotal(m.ult, 1));
     }
@@ -57,7 +58,10 @@ export function profileOf(info: CwCharInfo | null | undefined, name: string, sta
   // Blade: "When Blade is knocked down, action value is not deducted".
   if (/action value is not deducted/i.test(card?.desc ?? "")) p.noPenalty = true;
   // Moves with the wiki's own numbers replace the matching generic pieces.
-  const mv = moveSet(info, stars, place, cost);
+  const mv = moveSet(info, stars, place, cost, name);
+  // The kit's summons and memosprites: the one description the fight fields them from (fight/summons.ts).
+  const summons = summonDefs(mv.summons, stars);
+  if (summons.length) p.summons = summons;
   if (mv.spdMult && mv.spdMult > 0) p.spdMult = mv.spdMult;
   if (mv.energy !== undefined) p.energyPerAction = mv.energy;
   if (hasNumbers(mv)) {
@@ -78,7 +82,6 @@ export function profileOf(info: CwCharInfo | null | undefined, name: string, sta
     // "True DMG equal to X% of the original DMG" after the character's own Joint ATK: one more hit of that share.
     if (mv.share?.self && p.moves.turn) { const m = hitsTotal(p.moves.turn, 1) * mv.share.self; p.moves.turn = [...p.moves.turn, { mult: m, target: "one", count: 1, stat: "ATK", raw: m }]; notes.push(mv.share.note); }
     if (mv.brokenHit) notes.push(`Break DMG on an already broken target: ${Math.round(mv.brokenHit * 100)}% of a normal Break`);
-    if (mv.memo) notes.push(`played by the memosprite${mv.memo.hp !== 1 ? ` (Max HP ${Math.round(mv.memo.hp * 100)}% of the owner's)` : ""}${mv.memo.gated ? `, which acts on ${Math.round(MOVES_ASSUMED.memospriteShare * 100)}% of turns` : ""}`);
     if (notes.length) p.moves.notes = notes;
     if (typ && p.ult && !mv.ult) { p.ult = { ...p.ult, mult: typ.ult[k] ?? typ.ult[2] }; p.moves.assumed = [...(p.moves.assumed ?? []), "ult"]; }
   }
@@ -103,7 +106,7 @@ function typicalOf(pack: PackLike): Typical {
     if (!info) continue;
     for (const place of positions(info)) {
       // Growth is taken from kits whose turn move is on the page (the bulk of a kit's DMG).
-      const m = moveSet(info, 1, place, c.cost);
+      const m = moveSet(info, 1, place, c.cost, c.name);
       if (!hasNumbers(m)) continue;
       const k1 = kitPower(pack, info, c.name, 1, place, c.cost);
       ones.push(k1);
@@ -143,12 +146,12 @@ export function kitScale(pack: PackLike, name: string, stars: number, place: "on
   const growthTable = typ.growth.get(`${baseCost}|${place}`) ?? typ.growth.get(`${baseCost}`) ?? typ.growth.get(`|${place}`) ?? typ.growth.get("") ?? MOVES_ASSUMED.defaultGrowth;
   // ASSUMED: use third-star typical growth when no fourth value exists. Measure actual moves at s.
   const typGrowth = growthTable[s - 1] ?? growthTable[2] ?? 1;
-  if (!info || !hasNumbers(moveSet(info, 1, place, cost))) return { wiki: false, rel: 1, relRaw: 1, growth: typGrowth, scale: typGrowth, power: 1 };
+  if (!info || !hasNumbers(moveSet(info, 1, place, cost, name))) return { wiki: false, rel: 1, relRaw: 1, growth: typGrowth, scale: typGrowth, power: 1 };
   const k1 = kitPower(pack, info, name, 1, place, cost), ks = kitPower(pack, info, name, s, place, cost);
   const relRaw = k1 / typ.one;
   // A page that leaves out the character's main attack (the main game's, filled with the typical one) can't show the
   // kit is smaller than typical: it counts as at least typical, and as more when the listed parts say so.
-  const floored = !moveSet(info, 1, place, cost).from.turn && relRaw < 1;
+  const floored = !moveSet(info, 1, place, cost, name).from.turn && relRaw < 1;
   const rel = floored ? 1 : Math.min(MOVES_ASSUMED.kitRange[1], Math.max(MOVES_ASSUMED.kitRange[0], relRaw));
   // A kit grows at least like the typical kit of its cost and position (pages that list only a small part of a kit
   // would otherwise look as if stars added nothing).
@@ -183,5 +186,19 @@ export function profileSummary(p: Profile): string[] {
   if (p.execute) out.push("executes");
   if (p.taunt) out.push("draws attacks");
   if (p.noPenalty) out.push("knock-downs cost no Action Value");
+  // The kit's summons and memosprites, each with what it does itself.
+  for (const s of p.summons ?? []) {
+    const parts = s.abilities.flatMap((a) => a.effects.flatMap((x) => {
+      const when = a.path === "counter" ? `Counter (${describeCounter(a.counter)})` : a.trigger.scope === "master" ? (a.trigger.on === "ultimate" ? "with each Ultimate of its owner" : "after each turn of its owner")
+        : a.conditions?.some((c) => c.kind === "turn" && c.extra) ? "extra turn" : a.conditions?.some((c) => c.kind === "own-action") ? `every ${a.conditions.find((c) => c.kind === "own-action")!.every === 2 ? "second" : "other"} turn` : "each turn";
+      if (x.kind === "hits") return [`${when}: ${describeHits(x.hits)}${a.spends ? ` (uses up all "${a.spends}")` : ""}`];
+      if (x.kind === "tally") return [`${when}: ${Math.round(x.share * 100)}% of the healing tally to all enemies, then ${Math.round(x.clear * 100)}% of the tally is cleared`];
+      if (x.kind === "resource") return [`+${x.amount} "${x.name}" at the end of its turn`];
+      if (x.kind === "advance" && x.to === "master") return [`after it attacks: its owner's action advances by ${Math.round(x.share * 100)}%`];
+      if (x.kind === "extra-turn") { const c = a.conditions?.find((y) => y.kind === "resource"); return [c && c.kind === "resource" ? `an extra turn at ${c.min} "${c.name}"` : "an extra turn"]; }
+      return [];
+    }));
+    out.push(`${s.name} (${s.note})${parts.length ? `: ${parts.join(" · ")}` : ""}`);
+  }
   return out;
 }

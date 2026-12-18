@@ -69,6 +69,7 @@ import { createKitSizeCache } from "./fight/kitSize";
 import { abilityCostId, abilityEffectId, compileAbilities, createAbilities, type Abilities } from "./fight/abilities";
 import type { AbilityCause, AbilityCondition, AbilityDef } from "./fight/abilityTypes";
 import { allyId, createEffects, enemyId, type DamagePath, type DamageTag, type Effect } from "./fight/effects";
+import { fieldSummons, type SummonDef, type SummonKind } from "./fight/summons";
 import { neighbours, reached, weakest } from "./fight/targets";
 import type { CounterRule, Hit } from "./moves";
 import type { Timeline, TlEvent, TlUnit } from "./timeline";
@@ -169,6 +170,11 @@ export interface Profile {
    * dispatcher, each through an effect of its own (`<actor>:<id>`). An id may not repeat one of the parts above.
    */
   abilities?: AbilityDef[];
+  /**
+   * The kit's summons and memosprites (fight/summons.ts). The fight fields one actor for each, owned by this
+   * character, and nothing else creates one: a summon has one way to act and to deal damage (defect 2).
+   */
+  summons?: SummonDef[];
 }
 
 export type CombatStar = 1 | 2 | 3 | 4;
@@ -196,8 +202,19 @@ export interface FighterIn {
    * A summon or helper: never targeted, acts on its own SPD (0 = one opening strike or a triggered helper).
    * `once` names a contribution that exists once in a fight (a Bond's single helper): its effect is registered under
    * that id, so a second helper claiming the same contribution is rejected by the registry (fight/effects.ts).
+   * `owner` and `kind` are written by the fight for a kit's summon (the id of the character it belongs to, and
+   * whether it is a memosprite); an input does not list those: they come from the owner's `profile.summons`.
    */
-  summon?: { emoji: string; bond: string; spd: number; note?: string; once?: string };
+  summon?: { emoji: string; bond: string; spd: number; note?: string; once?: string; owner?: string; kind?: SummonKind };
+  /**
+   * What the squad gives this character's kit summons (fight/summons.ts): `base` is what the ASSUMED helper share
+   * is a share of (the character's offensive Strength × the display scale), `mult` multiplies everything a kit summon
+   * of theirs deals (the Summon Bond's Summon Power). Without it a helper on the ASSUMED share deals nothing.
+   * `hp`: the Max HP this character has from their own page alone, which their `hit` is sized with. A summon's hit
+   * that the page sizes from Max HP is multiplied by `maxHp / hp` (SUMMONS_ASSUMED.hpDamage). Without it: the Max HP
+   * of the character's cost with no HP Amplification (ENGINE_ASSUMED.allyHp).
+   */
+  summons?: { base: number; mult: number; hp?: number };
   /** This helper is the Astral Express: its strikes are recorded as Express hits. */
   express?: Express;
   robot?: boolean;
@@ -224,8 +241,19 @@ export interface FightIn {
   affixes?: readonly string[];
   /** Unequipped items in the inventory (Rusting Treasury). */
   idleItems?: number;
-  /** Kit summons called at the start (Caught in Recollection). */
+  /**
+   * Memosprites that arrive at the start and have no actor in this input (Caught in Recollection takes 5 each). For
+   * fight inputs written by hand. The assembler never sets it: a kit's memosprite is an actor (`profile.summons`)
+   * and is charged when it arrives.
+   */
   summoned?: number;
+  /**
+   * Strength in Numbers (VERIFIED text: "During Combat, when the sum of the ally squad's on-field characters and
+   * memosprites exceeds 8, increases the squad's On/Off-Field Strength by 25%"): counted by the fight itself, from the
+   * On-Field characters and the memosprites that have arrived (SUMMONS_ASSUMED.counted). `strength` is added to the
+   * squad's Strength while the count is over `over`, through `FighterIn.initial` like every Strength earned in combat.
+   */
+  strengthInNumbers?: { over: number; strength: number };
   /** Elation: who Aha is and what an Elation hit is sized from. Everything else is played from the fight's own events (elation.ts). */
   elation?: ElationIn;
   /** No Lucky Strikes and no hit spread (reference fights). */
@@ -242,7 +270,7 @@ export interface FightOut extends Timeline {
   avLeft: number | null;
   /** Everything that could deal damage in this fight; a damage event names one by id (fight/effects.ts). */
   effects: Effect[];
-  /** DMG dealt by each ally (same order as the input). */
+  /** DMG dealt by each ally (same order as the input; then the kit summons the fight fielded, in their owners' order). */
   dealt: number[];
   /** Squad HP lost to Squad Life Assassins. */
   squadHpHits: number;
@@ -253,7 +281,18 @@ const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 
 interface A { i: number; f: FighterIn; id: string; hp: number; shield: number; energy: number;
   /** Energy an Ultimate costs (0 = none), and a DMG multiplier gained during the fight (Hidden MMR). */
-  ultCost: number; amp: number; next: number; acts: number; ramp: number; frozen: number; shut: boolean; stalled: boolean; burn: { dmg: number; turns: number; from: E; attack: number }[]; gap: number }
+  ultCost: number; amp: number; next: number; acts: number; ramp: number; frozen: number; shut: boolean; stalled: boolean; burn: { dmg: number; turns: number; from: E; attack: number }[]; gap: number;
+  /**
+   * A kit's summon (fight/summons.ts): its record, the character it belongs to, whether it has arrived, the time to
+   * its first turn once it has, whether the turn being played is an extra one, and whether one was just granted.
+   */
+  def?: SummonDef; master?: A; here: boolean; first: number; extra: boolean; again: boolean;
+  /**
+   * It has disappeared and does not come back; what its hits sized from Max HP are multiplied by; what everything it
+   * deals is multiplied by (the Summon Bond; already in `f.hit`, read for a healing tally); whether it attacked on the
+   * turn being played.
+   */
+  gone: boolean; hpScale: number; mult: number; did: boolean }
 interface E { i: number; f: EnemyIn; id: string; hp: number; max: number; tough: number; maxTough: number; broken: boolean; next: number; acts: number; dots: { from: A; dmg: number; turns: number; attack: number }[]; fury: number; up: number; hemo: number;
   /** Get Out of Jail Free Card: still unused, and the id of the attack it is holding its floor against (0 = none). */
   jail: boolean; guard: number; phase: number; gap: number }
@@ -269,9 +308,8 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
   const units: TlUnit[] = [];
   const spread = () => (input.flat ? 1 : 1 - X.variance + rng() * 2 * X.variance);
 
-  // One clock for the whole fight (fight/clock.ts) and one registry of who can deal damage (fight/effects.ts).
+  // One clock for the whole fight (fight/clock.ts) and one registry of who can deal damage (fight/effects.ts, below).
   const clock = createClock(input.limit, X.openEnd);
-  const fx = createEffects([...input.allies.map((_, i) => allyId(i)), ...input.enemies.map((_, i) => enemyId(i))]);
   /** Effects registered under an id of their own (FighterIn.summon.once). */
   const named = new Map<string, string>();
   const effectOf = (x: A | E, path: DamagePath) => named.get(`${x.id}:${path}`) ?? `${x.id}:${path}`;
@@ -296,11 +334,18 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
   const luckyCut = affix.has("Lost Luck") ? 0.25 : 0;
   const luckOf = (f: FighterIn) => clamp((f.lucky ?? 0) - luckyCut, 0, 1);
   const gapOf = (i: number, f: FighterIn) => 10000 / (f.summon ? Math.max(1, f.summon.spd) : X.baseSpd * Math.max(0.2, 1 + spdOf[i]) * (f.profile?.spdMult ?? 1));
+  // Kit summons and memosprites (fight/summons.ts): one actor per record of an owner's profile, with a SPD taken from
+  // the page (points, or a share of the SPD the owner plays at). They stand after the input's allies, so every index
+  // of the input keeps its meaning (Elation's Aha, `dealt`).
+  const fielded = fieldSummons(input.allies, (i) => 10000 / gapOf(i, input.allies[i]), (cost) => X.allyHp.base + X.allyHp.perCost * cost);
+  const roster: FighterIn[] = [...input.allies, ...fielded.map((x) => x.fighter)];
+  for (let k = 0; k < fielded.length; k++) spdOf.push(0);
+  const fx = createEffects([...roster.map((_, i) => allyId(i)), ...input.enemies.map((_, i) => enemyId(i))]);
   // Elation (elation.ts): its state is advanced by this fight's own events. Aha is an actor like any helper; THEIR SPD
   // comes from the SPD the Elation characters really act at.
   const el = input.elation;
-  const elAllies: ElationAlly[] = input.allies.map((f) => ({ name: f.name, cost: f.cost, stars: f.stars, place: f.place, lucky: f.lucky, luckyDmg: f.luckyDmg, idle: f.idle, helper: !!f.summon, hasUltimate: !!f.profile?.ult }));
-  const elation = el ? createElation(el, elAllies, (i) => 10000 / gapOf(i, input.allies[i]), {
+  const elAllies: ElationAlly[] = roster.map((f) => ({ name: f.name, cost: f.cost, stars: f.stars, place: f.place, lucky: f.lucky, luckyDmg: f.luckyDmg, idle: f.idle, helper: !!f.summon, hasUltimate: !!f.profile?.ult }));
+  const elation = el ? createElation(el, elAllies, (i) => 10000 / gapOf(i, roster[i]), {
     rng, flat: !!input.flat, luckyCut, smirk: affix.has("Malevolent Smirk") ? 10 : 0,
     live: () => !stop(),
     targets: () => alive().length > 0,
@@ -334,25 +379,32 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     dispel: (list) => list.filter((i) => { const a = allies[i]; if (a.frozen <= 0) return false; a.frozen = 0; return true; }),
     amplify: (i, mult) => { allies[i].amp = mult; },
   }) : null;
-  const allies: A[] = input.allies.map((f, i) => {
+  const allies: A[] = roster.map((f, i) => {
     // Aha acts on the SPD the Elation state worked out, whatever the input's helper entry says.
     const isAha = !!elation && i === el!.aha;
     const gap = isAha ? 10000 / Math.max(1, elation!.ahaSpd) : gapOf(i, f);
+    // A kit's summon is not on the field until it arrives (its owner's ability brings it in, even at the start).
+    const kit = fielded[i - input.allies.length];
     // ASSUMED stand-in: an Elation kit that acts on an Ultimate the page gives no Energy cost for uses the default cost (elation.ts).
     const ultCost = f.profile?.ult?.cost ?? (el && !f.profile?.zeroEnergyCost ? elationUltCost(elAllies[i], X.energy.defaultCost) : 0);
     // Exact intervals for the three helpers. Warp acts at entry and Whistle
     // has no independent clock. Early Push advances only the first character turn.
     const first = () => {
-      if (f.idle) return Infinity;
+      if (f.idle || kit) return Infinity;
       if (f.express || f.robot || f.quintet) return f.summon?.spd ? gap : Infinity;
       if (f.summon && !f.summon.spd && !isAha) return 1;
       return gap * (input.flat ? 1 : 0.985 + rng() * 0.015) * (input.earlyPush && !f.summon ? 1 - 0.4 : 1);
     };
-    units.push({ id: allyId(i), name: f.name, side: "ally", maxHp: Math.round(f.maxHp), cost: f.cost, stars: f.stars, place: f.place, idle: !!f.idle, summon: f.summon && isAha ? { ...f.summon, spd: Math.round(elation!.ahaSpd) } : f.summon });
+    units.push({ id: allyId(i), name: f.name, side: "ally", maxHp: Math.round(f.maxHp), cost: f.cost, stars: f.stars, place: f.place, idle: !!f.idle, summon: f.summon && isAha ? { ...f.summon, spd: Math.round(elation!.ahaSpd) } : f.summon && kit ? { ...f.summon, spd: Math.round(f.summon.spd) } : f.summon });
     // ASSUMED starting share (fight/energy.ts) plus any initial Energy from equipment and rules.
     return { i, f, id: allyId(i), hp: f.maxHp, shield: 0, energy: (ultCost ? ultCost * X.energy.start : 0) + (f.energy ?? 0), ultCost, amp: 1, next: first(), acts: 0, ramp: 0, frozen: 0,
-      shut: (affix.has("Frontend Shutdown") && f.place === "on") || (affix.has("Backend Shutdown") && f.place === "off"), stalled: false, burn: [], gap };
+      shut: (affix.has("Frontend Shutdown") && f.place === "on") || (affix.has("Backend Shutdown") && f.place === "off"), stalled: false, burn: [], gap,
+      // The time to its first turn after it arrives, drawn here like every actor's. A summon with no SPD takes none,
+      // and neither does one that is only on the Action Order in a state the fight does not keep (`waits`).
+      ...(kit ? { def: kit.def, here: false, first: f.summon!.spd > 0 && !kit.def.waits ? gap * (input.flat ? 1 : 0.985 + rng() * 0.015) : Infinity, hpScale: kit.hpScale, mult: kit.mult } : { here: true, first: 0, hpScale: 1, mult: 1 }),
+      extra: false, again: false, gone: false, did: false };
   });
+  fielded.forEach((x, k) => { allies[input.allies.length + k].master = allies[x.owner]; });
   const enemies: E[] = input.enemies.map((f, i) => {
     const maxTough = f.boss ? X.toughness.boss : f.elite ? X.toughness.elite : X.toughness.normal;
     const gap = 10000 / Math.max(20, f.spd);
@@ -364,18 +416,34 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
   let removed = enemies.reduce((n, e) => n + (e.max - e.hp), 0);
   const fighters = allies.filter((a) => !a.f.idle);
   const targets = () => { const on = allies.filter((a) => !a.f.summon && !a.f.idle && a.f.place === "on"); return on.length ? on : allies.filter((a) => !a.f.summon && !a.f.idle); };
+  // Strength in Numbers: the On-Field characters (they do not change during a fight) and the memosprites that are on
+  // the field at this moment. The bonus is on from the arrival that takes the sum over the rule's number.
+  const crowd = input.strengthInNumbers;
+  const onField = allies.filter((a) => !a.f.summon && !a.f.idle && a.f.place === "on").length;
+  let memos = 0, crowded = false;
+  const checkCrowd = () => {
+    if (!crowd || crowded === onField + memos > crowd.over) return;
+    crowded = !crowded;
+    if (!over()) log({ kind: "boon", text: crowded
+      ? `Strength in Numbers: ${onField + memos} on-field characters and memosprites, +${Math.round(crowd.strength * 100)}% Strength`
+      : `Strength in Numbers: ${onField + memos} on-field characters and memosprites, the extra Strength ends` });
+  };
 
   // Every way this fight can deal damage, registered once: an actor owns one effect per part of its kit.
   /** Register an actor's effect; a helper that names its contribution (`once`) is registered under that id. */
   const own = (a: A, path: DamagePath, source: string) => { const e = fx.register(a.id, path, source, a.f.summon?.once); if (e.id !== `${a.id}:${path}`) named.set(`${a.id}:${path}`, e.id); };
   // A character's kit as abilities (fight/abilities.ts). A damaging ability deals through an effect of its own:
   // `<actor>:<ability id>`, which for the stage 1 parts is the id they always had (`<actor>:<path>`).
-  const kits = new Map<string, AbilityDef[]>(fighters.map((a) => [a.id, compileAbilities(a.f.profile, { ultMult: X.ultMult, helper: !!a.f.summon })]));
+  // A helper's own strike is an ability too (defect 2): one path for every summon, through the dispatcher. The
+  // Astral Express, the Belobog Robot and the Quintet Joint keep their typed action (areaAction: they grant Fuel and
+  // stacks), and Aha's turn is an Aha Instant. A kit's summon has the abilities its record lists.
+  const kits = new Map<string, AbilityDef[]>(fighters.map((a) => [a.id, a.def ? a.def.abilities
+    : compileAbilities(a.f.profile, { ultMult: X.ultMult, helper: !!a.f.summon, strikes: !!a.f.summon && !a.f.express && !a.f.robot && !a.f.quintet && a.i !== el?.aha })]));
   for (const a of allies) {
     const p = a.f.profile ?? {};
     // The Aha actor deals Elation DMG only: registered with the squad's Elation effects below.
     if (a.f.idle || a.i === el?.aha) continue;
-    if (a.f.summon) own(a, a.f.express ? "express" : "helper", a.f.summon.bond);
+    if (a.f.summon && !a.def) own(a, a.f.express ? "express" : "helper", a.f.summon.bond);
     else {
       for (const def of kits.get(a.id) ?? []) if (def.path) fx.register(a.id, def.path, def.source, abilityEffectId(a.id, def));
       // The HP an ability costs is an effect of its own, registered from the definitions: one per ability that lists
@@ -412,7 +480,9 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
 
   let wave = 1, falls = 0, kills = 0, squadHpHits = 0, ultimates = 0, breaks = 0, enemyActs = 0, incoming = 0, instant = false, lastActor: A | null = null;
   const dealt = allies.map(() => 0);
-  // Caught in Recollection: every memosprite summoned at the start takes 5 off the countdown.
+  // Caught in Recollection (VERIFIED text: "When an ally summons a memosprite, reduces the countdown by 5"): a kit's
+  // memosprite is charged when it arrives (the "summon" effect in playAbility). `summoned` is the count an input
+  // written by hand gives for memosprites it lists no actor for: charged here, at the start.
   if (affix.has("Caught in Recollection") && (input.summoned ?? 0) > 0) {
     const pen = clock.penalize("Caught in Recollection", 5 * (input.summoned ?? 0));
     log({ kind: "boon", av: pen.amount, cause: pen.cause, waived: pen.waived, text: pen.amount ? `Caught in Recollection: −${pen.amount} Action Value` : "Caught in Recollection: no countdown to cut" });
@@ -444,9 +514,11 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
   let rail = 0, quintetStacks = 0, quintetDmg = 0;
   // Only character damage reads the earned stats. ASSUMED: apply each change
   // through the existing offensive conversion at hit time, including DoT ticks.
-  const earned = (a: A) => {
+  // A kit's summon is sized from its owner's hit or offence, so what its owner has earned counts for what it deals.
+  const earned = (x: A) => {
+    const a = x.def && x.master ? x.master : x;
     if (a.f.summon) return 1;
-    const strength = rail * LIGHT_RAIL + (input.earlyPush ? Math.max(0, 60 - clock.now) / 100 : 0);
+    const strength = rail * LIGHT_RAIL + (input.earlyPush ? Math.max(0, 60 - clock.now) / 100 : 0) + (crowded ? crowd!.strength : 0);
     const dmg = quintetDmg + (input.delayedReturns && clock.now >= 60 ? 0.4 : 0);
     if (!strength && !dmg) return 1;
     const initial = a.f.initial ?? { strength: 1, dmg: 0 };
@@ -633,8 +705,14 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       if (h.target === "all" || h.target === "split") wide = true;
       for (const e of list) {
         // "ATK × (0.3 × Break Effect + 300%)": the Break Effect part grows with the attacker's own.
-        strike(a, e, (power * (h.mult + (h.brk ?? 0) * (a.f.brk ?? 0))) / (h.target === "split" ? now.length : 1), tag, { direct: true, text: label && !said ? `${a.f.name}: ${label}` : undefined });
+        // A summon's hit the page sizes from Max HP follows the Max HP its owner has in this fight (SUMMONS_ASSUMED.hpDamage).
+        const amount = (power * (h.mult + (h.brk ?? 0) * (a.f.brk ?? 0)) * (h.stat === "HP" ? a.hpScale : 1)) / (h.target === "split" ? now.length : 1);
+        // "…and 50% of the DMG dealt to the primary target to adjacent targets" (Hit.splash, MOVES_ASSUMED.splash):
+        // the enemies beside the one hit, in the line-up of the living as it stood when this hit landed.
+        const beside = h.splash ? neighbours(now, e) : [];
+        strike(a, e, amount, tag, { direct: true, text: label && !said ? `${a.f.name}: ${label}` : undefined });
         said = true; touched.add(e);
+        for (const n of beside) { if (n.hp <= 0 || over()) continue; strike(a, n, amount * h.splash!, tag, { direct: true }); touched.add(n); }
       }
       return true;
     };
@@ -700,6 +778,12 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
   };
 
   const energize = (a: A, n: number) => { if (a.ultCost) { a.energy = Math.min(X.energy.max, a.energy + n); ab.signal({ event: "resource", to: a.id, amount: n, what: "Energy" }); } };
+  // What a kit counts during the fight (fight/summons.ts). A resource ("Memoria") is held by a character; a summon's
+  // is its owner's. The healing tally is the healing a character and their summons have given, as it was applied.
+  const holderOf = (a: A) => a.master ?? a;
+  const stock = new Map<string, number>();
+  const pointsOf = (a: A, name: string) => stock.get(`${holderOf(a).id}:${name}`) ?? 0;
+  const healed = new Map<string, number>();
 
   const allyTurn = (a: A) => {
     const t = clock.now;
@@ -726,11 +810,28 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
         areaAction(a);
         // Compute from the turn number to keep an action due exactly at the limit in time.
         a.next = (a.acts + 2) * 10000 / a.f.summon.spd;
-      } else {
-        attack(a, 1, false, "helper");
-        a.next = a.f.summon.spd ? t + a.gap : Infinity;
+        a.acts++;
+        return;
       }
+      // "When Jing Yuan is unable to take action, "Lightning-Lord" is also unable to take action": the turn passes.
+      if (a.def?.needsOwner && a.master && a.master.frozen > 0) {
+        log({ kind: "boon", from: a.id, to: a.id, text: `${a.f.name} cannot act: ${a.master.f.name} is unable to take action` });
+        a.next = a.f.summon.spd ? t + a.gap : Infinity;
+        return;
+      }
+      a.did = false;
+      // Every other helper and every kit summon: what it does on its turn is its abilities, through the dispatcher
+      // (a Bond helper's one strike; a memosprite's skill; the points its turn brings; the extra turn they grant).
+      if (alive().length) ab.emit({ on: "own-turn", actor: a.id });
+      // The uses "between own turns" come back with an ordinary turn only: an extra turn cannot grant the next one.
+      if (!a.extra) ab.recharge(a.id);
+      if (!stop()) ab.emit({ on: "turn-end", actor: a.id });
       a.acts++;
+      if (a.extra) { a.again = false; return; }
+      a.next = a.f.summon.spd ? t + a.gap : Infinity;
+      // "Immediately grants an extra turn": played at once, before anyone else acts. It leaves the clock alone.
+      if (a.again && !stop()) { a.again = false; a.extra = true; allyTurn(a); a.extra = false; }
+      a.again = false;
       return;
     }
     if (a.ultCost && a.energy >= a.ultCost) {
@@ -789,6 +890,14 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       // The fall, the revive and its penalty happen at the moment of the killing blow, in that order.
       falls++;
       log({ kind: "fall", to: a.id, text: `${a.f.name} falls` });
+      // "When Jing Yuan is knocked down, "Lightning-Lord" will disappear": at the killing blow, before the revive. It
+      // takes no further turn and answers nothing, and is not summoned again (SUMMONS_ASSUMED.gone).
+      for (const s of allies) if (s.master === a && s.here && s.def?.leaves === "owner-down") {
+        s.here = false; s.gone = true; s.next = Infinity; s.again = false;
+        if (s.def.kind === "memosprite") memos--;
+        log({ kind: "dismiss", from: a.id, to: s.id, text: `${s.f.name} disappears: ${a.f.name} was knocked down` });
+      }
+      checkCrowd();
       a.hp = a.f.maxHp; a.burn = [];
       const pen = a.f.profile?.noPenalty ? clock.waive("fall", input.reviveCost, a.id, "kit") : clock.penalize("fall", input.reviveCost, a.id);
       log({ kind: "revive", to: a.id, amount: a.f.maxHp, av: pen.amount, cause: pen.cause, waived: pen.waived, text: pen.amount ? `${a.f.name} revives at full HP (−${pen.amount} Action Value)` : `${a.f.name} revives at full HP` });
@@ -867,9 +976,25 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
   const playAbility = (owner: string, def: AbilityDef, cause: AbilityCause, counted: number): boolean => {
     if (stop()) return false;
     const a = allies.find((x) => x.id === owner)!;
+    // A kit's summon that has not arrived does nothing yet.
+    if (a.def && !a.here) return false;
     const effect = def.path ? (def.id === def.path ? effectOf(a, def.path) : abilityEffectId(a.id, def)) : undefined;
-    const damaging = effect !== undefined && def.effects.some((x) => x.kind === "hits" || x.kind === "attack");
+    const damaging = effect !== undefined && def.effects.some((x) => x.kind === "hits" || x.kind === "attack" || x.kind === "tally");
     if (damaging && !alive().length) return false;
+    // Hits counted from a resource the fight keeps (Hit.per): once per `every` points held now, or per point this
+    // use takes. The points an ability takes are all its holder has at this moment. "For each point consumed, deals
+    // DMG equal to 12%…" is one hit of that many times the listed amount (not one hit per point).
+    const holder = holderOf(a);
+    const taking = def.spends ? pointsOf(a, def.spends) : 0;
+    const sized = (hits: Hit[]) => hits.flatMap((h) => {
+      if (!h.per) return [h];
+      const n = Math.floor((h.per.mode === "spent" ? taking : pointsOf(a, h.per.resource)) / h.per.every) * h.per.each;
+      return n > 0 ? [{ ...h, mult: h.mult * n, raw: h.raw * n, count: 1 }] : [];
+    });
+    const tallied = () => healed.get(holder.id) ?? 0;
+    // A summon's ability that would deal nothing (no point to count, an empty healing tally, a helper on the ASSUMED
+    // share with nothing to take it of) is not used: nothing is opened and nothing is written.
+    if (a.def && damaging && !def.effects.some((x) => (x.kind === "hits" && sized(x.hits).length > 0) || (x.kind === "attack" && a.f.hit > 0) || (x.kind === "tally" && tallied() * x.share * a.mult > 0))) return false;
     let main: E | undefined, at: number | undefined, lost = false;
     if (def.target?.main === "attacker") {
       const pool = alive();
@@ -882,16 +1007,60 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       if (!main) return false;
     }
     // The activation's attack id, opened where stage 1 opened it: once it is known that the ability is used.
-    if (damaging) at = fx.open(effect);
+    if (damaging) { at = fx.open(effect); a.did = true; }
     if (damaging && main && def.path === "counter") {
       const n = def.trigger.count;
       log({ kind: "counter", from: a.id, to: main.id, effect, attack: at, answers: cause.attack, stacks: counted,
         text: `${a.f.name} answers ${lost ? `with no attacker left: ${main.f.name}` : main.f.name}${n > 1 ? ` after ${n} attacks` : ""}` });
     }
+    if (def.spends && taking > 0) {
+      stock.set(`${holder.id}:${def.spends}`, 0);
+      log({ kind: "resource", from: a.id, to: holder.id, amount: -taking, stacks: 0, text: `${a.f.name} uses up ${taking} "${def.spends}"` });
+      ab.signal({ event: "resource", actor: a.id, to: holder.id, amount: -taking, what: def.spends });
+    }
     for (const x of def.effects) {
       // An effect before this one decided the fight: the rest of the list is not played.
       if (stop()) break;
-      if (x.kind === "hits") { if (damaging) strikeHits(a, x.hits, def.path!, { at, main, effect }); }
+      if (x.kind === "hits") { if (damaging) { const hits = sized(x.hits); if (hits.length) strikeHits(a, hits, def.path!, { at, main, effect }); } }
+      else if (x.kind === "tally") {
+        // A share of the healing tally to every enemy of the wave (SUMMONS_ASSUMED.tallyTarget), then part of the tally
+        // is cleared. The amount is not a multiple of anyone's ATK: it is dealt as it is, like any hit of this actor,
+        // times what the squad adds to this summon's damage (the Summon Bond's Summon Power, as on its listed hits).
+        // The multiplier is on the damage only: the tally and the share of it that is cleared are the healing's own.
+        const amount = tallied() * x.share * a.mult, pool = alive();
+        if (damaging && amount > 0 && pool.length) {
+          const tag: DamageTag = { effect: effect!, attack: at! };
+          pool.forEach((e, k) => strike(a, e, amount, tag, { direct: true, text: k === 0 ? `${a.f.name}: ${Math.round(x.share * 100)}% of the healing tally (${Math.round(tallied())})` : undefined }));
+          for (const e of pool) touch(a, e, true, tag.attack);
+          healed.set(holder.id, tallied() * (1 - x.clear));
+          // It was one attack: like every other damage path it ends a Shutdown's and Stalled on Repeat's "next attack".
+          a.shut = false; a.stalled = false;
+        }
+      }
+      else if (x.kind === "resource") {
+        const total = pointsOf(a, x.name) + x.amount;
+        stock.set(`${holder.id}:${x.name}`, total);
+        log({ kind: "resource", from: a.id, to: holder.id, amount: x.amount, stacks: total, text: `${holder.f.name}: +${x.amount} "${x.name}" (${total})` });
+        ab.signal({ event: "resource", actor: a.id, to: holder.id, amount: x.amount, what: x.name });
+      }
+      else if (x.kind === "extra-turn") { a.again = true; log({ kind: "boon", from: a.id, to: a.id, text: `${a.f.name} takes an extra turn` }); }
+      else if (x.kind === "summon") {
+        // The owner's summon joins the fight: on the field from now, its first turn one interval away.
+        // On the field already (another row brought it in first), or gone for good: nothing happens.
+        const s = allies.find((y) => y.master === a && y.def?.name === x.name && !y.here && !y.gone);
+        if (s) {
+          s.here = true; s.next = clock.now + s.first;
+          if (s.def!.kind === "memosprite") memos++;
+          log({ kind: "summon", from: a.id, to: s.id, text: `${a.f.name} summons ${s.f.name}` });
+          ab.signal({ event: "summon", actor: s.id, to: a.id, what: s.f.summon!.bond });
+          if (s.def!.kind === "memosprite" && affix.has("Caught in Recollection")) {
+            const pen = clock.penalize("Caught in Recollection", 5, s.id);
+            log({ kind: "boon", to: s.id, av: pen.amount, cause: pen.cause, waived: pen.waived, text: pen.amount ? `Caught in Recollection: −${pen.amount} Action Value` : "Caught in Recollection: no countdown to cut" });
+            checkInstant();
+          }
+          checkCrowd();
+        }
+      }
       else if (x.kind === "attack") { if (damaging) attack(a, x.mult, x.aoe, def.path!, { at, main, effect }); }
       else if (x.kind === "hp-cost") {
         // A share of the HP the owner has now, never below a tenth of their Max HP (ASSUMED, ABILITY_ASSUMED.use.hpCost).
@@ -905,7 +1074,17 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
         if (hurt) {
           const amt = Math.min(hurt.f.maxHp - hurt.hp, hurt.f.maxHp * x.share * (1 + (a.f.support ?? 0))); hurt.hp += amt;
           log({ kind: "heal", from: a.id, to: hurt.id, amount: amt, text: `${a.f.name} heals ${hurt.f.name}` });
+          // The healing given, as applied (no overheal): what a healing tally counts (SUMMONS_ASSUMED.healing).
+          healed.set(holder.id, tallied() + amt);
           ab.signal({ event: "heal", actor: a.id, to: hurt.id, amount: amt });
+        }
+      }
+      else if (x.kind === "advance" && x.to === "master") {
+        // "After it takes action, advances its owner's action by 50%": only after a turn on which it attacked.
+        const m = a.master;
+        if (m && a.did && Number.isFinite(m.next)) {
+          const to = Math.max(clock.now, m.next - m.gap * x.share);
+          if (to < m.next) { m.next = to; log({ kind: "boon", from: a.id, to: m.id, text: `${a.f.name} advances ${m.f.name}'s action by ${Math.round(x.share * 100)}%` }); }
         }
       }
       else if (x.kind === "advance") { const ally = fighters.filter((o) => o !== a && !o.f.summon).sort((y, z) => z.f.hit - y.f.hit)[0]; if (ally) ally.next = Math.max(clock.now + 0.01, ally.next - ally.gap * x.share); }
@@ -919,10 +1098,11 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
   };
   const holds = (owner: string, c: AbilityCondition) => {
     const a = allies.find((x) => x.id === owner)!;
-    return c.kind === "own-action" ? a.acts % c.every === c.at : a.hp > a.f.maxHp * c.share;
+    return c.kind === "own-action" ? a.acts % c.every === c.at : c.kind === "resource" ? pointsOf(a, c.name) >= c.min : c.kind === "turn" ? a.extra === c.extra : a.hp > a.f.maxHp * c.share;
   };
-  // The fight's one dispatcher (fight/abilities.ts): owners in board order, each with their kit's abilities.
-  const ab: Abilities = createAbilities(fighters.map((a) => ({ id: a.id, place: a.f.place, abilities: kits.get(a.id) ?? [] })), { play: playAbility, holds, ended: () => stop() });
+  // The fight's one dispatcher (fight/abilities.ts): owners in board order, each with their kit's abilities. A kit's
+  // summon names the character it belongs to, for abilities that answer what that character does.
+  const ab: Abilities = createAbilities(fighters.map((a) => ({ id: a.id, place: a.f.place, abilities: kits.get(a.id) ?? [], ...(a.master && { master: a.master.id }) })), { play: playAbility, holds, ended: () => stop() });
   // Elation listens to the fight through the dispatcher's hooks, in the order stage 1 called it.
   if (elation) {
     const at = (id?: string) => allies.find((x) => x.id === id)!.i;
@@ -931,10 +1111,12 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     ab.on("ultimate-cast", (n) => elation.ultimate(at(n.actor)));
     ab.on("enemy-attack", () => elation.enemyAttacked());
   }
-  // Helpers are on the field from the start: their arrival is told once, before anything is played.
-  for (const a of fighters) if (a.f.summon) ab.signal({ event: "summon", actor: a.id, what: a.f.summon.bond });
+  // Helpers are on the field from the start: their arrival is told once, before anything is played. A kit's summon
+  // is told when its owner brings it in (the "summon" effect), which for most is the opening below.
+  for (const a of fighters) if (a.f.summon && !a.def) ab.signal({ event: "summon", actor: a.id, what: a.f.summon.bond });
   // The opening shields (stage 1 gave them here: after the first wave is set up, before Elation's start).
   for (const a of fighters) ab.emit({ on: "fight-start", actor: a.id });
+  checkCrowd();
   // Elation's start of battle: Punchline and Certified Banger. An opening penalty that already used up the countdown
   // (Caught in Recollection) ended the fight before it: nothing is granted or written.
   if (!over()) elation?.start();

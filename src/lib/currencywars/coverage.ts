@@ -2,9 +2,10 @@
  * identity. Changing a multiplier or a translation does not rename its slot.
  * Parser recognition alone never licenses a "played" claim. */
 import { groupFor } from "./abilities";
+import { TWIN_CALL, twinDragon } from "./combat";
 import { ELATION_KITS } from "./elation";
 import { kitEffect, type KitLine } from "./kits";
-import { COUNTER_FALLBACK, counterRuleAt, hasNumbers, moveSet, readHits, type MoveSet } from "./moves";
+import { BONDMATE_STAT, COUNTER_FALLBACK, counterRuleAt, hasNumbers, moveSet, readHits, type MoveSet } from "./moves";
 import { fieldOf, type CwAbility } from "./parse";
 import { effectCoverage, type EffectCoverage } from "./run";
 import { RULE_INFO } from "./rules";
@@ -12,6 +13,8 @@ import { WIKI } from "../wiki/fandom";
 import type { CwPack } from "./sim";
 import { unusedBases } from "./stats";
 import { GENERIC_ENERGY } from "./fight/energy";
+import { infoOf } from "./fight/squad";
+import { summonedIn, summonRows, SUMMONS_ASSUMED } from "./fight/summons";
 
 export type Play = "played" | "partial" | "not-played" | "description";
 export type Position = "on" | "off";
@@ -33,6 +36,11 @@ export interface View {
 }
 export interface CharacterCoverage {
   owner: string; cost: number; views: View[]; missing?: string;
+  /**
+   * Set for a character the pack's roster does not list and a Bond brings into the fight (Dan Heng • Permansor
+   * Terrae): who summons them, and where their rows come from. Their sentences count like anyone's.
+   */
+  via?: string;
 }
 export interface Investment {
   id: string; name: string; rarity: string; parser: EffectCoverage; approximation?: string;
@@ -51,8 +59,40 @@ export function sentenceStatus(effects: readonly Pick<Component, "status">[]): P
   return statuses.size > 1 ? "partial" : [...statuses][0];
 }
 
+/**
+ * "Bondmate" (Dan Heng • Permansor Terrae). His Skill designates one on-field ally, who gains ATK, whose attacks
+ * advance "Souldragon" and whose ATK sizes Souldragon's Additional DMG. The fight designates nobody. What is played is
+ * Souldragon itself (fight/summons.ts): its arrival, its stated SPD and the hit sized from its owner's ATK. Everything
+ * that needs the designated ally is NOT PLAYED, and the record says so effect by effect, so that a sentence holding
+ * both is not read as played because Souldragon attacks.
+ */
+const BONDMATE = /"Bondmate[.,]?"|\bBondmate['’]s\b/;
+const NO_BONDMATE = "The fight makes no ally the \"Bondmate\"";
+const SPLIT = /;\s+|,? (?:and |then )(?=(?:additionally |immediately )?(?:gain|grant|use|deal|increase|increasing|DoT received|reduce|restore|consume|dispel|clear|summon|(?:\w+ )?DMG equal|\d+ Punchline))/i;
+/** The component effects of one sentence. Split at action boundaries only, never at a list of recipients. */
+function clausesOf(text: string): string[] {
+  // "…deals DMG equal to A of X's ATK and 1 instance of Additional DMG … of the Bondmate's ATK to all enemies": two
+  // effects with one target. The first is the summon's own hit, the second needs the Bondmate.
+  const rider = /,? and (\d+ instance(?:\(s\)|s)? of Additional DMG\b.*?of (?:the )?"?Bondmate"?['’]s (?:ATK|Max HP|DEF))( to [^.]*?)?\.$/i.exec(text);
+  if (rider) return [...clausesOf(text.slice(0, rider.index) + (rider[2] ?? "") + "."), rider[1] + (rider[2] ?? "") + "."];
+  // 'Designates one … ally … as the "Bondmate," gaining increased ATK …, and the ability provides … a Shield …'.
+  const mark = /^(Designates [^.]*?"Bondmate[.,]?"[^.]*?),? and (the ability provides .+)$/i.exec(text);
+  if (mark) return [mark[1], ...clausesOf(mark[2])];
+  // '…dispels 1 debuff(s) from all on-field allies and provides all on-field allies with a Shield…': two effects. A
+  // dispel and a Shield are played, or not, each on its own.
+  const dispel = /^(.*?\bdispels? \d+ debuff(?:\(s\)|s)?(?: from [^,.]*?)?),? and (provides? .+)$/i.exec(text);
+  if (dispel) return [dispel[1], ...clausesOf(dispel[2])];
+  return text.split(SPLIT);
+}
+
 type Context = Pick<View, "owner" | "place" | "cost" | "stars"> & {
   row: CwAbility; line?: KitLine; moves: MoveSet; text: string; clause: string;
+  /**
+   * The character is one of the squad's own fighters, whose kit fight/squad.ts adds to the squad's stats. False for a
+   * character a Bond summons (Dan Heng • Permansor Terrae through Twin Dragons' Call): he is assembled apart, with his
+   * profile and without that sum, so nothing his kit would give the squad as a stat is played.
+   */
+  inSquad: boolean;
 };
 type Assessment = Execution & { reason: string };
 const absent = (reason: string): Assessment => ({ status: "not-played", reason });
@@ -61,11 +101,24 @@ const partial = (reason: string, claimId?: string): Assessment => ({ status: "pa
 // Keep narrow witnesses next to their recognition criteria. A match must also
 // survive move selection. e.g. a Skill can displace a Basic ATK from the turn.
 function assess(c: Context): Assessment {
-  const { clause, text, row, stars, moves, owner, line, place } = c;
+  const { clause, text, row, stars, moves, owner, line, place, inSquad } = c;
   const types = row.types.join(" ");
   if (/^Summon\b/i.test(types) || /"Summon" Bond/.test(text)) return absent("The conditional Summon Bond row has no verified execution path.");
   if (/\bHeight\b/.test(clause)) return absent("Height is not tracked.");
+  // A summon's action that advances its owner's is played (fight/summons.ts) even where the same sentence also
+  // recovers a Skill Point, which is not: the claim says both, before the Skill Point rule can drop the sentence.
+  const advancing = moves.summons?.find(s => s.arrives !== "state" && !s.gated && !!s.said.advance && text.includes(s.said.advance) && clause.includes(s.said.advance));
+  if (advancing)
+    return partial("After each turn on which " + advancing.name + " attacked, its owner's next turn comes sooner by the stated " + Math.round((advancing.advancesOwner ?? 0) * 100) + "% of one interval of theirs. "
+      + (/Skill Points?\b/i.test(clause) ? "The Skill Point the sentence recovers is NOT PLAYED: fights have no Skill Point balance." : "Anything else in the sentence is NOT PLAYED."), "summon-advance");
   if (/Skill Points?\b/i.test(clause)) return absent("Fights have no Skill Point balance.");
+  // The Bondmate's effects, apart from the sentence that summons a fielded summon for them (summonClaim below).
+  if (BONDMATE.test(clause) && !(/\bsummon(?:s|ing)?\b/i.test(clause) && moves.summons?.some(s => s.arrives !== "state" && s.sentence === text))) {
+    if (BONDMATE_STAT.test(clause)) return absent(NO_BONDMATE + ", so there is no ATK to size this Additional DMG from. The hit sized from the owner's ATK in the same sentence is a separate effect.");
+    if (/^Designates\b/i.test(clause)) return absent(NO_BONDMATE + ": nobody is designated, and the ATK the sentence gives them is not given.");
+    if (/action advances/i.test(clause)) return absent(NO_BONDMATE + ", so no attack of theirs advances the summon's action. It acts at its stated SPD alone.");
+    return absent(NO_BONDMATE + ", so nothing that depends on one is played.");
+  }
   if (/\bDEF\b/.test(clause) && /reduc|ignore|decreas/i.test(clause)) return absent("Enemy DEF reduction is not simulated.");
   if (/Elation DMG|Punchline|Certified Banger|\bAha\b|\bElation\b/i.test(clause) || /Elation Skill/.test(types)) {
     const kit = ELATION_KITS[owner];
@@ -130,24 +183,143 @@ function assess(c: Context): Assessment {
     return partial("The Counter answers attack " + (rule?.every ?? 1) + " on " + victim
       + " at the attacker, hit by hit. ASSUMED: the listed amount is the total over the hits; the count's reset, area attacks and a defeated attacker.", "counter");
   }
-  if (moves.memo && /Memosprite Skill/i.test(types) && hits.length)
-    return partial("The owner carries memosprite damage. Timing, resources and a separate helper can distort the total.", "memo");
+  // A summon's own damage (fight/summons.ts): a Memosprite Skill, or an action the page gives the summon. Since
+  // stage 2 the summon deals it as one actor; its owner deals none of it and no helper stands beside it (defect 2).
+  const actor = moves.summons?.find(s => s.arrives !== "state" && s.skills.some(k => k.name === row.name && k.text.includes(text)));
+  const skill = actor?.skills.find(k => k.name === row.name && k.text.includes(text));
+  if (actor && skill?.tally)
+    return partial("Dealt by " + actor.name + " itself from the fight's own healing: the listed share of the tally to every enemy, then the listed share is cleared. ASSUMED: the tally is the healing its owner and it give, as applied, without overheal.", "summon-tally");
+  if (actor && skill) {
+    // Who deals it and when, then only what this skill really uses, then each ASSUMED reading it depends on.
+    const rule = skill.counter;
+    const when = skill.when === "counter"
+      ? "as its Counter at the attacker, after " + ((rule?.every ?? 1) > 1 ? "every " + rule!.every + " attacks" : "each attack") + " on an ally"
+        + (rule?.victim === "self" || rule?.victimFrom === "ASSUMED" ? " (ASSUMED: a summon is never attacked itself, so attacks on the squad count)" : "")
+        + (/Counter Charge/i.test(row.effect) ? " (ASSUMED: every attack is answered; the \"Counter Charge\" the page grants is not counted)" : "")
+      : skill.when === "owner-ability" ? "at the end of each of its owner's turns"
+      : skill.when === "extra" ? "on its extra turn" : "on its own turns";
+    // A Max HP share that stands on the supplied value (fight/summons.ts readSummons) is not one the page states.
+    const hpShare = actor.assumed?.includes("hp")
+      ? "which no sentence of the page states: ASSUMED " + Math.round((actor.hp ?? 0) * 100) + "% of its owner's (" + SUMMONS_ASSUMED.evey.source + ")."
+      : "the stated share of its owner's.";
+    const notes = [
+      skill.hits.some(h => h.stat === "HP") && actor.hp !== undefined ? "Its amounts are shares of its own Max HP, " + hpShare + " ASSUMED: sized like any Max HP hit at the Max HP its owner's page gives, and in proportion to the Max HP its owner has in the fight." : "",
+      BONDMATE_STAT.test(text) ? "This is the hit sized from its owner's ATK alone; the Additional DMG sized from the Bondmate's ATK is the sentence's other effect, NOT PLAYED." : "",
+      skill.hits.some(h => h.per) ? "The points it counts are the ones the fight keeps." : "",
+      actor.hitsPerAction && /each hit/i.test(text) ? "It lands the stated " + actor.hitsPerAction + " Hits Per Action; later changes to that number are NOT PLAYED." : "",
+      skill.hits.some(h => h.splash) && /of the DMG dealt to the primary target/i.test(text) ? "ASSUMED: the share for adjacent targets is taken of the hit's listed amount, for the enemies beside the one hit." : "",
+      skill.when !== "counter" && skill.hits.some(h => h.target === "one") ? "ASSUMED: the main target is the weakest enemy." : "",
+    ].filter(Boolean).join(" ");
+    return partial("Dealt by " + actor.name + " itself, " + when + "; its owner deals none of it." + (notes ? " " + notes : ""), actor.kind === "memosprite" ? "memo" : "summon-action");
+  }
+  const summon = summonClaim(c);
+  if (summon) return summon;
   if (hits.length && moves.moves.some(m => m.name === row.name && m.hits.some(h => hits.some(r => r.raw === h.raw)))) {
     if (moves.followUp && /Follow-Up ATK/i.test(text)) return partial("Only the selected follow-up runs, with an estimated trigger unless explicitly specified.", "follow-up");
     return partial("Damage is compiled, but the condition, timing or target has no complete behavioral check.", "compiled-damage");
   }
+  // A Shield a fielded summon gives on its own action. kits.ts gives its owner none for such a sentence, and no summon
+  // gives one: the fight's only Shield for the squad is the one an owner's own sentence gives (profile.shield).
+  const theirs = moves.summons?.length ? summonRows(row.effect, row.name, moves.summons) : undefined;
+  const giver = theirs && ([...theirs].find(([sen]) => sen.includes(text) || text.includes(sen))?.[1]
+    ?? (/Memosprite/i.test(types) ? moves.summons!.find(s => s.kind === "memosprite" && s.arrives !== "state") : undefined));
+  if (giver && /Shield/i.test(clause) && /\b(?:provides?|grants?|gains?|applies)\b/i.test(clause))
+    return absent(giver.name + " gives no Shield: what a summon does on its own action is the summon's, and the fight plays no Shield for one. "
+      + "The Shield its owner's own sentence gives the squad is a separate effect (an ASSUMED share, on its owner's turns); the amount, the turns and the stacking stated here are not used.");
+  // A kit line is claimed only for what reaches the fight (kits.ts KitReach): what shapes the profile always does, a
+  // stat for the squad only for one of the squad's own fighters, a stat for the character alone never. Until this was
+  // checked, a sentence about how Shields stack and a dispel by a character a Bond summons were "partly played"
+  // because the kit reader had recognised them, although no fight was changed by either.
   if (line?.status === "modelled" && line.effect && !/^self /.test(line.effect)) {
-    if (/summon/i.test(clause) && /summons /i.test(line.effect)) return partial("A named helper uses an ASSUMED damage share and speed.", "helper");
-    if (/DMG|ATK|SPD|Shield|heal|Energy|DoT|Toughness|HP|action|Counter|Follow-Up/i.test(clause) && (text === clause ||
-        /Energy/.test(clause) && /Energy/.test(line.effect) ||
-        /DMG|ATK/.test(clause) && /DMG|ATK|vulnerability/.test(line.effect) ||
-        /HP|heal/i.test(clause) && /HP|heal/i.test(line.effect)))
-      return partial("ASSUMED kit approximation · " + line.effect, "kit-approximation");
+    const claims = (effect: string) => /DMG|ATK|SPD|Shield|heal|Energy|DoT|Toughness|HP|action|Counter|Follow-Up/i.test(clause) && (text === clause ||
+        /Energy/.test(clause) && /Energy/.test(effect) ||
+        /DMG|ATK/.test(clause) && /DMG|ATK|vulnerability/.test(effect) ||
+        /HP|heal/i.test(clause) && /HP|heal/i.test(effect) ||
+        /Shield/.test(clause) && /shields/.test(effect) && BONDMATE.test(text));
+    const parts = line.parts ?? [];
+    const lost = parts.filter(p => p.reach === "self" || p.reach === "squad" && !inSquad);
+    const kept = lost.length ? parts.filter(p => !lost.includes(p)).map(p => p.effect).join("; ") : line.effect;
+    const unread = lost.map(p => p.effect + (p.reach === "self" ? " (a stat for the character alone, which nothing reads)" : " (a stat for the squad, which is not added up for a character a Bond summons)")).join("; ");
+    if (kept && claims(kept)) return partial("ASSUMED kit approximation · " + kept + (lost.length ? ". NOT PLAYED: " + unread + "." : ""), "kit-approximation");
+    if (lost.length && (claims(line.effect) || !inSquad && /\bdispels?\b/i.test(clause) && lost.some(p => p.effect === "dispels debuffs"))) {
+      if (/Shield/i.test(clause) && /\bstack/i.test(clause)) return absent("Shields do not stack in the fight: a new Shield replaces a smaller one, and no cap is counted. The kit reader recognises the sentence and nothing reads what it notes.");
+      if (/\bdispels?\b/i.test(clause) && !inSquad) return absent("Debuffs on allies are not kept, so nothing is dispelled. For one of the squad's own fighters the kit reader counts a dispel as a small ASSUMED mitigation for the squad; the kit of a character a Bond summons is not part of that sum (fight/squad.ts), so nothing stands in for it here.");
+      return absent("Recognised by the kit reader and not played: " + unread + ".");
+    }
   }
   if (moves.share && /True DMG.*original DMG/i.test(clause)) return partial(moves.share.note, "true-share");
   if (!/\d|\b(if|while|when|after|before|upon|during|each|every|gain\w*|increase\w*|decrease\w*|deal\w*|summon\w*|attack\w*|use\w*|grant\w*|remove\w*|trigger\w*|restore\w*|consume\w*|dispels?|cannot|will|becomes?)\b/i.test(clause))
     return { status: "description", reason: "No independent effect identified." };
   return absent("No demonstrated implementation of this clause. Strength alone is insufficient evidence.");
+}
+
+/**
+ * What the page states about a summon of the kit, other than its damage (fight/summons.ts): that it is summoned, its
+ * SPD, Hits Per Action and Max HP, the points its turn brings, its extra turn, acting after its owner or with its
+ * owner's Ultimate, and the points a skill uses up. Each is claimed only for the sentence the value was read from.
+ */
+function summonClaim({ text, clause, row, moves }: Context): Assessment | undefined {
+  for (const s of moves.summons ?? []) {
+    const fielded = s.arrives !== "state";
+    const about = (said?: string) => !!said && text.includes(said);
+    const called = /\bsummon(?:s|ing)?\b/i.test(clause) ? summonedIn(text).filter(x => x.name === s.name) : [];
+    if (called.length) {
+      const waiting = s.members?.filter(m => m.arrives === "state" && called.some(x => x.member === m.name)) ?? [];
+      if (waiting.length) return absent("Not fielded: " + waiting.map(m => m.name + " " + (m.why ?? "needs a state the fight does not keep")).join("; ") + ".");
+      if (!fielded) return absent("Not fielded: " + s.name + " " + (s.why ?? "needs a state the fight does not keep") + ".");
+      // A second row that summons it (its owner's Ultimate beside their Skill) is a second occasion for the one arrival.
+      const types = row.types.join(" ");
+      const second = s.ability !== row.name && !!s.also?.some(w => w === "owner-ultimate" ? /Ultimate/i.test(types) : /Skill|Basic ATK/i.test(types));
+      if (!second && (s.ability !== row.name || s.sentence !== text))
+        return absent(s.name + " is already on the field (it arrives with \"" + s.ability + "\"): nothing is summoned a second time.");
+      const arrives = s.also?.length ? "with its owner's first turn move or first Ultimate, whichever is used first"
+        : s.arrives === "owner-move" ? "with its owner's first turn move" : s.arrives === "owner-ultimate" ? "with its owner's first Ultimate" : "when the fight starts";
+      const mated = BONDMATE.test(text);
+      if (s.skills.length) return partial("Fielded once, as an actor of its own: it arrives " + arrives
+        + (s.arrives === "start" ? "" : mated ? " (ASSUMED: the first use of the row that designates the \"Bondmate\"; the fight designates nobody, so it is summoned for no ally in particular)" : " (ASSUMED: the first use of the row that summons it)")
+        + " and deals what the page lists for it" + (mated ? " that needs no Bondmate." : ".")
+        + (about(s.said.spd) || about(s.said.hp) ? " It plays with the " + [about(s.said.spd) ? "SPD" : "", about(s.said.hp) ? "Max HP share" : ""].filter(Boolean).join(" and ") + " this sentence states." : ""), "summon");
+      if (s.unplayed.length || s.gated) return partial("Fielded once and counted as a summon: it arrives " + arrives + ". It deals nothing: the damage the page lists for it is not played, and no ASSUMED share stands in."
+        + (s.gated ? " It takes no turns: it only acts in the \"" + (s.gate ?? "its") + "\" state, which the fight does not keep." : ""), "summon-idle");
+      return partial("A named helper uses an ASSUMED damage share and speed.", "helper");
+    }
+    if (!fielded) {
+      if (about(s.said.spd) || about(s.said.hp)) return absent(s.name + " is not fielded in this position: it " + (s.why ?? "needs a state the fight does not keep") + ".");
+      continue;
+    }
+    if (s.gated && (about(s.said.spd) || about(s.said.hp)))
+      return absent(s.name + " takes no turns and deals nothing: it only acts in the \"" + (s.gate ?? "its") + "\" state, which the fight does not keep. Its SPD and Max HP are not used.");
+    if (about(s.said.leaves))
+      return partial(s.name + " disappears the moment its owner takes a killing blow: it takes no further turn and answers nothing. ASSUMED: it is gone " + SUMMONS_ASSUMED.gone + " (the page names no way back after the revive).", "summon-leaves");
+    if (about(s.said.needsOwner))
+      return partial(s.name + "'s turn passes without an action while its owner is Frozen. ASSUMED: Frozen is the only state here that stops a character from acting.", "summon-unable");
+    if (about(s.said.spd)) {
+      const spd = s.spd && "points" in s.spd
+        ? (s.spd.points ? s.name + " takes its turns at the stated SPD for its owner's star." : s.name + " has no turns of its own (the stated 0 SPD): it acts only when the page says so.")
+        : s.name + " takes its turns at the stated share of its owner's SPD, for its owner's star (ASSUMED: of " + SUMMONS_ASSUMED.ownerSpd + ").";
+      return partial(spd + (s.hitsPerAction && /Hits Per Action/i.test(text) ? " It starts every action with the stated " + s.hitsPerAction + " Hits Per Action." : "")
+        + (about(s.said.hp) ? " Its Max HP is the stated share of its owner's, and its hits sized from Max HP stand on it (ASSUMED: " + SUMMONS_ASSUMED.hpDamage + ")." : "") + " Anything else in the sentence is NOT PLAYED.", "summon-stat");
+    }
+    if (about(s.said.hp)) {
+      if (s.skills.some(k => k.hits.some(h => h.stat === "HP"))) return partial(s.name + "'s Max HP is the stated share of its owner's, and its hits sized from Max HP stand on it (ASSUMED: " + SUMMONS_ASSUMED.hpDamage + ").", "summon-stat");
+      return absent(s.name + "'s Max HP is shown and not used: it is never attacked, and nothing the fight plays for it is a share of its Max HP.");
+    }
+    const r = s.resource;
+    if (r && about(s.said.gain))
+      return partial("At the end of each of " + s.name + "'s turns its owner is given the stated " + r.gain + " \"" + r.name + "\", which the fight counts"
+        + (SUMMONS_ASSUMED.extraTurnGain ? " (ASSUMED: an extra turn brings them too)" : "") + "." + (/consumes|restore/i.test(text) ? " The HP the sentence consumes and the healing from it are NOT PLAYED." : ""), "summon-resource");
+    if (r?.need && about(s.said.need))
+      return partial("With the stated " + r.need + " \"" + r.name + "\" held when its turn ends, " + s.name + " takes an extra turn at once" + (r.extraSkill ? " and uses \"" + r.extraSkill + "\"" : "")
+        + ". ASSUMED: at most " + SUMMONS_ASSUMED.extraTurns + " extra turn after each ordinary turn.", "summon-extra-turn");
+    if (about(s.said.auto))
+      return partial(s.name + " uses \"" + s.autoSkill + "\" at the end of each of its owner's turns. ASSUMED: once per turn of its owner; an Ultimate cast in the same turn is not a second time.", "summon-owner-ability");
+    if (about(s.said.ultimate) && s.withUltimate === row.name)
+      return partial(s.name + " repeats its own action right after each Ultimate of its owner, as an attack of its own, with the same readings as that action.", "summon-ultimate");
+    const spent = s.skills.find(k => k.name === row.name && k.spends);
+    if (spent && /^Consumes all /i.test(text))
+      return partial("All the \"" + spent.spends + "\" held is used up when " + s.name + " uses this skill, and its hits are counted per point taken.", "summon-spend");
+  }
+  return undefined;
 }
 
 function component(c: Context, id: string, source: Source): Component {
@@ -160,11 +332,12 @@ function component(c: Context, id: string, source: Source): Component {
   return { id, owner, kind, clause, amount, target, condition, timing, ...source, ...assess(c) };
 }
 
-function viewOf(pack: CwPack, owner: string, place: Position, cost: number, stars: number): View {
-  const info = pack.info![owner];
+function viewOf(pack: CwPack, owner: string, place: Position, cost: number, stars: number, inSquad: boolean): View {
+  // As the fight reads it (fight/squad.ts): a character's own page, or for one without a page the group another gives them.
+  const info = infoOf(pack, owner)!;
   const group = groupFor(info, place, cost);
   const kit = kitEffect(info, owner, stars, place, cost);
-  const moves = moveSet(info, stars, place, cost);
+  const moves = moveSet(info, stars, place, cost, owner);
   const id = key(owner, place, cost, stars);
   const sentences: Sentence[] = [];
   const occurrences = new Map<string, number>();
@@ -179,21 +352,39 @@ function viewOf(pack: CwPack, owner: string, place: Position, cost: number, star
     parts.forEach((text, i) => {
       const sid = id + "/" + key(row.name, occurrence, i + 1);
       const line = kit.lines.find(l => l.ability === row.name && l.text === text);
-      const clauses = text.split(/;\s+|,? (?:and |then )(?=(?:additionally |immediately )?(?:gain|grant|use|deal|increase|increasing|DoT received|reduce|restore|consume|dispel|clear|summon|(?:\w+ )?DMG equal|\d+ Punchline))/i);
-      const effects = clauses.map((clause, j) => component({ owner, place, cost, stars, row, text, clause, moves, line }, sid + "/" + (j + 1), source));
+      const clauses = clausesOf(text);
+      const effects = clauses.map((clause, j) => component({ owner, place, cost, stars, row, text, clause, moves, line, inSquad }, sid + "/" + (j + 1), source));
       sentences.push({ id: sid, owner, place, cost, stars, ability: row.name, text, effects, status: sentenceStatus(effects) });
     });
   }
   const typical = hasNumbers(moves) ? undefined : owner === "Acheron"
     ? "Typical kit. The Currency Wars page modifies her normal kit without giving its damage amounts."
     : "Typical kit for missing ordinary damage amounts.";
-  return { id, owner, place, cost, stars, sentences, typical, summons: kit.summons.map(s => s.name), memoHits: !!moves.memo };
+  // `memoHits`: the character's own moves carry a memosprite's hits. With a summon beside them that was defect 2
+  // (`inventory.memoAndHelper`); since stage 2 a memosprite's skill belongs to the memosprite, so it is false.
+  return { id, owner, place, cost, stars, sentences, typical, summons: kit.summons.map(s => s.name), memoHits: moves.moves.some(m => m.kind === "memo" && !m.by) && !!moves.turn };
+}
+
+/**
+ * The characters a fight can field: the pack's roster, and the one a Bond summons who is not on it. Twin Dragons' Call
+ * brings Dan Heng • Permansor Terrae in Off-Field at Dan Heng • Imbibitor Lunae's cost (combat.ts twinDragon, the
+ * selection the fight is assembled with), and he fights with the group named after him on that character's page
+ * (fight/squad.ts infoOf). Until this was added the record listed only `pack.characters`, so his Skill, his
+ * "Bondmate" and "Souldragon" were played in an assembled fight and appeared nowhere in the record.
+ */
+function roster(pack: CwPack): { name: string; cost: number; via?: string; summoned?: true }[] {
+  const via = `Not in the roster: "${TWIN_CALL.bond}" summons him Off-Field while ${TWIN_CALL.source} fights. His rows are the ability group named after him on ${TWIN_CALL.source}'s page.`;
+  const source = pack.characters.find(c => c.name === TWIN_CALL.source);
+  const listed = pack.characters.some(c => c.name === TWIN_CALL.name);
+  const joined = source && !listed ? twinDragon(pack, source.cost) : undefined;
+  // `summoned`: he is not one of the squad's own fighters (Context.inSquad).
+  return [...pack.characters, ...(joined ? [{ ...joined, summoned: true as const }] : [])].map(c => c.name === TWIN_CALL.name && !pack.info?.[c.name] ? { ...c, via } : c);
 }
 
 export function coverageOf(pack: CwPack, stars = 1) {
-  const characters: CharacterCoverage[] = [...pack.characters].sort((a,b) => a.cost - b.cost || compare(a.name,b.name)).map(({ name: owner, cost }) => {
-    const info = pack.info?.[owner];
-    if (!info) return { owner, cost, views: [], missing: "MISSING · no character data in this pack." };
+  const characters: CharacterCoverage[] = roster(pack).sort((a,b) => a.cost - b.cost || compare(a.name,b.name)).map(({ name: owner, cost, via, summoned }) => {
+    const info = infoOf(pack, owner);
+    if (!info) return { owner, cost, views: [], missing: "MISSING · no character data in this pack.", ...(via && { via }) };
     const field = fieldOf(info);
     const places: Position[] = field === "both" ? ["on", "off"] : [field ?? "on"];
     const variants = info.abilities?.flatMap(g => {
@@ -201,8 +392,9 @@ export function coverageOf(pack: CwPack, stars = 1) {
       return n ? [Number(n[1])] : [];
     }) ?? [];
     const costs = [...new Set(variants.length ? variants : [cost])].sort((a,b) => a - b);
-    const views = places.flatMap(place => costs.map(n => viewOf(pack, owner, place, n, stars)));
-    return { owner, cost, views, missing: views.every(v => !v.sentences.length) ? "MISSING · no ability rows." : undefined };
+    const views = places.flatMap(place => costs.map(n => viewOf(pack, owner, place, n, stars, !summoned)));
+    const empty = views.every(v => !v.sentences.length);
+    return { owner, cost, views, missing: !empty ? undefined : via ? "MISSING · no ability group in his name on that page: he fights with the typical moves." : "MISSING · no ability rows.", ...(via && { via }) };
   });
   const views = characters.flatMap(c => c.views);
   const sentences = views.flatMap(v => v.sentences);
@@ -214,8 +406,12 @@ export function coverageOf(pack: CwPack, stars = 1) {
     return { id: key(rarity, name), name, rarity, parser, approximation: RULE_INFO[name]?.approx };
   }).sort((a,b) => compare(a.id,b.id));
   // Base stats are character-wide. Keep them outside the ability sentence totals.
-  const stats = characters.flatMap(({ owner, cost }) => unusedBases(pack, owner, stars).map(base => ({
+  // A summoned character has the base stats of the page they are read from (fight/squad.ts infoOf).
+  const paged = (owner: string): CwPack => { const info = pack.info?.[owner] ? undefined : infoOf(pack, owner); return info ? { ...pack, info: { ...pack.info, [owner]: info } } : pack; };
+  // They are his source's figures: the page states none under his own name, so a value is ASSUMED for him.
+  const stats = characters.flatMap(({ owner, cost, via }) => unusedBases(paged(owner), owner, stars).map(base => ({
     id: key(owner, cost, stars, "base", base.key), owner, cost, stars, ...base,
+    ...(via && base.provenance !== "MISSING" && { provenance: "ASSUMED" as const, source: base.source + " · " + TWIN_CALL.source + "'s page; none is stated for him" }),
   })));
   return { stars, characters, sentences, counts: countSentences(sentences), investments, stats, energy: GENERIC_ENERGY,
     inventory: {

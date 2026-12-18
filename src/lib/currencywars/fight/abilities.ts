@@ -96,14 +96,29 @@ export const DEFAULT_COUNTER: CounterRule = { every: ABILITY_ASSUMED.counter.eve
 
 /**
  * A kit's abilities, in the order they are registered and looked at. `ultMult` is the engine's size of an Ultimate
- * whose page lists no hits. A helper (a Bond summon) plays its own turn in the engine (see the stage document) and
- * only keeps the opening shield of a Profile.
+ * whose page lists no hits. A helper (a Bond summon) has one ability of its own, its strike (`strikes`; the Astral
+ * Express, the Belobog Robot, the Quintet Joint and Aha have a typed action instead), and of a Profile only keeps
+ * the opening shield. A kit's own summons are not compiled here: their abilities are written out in their records
+ * (fight/summons.ts), and the character gets one ability per summon that brings it into the fight.
  */
-export function compileAbilities(p: Profile | undefined, o: { ultMult: number; helper?: boolean }): AbilityDef[] {
+export function compileAbilities(p: Profile | undefined, o: { ultMult: number; helper?: boolean; strikes?: boolean }): AbilityDef[] {
   const out: AbilityDef[] = [];
   if (!p) p = {};
   const mv = p.moves;
+  // A helper's turn: one ordinary hit on the weakest enemy, through its one effect (`<actor>:helper`, as in stage 1).
+  if (o.helper && o.strikes) out.push({
+    id: "helper", source: "helper's strike", path: "helper", trigger: { on: "own-turn", scope: "self", count: 1 }, target: { main: "weakest", fallback: "weakest" },
+    effects: [{ kind: "attack", mult: 1, aoe: false }],
+  });
   if (!o.helper) {
+    // The kit's summons arrive once each: at the start, or with the move of the row that summons them (before its hits).
+    // A summon that more than one row summons (a Skill and an Ultimate) has one ability per occasion: the first that
+    // is used brings it in, and the other finds it on the field already and does nothing.
+    for (const s of p.summons ?? []) for (const [k, when] of [s.arrives, ...(s.also ?? [])].entries()) out.push({
+      id: k ? `summon:${s.name}:${when === "owner-ultimate" ? "ultimate" : "move"}` : `summon:${s.name}`, source: `summons ${s.name}`, once: true,
+      trigger: { on: when === "start" ? "fight-start" : when === "owner-move" ? "own-turn" : "ultimate", scope: "self", count: 1 },
+      effects: [{ kind: "summon", name: s.name }],
+    });
     // The turn move: the HP it costs and the hits it deals are one attack.
     out.push({
       id: "turn", source: "turn move", path: "turn", trigger: { on: "own-turn", scope: "self", count: 1 }, target: { main: "weakest", fallback: "weakest" },
@@ -153,7 +168,7 @@ export function compileAbilities(p: Profile | undefined, o: { ultMult: number; h
   return out;
 }
 
-export interface AbilityOwner { id: string; place: "on" | "off"; abilities: readonly AbilityDef[] }
+export interface AbilityOwner { id: string; place: "on" | "off"; abilities: readonly AbilityDef[]; /** A summon: the character it belongs to (scope "master"). */ master?: string }
 export interface AbilityHost {
   /**
    * Carry out a due ability; `counted` is the number of events it took. Returns whether it was really used: false
@@ -201,6 +216,7 @@ export function createAbilities(owners: readonly AbilityOwner[], host: AbilityHo
       if (scope === "others") return c.victim !== o.id;
       return c.victim === o.id || (o.place === "off" && ABILITY_ASSUMED.counter.offFieldSelf === "squad");
     }
+    if (scope === "master") return o.master !== undefined && c.actor === o.master;
     return scope === "squad" || (scope === "self") === (c.actor === o.id);
   };
   let modifiers: TimedModifier[] = [];

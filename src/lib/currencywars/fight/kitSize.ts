@@ -1,4 +1,5 @@
 import type { EnemyIn, FighterIn, Profile, simulateFight } from "../engine";
+import { measuredSummon } from "./summons";
 
 /** ASSUMED capacity. Room for about 100 characters in both positions at four stars plus
  * variations on the active board, while bounding retained profile strings across runs. */
@@ -14,12 +15,21 @@ interface Reference {
 
 /** ASSUMED 2.0.1 reference. Measure a kit against three plain attackers at the same SPD.
  * Unit hits and oversized HP keep the comparison running through the countdown. The boss
- * flag selects the enemy shape only. Ultimate Instant stays off in both shapes. */
-function measure(play: typeof simulateFight, profile: Profile, ref: Required<Reference> & { limit: number }): number {
+ * flag selects the enemy shape only. Ultimate Instant stays off in both shapes.
+ *
+ * Defect 2: a kit is the character and the summons whose damage the page lists. They are measured together, once:
+ * the subject's part is what the character and those summons deal (the fight fields the summons from the profile,
+ * after the four allies). A summon on the ASSUMED helper share, and one that deals a healing tally, is not part of
+ * the measured kit: neither is sized from the kit's Strength-based hit, so it is left out of the reference fight. */
+function measure(play: typeof simulateFight, whole: Profile, ref: Required<Reference> & { limit: number }): number {
   const { limit, spd, boss, enemySpd, energy } = ref;
+  const kept = whole.summons?.filter(measuredSummon);
+  const profile: Profile = whole.summons ? { ...whole, summons: kept } : whole;
+  // `summons.hp`: the reference Max HP is the subject's own, so a summon's hit sized from Max HP is measured as the
+  // page lists it (the oversized HP of the reference fight is no HP Amplification).
   const ally = (name: string, p?: Profile): FighterIn => ({
     name, cost: 3, stars: 1, place: "on", hit: 1, spd, maxHp: 1e9, mit: 0, lucky: 0, luckyDmg: 0,
-    profile: p, energy: p ? energy : 0,
+    profile: p, energy: p ? energy : 0, ...(p?.summons?.length && { summons: { base: 0, mult: 1, hp: 1e9 } }),
   });
   const enemies: EnemyIn[] = boss
     ? [{ name: "boss", boss: true, hp: 1e9, atk: 1, spd: enemySpd, wave: 1, phases: 1 }]
@@ -29,7 +39,9 @@ function measure(play: typeof simulateFight, profile: Profile, ref: Required<Ref
   const rng = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
   const out = play({ allies: [ally("subject", profile), ally("p1"), ally("p2"), ally("p3")], enemies, limit, reviveCost: 0, boss: false, flat: true }, rng);
   const plain = (out.dealt[1] + out.dealt[2] + out.dealt[3]) / 3;
-  return plain > 0 ? Math.max(0.25, out.dealt[0] / plain) : 1;
+  // Everything after the four allies is a summon of the subject (the plain attackers have none).
+  const subject = out.dealt[0] + out.dealt.slice(4).reduce((n, x) => n + x, 0);
+  return plain > 0 ? Math.max(0.25, subject / plain) : 1;
 }
 
 export function createKitSizeCache(play: typeof simulateFight) {

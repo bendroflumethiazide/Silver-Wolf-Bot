@@ -121,6 +121,68 @@ function checkRecord(label: string, tl: Timeline) {
       if (opened!.hits++ === 0) expect(e.to, `${where}: the Counter's first hit misses the enemy it answers`).toBe(opened!.to);
     }
   }
+  // Summons of a character's own kit (stage 2, defect 2), read from the record alone. Each is one unit with one owner
+  // in the squad and one name: no second unit carries that name, for that owner or as a Bond's helper. It arrives
+  // once (a "summon" event from its owner) and does nothing before that. What it deals is its own: the rule above
+  // already holds every hit to an effect of its actor, so an owner cannot deal a summon's hit or the reverse.
+  // The points a kit counts ("resource" events) add up: each event states the change and the new total of one
+  // holder, who is a character; a negative change uses up everything held. An extra turn follows a turn of the same
+  // unit: never two at one moment, and never more extra turns than ordinary ones.
+  // A Caught in Recollection penalty that names a unit names a memosprite, at the moment that memosprite arrives.
+  // A summon that disappears (a "dismiss" event from its owner, revision of task 4) does so once, after it arrived,
+  // at the moment its owner is knocked down, and nothing comes from it afterwards: no event and no turn.
+  const own = tl.units.filter((u) => u.summon?.owner);
+  for (const u of own) {
+    const owner = units.get(u.summon!.owner!);
+    expect(owner?.side === "ally" && !owner.summon, `${label}: ${u.name} has no owner among the squad's characters`).toBe(true);
+    expect(tl.units.filter((x) => x.summon && x.name === u.name).length, `${label}: ${u.name} is fielded more than once`).toBe(1);
+    expect(u.summon!.kind === "memosprite" || u.summon!.kind === "summon", `${label}: ${u.name} is neither a summon nor a memosprite`).toBe(true);
+  }
+  const arrived = new Map<string, number>(), held = new Map<string, number>(), extras = new Map<string, number[]>();
+  const fell = new Map<string, number>(), gone = new Map<string, number>();
+  for (const e of tl.events) {
+    if (e.kind === "fall") fell.set(e.to!, e.t);
+    if (e.kind === "dismiss") {
+      const u = units.get(e.to ?? "");
+      expect(u?.summon?.owner, `${label}: the dismiss event at seq ${e.seq} is not from the owner of the unit that disappears`).toBe(e.from);
+      expect(arrived.has(e.to!), `${label}: ${u!.name} disappears at seq ${e.seq} before it arrives`).toBe(true);
+      expect(gone.has(e.to!), `${label}: ${u!.name} disappears twice`).toBe(false);
+      expect(fell.get(e.from!), `${label}: ${u!.name} disappears at seq ${e.seq} while its owner is not knocked down at that moment`).toBe(e.t);
+      gone.set(e.to!, e.t);
+      continue;
+    }
+    if (e.kind === "summon") {
+      expect(units.get(e.to ?? "")?.summon?.owner, `${label}: the summon event at seq ${e.seq} is not from the owner of the unit it brings in`).toBe(e.from);
+      expect(arrived.has(e.to!), `${label}: ${units.get(e.to!)!.name} arrives twice`).toBe(false);
+      arrived.set(e.to!, e.t);
+      continue;
+    }
+    const actor = units.get(e.from ?? "");
+    if (actor?.summon?.owner) expect(arrived.has(actor.id), `${label}: ${actor.name} acts at seq ${e.seq} before it arrives`).toBe(true);
+    if (actor) expect(gone.has(actor.id), `${label}: ${actor.name} acts at seq ${e.seq} after it disappeared`).toBe(false);
+    if (e.kind === "resource") {
+      const holder = units.get(e.to ?? "");
+      expect(holder?.side === "ally" && !holder.summon, `${label}: the points at seq ${e.seq} are held by no character`).toBe(true);
+      const key = `${e.to}|${/"([^"]+)"/.exec(e.text ?? "")?.[1]}`, had = held.get(key) ?? 0;
+      expect(Number.isInteger(e.amount) && e.amount !== 0, `${label}: the points at seq ${e.seq} do not change`).toBe(true);
+      if (e.amount! < 0) expect(-e.amount!, `${label}: the points used up at seq ${e.seq} are not all that were held`).toBe(had);
+      expect(e.stacks, `${label}: the points at seq ${e.seq} do not add up`).toBe(had + e.amount!);
+      held.set(key, e.stacks!);
+    }
+    if (e.kind === "boon" && / takes an extra turn$/.test(e.text ?? "")) extras.set(e.from!, [...(extras.get(e.from!) ?? []), e.t]);
+  }
+  for (const [id, t] of gone) expect((tl.turns ?? []).some((x) => x.id === id && x.t > t), `${label}: ${units.get(id)?.name} takes a turn after it disappeared`).toBe(false);
+  for (const [id, times] of extras) {
+    expect(new Set(times).size, `${label}: ${units.get(id)?.name} takes two extra turns at one moment`).toBe(times.length);
+    expect(times.length * 2, `${label}: ${units.get(id)?.name} takes more extra turns than turns of its own`).toBeLessThanOrEqual((tl.turns ?? []).filter((x) => x.id === id).length);
+  }
+  const recollection = ((tl as Timeline & { penalties?: { t: number; cause: string; actor?: string }[] }).penalties ?? []).filter((p) => p.cause === "Caught in Recollection" && p.actor);
+  for (const p of recollection) {
+    expect(units.get(p.actor!)?.summon?.kind, `${label}: Caught in Recollection is charged for ${units.get(p.actor!)?.name ?? p.actor}, which is no memosprite`).toBe("memosprite");
+    expect(arrived.get(p.actor!), `${label}: Caught in Recollection is not charged when ${units.get(p.actor!)?.name} arrives`).toBe(p.t);
+  }
+  // Charged for one arrival, charged for every arrival: the affix does not pick among the memosprites.
+  if (recollection.length) for (const u of own) if (u.summon!.kind === "memosprite" && arrived.has(u.id)) expect(recollection.filter((p) => p.actor === u.id).length, `${label}: ${u.name} arrives without its Caught in Recollection penalty`).toBe(1);
   // Nothing an ability does follows the kill that wins a fight (stage 2, review of task 3). Read from the events
   // alone: after the last kill of a won fight nobody deals or pays damage, no Counter answers, nobody is shielded and
   // no ally heals.
@@ -546,6 +608,125 @@ describe("Counters against an independent reading of the events (stage 2)", () =
     expect(() => checkRecord("never opened", unopened)).toThrow(/no Counter opened/);
     const ally = copy("s2-two-counters-area"); first(ally).effect = first(ally).from === "a0" ? "a1:counter" : "a0:counter";
     expect(() => checkRecord("someone else's effect", ally)).toThrow(/belongs to someone else/);
+  });
+
+  it("every summon of a kit is one unit with one owner: it arrives once, acts only after that, and its points add up (defect 2)", () => {
+    // The fights of task 4, counted here from the units and events alone.
+    const seen = { summons: 0, memosprites: 0, arrivals: 0, points: 0, extra: 0, charged: 0, dismissed: 0 };
+    for (const r of fights) {
+      const tl = r.fight as Timeline & { penalties?: { cause: string; actor?: string }[] };
+      for (const u of tl.units) if (u.summon?.owner) { if (u.summon.kind === "memosprite") seen.memosprites++; else seen.summons++; }
+      seen.arrivals += tl.events.filter((e) => e.kind === "summon").length;
+      seen.dismissed += tl.events.filter((e) => e.kind === "dismiss").length;
+      seen.points += tl.events.filter((e) => e.kind === "resource").length;
+      seen.extra += tl.events.filter((e) => e.kind === "boon" && / takes an extra turn$/.test(e.text ?? "")).length;
+      seen.charged += (tl.penalties ?? []).filter((p) => p.cause === "Caught in Recollection" && p.actor).length;
+    }
+    // Pip (twice), Thunder-Lord, Ember, Super Svarog, Blazer, Volt-Lord, Golem, Cinder and Bolt-Lord; Evey, Netherwing,
+    // Shade (four times), Glutton, Little Cloud (three times), Wyrm, Summer Chorus and Little Mist. The revision of
+    // task 4 added five fights: the counts were 8 and 8.
+    expect([seen.summons, seen.memosprites]).toEqual([10, 13]);
+    // A summon that acts with its owner's Ultimate: read from the events alone, each such attack stands at the moment
+    // of one Ultimate of its owner, after it, and there is one per Ultimate.
+    const ult = copy("s2-summon-with-ultimate");
+    const cinder = ult.units.find((u) => u.summon?.owner)!;
+    const casts = ult.events.filter((e) => e.kind === "ultimate" && e.from === cinder.summon!.owner);
+    const repeats = new Map<number, { t: number; seq: number }>();
+    for (const e of ult.events) if (e.kind === "hit" && e.from === cinder.id && e.effect!.endsWith(":ultimate") && !repeats.has(e.attack!)) repeats.set(e.attack!, { t: e.t, seq: e.seq! });
+    expect(casts.length).toBeGreaterThan(1);
+    expect([...repeats.values()].map((x) => x.t)).toEqual(casts.map((e) => e.t));
+    [...repeats.values()].forEach((x, i) => expect(x.seq).toBeGreaterThan(casts[i].seq!));
+    // Its ordinary turns are the only moments it acts otherwise.
+    const own = new Set(ult.turns!.filter((x) => x.id === cinder.id).map((x) => x.t));
+    // (Break DMG it causes with the Ultimate belongs to that attack, under its Break effect: told apart by the attack id.)
+    for (const e of ult.events) if (e.kind === "hit" && e.from === cinder.id && !repeats.has(e.attack!)) expect(own.has(e.t), `Cinder acts at ${e.t}`).toBe(true);
+    // A Counter with a share for adjacent targets: within one Counter's attack, every hit but the first lands on an
+    // enemy standing beside the attacker it answers, and never on the attacker again.
+    const splash = copy("s2-summon-splash");
+    const row = splash.units.filter((u) => u.side === "enemy").map((u) => u.id);
+    let beside = 0;
+    for (const c of splash.events.filter((e) => e.kind === "counter")) {
+      const mine = splash.events.filter((e) => e.kind === "hit" && e.attack === c.attack && e.effect === c.effect);
+      expect(mine[0].to, "the first hit is the attacker's").toBe(c.to);
+      for (const e of mine.slice(1)) { expect(Math.abs(row.indexOf(e.to!) - row.indexOf(c.to!)), `${e.to} beside ${c.to}`).toBe(1); beside++; }
+    }
+    expect(beside).toBeGreaterThan(10);
+    expect(seen.arrivals).toBe(seen.summons + seen.memosprites);
+    expect(seen.points).toBeGreaterThan(20);
+    expect(seen.extra).toBeGreaterThan(5);
+    // One more than before the revision: Little Mist, charged when its owner's Ultimate brings it.
+    expect(seen.charged).toBe(4);
+    // Bolt-Lord, when its owner falls. From the record alone: it had acted before, and never after.
+    expect(seen.dismissed).toBe(1);
+    const left = copy("s2-summon-leaves-and-advances");
+    const bye = left.events.find((e) => e.kind === "dismiss")!;
+    expect(left.events.some((e) => e.kind === "hit" && e.from === bye.to && e.seq! < bye.seq!)).toBe(true);
+    expect(left.events.some((e) => e.from === bye.to && e.seq! > bye.seq!)).toBe(false);
+    expect(left.turns!.filter((x) => x.id === bye.from && x.t > bye.t).length, "its owner fights on").toBeGreaterThan(0);
+    // Every advance of its owner's action stands at the moment of one of its own turns, on which it attacked.
+    const pushes = left.events.filter((e) => e.kind === "boon" && e.from === bye.to && / advances .* action by 50%$/.test(e.text ?? ""));
+    expect(pushes.length).toBeGreaterThan(1);
+    for (const e of pushes) {
+      expect(e.to).toBe(bye.from);
+      expect(left.turns!.some((x) => x.id === bye.to && x.t === e.t), `an advance at ${e.t} outside its turns`).toBe(true);
+      expect(left.events.some((x) => x.kind === "hit" && x.from === bye.to && x.t === e.t && x.seq! < e.seq!), `an advance at ${e.t} without an attack`).toBe(true);
+    }
+    // The memosprite a Skill and an Ultimate both summon: one arrival, at its owner's first Ultimate, before any turn of theirs.
+    const first = copy("s2-memosprite-ultimate-first");
+    const came = first.events.filter((e) => e.kind === "summon");
+    expect(came).toHaveLength(1);
+    expect(first.events.find((e) => e.kind === "ultimate" && e.from === came[0].from)).toMatchObject({ t: came[0].t, seq: came[0].seq! - 1 });
+    // Strength in Numbers, counted here: On-Field characters and the memosprites that have arrived, at the boon's moment.
+    const crowd = copy("s2-strength-in-numbers");
+    const boon = crowd.events.find((e) => /^Strength in Numbers: /.test(e.text ?? ""))!;
+    const ids = new Set(crowd.events.filter((e) => e.kind === "summon" && e.seq! < boon.seq!).map((e) => e.to));
+    const onField = (crowd as unknown as { units: { side: string; summon?: unknown; place?: string }[] }).units.filter((u) => u.side === "ally" && !u.summon).length - 3;
+    const memos = crowd.units.filter((u) => u.summon?.kind === "memosprite" && ids.has(u.id)).length;
+    expect([onField, memos, boon.text]).toEqual([7, 2, "Strength in Numbers: 9 on-field characters and memosprites, +25% Strength"]);
+    expect(crowd.events.filter((e) => e.kind === "summon" && e.seq! < boon.seq!).length, "an ordinary summon had arrived too, and is not counted").toBe(3);
+    // The same records, damaged: each is refused by name.
+    const renumber = (tl: Timeline) => { tl.events.forEach((e, i) => { e.seq = i; }); return tl; };
+    const points = "s2-memosprite-points-extra-turn";
+    const early = copy(points); early.events = early.events.filter((e) => e.kind !== "summon");
+    expect(() => checkRecord("never arrives", early)).toThrow(/acts at seq \d+ before it arrives/);
+    const twice = copy(points); twice.events.splice(1, 0, { ...twice.events.find((e) => e.kind === "summon")! });
+    expect(() => checkRecord("arrives twice", renumber(twice))).toThrow(/arrives twice/);
+    const stranger = copy(points); stranger.events.find((e) => e.kind === "summon")!.from = "a0";
+    expect(() => checkRecord("brought in by someone else", stranger)).toThrow(/not from the owner of the unit it brings in/);
+    const twin = copy(points); twin.units.push({ ...twin.units.find((u) => u.summon?.owner)!, id: "a9" });
+    expect(() => checkRecord("fielded twice", twin)).toThrow(/is fielded more than once/);
+    const orphan = copy(points); orphan.units.find((u) => u.summon?.owner)!.summon!.owner = "e0";
+    expect(() => checkRecord("no owner", orphan)).toThrow(/has no owner among the squad's characters/);
+    const sum = copy(points); sum.events.find((e) => e.kind === "resource")!.stacks = 9;
+    expect(() => checkRecord("points do not add up", sum)).toThrow(/do not add up/);
+    const kept = copy(points); const used = kept.events.find((e) => e.kind === "resource" && e.amount! < 0)!; used.amount = used.amount! + 8; used.stacks = 8;
+    expect(() => checkRecord("points kept back", kept)).toThrow(/are not all that were held/);
+    const again = copy(points); const at = again.events.findIndex((e) => e.kind === "boon" && / takes an extra turn$/.test(e.text ?? "")); again.events.splice(at, 0, { ...again.events[at] });
+    expect(() => checkRecord("two extra turns", renumber(again))).toThrow(/takes two extra turns at one moment/);
+    const leaves = "s2-summon-leaves-and-advances";
+    const other = copy(leaves); other.events.find((e) => e.kind === "dismiss")!.from = "a1";
+    expect(() => checkRecord("dismissed by someone else", other)).toThrow(/not from the owner of the unit that disappears/);
+    const dup = copy(leaves); const di = dup.events.findIndex((e) => e.kind === "dismiss"); dup.events.splice(di, 0, { ...dup.events[di] });
+    expect(() => checkRecord("disappears twice", renumber(dup))).toThrow(/disappears twice/);
+    const standing = copy(leaves); const si = standing.events.findIndex((e) => e.kind === "dismiss"); const [moved] = standing.events.splice(si, 1);
+    const before = standing.events.findIndex((e) => e.kind === "fall"); standing.events.splice(before, 0, moved);
+    expect(() => checkRecord("disappears while its owner stands", renumber(standing))).toThrow(/while its owner is not knocked down at that moment/);
+    const ghost = copy(leaves); const gi = ghost.events.findIndex((e) => e.kind === "dismiss");
+    const push = ghost.events.findIndex((e) => e.kind === "boon" && e.from === ghost.events[gi].to); const [after] = ghost.events.splice(push, 1); after.t = ghost.events[gi - 1].t; ghost.events.splice(gi, 0, after);
+    expect(() => checkRecord("acts after it disappeared", renumber(ghost))).toThrow(/acts at seq \d+ after it disappeared/);
+    const turn = copy(leaves); const dt = turn.events.find((e) => e.kind === "dismiss")!; turn.turns!.push({ t: dt.t + 1, id: dt.to! });
+    expect(() => checkRecord("a turn after it disappeared", turn)).toThrow(/takes a turn after it disappeared/);
+    const wrong = copy(points) as Timeline & { penalties: { actor?: string }[] }; wrong.penalties[0].actor = "a1";
+    expect(() => checkRecord("charged for a character", wrong)).toThrow(/which is no memosprite/);
+    const late = copy("s2-memosprite-arrivals") as Timeline & { penalties: { t: number }[] }; late.penalties[1].t = 0;
+    expect(() => checkRecord("charged at the start for a later arrival", late)).toThrow(/is not charged when .* arrives/);
+    const missed = copy("s2-memosprite-arrivals") as Timeline & { penalties: unknown[] }; missed.penalties.pop();
+    expect(() => checkRecord("one arrival not charged", missed)).toThrow(/arrives without its Caught in Recollection penalty/);
+    // A summon's hit through its owner's effect (the owner-side half of the old double count) is not a record the engine writes.
+    const owners = copy("s2-summon-own-turns");
+    const hit = owners.events.find((e) => e.kind === "hit" && owners.units.find((u) => u.id === e.from)?.summon?.owner)!;
+    hit.effect = owners.effects!.find((x) => x.id.startsWith(`${owners.units.find((u) => u.id === hit.from)!.summon!.owner}:`))!.id;
+    expect(() => checkRecord("a summon's hit through its owner's effect", owners)).toThrow(/the effect belongs to someone else/);
   });
 
   it("refuses a heal, a shield or a hit after the kill that won, and an HP cost paid by someone else", () => {

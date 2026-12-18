@@ -19,15 +19,21 @@ import { canon, plainFight, pretty, type Json } from "./scenarios";
 export interface Stage2Case { name: string; about: string; seed: string; input: FightIn }
 
 const hit = (mult: number, target: Hit["target"], count = 1): Hit => ({ mult, target, count, stat: "ATK", raw: mult });
+/**
+ * The Max HP a scenario gives the owner of a summon is the Max HP their page gives them, unless the scenario says
+ * another (`summons.hp`): a summon's hit that the page sizes from Max HP is then the listed amount
+ * (SUMMONS_ASSUMED.hpDamage, fight/summons.ts). s2-memosprite-max-hp is the fight where the two differ.
+ */
+const sizedAt = (f: FighterIn): FighterIn => (f.profile?.summons?.length ? { ...f, summons: { base: 0, mult: 1, ...f.summons, hp: f.summons?.hp ?? f.maxHp } } : f);
 /** A roster character with the kit their fixture page gives them. */
 export const kit = (name: string, stars: 1 | 2 | 3, place: "on" | "off", hitSize: number, extra: Partial<FighterIn> = {}): FighterIn => {
   const cost = STAGE2_PACK.characters.find((c) => c.name === name)!.cost;
-  return fa(name, hitSize, 0, { cost, stars, place, profile: profileFor(STAGE2_PACK, name, stars, place, cost), ...extra });
+  return sizedAt(fa(name, hitSize, 0, { cost, stars, place, profile: profileFor(STAGE2_PACK, name, stars, place, cost), ...extra }));
 };
 /** An invented page of roster-stage2.ts (STAGE2_SYNTHETIC), read like any character's. */
 const synthetic = (name: string, stars: 1 | 2 | 3, place: "on" | "off", hitSize: number, extra: Partial<FighterIn> = {}): FighterIn => {
   const info = STAGE2_SYNTHETIC[name];
-  return fa(name, hitSize, 0, { cost: info.cost, stars, place, profile: profileOf(info, name, stars, place, info.cost), ...extra });
+  return sizedAt(fa(name, hitSize, 0, { cost: info.cost, stars, place, profile: profileOf(info, name, stars, place, info.cost), ...extra }));
 };
 const own = (name: string, hitSize: number, profile: Profile, extra: Partial<FighterIn> = {}): FighterIn => fa(name, hitSize, 0, { profile, ...extra });
 const line = (n: number, hp: number, extra: Parameters<typeof fe>[2] = {}, wave = 1) => Array.from({ length: n }, (_, i) => fe(`Foe ${wave}.${i + 1}`, hp, { atk: 120, wave, ...extra }));
@@ -95,6 +101,60 @@ export const STAGE2_CASES: Stage2Case[] = [
   { name: "s2-double-entry", seed: "cw3:s2:double-entry",
     about: "an invented page with two separately named entering-combat rows: each row is an ability of its own, with its own effect and attack, against a row of three",
     input: fight([synthetic("Double Entry", 2, "on", 300, { maxHp: 5000 })], line(3, 6000, { spd: 110 })) },
+  // ---- Added with task 4 (defect 2): every summon and memosprite is one actor of its own (fight/summons.ts). The
+  // pages are invented (STAGE2_SYNTHETIC); the sentence forms are the ones the summon reader has to tell apart.
+  { name: "s2-summon-own-turns", seed: "cw3:s2:summon-turns",
+    about: "an invented page with a named summon that has a stated SPD and its own listed action, beside a Skill of its owner that names it: the owner's move on the owner's turns and the summon's action on the summon's, against a row of four",
+    input: fight([fa("Front", 300, 0, { maxHp: 5000 }), synthetic("Pet Keeper", 2, "off", 260)], line(4, 9000, { spd: 110 })) },
+  { name: "s2-summon-hits-per-action", seed: "cw3:s2:summon-hits",
+    about: 'two invented On-Field pages with summons: "3 Hits Per Action" on random enemies, and an action on all enemies with an "Additionally deals…" hit on a random one, over two waves',
+    input: fight([synthetic("Storm General", 2, "on", 280, { maxHp: 5000 }), synthetic("Mist Warden", 1, "on", 240, { maxHp: 5000 })], [...line(3, 5000, { spd: 110 }), ...line(3, 6000, { spd: 110 }, 2)]) },
+  { name: "s2-summon-counter", seed: "cw3:s2:summon-counter",
+    about: "an invented Off-Field page whose summon uses a Counter after an on-field ally is attacked: the summon answers, and its owner has no Counter of their own",
+    input: fight([fa("Front", 300, 0, { maxHp: 6000 }), synthetic("Mech Ward", 2, "off", 260)], line(3, 40000, { spd: 150 })) },
+  { name: "s2-summon-assumed-share", seed: "cw3:s2:summon-share",
+    about: "an invented page that only names its summon: the single ASSUMED helper share of its owner's offence, with the Summon Bond's multiplier, and nothing else for it",
+    input: fight([synthetic("Flare Captain", 2, "on", 300, { maxHp: 5000, summons: { base: 900, mult: 1.25 } })], line(3, 6000, { spd: 110 })) },
+  { name: "s2-memosprite-points-extra-turn", seed: "cw3:s2:memo-points",
+    about: "an invented memosprite with every stated value (half its owner's Max HP, 200% of their SPD at two stars, 8 points a turn, an extra turn at 24) under Caught in Recollection: a skill counted from the points held, and one on the extra turn that uses them all up on the primary target and all other enemy targets",
+    input: fight([fa("Front", 300, 0, { maxHp: 5000 }), synthetic("Dusk Maiden", 2, "off", 240)], line(5, 9000, { spd: 110 }), { affixes: ["Caught in Recollection"] }) },
+  { name: "s2-memosprite-extra-turn-limit", seed: "cw3:s2:memo-limit",
+    about: "an invented memosprite whose every turn brings the points for an extra turn: one extra turn per turn of its own, never one from another",
+    input: fight([synthetic("Greedy Maiden", 1, "off", 260)], line(2, 12000, { spd: 110 })) },
+  { name: "s2-memosprite-healing-tally", seed: "cw3:s2:memo-tally",
+    about: "an invented healer whose memosprite has 0 SPD and acts after each of its owner's turns: a share of the healing the fight really applied (nothing while nobody is hurt), half of the tally cleared each time",
+    input: fight([fa("Front", 300, 0, { maxHp: 9000 }), synthetic("Sky Medic", 2, "off", 200)], line(3, 14000, { spd: 150, atk: 900 })) },
+  { name: "s2-memosprite-arrivals", seed: "cw3:s2:memo-arrivals",
+    about: "two invented memosprites under Caught in Recollection: one arrives when combat starts and deals nothing (its only listed damage is not played), one arrives with its owner's first move and never acts (it only acts in a state the fight does not keep); two more named copies that need a count the fight does not keep never arrive",
+    input: fight([fa("Front", 300, 0, { maxHp: 5000 }), synthetic("Grave Keeper", 1, "off", 220), synthetic("Choir Lead", 2, "off", 220)], line(3, 12000, { spd: 110 }), { affixes: ["Caught in Recollection"] }) },
+  { name: "s2-memosprite-wins", seed: "cw3:s2:memo-wins",
+    about: "a fight that is won by a memosprite's hit: no points, extra turn or anything else follows the last kill",
+    input: fight([synthetic("Dusk Maiden", 3, "off", 400)], line(2, 300, { spd: 110 })) },
+  { name: "s2-summon-splash", seed: "cw3:s2:summon-splash",
+    about: 'two invented pages whose summons also deal "50% of the DMG dealt to the primary target to adjacent targets": one with 2 Hits Per Action on random enemies of a row of four, one as a Counter at the attacker',
+    input: fight([synthetic("Surge Marshal", 2, "on", 280, { maxHp: 6000 }), synthetic("Siege Ward", 1, "off", 240)], line(4, 30000, { spd: 130 })) },
+  { name: "s2-summon-with-ultimate", seed: "cw3:s2:summon-ultimate",
+    about: "an invented page whose summon repeats its own action each time its owner uses their Ultimate, as an attack of its own between the Ultimate and the turn move; the same words in a Talent row with an HP condition are not played",
+    input: fight([fa("Front", 300, 0, { maxHp: 6000 }), synthetic("Fog Warden", 2, "off", 240)], line(3, 20000, { spd: 110 })) },
+  // ---- Added with the revision of task 4: when a summon is there, what its Max HP is, and who its action moves.
+  { name: "s2-memosprite-max-hp", seed: "cw3:s2:memo-max-hp",
+    about: "the invented memosprite of s2-memosprite-points-extra-turn whose owner has 3,000 Max HP in the fight against the 2,000 their page gives: the memosprite has half of the 3,000, and its hits sized from Max HP are one and a half times the listed amounts",
+    input: fight([fa("Front", 300, 0, { maxHp: 5000 }), synthetic("Dusk Maiden", 2, "off", 240, { maxHp: 3000, summons: { base: 0, mult: 1, hp: 2000 } })], line(5, 9000, { spd: 110 })) },
+  { name: "s2-summon-leaves-and-advances", seed: "cw3:s2:summon-leaves",
+    about: "an invented On-Field page whose summon advances its owner's action by 50% after its own and disappears when its owner is knocked down: the owner falls to a Boss, is revived, and fights on without the summon",
+    input: fight([synthetic("Bolt General", 2, "on", 280, { maxHp: 1200 }), fa("Second", 260, 0, { maxHp: 9000, place: "off" })], [fe("Warden", 60000, { boss: true, atk: 900, spd: 130 }), ...line(2, 8000, { spd: 110 })], { boss: true }) },
+  { name: "s2-memosprite-ultimate-first", seed: "cw3:s2:memo-ultimate",
+    about: "an invented healer whose Skill and Ultimate both summon the memosprite, with the Ultimate charged, under Caught in Recollection: it arrives with the Ultimate (whichever is used first), once, and the countdown is charged at that moment",
+    input: fight([fa("Front", 300, 0, { maxHp: 9000 }), synthetic("Dawn Medic", 2, "off", 200, { energy: 100 })], line(3, 14000, { spd: 150, atk: 900 }), { affixes: ["Caught in Recollection"] }) },
+  { name: "s2-memosprite-tally-suppressed", seed: "cw3:s2:memo-tally-shut",
+    about: "the healing-tally memosprite of s2-memosprite-healing-tally with the Summon Bond's multiplier (Summon Power) on its damage, under Frontend Shutdown and Stalled on Repeat: its first attack and its first one after every seventh enemy action deal 1, the others are whole, and the tally is the healing's own",
+    input: fight([fa("Front", 300, 0, { maxHp: 9000 }), synthetic("Sky Medic", 2, "off", 200, { summons: { base: 0, mult: 1.25 } })], line(3, 14000, { spd: 150, atk: 900 }), { affixes: ["Frontend Shutdown", "Stalled on Repeat"] }) },
+  { name: "s2-strength-in-numbers", seed: "cw3:s2:strength-in-numbers",
+    about: "Strength in Numbers in the fight: seven On-Field characters, one memosprite that is there from the start and one that arrives with its owner's first move make nine, more than 8, from that arrival on; an ordinary summon beside them is not counted",
+    input: fight([
+      ...Array.from({ length: 7 }, (_, i) => fa(`Line ${i + 1}`, 200, i === 0 ? 0.6 : 0, { maxHp: 6000, initial: { strength: 1.15, dmg: 0 } })),
+      synthetic("Dusk Maiden", 1, "off", 200), synthetic("Sky Medic", 1, "off", 200), synthetic("Pet Keeper", 1, "off", 200),
+    ], line(4, 60000, { spd: 110 }), { strengthInNumbers: { over: 8, strength: 0.25 }, limit: 200 }) },
 ];
 
 /** Whether CW_GOLDEN_UPDATE asks for the record to be written: only the documented value "1" does. */

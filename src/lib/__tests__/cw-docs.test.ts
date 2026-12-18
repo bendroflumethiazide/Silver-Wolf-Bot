@@ -67,8 +67,13 @@ it("reproduces the starting sentence identities and generates the local audit on
   if (process.env.CW_DOCS_UPDATE === "1" && !pack) throw Error("Set CW_PACK to the approved local snapshot");
   if (!pack || !whole || !snapshot) return;
   if (before.snapshot?.sha256 === snapshot.sha256) {
-    expect(snapshot.ids).toEqual(before.snapshot.ids);
-    expect(whole.characters).toHaveLength(60);
+    // The starting record listed the pack's roster alone. A character a Bond summons (Dan Heng • Permansor Terrae)
+    // was added to the record afterwards: the roster's own identities are still the starting ones, in their order,
+    // and his sentences are further identities beside them.
+    const joined = new Set(whole.characters.filter(c => c.via).map(c => c.owner));
+    expect(whole.sentences.filter(s => !joined.has(s.owner)).map(s => shortId(s.id))).toEqual(before.snapshot.ids);
+    expect(whole.characters.filter(c => !c.via)).toHaveLength(60);
+    expect([...joined]).toEqual(["Dan Heng • Permansor Terrae"]);
     expect(whole.investments).toHaveLength(370);
   }
   expect(new Set(snapshot.ids).size).toBe(snapshot.ids.length);

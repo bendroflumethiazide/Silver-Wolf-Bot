@@ -14,6 +14,7 @@ import type { Stats } from "./combat";
 import type { Profile } from "./engine";
 import type { CwCharInfo } from "./parse";
 import { ELATION_KITS } from "./elation";
+import { namesSummon, readSummons, summonBondRow, summonPace, summonRows, SUMMONS_ASSUMED, type SummonKind } from "./fight/summons";
 import { namesOthers } from "./fight/targets";
 import { counterRuleAt, counterRuleOf, moveSet } from "./moves";
 
@@ -23,8 +24,8 @@ export const KIT_ASSUMED = {
   /** CRIT DMG is worth this share of DMG (about half the hits crit); CRIT Rate at 100% CRIT DMG. */
   critDmgWeight: 0.5,
   critRateWeight: 1,
-  /** A named summon adds this share of its owner's strength per star. */
-  summonShare: [0.12, 0.16, 0.22, 0.3],
+  /** A named summon whose page lists no damage for it adds this share of its owner's strength per star (kept in fight/summons.ts). */
+  summonShare: SUMMONS_ASSUMED.helperShare,
   /** An "immediate action" / action advance for an ally ≈ this much SPD for the squad. */
   actionShare: 0.15,
 } as const;
@@ -51,11 +52,33 @@ export const KIT_ACTIONS = {
 } as const;
 
 export type Coverage = "modelled" | "elation" | "strength" | "other";
-export interface KitLine { ability: string; types: string[]; text: string; status: Coverage; effect?: string }
+/**
+ * Where a recognised effect of a sentence goes. Recognising it is not playing it:
+ * - "profile": it shapes how the character fights (`KitEffect.profile`). Every fighter's profile reaches the fight.
+ * - "squad": a stat for the whole squad (`KitEffect.squad`). fight/squad.ts adds up the kits of the roster's fighters
+ *   only: the kit of a character a Bond summons (Dan Heng • Permansor Terrae) is not among them, so for him it is not
+ *   played at all.
+ * - "self": a stat for the character alone (`KitEffect.self`). NOT PLAYED: nothing reads `self`, in a fight or outside
+ *   one (a character's own buffs are counted as part of their wiki Strength). "shields" (a Shield that is not for the
+ *   squad, and every sentence about how Shields stack) and "action advance" (the character's own) are of this kind.
+ * - "summon": the sentence that brings in a named summon (fight/summons.ts plays it).
+ */
+export type KitReach = "profile" | "squad" | "self" | "summon";
+export interface KitLine {
+  ability: string; types: string[]; text: string; status: Coverage; effect?: string;
+  /** Each effect that made the line "modelled", with where it goes. The coverage record claims only what reaches the fight. */
+  parts?: { effect: string; reach: KitReach }[];
+}
 export interface KitEffect {
+  /** Read by nothing (KitReach "self"): kept for the audit's lines, never added to a fighter. */
   self: Partial<Stats>;
+  /** Added to every fighter of the roster (fight/squad.ts); not for a character a Bond summons. */
   squad: Partial<Stats>;
-  summons: { name: string; share: number; note: string }[];
+  /**
+   * The summons and memosprites the kit fields, by name (fight/summons.ts reads them; one that needs a count the
+   * fight does not keep is not listed). What each deals is in the character's profile (`Profile.summons`), nowhere else.
+   */
+  summons: { name: string; kind: SummonKind; note: string }[];
   lines: KitLine[];
   /** How the kit fights in the battle engine (engine.ts). */
   profile: Profile;
@@ -93,13 +116,32 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
   const P = out.profile;
   if (!group) return out;
   const add = (to: Partial<Stats>, k: keyof Stats, v: number) => { to[k] = (to[k] ?? 0) + v; };
+  // Named summons and memosprites: one reader for the whole simulator (fight/summons.ts).
+  const fielded = readSummons(group.list, stars, name).filter((s) => s.arrives !== "state");
+  out.summons = fielded.map((s) => ({ name: s.name, kind: s.kind, note: `${name}'s ${s.kind}` }));
   // Shields and healing count fully once per character (a kit describes them in several lines).
   const seen = new Set<string>();
   const once = (key: string, to: Partial<Stats>, k: keyof Stats, v: number) => { add(to, k, seen.has(key) ? v * 0.15 : v); seen.add(key); };
   for (const a of group.list) {
+    // A row that only works with the "Summon" Bond is NOT PLAYED, with the Bond or without it: no Summon Power, no
+    // "Memoria" from other summons and no recorded healing or damage is kept. Its sentences are listed and shape
+    // nothing. (Until stage 2 the generic patterns below read them like any row: Evernight healed from a row that
+    // needs the Bond, and Cyrene's added squad DMG, whatever the Bonds were.)
+    if (summonBondRow(a)) {
+      for (const sen of a.effect.split(/(?<=[.!])\s+|\n/).map((x) => x.trim()).filter(Boolean)) out.lines.push({ ability: a.name, types: a.types, text: sen, status: "other" });
+      continue;
+    }
+    // What a fielded summon does is the summon's (fight/summons.ts): its sentences do not also shape how its owner
+    // fights. Defect 2: "When taking action, Numby launches Follow-Up ATK…" gave Topaz a Follow-Up ATK of her own,
+    // Little Ica's skill "to all enemies" made Hyacine's own attacks hit everyone, and both stood beside the helper.
+    const theirs = [...summonRows(a.effect, a.name, fielded).keys()];
+    const memoRow = /Memosprite/i.test(a.types.join(" ")) && fielded.some((s) => s.kind === "memosprite");
     for (const sen of a.effect.split(/(?<=[.!])\s+|\n/).map((x) => x.trim()).filter(Boolean)) {
+      const summonOwn = memoRow || theirs.some((k) => k.includes(sen) || sen.includes(k));
       const line: KitLine = { ability: a.name, types: a.types, text: sen, status: "other" };
-      const done = (effect: string) => { line.status = "modelled"; line.effect = line.effect ? `${line.effect}; ${effect}` : effect; };
+      const done = (effect: string, reach: KitReach = effect.startsWith("fights as:") ? "profile" : effect.startsWith("summons ") ? "summon" : "squad") => {
+        line.status = "modelled"; line.effect = line.effect ? `${line.effect}; ${effect}` : effect; (line.parts ??= []).push({ effect, reach });
+      };
       let m: RegExpExecArray | null;
       // Who a buff is for, clause by clause ("this unit's CRIT DMG …, and DMG dealt by the ally squad …").
       const clauses = sen.split(/,\s*and\s+|;\s*|\.\s+/);
@@ -122,28 +164,32 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
       // Enemy debuffs help everyone.
       if ((m = new RegExp(`DMG taken by (?:the )?(?:enemy|enemies|all enemies|enemy targets?)[^.]*? (?:increases|by) (?:by )?${NUM}`, "i").exec(sen)) || (m = new RegExp(`increases DMG taken by (?:the )?(?:enemies|enemy targets?|all enemies|them) by ${NUM}`, "i").exec(sen)) || (m = new RegExp(`DMG received by enemy targets[^.]*? by ${NUM}`, "i").exec(sen)) || (m = new RegExp(`DMG received increases by ${NUM}`, "i").exec(sen)) || (m = new RegExp(`Vulnerability[^.]*?${NUM}`, "i").exec(sen))) { add(out.squad, "dmg", pctOf(m, 1, stars) * KIT_ASSUMED.uptime); done("enemy vulnerability"); }
       if ((m = new RegExp(`DEF (?:gets )?(?:reduced|decreases|is reduced) by ${NUM}`, "i").exec(sen)) || (m = new RegExp(`ignores? ${NUM} of the (?:enemy|target)[^.]*DEF`, "i").exec(sen)) || (m = new RegExp(`reduces? (?:the )?(?:enemy's |enemies' )?DEF by ${NUM}`, "i").exec(sen))) { add(out.squad, "dmg", pctOf(m, 1, stars) * 0.5 * KIT_ASSUMED.uptime); done("DEF reduction"); }
-      // Allies act sooner.
-      if (/immediately take action|take action immediately|immediately acts?/i.test(sen) && /ally|unit|target|Bondmate|teammate/i.test(sen) && !/enemy target|Mind Control|causes them/i.test(sen)) { P.advance = Math.max(P.advance ?? 0, Math.min(KIT_ACTIONS.advanceMax, KIT_ACTIONS.advanceShare)); done("fights as: an ally acts sooner"); }
-      else if ((m = new RegExp(`(?:action )?advances?(?: [a-z' ]+)? action by ${NUM}`, "i").exec(sen)) || (m = new RegExp(`action advances by ${NUM}`, "i").exec(sen))) {
+      // Allies act sooner. A fielded summon's own extra turn or action advance is not that (defect 2: Evey's extra
+      // turn was played as an advance for an ally, and is now a turn Evey takes).
+      const paced = summonPace(sen, fielded);
+      if (!paced && /immediately take action|take action immediately|immediately acts?/i.test(sen) && /ally|unit|target|Bondmate|teammate/i.test(sen) && !/enemy target|Mind Control|causes them/i.test(sen)) { P.advance = Math.max(P.advance ?? 0, Math.min(KIT_ACTIONS.advanceMax, KIT_ACTIONS.advanceShare)); done("fights as: an ally acts sooner"); }
+      else if (!paced && ((m = new RegExp(`(?:action )?advances?(?: [a-z' ]+)? action by ${NUM}`, "i").exec(sen)) || (m = new RegExp(`action advances by ${NUM}`, "i").exec(sen)))) {
         if (toSquad || !/own|their|its|self/i.test(sen)) { P.advance = Math.max(P.advance ?? 0, Math.min(KIT_ACTIONS.advanceMax, pctOf(m, 1, stars) * KIT_ACTIONS.advanceShare)); done("fights as: action advance for an ally"); }
-        else { add(out.self, "spd", pctOf(m, 1, stars) * 0.5); done("action advance"); }
+        else { add(out.self, "spd", pctOf(m, 1, stars) * 0.5); done("action advance", "self"); }
       }
       if (/extra turn/i.test(sen) && !/(ally|teammate|Archetype|target)/i.test(sen)) { selfBuff = true; line.effect = "extra turn"; }
-      else if (/extra turn/i.test(sen)) { P.advance = Math.max(P.advance ?? 0, Math.min(KIT_ACTIONS.advanceMax, KIT_ACTIONS.advanceShare)); done("fights as: an ally gets an extra turn"); }
+      else if (!paced && /extra turn/i.test(sen)) { P.advance = Math.max(P.advance ?? 0, Math.min(KIT_ACTIONS.advanceMax, KIT_ACTIONS.advanceShare)); done("fights as: an ally gets an extra turn"); }
       // Energy for allies.
       if (/regenerates? .*Energy for|Energy (?:to|for) (?:one|designated|all|on-field|an?) ally|regenerates Energy by/i.test(sen)) { P.energyGive = Math.max(P.energyGive ?? 0, KIT_ACTIONS.energyGive); done("fights as: Energy for allies"); }
       // Survival.
-      if (/Shield/i.test(sen) && /(provides?|grants?|gains?|applies)/i.test(sen)) { if (toSquad || /allies|on-field|ally/i.test(sen)) { P.shield = KIT_ACTIONS.shield; done("fights as: shields the squad"); } else { once("shield", out.self, "mit", 0.12); done("shields"); } }
+      // A Shield a fielded summon gives on its own action ('When "Souldragon" takes action, … provides all on-field
+      // allies with a Shield') is the summon's, and no summon gives one: NOT PLAYED. It does not become a Shield its
+      // owner gives on the owner's turns. (Healing in a summon's sentence still does: unchanged here.)
+      if (/Shield/i.test(sen) && /(provides?|grants?|gains?|applies)/i.test(sen)) {
+        if (toSquad || /allies|on-field|ally/i.test(sen)) { if (!summonOwn) { P.shield = KIT_ACTIONS.shield; done("fights as: shields the squad"); } }
+        else { once("shield", out.self, "mit", 0.12); done("shields", "self"); }
+      }
       if (/restores? HP|heals?|Healing/i.test(sen) && /(all|on-field|allies|ally)/i.test(sen)) { P.heal = KIT_ACTIONS.heal; done("fights as: heals the squad"); }
       if ((m = new RegExp(`DMG taken (?:is )?(?:reduced|decreases?) by ${NUM}`, "i").exec(sen)) || (m = new RegExp(`DMG Mitigation (?:increases )?by ${NUM}`, "i").exec(sen))) buff(m[0], "mit", pctOf(m, 1, stars) * KIT_ASSUMED.uptime, "DMG reduction");
       // Their own Follow-Up ATKs are part of their strength.
       if (/Follow-Up ATK/i.test(sen) && /(launch|uses?|deals?|triggers?)/i.test(sen) && !/considered as/i.test(sen)) { selfBuff = true; line.effect = line.effect ? `${line.effect}; Follow-Up ATK` : "Follow-Up ATK"; }
-      // Named summons.
-      if ((m = /summons? (?:a |an |the )?"?([A-Z][\w'•★ -]{2,30}?)"?(?: to the field| on the field|[,.]| with| that| and| in| when|$)/.exec(sen)) && !/Aha|Astral Express/.test(m[1])) {
-        const nm = m[1].trim();
-        if (!out.summons.some((x) => x.name === nm)) out.summons.push({ name: nm, share: KIT_ASSUMED.summonShare[Math.min(3, stars - 1)], note: `${name}'s summon` });
-        done(`summons ${nm}`);
-      }
+      // Named summons: the sentence that brings one in.
+      for (const s of fielded) if (s.ability === a.name && s.sentence === sen) done(`summons ${s.name}`);
       // More team-wide wording.
       if ((m = new RegExp(`(?:ally squad(?:'s| members)?|all allies'?)[^.]*?(?:gain|Lucky Strike Rate (?:increases )?by) ${NUM}(?: Lucky Strike Rate)?`, "i").exec(sen)) && /Lucky Strike Rate/i.test(sen) && !/Aha/i.test(sen)) { add(out.squad, "lucky", pctOf(m, 1, stars) * KIT_ASSUMED.uptime); done("squad Lucky Strike Rate"); }
       if ((m = new RegExp(`Lucky Strike DMG (?:increases )?by \\(?${NUM}`, "i").exec(sen)) && SQUAD.test(sen) && !/Aha/i.test(sen)) { add(out.squad, "luckyDmg", pctOf(m, 1, stars) * KIT_ASSUMED.uptime); done("squad Lucky Strike DMG"); }
@@ -162,9 +208,6 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
       if ((m = new RegExp(`[Rr]ecords (?:\\()?${NUM}[^.]*?of the non-True DMG dealt by the ally squad`, "i").exec(sen))) { add(out.squad, "dmg", pctOf(m, 1, stars) * 0.5); done("releases recorded squad DMG"); }
       if (/will not take fatal damage|not get knocked down|preventing them from actively attacking|Mind Controls?/i.test(sen)) { once("protect", out.squad, "mit", 0.08); done("protects the squad / disables enemies"); }
       if (/Dispels? \d+ debuff/i.test(sen) && /allies|ally/i.test(sen)) { add(out.squad, "mit", 0.02); done("dispels debuffs"); }
-      if ((m = /[Ss]ummon(?:s|ing) (?:the )?(?:memosprite )?"?([A-Z][\w'•★ -]{2,30}?)"?(?: to the field| on the field|[,.]| with| that| and| in| when|$)/.exec(sen)) && !/Aha|Astral Express/.test(m[1]) && !out.summons.some((x) => x.name === m![1].trim())) {
-        out.summons.push({ name: m[1].trim(), share: KIT_ASSUMED.summonShare[Math.min(3, stars - 1)], note: `${name}'s summon` }); done(`summons ${m[1].trim()}`);
-      }
       // A designated ally ("Debt Collector", "The Beatified", "Bondmate", "Aesthetic Archetype"…): one ally's buff ≈ a third for the squad.
       if (line.status === "other" && (m = new RegExp(`(?:Designates|turns|makes|designated|becomes?)[^.]*?(?:increases|increasing) (?:their |its |the target's )?(SPD|CRIT DMG|ATK|DMG dealt)[^.]*?by ${NUM}`, "i").exec(sen))) {
         const v = /%/.test(m[2]) ? pctOf(m, 2, stars) : starValue(m[2], stars) / 100;
@@ -172,19 +215,25 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
         done(`a designated ally's ${m[1]}`);
       }
       // How the kit fights (battle engine): the shape of the character's own damage and reactions.
-      const fights = (what: string) => { line.effect = line.effect ? `${line.effect}; fights as: ${what}` : `fights as: ${what}`; if (line.status === "other") line.status = "modelled"; };
+      const fights = (what: string) => { line.effect = line.effect ? `${line.effect}; fights as: ${what}` : `fights as: ${what}`; if (line.status === "other") line.status = "modelled"; (line.parts ??= []).push({ effect: `fights as: ${what}`, reach: "profile" }); };
       const types = a.types.join(" ");
       // "…to all enemy targets except the primary target" is not an attack on all enemies (fight/targets.ts, "others").
       const dealsToAll = (/(?:Deals?|dealing|deal) [^.]*(?:to all enem|to all enemy targets|all enemies)/i.test(sen) || /attacks all enemies/i.test(sen)) && !namesOthers(sen);
-      if (dealsToAll) { if (/Ultimate/i.test(types)) { out.ultAoe = true; fights("Ultimate hits all enemies"); } else if (/Skill|Basic ATK|Talent|Follow-Up/i.test(types)) { P.aoe = true; fights("hits all enemies"); } }
-      if (/\bDoT\b|Wind Shear|\bShock\b|\bBurn\b|\bBleed\b|Arcana/.test(sen) && /(deal|take|inflict|at the start of each turn|trigger)/i.test(sen)) { P.dot = { ...KIT_ACTIONS.dot }; fights("DoT"); }
-      if (/Follow-Up ATK/i.test(sen) && /(launch|uses?|deals?|triggers?|Charge)/i.test(sen) && !/considered as/i.test(sen)) { P.followUp = { ...KIT_ACTIONS.followUp }; fights("Follow-Up ATK"); }
-      if ((/Counter(?! King)/.test(sen) && /(launch|deal|use|trigger)/i.test(sen)) || /after being attacked[^.]*deals?/i.test(sen)) { P.counter = { ...KIT_ACTIONS.counter, rule: counterRuleAt(counterRuleOf(sen, a.effect), place) }; fights("Counter"); }
-      if (/stack/i.test(sen) && /(each stack|per stack|for (?:each|every) stack|stack(?:s|ing|able)? up to|stacks? (?:of|increases))/i.test(sen) && /(DMG|multiplier|ATK|CRIT|Strength)/i.test(sen) && !SQUAD.test(sen)) { P.ramp = { ...KIT_ACTIONS.ramp }; fights("stacks build up"); }
-      if (/Toughness|Weakness Break|Super Break|Break DMG/i.test(sen) && !/ignores Weakness Types and reduces/i.test(sen) || /ignores Weakness Types/i.test(sen)) { P.breaker = KIT_ACTIONS.breaker; fights("breaks Toughness faster"); }
-      if (/consumes? (?:HP|[\d.%/]+ of (?:their|his|her|its|this unit's)?\s*(?:current |Max )?HP)|consumes HP equal/i.test(sen) && !/allies?' HP|on-field ally teammates/i.test(sen)) { P.hpCost = KIT_ACTIONS.hpCost; fights("spends own HP for DMG"); }
-      if (/"?Execut/i.test(sen)) { P.execute = KIT_ACTIONS.execute; fights("executes weak enemies"); }
-      if (/Taunt|more likely to be attacked|chance of being attacked/i.test(sen) && !/enem(?:y|ies) (?:is|are) Taunt/i.test(sen)) { P.taunt = true; fights("draws attacks"); }
+      if (dealsToAll && !summonOwn) { if (/Ultimate/i.test(types)) { out.ultAoe = true; fights("Ultimate hits all enemies"); } else if (/Skill|Basic ATK|Talent|Follow-Up/i.test(types)) { P.aoe = true; fights("hits all enemies"); } }
+      if (!summonOwn && /\bDoT\b|Wind Shear|\bShock\b|\bBurn\b|\bBleed\b|Arcana/.test(sen) && /(deal|take|inflict|at the start of each turn|trigger)/i.test(sen)) { P.dot = { ...KIT_ACTIONS.dot }; fights("DoT"); }
+      // A Follow-Up ATK or Counter the sentence gives to the summon by name is the summon's one action path (its listed
+      // damage, or the single ASSUMED share when the page lists none): the owner does not get a generic one as well.
+      const summonActs = summonOwn || namesSummon(sen, fielded);
+      if (!summonActs && /Follow-Up ATK/i.test(sen) && /(launch|uses?|deals?|triggers?|Charge)/i.test(sen) && !/considered as/i.test(sen)) { P.followUp = { ...KIT_ACTIONS.followUp }; fights("Follow-Up ATK"); }
+      // 'a "Mark of Counter"' is the name of a state (Clara's page: Svarog marks enemies with it), not a Counter the
+      // character launches. Stage 1 read "All Marks of Counter will be removed after this Skill is used" as one.
+      const counterText = sen.replace(/"?Marks? of Counter[.,]?"?/g, "the mark");
+      if (!summonActs && ((/Counter(?! King)/.test(counterText) && /(launch|deal|use|trigger)/i.test(counterText)) || /after being attacked[^.]*deals?/i.test(sen))) { P.counter = { ...KIT_ACTIONS.counter, rule: counterRuleAt(counterRuleOf(sen, a.effect), place) }; fights("Counter"); }
+      if (!summonOwn && /stack/i.test(sen) && /(each stack|per stack|for (?:each|every) stack|stack(?:s|ing|able)? up to|stacks? (?:of|increases))/i.test(sen) && /(DMG|multiplier|ATK|CRIT|Strength)/i.test(sen) && !SQUAD.test(sen)) { P.ramp = { ...KIT_ACTIONS.ramp }; fights("stacks build up"); }
+      if (!summonOwn && (/Toughness|Weakness Break|Super Break|Break DMG/i.test(sen) && !/ignores Weakness Types and reduces/i.test(sen) || /ignores Weakness Types/i.test(sen))) { P.breaker = KIT_ACTIONS.breaker; fights("breaks Toughness faster"); }
+      if (!summonOwn && /consumes? (?:HP|[\d.%/]+ of (?:their|his|her|its|this unit's)?\s*(?:current |Max )?HP)|consumes HP equal/i.test(sen) && !/allies?' HP|on-field ally teammates/i.test(sen)) { P.hpCost = KIT_ACTIONS.hpCost; fights("spends own HP for DMG"); }
+      if (!summonOwn && /"?Execut/i.test(sen)) { P.execute = KIT_ACTIONS.execute; fights("executes weak enemies"); }
+      if (!summonOwn && /Taunt|more likely to be attacked|chance of being attacked/i.test(sen) && !/enem(?:y|ies) (?:is|are) Taunt/i.test(sen)) { P.taunt = true; fights("draws attacks"); }
       // "True DMG equal to X% of the original DMG" on the squad's hits is applied below from the move reader.
       if (line.status === "other" && /True DMG equal to [\d.%/]+ of the original DMG/i.test(sen) && !/\bHeight\b|"Summon" Bond/.test(sen)) { line.status = "modelled"; line.effect = "extra True DMG as a share of the hit"; }
       // Elation mechanics run in the Elation engine (elation.ts).
@@ -197,7 +246,7 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
     }
   }
   // A Zone or mark that adds True DMG to every hit of the squad: that share more DMG dealt (moves.ts reads the number).
-  if (place !== "bench") { const sh = moveSet(info, stars, place, cost).share; if (sh?.squad) add(out.squad, "dealt", sh.squad); }
+  if (place !== "bench") { const sh = moveSet(info, stars, place, cost, name).share; if (sh?.squad) add(out.squad, "dealt", sh.squad); }
   return out;
 }
 

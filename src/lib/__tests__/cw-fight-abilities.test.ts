@@ -242,8 +242,11 @@ describe('"all other targets" is not "adjacent" (defect 9)', () => {
   });
 
   it("the fixture pages: Evernight's Dew reaches every other enemy, and a rider on an unlisted Ultimate is not played as the Ultimate", () => {
+    // Corrected for defect 2: the three hits were expected in Evernight's own turn move. They are Evey's (her
+    // memosprite's) skills; the wording under test, "other enemy targets", is read the same there.
     const ever = profileFor(STAGE2_PACK, "Evernight", 1, "off", 1);
-    expect(ever.moves!.turn!.map((h) => h.target)).toEqual(["one", "one", "others"]);
+    expect(ever.moves!.turn!.map((h) => [h.target, h.stat])).toEqual([["one", "ATK"]]); // the typical attack: her page lists no move of her own
+    expect(ever.summons![0].abilities.filter((a) => a.path === "helper").flatMap((a) => a.effects).flatMap((x) => (x.kind === "hits" ? x.hits.map((h) => h.target) : []))).toEqual(["one", "one", "others"]);
     // Feixiao's page lists only what each hit of her Ultimate adds "to all enemy targets except the primary target".
     // Stage 1 played that as the whole Ultimate, on all enemies. It rides on hits the page does not list: not played.
     const fei = profileFor(STAGE2_PACK, "Feixiao", 1, "on", 3);

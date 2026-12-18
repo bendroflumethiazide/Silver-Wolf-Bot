@@ -5,7 +5,8 @@ import { useMemo, useState } from "react";
 import { abilityCard } from "@/lib/currencywars/abilities";
 import { bondsOf } from "@/lib/currencywars/bonds";
 import { coverageOf, COUNT_RULE, countSentences, LABEL, type Play, type View } from "@/lib/currencywars/coverage";
-import { kitScale, profileFor, profileSummary } from "@/lib/currencywars/profiles";
+import { infoOf } from "@/lib/currencywars/fight/squad";
+import { kitScale, profileOf, profileSummary, typicalMoves } from "@/lib/currencywars/profiles";
 import type { CwPack } from "@/lib/currencywars/sim";
 import { cx, Panel } from "../ui";
 import { AbilityTags } from "./CharacterCard";
@@ -18,10 +19,11 @@ const TONE: Record<Play, string> = {
 
 function PositionAudit({ pack, view }: { pack: CwPack; view: View }) {
   const { owner, place, stars, cost } = view;
-  const info = pack.info?.[owner];
+  // As the fight reads the character (a summoned one has no page of their own: fight/squad.ts infoOf).
+  const info = infoOf(pack, owner);
   const card = abilityCard(info, place, cost);
-  const fights = profileSummary(profileFor(pack, owner, stars, place, cost));
-  const scale = kitScale(pack, owner, stars, place, cost);
+  const fights = profileSummary(profileOf(info, owner, stars, place, cost, typicalMoves(pack)));
+  const scale = kitScale(pack, owner, stars, place, cost, info);
   return (
     <section>
       <h4 className="mb-1 flex flex-wrap items-center gap-2 text-xs font-semibold">
@@ -69,9 +71,9 @@ export function RosterAudit({ pack }: { pack: CwPack }) {
         {(Object.keys(LABEL) as Play[]).map(s => <span key={s} className={TONE[s]}>{record.counts[s]} {LABEL[s]}</span>)}
       </div>
       <ul className="space-y-1.5">
-        {shown.map(({ owner, cost, views, missing }) => {
+        {shown.map(({ owner, cost, views, missing, via }) => {
           const counts = countSentences(views.flatMap(v => v.sentences));
-          const cards = views.map(v => abilityCard(pack.info?.[owner], v.place, v.cost));
+          const cards = views.map(v => abilityCard(infoOf(pack, owner), v.place, v.cost));
           return (
             <li key={owner} className="rounded-lg border border-white/10 bg-black/20">
               <button type="button" onClick={() => setOpen(open === owner ? null : owner)} aria-expanded={open === owner} className="flex w-full flex-wrap items-center gap-2 px-2 py-1.5 text-left text-xs">
@@ -84,7 +86,8 @@ export function RosterAudit({ pack }: { pack: CwPack }) {
                 <Check ok={bondsOf(pack, owner).length > 0} label="Bonds" />
                 <span className="ml-auto text-muted">{missing ?? `${counts.played} played · ${counts.partial} partly · ${counts["not-played"]} not played`}</span>
               </button>
-              {open === owner && views.length > 0 && <div className="space-y-3 border-t border-white/10 px-2 py-2">
+              {open === owner && (views.length > 0 || !!via) && <div className="space-y-3 border-t border-white/10 px-2 py-2">
+                {via && <p className="text-[11px] text-muted">{via}</p>}
                 {views.map(v => <PositionAudit key={v.id} pack={pack} view={v} />)}
               </div>}
             </li>

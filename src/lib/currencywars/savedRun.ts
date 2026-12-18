@@ -55,19 +55,29 @@ const cause = z.enum(["fall", "Time Assassin", "Caught in Recollection"]);
  */
 const id = n.int().positive(), name = str.min(1);
 const counterEvent = z.object({ from: name, to: name, effect: name, attack: id, answers: id, stacks: id });
+/**
+ * The two event kinds a character's own summons write (3.0 stage 2, fight/summons.ts). "summon": who brings whom in.
+ * "resource": whose turn or skill changes which holder's points, by how many (negative: used up) and to what total.
+ * "dismiss" has the shape of "summon": the owner who was knocked down and the summon that disappears.
+ * A timeline written before them has none of these and loads as before.
+ */
+const summonEvent = z.object({ from: name, to: name, text: name });
+const resourceEvent = z.object({ from: name, to: name, text: name, amount: n.int(), stacks: n.int().nonnegative() });
 const timeline = z.object({
   units: z.array(z.object({
     id: str, name: str, side: z.enum(["ally", "enemy"]), maxHp: n.nonnegative(), initialHp: opt,
     cost: opt, stars: count.max(4).optional(), place: z.enum(["on", "off"]).optional(), idle: flag,
     boss: flag, elite: flag, phases: count.max(3).optional(), wave: opt,
     // `scripted` is what 2.0.1 wrote on Aha. Nothing reads it; it is kept so that an old report loads as it was stored.
-    summon: z.object({ emoji: str, bond: str, spd: n, note: text, once: text, scripted: flag }).optional(),
+    summon: z.object({ emoji: str, bond: str, spd: n, note: text, once: text, scripted: flag, owner: text, kind: z.enum(["memosprite", "summon"]).optional() }).optional(),
   })).min(1),
   events: z.array(z.object({
-    t: n.nonnegative(), kind: z.enum(["squadDamage", "collision", "rail", "quintet", "hit", "fall", "revive", "kill", "phase", "wave", "ultimate", "end", "aha", "elation", "punchline", "banger", "dispel", "laughter", "ore", "boon", "mmr", "heal", "shield", "break", "counter"]),
+    t: n.nonnegative(), kind: z.enum(["squadDamage", "collision", "rail", "quintet", "hit", "fall", "revive", "kill", "phase", "wave", "ultimate", "end", "aha", "elation", "punchline", "banger", "dispel", "laughter", "ore", "boon", "mmr", "heal", "shield", "break", "counter", "summon", "resource", "dismiss"]),
     from: text, to: text, amount: opt, text, lucky: flag, punchline: opt, mmr: opt, av: opt, seq: opt,
     effect: text, attack: opt, cause: cause.optional(), waived: opt, fuel: opt, wearer: text, stacks: opt, answers: opt,
-  }).refine((e) => e.kind !== "counter" || counterEvent.safeParse(e).success)).min(1),
+  }).refine((e) => e.kind !== "counter" || counterEvent.safeParse(e).success)
+    .refine((e) => (e.kind !== "summon" && e.kind !== "dismiss") || summonEvent.safeParse(e).success)
+    .refine((e) => e.kind !== "resource" || resourceEvent.safeParse(e).success)).min(1),
   end: n.nonnegative(), limit: n.nullable(), won: bool, kills: count, turns: z.array(z.object({ t: n, id: str })).optional(),
   effects: z.array(z.object({ id: str, path: str, owner: str, source: str })).optional(),
   penalties: z.array(z.object({ t: n, cause, amount: n, actor: text, waived: opt, reason: text })).optional(),
