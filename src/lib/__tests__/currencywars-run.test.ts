@@ -36,6 +36,7 @@ import { advise, adviceEffect, outlook, outlookScore, teamLab } from "../currenc
 import { createRng } from "../warp/simulator";
 // Shared fixtures (moved to fixtures/cw/packs.ts unchanged, so other test files can use them).
 import { at47, autoplay, ENV, EQUIP, fa, fe, OPP, P47, PACK, playFull47, STR, STRAT, u47, waves5 } from "./fixtures/cw/packs";
+import { SCENARIOS, SP } from "./fixtures/cw/scenarios";
 
 const KAFKA = `{{Currency Wars Character Infobox
 |name           = Kafka
@@ -414,6 +415,30 @@ describe("battle engine: the fight decides the result", () => {
     expect(ended(spent)).toEqual([0, "end", true]);
     expect(spent.end).toBe(lastFall.t);
     expect(spent.end).toBeGreaterThan(140 - spent.penalty);
+  });
+  it("after a won fight, Surplus Value and Cost Control pay for the Action Value the clock shows, penalties included (defect 4)", () => {
+    // A 1-star Welt alone in front of two 3-star healers at A3: he falls once (−35) and the fight is still won.
+    const unit = (uid: number, name: string, stars: 1 | 2 | 3) => ({ uid, name, cost: SP.characters.find((c) => c.name === name)!.cost, stars, items: [] as string[] });
+    const pad = <T,>(list: T[], n: number): (T | null)[] => [...list, ...Array<null>(n).fill(null)].slice(0, n);
+    const rule = (name: string) => ({ name, effect: "", rarity: "Silver" as const, planes: [1, 2, 3] });
+    const s: RunState = {
+      ...SCENARIOS.find((x) => x.name === "main-combat-p1")!.state(), seed: "settle:2", rank: "A3-1", plane: 0, node: 3, hp: 50, gold: 50,
+      on: pad([unit(1, "Welt", 1)], 4), off: pad([unit(2, "Natasha", 3), unit(3, "Luocha", 3)], 6), strategies: [rule("Surplus Value"), rule("Cost Control")],
+    };
+    const after = battle(s, SP);
+    const report = after.last!, tl = report.timeline!;
+    // Worked out from the event list alone.
+    const penalty = tl.events.reduce((n, e) => n + (e.av ?? 0), 0);
+    expect([tl.won, tl.limit, penalty, tl.events.filter((e) => e.kind === "fall").length]).toEqual([true, 300, 35, 1]);
+    const left = tl.limit! - tl.end - penalty;
+    const gold = Math.min(4, Math.floor(left / 30)), hp = Math.min(8, Math.floor(left / 10));
+    // 2.0.1 paid for limit − end, as if the killing blow had cost nothing: 3 gold and 8 HP here.
+    expect([gold, hp]).toEqual([2, 6]);
+    expect([Math.min(4, Math.floor((tl.limit! - tl.end) / 30)), Math.min(8, Math.floor((tl.limit! - tl.end) / 10))]).toEqual([3, 8]);
+    const earned = report.gold.base + report.gold.streak + report.gold.interest + report.gold.drops;
+    expect(after.gold).toBe(s.gold + earned + gold);
+    expect(after.hp).toBe(s.hp - report.hpLost + hp);
+    expect(after.log.some((l) => l === `Surplus Value: +${gold} gold.`)).toBe(true);
   });
   it("sustain protects the clock: mitigation and shields mean fewer knock-downs", () => {
     const foes = () => [fe("Brute", 1e6, { atk: 700, spd: 250 })];

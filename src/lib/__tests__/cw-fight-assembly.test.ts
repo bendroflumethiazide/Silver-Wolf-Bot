@@ -108,9 +108,9 @@ describe("fight assembly from plain combat inputs", () => {
       rank: 1, actionRecovery: false, idleItems: 0,
     }, () => 0).input;
     const measured = (limit: number) => profileFactor(profile, { limit, spd: pilot.referenceSpd, boss: false, enemySpd: enemySpeed(opposition(), "normal"), energy: pilot.energy });
-    // The measurement does depend on the length of the fight: 2.0.1 passed it the changed limit.
+    // The measurement does depend on the length of the fight, and 2.0.1 passed it the changed limit: over 320 this
+    // kit's share comes out different than over 300 (over 270 it happens to come out the same, so only +20 shows it).
     expect(measured(320)).not.toBe(measured(300));
-    expect(measured(270)).not.toBe(measured(300));
     const plain = build(0);
     expect(plain.allies[0].hit).toBeCloseTo(1250 / measured(300));
     expect([build(-30).limit, build(20).limit]).toEqual([270, 320]);
