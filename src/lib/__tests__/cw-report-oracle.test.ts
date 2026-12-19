@@ -1009,7 +1009,9 @@ const sources = (report: BattleReport, key: "gold" | "hp") => report.payments!.f
  *   never go below zero or above the most their kit allows.
  * - A Follow-Up ATK after an Ultimate follows a cast by a character its kit allows (On-Field, another or its owner), at
  *   most the stated number of times per caster between two Ultimates of its owner. Its hits are one per enemy standing
- *   and one more per stated number of points it used up.
+ *   and one more per stated number of points it used up. Added with the fourth review of task 8: a kit may list
+ *   several of them, each through its own effect and with its own count per caster; and a count the kit marks as kept
+ *   (its row has no sentence that gives it back) never starts again, whatever its owner casts.
  * - A Zone's Additional DMG follows each turn move or Ultimate of a character once the Zone is on: one attack per
  *   attack, at most one hit per enemy that attack reached, each on the one of them with the most HP at that moment.
  * - "DoTs deal N% at once": as many hits as DoTs are on standing enemies (one per attack of a character with a DoT,
@@ -1070,7 +1072,7 @@ function checkClauses(label: string, input: Stage2Record["input"], tl: Timeline)
   const charged = new Map(kits.flatMap((k) => (k.p.abilities ?? []).filter((a) => a.spend && a.target?.main === "mark").map((a) => [effectId(k.id, a), { owner: k.id, key: `${k.id}|${a.target!.mark}`, spend: a.spend! }] as const)));
   const afterUlt = new Map(kits.flatMap((k) => (k.p.abilities ?? []).filter((a) => a.trigger.on === "ally-ultimate" && a.path === "follow-up").map((a) => {
     const counted = a.effects.flatMap((x) => (x.kind === "hits" ? x.hits : [])).find((h) => h.per?.mode === "spent");
-    return [effectId(k.id, a), { owner: k.id, scope: a.trigger.scope, onField: !!a.conditions?.some((c) => c.kind === "actor-place" && c.place === "on"), perActor: a.caps?.perActor, spends: a.spends, per: counted?.per, hits: a.effects.flatMap((x) => (x.kind === "hits" ? x.hits : [])) }] as const;
+    return [effectId(k.id, a), { owner: k.id, scope: a.trigger.scope, onField: !!a.conditions?.some((c) => c.kind === "actor-place" && c.place === "on"), perActor: a.caps?.perActor, kept: !!a.caps?.perActorKept, spends: a.spends, per: counted?.per, hits: a.effects.flatMap((x) => (x.kind === "hits" ? x.hits : [])) }] as const;
   })));
   const zones = new Map(kits.flatMap((k) => (k.p.abilities ?? []).filter((a) => a.path === "additional").map((a) => [effectId(k.id, a), k.id] as const)));
   const bursters = new Map(kits.flatMap((k) => (k.p.moves?.ultAfter ?? []).flatMap((x) => (x.kind === "dot-burst" ? [[k.id, x.share] as const] : []))));
@@ -1122,8 +1124,8 @@ function checkClauses(label: string, input: Stage2Record["input"], tl: Timeline)
     if (e.kind === "wave") { wave++; for (const key of markRule.keys()) unsettled.add(key); return; }
     if (e.kind === "ultimate" && e.from) {
       cast = { from: e.from, t: e.t }; lastUlt.set(e.from, at);
-      // The owner's own Ultimate gives every caster their uses back.
-      for (const [id, x] of afterUlt) if (x.owner === e.from) launchedFor.set(id, new Map());
+      // The owner's own Ultimate gives every caster their uses back, except for a count the kit keeps.
+      for (const [id, x] of afterUlt) if (x.owner === e.from && !x.kept) launchedFor.set(id, new Map());
       return;
     }
     if (bm) {
@@ -1823,8 +1825,12 @@ describe("Counters against an independent reading of the events (stage 2)", () =
       // Third review. Nothing at the first Ultimate (no DoT was on an enemy before it); three at the second: the page's
       // own from the turn before and two of the other character, and not the one that Ultimate's own attack applied.
       "s2-damage-zone-dot-page": { ...none, bursts: 3 },
+      // Fourth review. Four Ultimates of the other character, the owner's own after the third: the first row's
+      // Follow-Up ATK after the first, second and fourth (two per character, given back by the owner's Ultimate), the
+      // second row's after the first three (three per character, never given back).
+      "s2-damage-two-ultimate-follow-ups": { ...none, afterUltimate: 6 },
     });
-    expect(seen).toEqual({ marks: 12, charged: 3, afterUltimate: 5, rockets: 12, zone: 9, bursts: 8, trueDmg: 8, tallies: 12, stacks: 7, counters: 14, rowCounters: 21, rowFollowUps: 19, cut: 6 });
+    expect(seen).toEqual({ marks: 12, charged: 3, afterUltimate: 11, rockets: 12, zone: 9, bursts: 8, trueDmg: 8, tallies: 12, stacks: 7, counters: 14, rowCounters: 21, rowFollowUps: 19, cut: 6 });
   });
 
   it("refuses a record whose mark, points, Follow-Up ATK, Zone hit, DoT, True DMG, tally or stack is not what the events before it give (task 8)", () => {
@@ -1851,6 +1857,23 @@ describe("Counters against an independent reading of the events (stage 2)", () =
     twice.fight.events = twice.fight.events.filter((e) => !(e.kind === "ultimate" && e.from === "a3"));
     for (const e of twice.fight.events) if (e.kind === "ultimate" && e.from === "a1") e.from = "a0";
     expect(() => clauses(twice)).toThrow(/Caster's Ultimates have launched it 2 time\(s\) already/);
+    // Fourth review: two rows that each launch one. The record as played is accepted. The first row's launch after
+    // the fourth Ultimate written as the second row's: that row's three for Caster are used up and nothing gives them
+    // back (a reading that starts every count again with the owner's Ultimate at 300 would accept it).
+    expect(() => clauses(whole("s2-damage-two-ultimate-follow-ups"))).not.toThrow();
+    const kept = whole("s2-damage-two-ultimate-follow-ups");
+    for (const e of hitsOf(kept, "a1:follow-up").filter((x) => x.t === 400)) e.effect = "a1:follow-up:2";
+    expect(() => clauses(kept)).toThrow(/Caster's Ultimates have launched it 3 time\(s\) already/);
+    // The second row's launch after the first Ultimate written as the first row's: two launches of that row for one
+    // cast, and the cast at 200 is then one more than its two per character.
+    const merged = whole("s2-damage-two-ultimate-follow-ups");
+    for (const e of hitsOf(merged, "a1:follow-up:2").filter((x) => x.t === 100)) e.effect = "a1:follow-up";
+    expect(() => clauses(merged)).toThrow(/Caster's Ultimates have launched it 2 time\(s\) already/);
+    // The first row's count is given back by its owner's Ultimate: without that cast in the record, its launch after
+    // the fourth Ultimate is a third for Caster.
+    const never = whole("s2-damage-two-ultimate-follow-ups");
+    never.fight.events = never.fight.events.filter((e) => !(e.kind === "ultimate" && e.from === "a1"));
+    expect(() => clauses(never)).toThrow(/Caster's Ultimates have launched it 2 time\(s\) already/);
     // (A rocket that deals nothing, so that no enemy's HP and no later Zone hit moves with it.)
     const long = whole("s2-damage-ultimate-follow-up"); const salvo = hitsOf(long, "a3:follow-up"); const rocket = salvo.filter((e) => e.attack === salvo[0].attack).at(-1)!;
     long.fight.events.splice(long.fight.events.indexOf(rocket) + 1, 0, { ...rocket, amount: 0 });

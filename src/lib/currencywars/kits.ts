@@ -23,7 +23,7 @@ import { elationPageOf, elationPlayedSentences } from "./elation";
 import { namesSummon, readSummons, summonBondRow, summonPace, summonRows, SUMMONS_ASSUMED, type SummonKind } from "./fight/summons";
 import { namesOthers } from "./fight/targets";
 import { readTeamEffects, type TeamReading } from "./fight/teamEffects";
-import { conditionalHit, ENEMY_HP_HIT } from "./fight/damageAbilities";
+import { conditionalHit, ENEMY_HP_HIT, uncountedHit } from "./fight/damageAbilities";
 import { counterRuleAt, counterRuleOf, moveSet, unplayableHit } from "./moves";
 
 export const KIT_ASSUMED = {
@@ -306,12 +306,13 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
       // A move that only reaches all enemies by spending Skill Points (Dan Heng • Imbibitor Lunae's enhanced Basic
       // ATK) does not make the character's attacks hit everyone: a fight has no
       // Skill Points (NOT PLAYED), and until stage 2 the wording alone gave the kit attacks on all enemies.
-      if (dealsToAll && !summonOwn && !/Skill Points?\b/i.test(sen)) { if (/Ultimate/i.test(types)) { out.ultAoe = true; fights("Ultimate hits all enemies", "ultAoe"); } else if (/Skill|Basic ATK|Talent|Follow-Up/i.test(types)) { P.aoe = true; fights("hits all enemies", "aoe"); } }
+      if (dealsToAll && !summonOwn && !/Skill Points?\b/i.test(sen) && !uncountedHit(sen)) { if (/Ultimate/i.test(types)) { out.ultAoe = true; fights("Ultimate hits all enemies", "ultAoe"); } else if (/Skill|Basic ATK|Talent|Follow-Up/i.test(types)) { P.aoe = true; fights("hits all enemies", "aoe"); } }
       // Not a sentence that only makes the DoTs already on an enemy deal damage at once: it applies none, and the fight
       // plays it as what it says (fight/damageAbilities.ts). Until stage 2's damage clauses it gave its owner a generic DoT.
       // Nor a DoT only a typed handler could deal (a Zone's, for each instance of DoT its enemies take), nor one sized
-      // from the HP of the enemy that takes it: both are NOT PLAYED, and no generic DoT stands in for either.
-      if (!summonOwn && !/all the DoTs they currently take will instantly deal/i.test(sen) && !conditionalHit(sen) && unplayableHit(sen) !== ENEMY_HP_HIT && !onlyHpStates(sen, hpStates) && /\bDoT\b|Wind Shear|\bShock\b|\bBurn\b|\bBleed\b|Arcana/.test(sen) && /(deal|take|inflict|at the start of each turn|trigger)/i.test(sen)) { P.dot = { ...KIT_ACTIONS.dot }; fights("DoT", "dot"); }
+      // from the HP of the enemy that takes it, nor one whose count hangs on stacks no fight counts (uncountedHit): all
+      // are NOT PLAYED, and no generic DoT stands in for any of them.
+      if (!summonOwn && !/all the DoTs they currently take will instantly deal/i.test(sen) && !conditionalHit(sen) && !uncountedHit(sen) && unplayableHit(sen) !== ENEMY_HP_HIT && !onlyHpStates(sen, hpStates) && /\bDoT\b|Wind Shear|\bShock\b|\bBurn\b|\bBleed\b|Arcana/.test(sen) && /(deal|take|inflict|at the start of each turn|trigger)/i.test(sen)) { P.dot = { ...KIT_ACTIONS.dot }; fights("DoT", "dot"); }
       // A Follow-Up ATK or Counter the sentence gives to the summon by name is the summon's one action path (its listed
       // damage, or the single ASSUMED share when the page lists none): the owner does not get a generic one as well.
       const summonActs = summonOwn || namesSummon(sen, fielded);
@@ -320,7 +321,8 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
       // character launches. Stage 1 read "All Marks of Counter will be removed after this Skill is used" as one.
       const counterText = sen.replace(/"?Marks? of Counter[.,]?"?/g, "the mark");
       if (!summonActs && ((/Counter(?! King)/.test(counterText) && /(launch|deal|use|trigger)/i.test(counterText)) || /after being attacked[^.]*deals?/i.test(sen))) { P.counter = { ...KIT_ACTIONS.counter, rule: counterRuleAt(counterRuleOf(sen, a.effect), place) }; fights("Counter", "counter"); }
-      if (!summonOwn && /stack/i.test(sen) && /(each stack|per stack|for (?:each|every) stack|stack(?:s|ing|able)? up to|stacks? (?:of|increases))/i.test(sen) && /(DMG|multiplier|ATK|CRIT|Strength)/i.test(sen) && !SQUAD.test(sen)) { P.ramp = { ...KIT_ACTIONS.ramp }; fights("stacks build up", "ramp"); }
+      // Not a sentence whose damage hangs on stacks no fight counts (uncountedHit): no ramp of the simulator's own stands in for it.
+      if (!summonOwn && !uncountedHit(sen) && /stack/i.test(sen) && /(each stack|per stack|for (?:each|every) stack|stack(?:s|ing|able)? up to|stacks? (?:of|increases))/i.test(sen) && /(DMG|multiplier|ATK|CRIT|Strength)/i.test(sen) && !SQUAD.test(sen)) { P.ramp = { ...KIT_ACTIONS.ramp }; fights("stacks build up", "ramp"); }
       if (!summonOwn && (/Toughness|Weakness Break|Super Break|Break DMG/i.test(sen) && !/ignores Weakness Types and reduces/i.test(sen) || /ignores Weakness Types/i.test(sen))) { P.breaker = KIT_ACTIONS.breaker; fights("breaks Toughness faster", "breaker"); }
       // Not the cost of an Ultimate the fight plays with its own cost and its HP-loss tally (fight/damageAbilities.ts):
       // that sentence says what the Ultimate costs, not that every turn spends HP.

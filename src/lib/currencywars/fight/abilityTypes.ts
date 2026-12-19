@@ -133,6 +133,8 @@ export interface AbilityDef {
      * the owner casts their Ultimate ("After X uses Ultimate, resets the trigger count"), and not otherwise.
      */
     perActor?: number;
+    /** With `perActor`: the uses do not come back with the owner's Ultimate, because no sentence of the ability's row resets them. */
+    perActorKept?: boolean;
   };
   /** Used at most once in a fight. */
   once?: boolean;

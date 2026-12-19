@@ -117,6 +117,11 @@ export interface DamagePage {
    * the page states, or NOT PLAYED with the reason. The kit reader's generic Follow-Up ATK does not stand in for it.
    */
   ownsFollowUp?: boolean;
+  /**
+   * "Follow-Up ATK regenerates N Energy" on a page where the move reader launches Follow-Up ATKs of its own from the
+   * page's amounts: each of those gives its owner this much Energy too (moves.ts puts it on them).
+   */
+  followUpEnergy?: number;
   /** What is played, in words, for the character card. */
   notes: string[];
   /** Per sentence of the page (as abilities.ts sentencesOf splits them): what is played of it, or why nothing is. */
@@ -157,7 +162,10 @@ const F = {
   pointPerAttack: rx(String.raw`^After any target in the ally squad attacks, [^,.]+ gains (\d+) ${Q},? up to a max of ${COUNT}\.$`),
   pointsAtEntry: rx(String.raw`^When entering combat, [^,.]+ gains ${COUNT} ${Q}$`),
   spendsAll: rx(String.raw`^When using the Talent's Follow-Up ATK, consumes all ${Q}$`),
-  perPoints: rx(String.raw`^For every (\d+) ${Q} consumed, fires (\d+) extra Rocket, dealing \w+ DMG equal to ${NUM} of [^.]*?${STAT} to one random enemy\.$`),
+  // The hit the points pay for. The page's word for it ("Rocket", or any other) is not part of the form.
+  perPoints: rx(String.raw`^For every (\d+) ${Q} consumed, fires (\d+) extra [^,.]+, dealing \w+ DMG equal to ${NUM} of [^.]*?${STAT} to one random enemy\.$`),
+  // Any damage paid for with points a move consumes, in whatever words: recognised so that no move deals it for nothing.
+  paid: rx(String.raw`^For every (\d+) ${Q} consumed,`),
   zoneOn: /^Activates a Zone and deals\b/,
   zoneHits: rx(String.raw`^After the enemy is hit by an ally squad member's attack, for every 1 target hit, deals 1 instance of \w+ Additional DMG equal to ${NUM} of [^.]*?${STAT} to the target that has the highest HP among the hit targets\.$`),
   // A Zone's DoT for each instance of DoT its enemies take. Recognised so that nothing plays it (DAMAGE_NOT_PLAYED.zoneDot).
@@ -206,8 +214,41 @@ const F = {
  * no generic DoT for one. It is played here with its own trigger where the page gives everything that takes, and is
  * NOT PLAYED otherwise: readDamagePage gives every such sentence a claim that says which (a test holds it to that).
  */
-const CONDITIONAL = [F.zoneHits, F.zoneDot, F.stackExtra, F.perPoints, F.ultFollowUp, F.markFollowUp, F.enhanced, F.patronFollowUp, F.markExtra] as const;
+const CONDITIONAL = [F.zoneHits, F.zoneDot, F.stackExtra, F.perPoints, F.paid, F.ultFollowUp, F.markFollowUp, F.enhanced, F.patronFollowUp, F.markExtra] as const;
 export const conditionalHit = (sentence: string): boolean => CONDITIONAL.some((form) => form.test(sentence));
+
+/**
+ * An additional amount whose occurrence or count hangs on something no fight counts: stacks of a state of the owner's
+ * or of an enemy's, a draw sized from a stat, or the attacks of a character the page designates without saying whom.
+ * No typed handler plays any of these (unlike CONDITIONAL, there is nothing a page could add that would let one), so
+ * the move reader makes no hit of such a sentence and the kit reader no DoT (moves.ts unplayableHit, kits.ts), and the
+ * reason below is what the record says. Until the fourth review of stage 2's damage clauses the reader dealt each of
+ * them without its condition: the first as a hit of every Skill, the second as the kit's DoT for three turns, the
+ * fourth once with every turn move (MOVES_ASSUMED.stackedExtra, removed), the fifth at a tenth of its amount with
+ * every turn move, and the last as the owner's own turn move on every enemy.
+ */
+const UNCOUNTED: readonly [RegExp, (m: RegExpExecArray) => string][] = [
+  // "If this attack reduces "Syzygy" to 0, additionally deals…"
+  [rx(String.raw`^If this attack reduces ${Q} to 0, (?:it )?additionally deals\b`),
+    (m) => `It is dealt only by an attack that brings "${m[1]}" to 0. The fight does not count "${m[1]}", so which attacks do is not known: the amount is in no move and nothing stands in for it.`],
+  // "Then, additionally deals DMG a number of times equal to the number of "Magnetic Scale" stacks, with each hit dealing…"
+  [rx(String.raw`\badditionally deals DMG a number of times equal to the number of ${Q} stacks\b`),
+    (m) => `It is dealt once for each stack of "${m[1]}" its owner holds. The fight does not count "${m[1]}", so how many times is not known: no hit and no DoT is made of it, and nothing stands in for it.`],
+  // "While in the "String Vibration Rock" state, each stack causes the enemy target to take Lightning DoT…"
+  [rx(String.raw`^While in the ${Q} state, each stack causes the enemy target to take\b`),
+    (m) => `A DoT for each stack of "${m[1]}" on the enemy. The fight puts "${m[1]}" on no enemy and counts no stacks of it, so it is never dealt. It is not the kit's ordinary DoT either: that is read from the page's other DoT sentences alone.`],
+  // "For every 5 stack(s), after X uses his Skill to attack, deals 1 instance of … Additional DMG…"
+  [/^For every \d+ stack(?:\(s\)|s)?, after [^,.]+, deals \d+ instance/,
+    () => "It is dealt once for every so many stacks its owner has gathered. The fight does not count those stacks, so how many instances an attack adds, if any, is not known: the amount is in no move and nothing stands in for it."],
+  // "For every 3% Lucky Strike Rate, there is a 1% chance to directly trigger "…," dealing…"
+  [rx(String.raw`^For every \d[\d.]*% [^,.]+, there is a \d[\d.]*% chance to (?:directly )?trigger ${Q},? dealing\b`),
+    (m) => `"${m[1]}" is dealt when a draw comes up whose chance is sized from one of its owner's stats. The fight makes no such draw, and plays no other way a page may give to trigger "${m[1]}", so it is never dealt, and no share of it is added to another move.`],
+  // "After the "Debt Collector" attacks, deals 1 instance of … Additional DMG … to each enemy target hit…"
+  [rx(String.raw`^After the ${Q} attacks, deals \d+ instance(?:\(s\)|s)? of (?:\w+ )?Additional DMG\b`),
+    (m) => `It follows the attacks of the character who is the "${m[1]}", on the enemies that attack hit. The fight designates nobody as the "${m[1]}" (the page says the ability selects its target and not how), so whose attacks set it off is not known: it is in no move, and it is not its owner's own turn move.`],
+];
+/** Why no hit and no DoT is made of this sentence's amount, when its occurrence or count hangs on something the fight does not count. */
+export const uncountedHit = (sentence: string): string | undefined => { for (const [form, why] of UNCOUNTED) { const m = form.exec(sentence); if (m) return why(m); } return undefined; };
 
 /**
  * Why the move reader makes no hit of an amount that is only for enemies in a state ("to all Slowed enemy targets",
@@ -236,6 +277,8 @@ export function readDamagePage(rows: readonly DamageRow[], stars: number, moves:
   const all = rows.filter((r) => !/^Summon\b/i.test(r.types.join(" ")) && !/^Takes effect only when the "Summon" Bond is active/i.test(r.effect.trim()))
     .flatMap((row) => sentencesOf(row.effect).map((text) => ({ row, text })));
   const find = (form: RegExp, row?: DamageRow): Found | undefined => { for (const s of all) { if (row && s.row !== row) continue; const m = form.exec(s.text); if (m) return { ...s, m }; } return undefined; };
+  /** Every sentence of the position in this form, in the page's order: each is read on its own. */
+  const findAll = (form: RegExp): Found[] => all.flatMap((s) => { const m = form.exec(s.text); return m ? [{ ...s, m }] : []; });
   const out: DamagePage = { abilities: [], notes: [], claims: {} };
   // A value read from a list by star that ends before this star (DAMAGE_ASSUMED.fourthStar): the claim says "last
   // listed" for it and ends with the reading, and a hit sized from it says so in `fourthSource`, like the move reader's.
@@ -256,7 +299,14 @@ export function readDamagePage(rows: readonly DamageRow[], stars: number, moves:
   const read = (...texts: (Found | undefined | null)[]) => { const gone = new Set(texts.map((f) => f?.text)); moves.unread = moves.unread.filter((u) => !gone.has(u.text)); };
   const skillTurn = (row: DamageRow) => moves.from.turn && moves.moves.filter((x) => x.kind === "skill").length === 1 && moves.moves.some((x) => x.kind === "skill" && x.name === row.name);
   const ultRow = (row: DamageRow) => kindOf(row.types) === "ultimate";
-  const energyOf = () => { const f = find(F.followUpEnergy); return f ? { f, effect: { kind: "energy" as const, amount: Number(f.m[1]), to: "self" as const } } : undefined; };
+  // "Follow-Up ATK regenerates N Energy": every Follow-Up ATK the page's own amounts launch gives it, whichever reader
+  // launches it. The ones built here carry it as an effect (`energized`, which notes that one does); the move reader's
+  // rows get it from `followUpEnergy` (moves.ts, fight/abilities.ts). The claim is made at the end, once for the page.
+  const energyGain = find(F.followUpEnergy);
+  let energyUsed = false;
+  const energized = (): AbilityEffect[] => { if (!energyGain) return []; energyUsed = true; return [{ kind: "energy", amount: Number(energyGain.m[1]), to: "self" }]; };
+  /** An id for a further ability of the same kind: "points:entry", then "points:entry:2"… */
+  const numbered = (base: string) => { const n = out.abilities.filter((a) => a.id === base || a.id.startsWith(`${base}:`)).length; return n ? `${base}:${n + 1}` : base; };
   // Every Follow-Up ATK this reader launches is an ability of its own: the first is "follow-up", the next "follow-up:2"
   // and so on. The move reader's own rows are numbered after them (fight/abilities.ts), so no two share an effect.
   const followUpId = () => { const n = out.abilities.filter((a) => a.id === "follow-up" || /^follow-up:\d+$/.test(a.id)).length; return n ? `follow-up:${n + 1}` : "follow-up"; };
@@ -309,70 +359,108 @@ export function readDamagePage(rows: readonly DamageRow[], stars: number, moves:
     } else claim(burst, "not-played", "It belongs to an Ultimate, and this position casts none with an Energy cost.");
   }
 
-  // ---- A Follow-Up ATK after an ally's Ultimate, with points ("Rocket Components") gained, kept and spent on it.
-  // The move reader makes no move of the sentence that launches it or of the one on the points' hits (conditionalHit):
-  // each is played here, with what the page says of it, or by nothing.
-  const fu = find(F.ultFollowUp);
-  const gain = find(F.pointPerAttack), start = find(F.pointsAtEntry), spends = find(F.spendsAll), rockets = find(F.perPoints);
-  // The points are the ones the Follow-Up ATK consumes. They are counted when the page says all of it: that the
-  // Follow-Up ATK consumes them, what a number of them adds to it, and at least one way they are gained.
-  const points = spends?.m[1];
-  const named = <T extends Found>(f: T | undefined, k: number) => (f && points !== undefined && f.m[k] === points ? f : undefined);
-  if (fu) {
+  // ---- Follow-Up ATKs after an ally's Ultimate, with points ("Rocket Components") gained, kept and spent on one.
+  // The move reader makes no move of a sentence that launches one or of one on the points' hits (conditionalHit):
+  // each is played here, with what the page says of it, or by nothing. Every sentence that launches one is an ability
+  // of its own, with the amount of its sentence and the limit and reset of its row. Until the fourth review only the
+  // first such sentence of a page was read: a second row's Follow-Up ATK was launched by nothing and had no claim.
+  const fuAll = findAll(F.ultFollowUp);
+  const spendAll = findAll(F.spendsAll), rocketAll = findAll(F.perPoints), gainAll = findAll(F.pointPerAttack), startAll = findAll(F.pointsAtEntry);
+  // Points are counted when the page says all of it: which Follow-Up ATK consumes them, what a number of them adds to
+  // it, and at least one way they are gained. "The Talent's Follow-Up ATK" that consumes them is the one launched in
+  // the sentence's own row, or the only one the page launches after an Ultimate, or the only one whose row gives these
+  // points with the owner's Ultimate. With two or more and none of that, the page does not say which one it is, and
+  // the points are not counted.
+  interface Points { name: string; fu?: Found; rockets: Found[]; gains?: Found; starts?: Found; refills?: Found; counted: boolean; max?: number; why: string }
+  const pointsOf = new Map<string, Points>(), paidWith = new Map<Found, Points>();
+  for (const s of spendAll) {
+    const name = s.m[1];
+    if (pointsOf.has(name)) continue;
+    // …or, failing both, the one whose own row gives these points ("…resets the trigger count … and gains 5 "X"").
+    const giving = fuAll.filter((f) => find(F.ultResets, f.row)?.m[2] === name);
+    const fu = fuAll.find((f) => f.row === s.row) ?? (fuAll.length === 1 ? fuAll[0] : giving.length === 1 ? giving[0] : undefined);
+    const other = fu && paidWith.get(fu);
+    const rockets = rocketAll.filter((r) => r.m[2] === name);
+    const gains = gainAll.find((g) => g.m[2] === name), starts = startAll.find((g) => g.m[2] === name);
+    const resets = fu && find(F.ultResets, fu.row), refills = resets && resets.m[2] === name ? resets : undefined;
+    const counted = !!fu && !other && rockets.length > 0 && (!!gains || !!starts || !!refills);
+    const why = !fu ? `The page launches ${fuAll.length} Follow-Up ATKs after an ally's Ultimate. The sentence that says a Follow-Up ATK consumes the "${name}" is in the row of none of them, and no one row of theirs gives these points: the page does not say which one consumes them, so they are not counted and no hit is dealt for them.`
+      : other ? `The Follow-Up ATK that would consume them already consumes "${other.name}", and the fight counts one kind of point for an ability, so the "${name}" are not counted.`
+      : !rockets.length ? `The page does not say what the "${name}" the Follow-Up ATK consumes add to it, so they are not counted.`
+      : `No sentence of the page gives the owner any "${name}" in this position, so none are counted and no hit is dealt for them.`;
+    const pts: Points = { name, fu, rockets, gains, starts, refills, counted, max: gains ? at(gains.m[3], stars) : undefined, why };
+    pointsOf.set(name, pts);
+    if (counted) paidWith.set(fu!, pts);
+  }
+  for (const fu of fuAll) {
+    const pts = paidWith.get(fu), name = pts?.name ?? "", max = pts?.max;
     const per = find(F.perCharacter, fu.row), resets = find(F.ultResets, fu.row), deferred = find(F.deferred, fu.row);
-    const gains = named(gain, 2), starts = named(start, 2), refills = named(resets, 2);
     const stat = statOf(fu.m[3]);
     const hits: Hit[] = [starHit(fu.m[2], stat, "all")];
-    const counted = !!rockets && !!named(rockets, 2) && (!!gains || !!starts || !!refills);
-    const name = points!;
-    if (counted) hits.push({ ...starHit(rockets!.m[4], statOf(rockets!.m[5]), "random"), per: { resource: name, every: Number(rockets!.m[1]), mode: "spent", each: Number(rockets!.m[3]), separate: true } });
-    const energy = energyOf();
-    const max = gains ? at(gains.m[3], stars) : undefined;
+    for (const r of pts?.rockets ?? []) hits.push({ ...starHit(r.m[4], statOf(r.m[5]), "random"), per: { resource: name, every: Number(r.m[1]), mode: "spent", each: Number(r.m[3]), separate: true } });
+    const id = followUpId(), further = id !== "follow-up";
     out.abilities.push({
-      id: followUpId(), source: "Follow-Up ATK", path: "follow-up", trigger: { on: "ally-ultimate", scope: "others", count: 1 }, conditions: [{ kind: "actor-place", place: "on" }],
-      target: { main: "weakest", fallback: "weakest" }, ...(per && { caps: { perActor: Number(per.m[1]) } }), ...(counted && { spends: name }),
-      effects: [{ kind: "hits", hits }, ...(energy ? [energy.effect] : [])],
+      id, source: further ? `Follow-Up ATK: ${fu.row.name}` : "Follow-Up ATK", path: "follow-up", trigger: { on: "ally-ultimate", scope: "others", count: 1 }, conditions: [{ kind: "actor-place", place: "on" }],
+      // The uses per character come back with the owner's Ultimate where the row says so, and not otherwise.
+      target: { main: "weakest", fallback: "weakest" }, ...(per && { caps: { perActor: Number(per.m[1]), ...(!resets && { perActorKept: true }) } }), ...(pts && { spends: name }),
+      effects: [{ kind: "hits", hits }, ...energized()],
     });
-    if (counted && starts) out.abilities.push({ id: "points:entry", source: `"${name}" when entering combat`, trigger: { on: "entry", scope: "self", count: 1 }, once: true, effects: [{ kind: "resource", name, amount: at(starts.m[1], stars), ...(max !== undefined && { max }) }] });
-    if (counted && gains) out.abilities.push({ id: "points:attack", source: `"${name}" after the squad's attacks`, trigger: { on: "ally-attack", scope: "squad", count: 1 }, effects: [{ kind: "resource", name, amount: Number(gains.m[1]), max }] });
-    if (counted && refills) out.ultAfter = [...(out.ultAfter ?? []), { kind: "resource", name, amount: at(refills.m[1], stars), ...(max !== undefined && { max }) }];
+    if (pts?.starts) out.abilities.push({ id: numbered("points:entry"), source: `"${name}" when entering combat`, trigger: { on: "entry", scope: "self", count: 1 }, once: true, effects: [{ kind: "resource", name, amount: at(pts.starts.m[1], stars), ...(max !== undefined && { max }) }] });
+    if (pts?.gains) out.abilities.push({ id: numbered("points:attack"), source: `"${name}" after the squad's attacks`, trigger: { on: "ally-attack", scope: "squad", count: 1 }, effects: [{ kind: "resource", name, amount: Number(pts.gains.m[1]), max }] });
+    if (pts?.refills) out.ultAfter = [...(out.ultAfter ?? []), { kind: "resource", name, amount: at(pts.refills.m[1], stars), ...(max !== undefined && { max }) }];
     out.ownsFollowUp = true;
     const who = fu.m[1] ? "another On-Field character" : "an On-Field character";
-    out.notes.push(`Follow-Up ATK after ${who}'s Ultimate${per ? ` (${per.m[1]} per character until their own Ultimate)` : ""}: ${pctText(hits[0].raw)} ${stat === "HP" ? "Max HP " : ""}to all enemies${counted ? `, then one ${pctText(hits[1].raw)} hit on a random enemy per ${rockets!.m[1]} "${name}" used up` : ""}`);
-    read(fu, rockets, spends);
-    // Why the points are not counted, when they are not: said for each sentence about them.
-    const uncounted = !spends ? "No sentence of the page says that the Follow-Up ATK consumes these points, so they are not counted and nothing is dealt for them."
-      : !rockets || !named(rockets, 2) ? `The page does not say what the "${name}" the Follow-Up ATK consumes add to it, so they are not counted.`
-      : `No sentence of the page gives the owner any "${name}" in this position, so none are counted and no hit is dealt for them.`;
-    claim(fu, "partial", `Launched after each Ultimate ${who} casts (a character, in that position), with or without damage, at every enemy for the ${word(fu.m[2])} amount. ASSUMED: a Max HP amount is sized like every Max HP hit of this simulator (moves.ts MOVES_ASSUMED.statRatio).${fallback(fu.m[2])}`, "ultimate-follow-up");
-    claim(per, "partial", `Each character's Ultimates launch it at most ${per?.m[1]} time(s); the count is kept per character and comes back only with the owner's own Ultimate.`, "ultimate-follow-up-limit");
-    if (resets) claim(resets, "partial", counted && refills
-      ? `After each Ultimate of the owner the counts per character start again and the ${word(resets.m[1])} ${at(resets.m[1], stars)} "${name}" are gained${max !== undefined ? `, never more than the ${max} the page ${late(gains?.m[3]) ? "last lists" : "allows"}` : ""}.${fallback(resets.m[1], gains?.m[3])}`
+    out.notes.push(`Follow-Up ATK ${further ? `"${fu.row.name}" ` : ""}after ${who}'s Ultimate${per ? ` (${per.m[1]} per character${resets ? " until their own Ultimate" : ""})` : ""}: ${pctText(hits[0].raw)} ${stat === "HP" ? "Max HP " : ""}to all enemies${(pts?.rockets ?? []).map((r, k) => `, then one ${pctText(hits[k + 1].raw)} hit on a random enemy per ${r.m[1]} "${name}" used up`).join("")}`);
+    read(fu);
+    claim(fu, "partial", `Launched after each Ultimate ${who} casts (a character, in that position), with or without damage, at every enemy for the ${word(fu.m[2])} amount.${fuAll.length > 1 ? ` Each of the ${fuAll.length} sentences of this page that launch a Follow-Up ATK after an Ultimate is an ability of its own, with its own count per character.` : ""} ASSUMED: a Max HP amount is sized like every Max HP hit of this simulator (moves.ts MOVES_ASSUMED.statRatio).${fallback(fu.m[2])}`, "ultimate-follow-up");
+    claim(per, "partial", `Each character's Ultimates launch it at most ${per?.m[1]} time(s); the count is kept per character and ${resets ? "comes back only with the owner's own Ultimate" : "does not come back: no sentence of this row resets it"}.`, "ultimate-follow-up-limit");
+    if (resets) claim(resets, "partial", pts && pts.refills?.text === resets.text
+      ? `After each Ultimate of the owner the counts per character start again and the ${word(resets.m[1])} ${at(resets.m[1], stars)} "${name}" are gained${max !== undefined ? `, never more than the ${max} the page ${late(pts.gains?.m[3]) ? "last lists" : "allows"}` : ""}.${fallback(resets.m[1], pts.gains?.m[3])}`
       : "After each Ultimate of the owner the counts per character start again. The points the sentence gives are NOT PLAYED: the page's other sentences do not count them.", "ultimate-follow-up-reset");
     claim(deferred, "not-played", "A Follow-Up ATK that finds no enemy standing is not launched and is not kept for the next wave: the fight has no launch that waits for a target.");
-    if (gain) claim(gain, counted && gains ? "partial" : "not-played", counted && gains
-      ? `After each attack by the squad the owner gains the listed ${gain.m[1]} "${name}", never more than the ${max} ${late(gain.m[3]) ? "the page last lists" : "listed for this star"}. ASSUMED: ${DAMAGE_ASSUMED.attack}.${fallback(gain.m[3])}`
-      : uncounted, counted && gains ? "points-attack" : undefined);
-    if (start) claim(start, counted && starts ? "partial" : "not-played", counted && starts
-      ? `Gained once when the fight starts: the ${word(start.m[1])} ${at(start.m[1], stars)} "${name}"${max !== undefined ? `, never more than ${max}` : ""}.${fallback(start.m[1], gains?.m[3])}`
-      : uncounted, counted && starts ? "points-entry" : undefined);
-    if (spends) claim(spends, counted ? "partial" : "not-played", counted ? `Every "${name}" held is used up when the Follow-Up ATK is launched.` : uncounted, counted ? "points-spend" : undefined);
-    if (rockets) claim(rockets, counted ? "partial" : "not-played", counted
-      ? `For every ${rockets.m[1]} "${name}" the Follow-Up ATK uses up, ${rockets.m[3]} more hit of the ${word(rockets.m[4])} amount lands on a random enemy, each chosen on its own, in the same attack after the hit on all enemies. A point left over is used up without a hit.${fallback(rockets.m[4])}`
-      : !spends || !named(rockets, 2) ? "The points it counts are not ones the page says the Follow-Up ATK consumes, so no hit is dealt for them. It is no hit of any other move either." : `${uncounted} It is no hit of any other move either.`, counted ? "points-hits" : undefined);
-    if (energy) claim(energy.f, "partial", `Each Follow-Up ATK this page launches gives its owner the listed ${energy.f.m[1]} Energy.`, "follow-up-energy");
-  } else {
-    // No sentence launches the Follow-Up ATK the points belong to: the hits they pay for are parts of an attack that
-    // is never made. Until the third review the move reader launched them as an attack of their own, after every
-    // second attack by an ally and for no points at all.
-    const orphan = "no sentence of the page launches that Follow-Up ATK in this position";
-    // The Follow-Up ATK those hits are a part of is this reader's to refuse: the kit reader's Follow-Up ATK of typical
-    // size (kits.ts KIT_ACTIONS.followUp) is not launched in its place.
-    if (rockets) out.ownsFollowUp = true;
-    claim(rockets, "not-played", `It is a part of the Talent's Follow-Up ATK (one more hit for the points that attack consumes), and ${orphan}. Nothing else deals it: it is no attack of its own and no hit of another move.`);
-    claim(spends, "not-played", `It is about the Talent's Follow-Up ATK, and ${orphan}, so no points are consumed.`);
-    for (const f of [named(gain, 2), named(start, 2)]) claim(f, "not-played", `The points are spent on the Talent's Follow-Up ATK alone, and ${orphan}, so they are not counted.`);
   }
+  if (fuAll.length) {
+    // The sentences about points, each by the points it names: counted, or the reason they are not.
+    const unpaid = "No sentence of the page says that the Follow-Up ATK consumes these points, so they are not counted and nothing is dealt for them.";
+    const twice = (name: string) => `Another sentence of the page already says this of the "${name}", and that one is the one counted.`;
+    read(...rocketAll, ...spendAll);
+    for (const g of gainAll) {
+      const p = pointsOf.get(g.m[2]), on = !!p?.counted && p.gains === g;
+      claim(g, on ? "partial" : "not-played", on
+        ? `After each attack by the squad the owner gains the listed ${g.m[1]} "${p.name}", never more than the ${p.max} ${late(g.m[3]) ? "the page last lists" : "listed for this star"}. ASSUMED: ${DAMAGE_ASSUMED.attack}.${fallback(g.m[3])}`
+        : !p ? unpaid : p.counted ? twice(p.name) : p.why, on ? "points-attack" : undefined);
+    }
+    for (const g of startAll) {
+      const p = pointsOf.get(g.m[2]), on = !!p?.counted && p.starts === g;
+      claim(g, on ? "partial" : "not-played", on
+        ? `Gained once when the fight starts: the ${word(g.m[1])} ${at(g.m[1], stars)} "${p.name}"${p.max !== undefined ? `, never more than ${p.max}` : ""}.${fallback(g.m[1], p.gains?.m[3])}`
+        : !p ? unpaid : p.counted ? twice(p.name) : p.why, on ? "points-entry" : undefined);
+    }
+    for (const s of spendAll) {
+      const p = pointsOf.get(s.m[1])!;
+      claim(s, p.counted ? "partial" : "not-played", p.counted ? `Every "${p.name}" held is used up when the Follow-Up ATK is launched.` : p.why, p.counted ? "points-spend" : undefined);
+    }
+    for (const r of rocketAll) {
+      const p = pointsOf.get(r.m[2]);
+      claim(r, p?.counted ? "partial" : "not-played", p?.counted
+        ? `For every ${r.m[1]} "${p.name}" the Follow-Up ATK uses up, ${r.m[3]} more hit of the ${word(r.m[4])} amount lands on a random enemy, each chosen on its own, in the same attack after the hit on all enemies. A point left over is used up without a hit.${fallback(r.m[4])}`
+        : !p ? "The points it counts are not ones the page says the Follow-Up ATK consumes, so no hit is dealt for them. It is no hit of any other move either." : `${p.why} It is no hit of any other move either.`, p?.counted ? "points-hits" : undefined);
+    }
+  } else {
+    // No sentence launches a Follow-Up ATK the points could be counted for: the hits they pay for are parts of an
+    // attack this reader never makes. Until the third review the move reader launched them as an attack of their own,
+    // after every second attack by an ally and for no points at all.
+    const orphan = "Points are counted only for a Follow-Up ATK the page launches after an ally's Ultimate, and no sentence launches one in this position";
+    // A page whose only Follow-Up ATK sentence is such a hit has no Follow-Up ATK of the kit reader's typical size
+    // launched in its place (kits.ts KIT_ACTIONS.followUp): it is this reader's to refuse.
+    if (rocketAll.length) out.ownsFollowUp = true;
+    for (const r of rocketAll) claim(r, "not-played", `It is a part of the Talent's Follow-Up ATK (one more hit for the points that attack consumes). ${orphan}. Nothing else deals it: it is no attack of its own and no hit of another move.`);
+    for (const s of spendAll) claim(s, "not-played", `It is about the points the Talent's Follow-Up ATK consumes. ${orphan}, so no points are consumed.`);
+    for (const g of [...gainAll, ...startAll]) if (pointsOf.has(g.m[2])) claim(g, "not-played", `The points are spent on the Talent's Follow-Up ATK alone. ${orphan}, so they are not counted.`);
+  }
+  // Damage paid for with points in any other words ("…consumed, deals … to all enemies"): this reader has no hit for
+  // it, and the move reader makes none (conditionalHit), so that no move deals it for nothing.
+  for (const p of findAll(F.paid)) if (!F.perPoints.test(p.text)) claim(p, "not-played", `Damage paid for with the "${p.m[2]}" a move consumes, in words this reader has no hit for: the one form it deals is one more hit on one random enemy for the points a Follow-Up ATK after an ally's Ultimate uses up. The "${p.m[2]}" are not counted for it, so it is never dealt: it is no hit of any move.`);
 
   // ---- A Zone's Additional DMG after the squad's attacks.
   // The move reader makes no hit of the Ultimate from the sentence (conditionalHit): it is the Zone's, after attacks.
@@ -447,54 +535,70 @@ export function readDamagePage(rows: readonly DamageRow[], stars: number, moves:
   // -- "If this Follow-Up ATK is enhanced, it … deals … to all enemy targets, and additionally deals 1 instance … at the
   // end", launched by "Then, immediately launches 1 instance of enhanced Talent's Follow-Up ATK" in the Ultimate's row.
   // It needs those two sentences and an Ultimate that is cast: no mark and no Charge.
-  const enhanced = find(F.enhanced), ultEnh = find(F.ultEnhanced);
+  // The Ultimate launches "1 instance of enhanced Talent's Follow-Up ATK". With amounts for more than one enhanced
+  // Follow-Up ATK the page does not say which that is, and none is launched (each is claimed NOT PLAYED below).
+  const enhancedAll = findAll(F.enhanced), ultEnh = find(F.ultEnhanced);
+  const enhanced = enhancedAll.length === 1 ? enhancedAll[0] : undefined;
+  const noEnhanced = enhancedAll.length > 1 ? `of which the page lists ${enhancedAll.length} without saying which one this is` : "for which the page gives no amounts";
   const ultCast = !!ultEnh && hasUlt && ultRow(ultEnh.row);
   const viaUlt = !!enhanced && ultCast;
 
   // -- 'After "Bait" is attacked by an on-field ally target, X regenerates a fixed amount of 8 Energy, then consumes 1
   // Charge to launch a Follow-Up ATK against "Bait"': two clauses. The Energy needs the mark alone. The Follow-Up ATK
   // also needs the sentence on the Charge the owner starts with and may hold.
-  const baitFu = find(F.markFollowUp);
-  const charge = find(F.charge, baitFu?.row);
+  const UNSPENT = "The Follow-Up ATK the Charge is spent on is never launched in this position, so no Charge is counted.";
+  // Every such sentence is read on its own and is an ability of its own, with its own amount and Energy.
   let launches = false;
-  if (baitFu) {
+  /** The Charge sentence of the first of them that is launched: the Charge the Ultimate gives is capped by it. */
+  let charge: Found | undefined;
+  // The Charge is its owner's, and one is counted: the sentence that says what they start with and may hold is the one
+  // in the row of the first Follow-Up ATK that is launched for Charge, or the only one the page has. Every further
+  // row's Follow-Up ATK takes from that same Charge.
+  const charges = findAll(F.charge);
+  for (const baitFu of findAll(F.markFollowUp)) {
+    const own = find(F.charge, baitFu.row) ?? charge ?? (charges.length === 1 ? charges[0] : undefined);
     const mark = baitFu.m[1], same = mark === baitFu.m[4], markable = same && given(mark);
-    launches = markable && !!charge;
-    const energy = energyOf();
+    const launch = markable && !!own;
     const stat = statOf(baitFu.m[6]), cost = Number(baitFu.m[3]);
     const cond: AbilityDef["conditions"] = [{ kind: "actor-place", place: "on" }, { kind: "struck", mark }];
     if (markable) marksRead.add(mark);
-    if (launches) out.abilities.push({ id: "charge:start", source: "Charge at the start", trigger: { on: "fight-start", scope: "self", count: 1 }, once: true, effects: [{ kind: "resource", name: "Charge", amount: Number(charge!.m[1]), max: Number(charge!.m[2]) }] });
-    if (markable) out.abilities.push({ id: "mark:energy", source: `Energy when the "${mark}" is attacked`, trigger: { on: "ally-attack", scope: "squad", count: 1 }, conditions: cond, effects: [{ kind: "energy", amount: Number(baitFu.m[2]), to: "self" }] });
-    if (launches) out.abilities.push({
-      id: followUpId(), source: "Follow-Up ATK", path: "follow-up", trigger: { on: "ally-attack", scope: "squad", count: 1 }, conditions: cond, spend: { name: "Charge", amount: cost },
-      target: { main: "mark", fallback: "none", mark }, effects: [{ kind: "hits", hits: [starHit(baitFu.m[5], stat, "one")] }, ...(energy ? [energy.effect] : [])],
+    if (launch && !out.abilities.some((a) => a.id === "charge:start")) out.abilities.push({ id: "charge:start", source: "Charge at the start", trigger: { on: "fight-start", scope: "self", count: 1 }, once: true, effects: [{ kind: "resource", name: "Charge", amount: Number(own!.m[1]), max: Number(own!.m[2]) }] });
+    if (markable) out.abilities.push({ id: numbered("mark:energy"), source: `Energy when the "${mark}" is attacked`, trigger: { on: "ally-attack", scope: "squad", count: 1 }, conditions: cond, effects: [{ kind: "energy", amount: Number(baitFu.m[2]), to: "self" }] });
+    const id = launch ? followUpId() : "";
+    if (launch) out.abilities.push({
+      id, source: id === "follow-up" ? "Follow-Up ATK" : `Follow-Up ATK: ${baitFu.row.name}`, path: "follow-up", trigger: { on: "ally-attack", scope: "squad", count: 1 }, conditions: cond, spend: { name: "Charge", amount: cost },
+      target: { main: "mark", fallback: "none", mark }, effects: [{ kind: "hits", hits: [starHit(baitFu.m[5], stat, "one")] }, ...energized()],
     });
     out.ownsFollowUp = true;
     // The card says what is launched; with the Energy alone it says that.
-    if (launches) out.notes.push(`Follow-Up ATK at the "${mark}" after an On-Field character's attack reaches it, for ${cost} Charge (starts with ${charge!.m[1]}, at most ${charge!.m[2]}): ${pctText(pct(baitFu.m[5], stars))} to that enemy${viaUlt ? "; after each Ultimate an enhanced one on all enemies, twice, for no Charge" : ""}`);
-    else if (markable) out.notes.push(`${baitFu.m[2]} Energy each time an On-Field character's attack reaches the "${mark}" (the Follow-Up ATK for Charge is not launched: the page gives no sentence on the Charge)`);
+    const pool = charge ?? own, further = id !== "" && id !== "follow-up";
+    if (launch) out.notes.push(`Follow-Up ATK ${further ? `"${baitFu.row.name}" ` : ""}at the "${mark}" after an On-Field character's attack reaches it, for ${cost} Charge (${further ? "the same Charge" : `starts with ${pool!.m[1]}, at most ${pool!.m[2]}`}): ${pctText(pct(baitFu.m[5], stars))} to that enemy${viaUlt && !further ? "; after each Ultimate an enhanced one on all enemies, twice, for no Charge" : ""}`);
+    else if (markable) out.notes.push(`${baitFu.m[2]} Energy each time an On-Field character's attack reaches the "${mark}" (the Follow-Up ATK for Charge is not launched: the page ${charges.length ? "does not say which Charge it consumes" : "gives no sentence on the Charge"})`);
     // The two clauses, as the record splits the sentence: the Energy, and the Follow-Up ATK for Charge.
     const gains = `After an On-Field character's attack reaches the enemy that has the "${mark}", the owner gains the listed ${baitFu.m[2]} Energy, whether or not a Follow-Up ATK follows. ASSUMED: ${DAMAGE_ASSUMED.attack}.`;
     const strikes = `After that Energy the owner uses ${cost} Charge, if they have it, to launch a Follow-Up ATK of the ${word(baitFu.m[5])} amount at the enemy that has the "${mark}" then; with less Charge nothing is launched.${fallback(baitFu.m[5])}`;
     const unmarked = !same ? "The sentence names two different states for the enemy that is attacked and the enemy the Follow-Up ATK is aimed at, so neither clause is played." : `${noMark(mark)}: no attack reaches one.`;
-    const uncharged = "The page gives no sentence on the Charge the owner starts with and may hold in this position, so the Follow-Up ATK that consumes Charge is never launched. Nothing else launches it.";
+    const uncharged = charges.length
+      ? "The page has several sentences on the Charge the owner starts with and none in this row: it does not say which of them this Follow-Up ATK consumes from, so it is never launched. Nothing else launches it."
+      : "The page gives no sentence on the Charge the owner starts with and may hold in this position, so the Follow-Up ATK that consumes Charge is never launched. Nothing else launches it.";
     clauseClaim(baitFu, "After ", markable ? "partial" : "not-played", markable ? gains : `${unmarked} No Energy is gained.`, markable ? "mark-energy" : undefined);
-    clauseClaim(baitFu, "consumes ", launches ? "partial" : "not-played", launches ? strikes : markable ? uncharged : `${unmarked} The Follow-Up ATK is never launched.`, launches ? "mark-follow-up" : undefined);
+    clauseClaim(baitFu, "consumes ", launch ? "partial" : "not-played", launch ? strikes : markable ? uncharged : `${unmarked} The Follow-Up ATK is never launched.`, launch ? "mark-follow-up" : undefined);
     read(baitFu);
-    claim(baitFu, markable ? "partial" : "not-played", launches ? `${gains} ${strikes}` : markable ? `${gains} NOT PLAYED: the Follow-Up ATK. ${uncharged}` : `${unmarked} Neither the Energy nor the Follow-Up ATK is played.`, launches ? "mark-follow-up" : markable ? "mark-energy" : undefined);
-    if (energy && launches) claim(energy.f, "partial", `Each Follow-Up ATK this page launches gives its owner the listed ${energy.f.m[1]} Energy.`, "follow-up-energy");
+    claim(baitFu, markable ? "partial" : "not-played", launch ? `${gains} ${strikes}` : markable ? `${gains} NOT PLAYED: the Follow-Up ATK. ${uncharged}` : `${unmarked} Neither the Energy nor the Follow-Up ATK is played.`, launch ? "mark-follow-up" : markable ? "mark-energy" : undefined);
+    // One Charge is counted for its owner: the first such sentence a launched Follow-Up ATK goes by.
+    const counted = !launch || !charge || charge.text === own!.text;
+    if (own) claim(own, launch && counted ? "partial" : "not-played", !launch ? UNSPENT : counted ? `The owner starts each fight with the listed ${own.m[1]} Charge and never holds more than ${own.m[2]}.` : "Another sentence of the page already says what Charge the owner starts with and may hold, and that one is the one counted: every Follow-Up ATK that consumes Charge takes from it.", launch && counted ? "charge" : undefined);
+    if (launch) { launches = true; charge ??= own; }
   }
-  if (charge) claim(charge, launches ? "partial" : "not-played", launches ? `The owner starts each fight with the listed ${charge.m[1]} Charge and never holds more than ${charge.m[2]}.` : "The Follow-Up ATK the Charge is spent on is never launched in this position, so no Charge is counted.", launches ? "charge" : undefined);
+  // A sentence on Charge in a row that launches no such Follow-Up ATK.
+  for (const c of charges) if (!out.claims[c.text]) claim(c, "not-played", launches ? "Another sentence of the page already says what Charge the owner starts with and may hold, and that one is the one counted: every Follow-Up ATK that consumes Charge takes from it." : UNSPENT);
 
   // "…and X gains 3 Charge" in the Ultimate's row: counted where the Follow-Up ATK that consumes Charge is played.
   const recharges = ultCast && launches;
   if (viaUlt) {
-    const energy = energyOf();
     const hits = [starHit(enhanced!.m[1], statOf(enhanced!.m[2]), "all"), starHit(enhanced!.m[4], statOf(enhanced!.m[5]), "all", Number(enhanced!.m[3]))];
-    out.abilities.push({ id: "follow-up:enhanced", source: "enhanced Follow-Up ATK", path: "follow-up", trigger: { on: "ally-ultimate", scope: "self", count: 1 }, target: { main: "weakest", fallback: "weakest" }, effects: [{ kind: "hits", hits }, ...(energy ? [energy.effect] : [])] });
+    out.abilities.push({ id: "follow-up:enhanced", source: "enhanced Follow-Up ATK", path: "follow-up", trigger: { on: "ally-ultimate", scope: "self", count: 1 }, target: { main: "weakest", fallback: "weakest" }, effects: [{ kind: "hits", hits }, ...energized()] });
     if (!launches) out.notes.push("after each Ultimate an enhanced Follow-Up ATK on all enemies, twice");
-    if (energy) claim(energy.f, "partial", `Each Follow-Up ATK this page launches gives its owner the listed ${energy.f.m[1]} Energy.`, "follow-up-energy");
   }
   if (recharges) out.ultAfter = [...(out.ultAfter ?? []), { kind: "resource", name: "Charge", amount: Number(ultEnh!.m[1]), max: Number(charge!.m[2]) }];
   if (enhanced) {
@@ -505,11 +609,16 @@ export function readDamagePage(rows: readonly DamageRow[], stars: number, moves:
       : !ultEnh ? "No sentence of the page launches an enhanced Follow-Up ATK in this position, so it is never dealt. It is no Follow-Up ATK on a schedule of the simulator's own either."
       : "The sentence that launches it belongs to an Ultimate, and this position casts none with an Energy cost. It is never dealt.", viaUlt ? "enhanced-follow-up" : undefined);
   }
+  if (enhancedAll.length > 1) {
+    out.ownsFollowUp = true;
+    read(...enhancedAll);
+    for (const e of enhancedAll) claim(e, "not-played", `The page gives amounts for ${enhancedAll.length} enhanced Follow-Up ATKs, and the one sentence that launches an enhanced Follow-Up ATK launches "1 instance" without saying of which. None is launched, and none is a Follow-Up ATK on a schedule of the simulator's own.`);
+  }
   if (ultEnh) claim(ultEnh, viaUlt || recharges ? "partial" : "not-played",
     viaUlt ? `After the Ultimate's own hits: ${recharges ? `the listed ${ultEnh.m[1]} Charge (never more than ${charge!.m[2]} held), then ` : ""}one enhanced Follow-Up ATK as an attack of its own.${recharges ? " ASSUMED order: the Charge is given with the Ultimate, before the Follow-Up ATK, which uses none." : " NOT PLAYED: the Charge it gives, which nothing spends in this position."}`
-    : recharges ? `After the Ultimate's own hits the owner gains the listed ${ultEnh.m[1]} Charge (never more than ${charge!.m[2]} held). NOT PLAYED: the enhanced Follow-Up ATK, for which the page gives no amounts.`
+    : recharges ? `After the Ultimate's own hits the owner gains the listed ${ultEnh.m[1]} Charge (never more than ${charge!.m[2]} held). NOT PLAYED: the enhanced Follow-Up ATK, ${noEnhanced}.`
     : !ultCast ? "This position casts no Ultimate with an Energy cost."
-    : "The page gives no amounts for an enhanced Follow-Up ATK, and nothing spends the Charge in this position.", viaUlt ? "enhanced-follow-up" : recharges ? "charge" : undefined);
+    : `NOT PLAYED: the enhanced Follow-Up ATK, ${noEnhanced}, and the Charge, which nothing spends in this position.`, viaUlt ? "enhanced-follow-up" : recharges ? "charge" : undefined);
 
   // ---- An Ultimate sized from Max HP plus the tally of the character's own HP loss.
   const lossMain = find(F.lossMain);
@@ -591,22 +700,22 @@ export function readDamagePage(rows: readonly DamageRow[], stars: number, moves:
 
   // ---- 'After the "Patron" gets attacked by other members of the ally squad, X immediately launches Follow-Up ATK
   // against all enemies': it needs the mark and nothing else. No record, no Ultimate.
-  const pfu = find(F.patronFollowUp);
-  if (pfu) {
-    const mark = pfu.m[1], perTurn = find(F.perTurn, pfu.row), energy = energyOf();
+  // Every such sentence is an ability of its own, with the limit of its own row.
+  for (const pfu of findAll(F.patronFollowUp)) {
+    const mark = pfu.m[1], perTurn = find(F.perTurn, pfu.row);
     out.ownsFollowUp = true;
     read(pfu);
     if (given(mark)) {
       const uses = perTurn ? Number(perTurn.m[1]) : undefined;
       marksRead.add(mark);
+      const id = followUpId();
       out.abilities.push({
-        id: followUpId(), source: "Follow-Up ATK", path: "follow-up", trigger: { on: "ally-attack", scope: "others", count: 1 }, conditions: [{ kind: "struck", mark }], ...(uses !== undefined && { caps: { betweenOwnTurns: uses } }),
-        target: { main: "weakest", fallback: "weakest" }, effects: [{ kind: "hits", hits: [starHit(pfu.m[2], statOf(pfu.m[3]), "all")] }, ...(energy ? [energy.effect] : [])],
+        id, source: id === "follow-up" ? "Follow-Up ATK" : `Follow-Up ATK: ${pfu.row.name}`, path: "follow-up", trigger: { on: "ally-attack", scope: "others", count: 1 }, conditions: [{ kind: "struck", mark }], ...(uses !== undefined && { caps: { betweenOwnTurns: uses } }),
+        target: { main: "weakest", fallback: "weakest" }, effects: [{ kind: "hits", hits: [starHit(pfu.m[2], statOf(pfu.m[3]), "all")] }, ...energized()],
       });
       out.notes.push(`Follow-Up ATK on all enemies after another squad member's attack reaches the "${mark}"${uses !== undefined ? ` (${uses} between own turns)` : ""}: ${pctText(pct(pfu.m[2], stars))}`);
       claim(pfu, "partial", `Launched at every enemy for the ${word(pfu.m[2])} amount after an attack by another squad member reaches the enemy that has the "${mark}". ASSUMED: ${DAMAGE_ASSUMED.attack}.${fallback(pfu.m[2])}`, "mark-follow-up");
       if (perTurn) claim(perTurn, "partial", `At most ${uses} time(s) between two turns of the owner. ASSUMED: ${DAMAGE_ASSUMED.perTurn}.`, "mark-follow-up");
-      if (energy) claim(energy.f, "partial", `Each Follow-Up ATK this page launches gives its owner the listed ${energy.f.m[1]} Energy.`, "follow-up-energy");
     } else {
       claim(pfu, "not-played", `${noMark(mark)}: no attack reaches one and the Follow-Up ATK is never launched. It is no Follow-Up ATK on a schedule of the simulator's own either.`);
       claim(perTurn, "not-played", "The Follow-Up ATK it limits is never launched in this position.");
@@ -645,9 +754,15 @@ export function readDamagePage(rows: readonly DamageRow[], stars: number, moves:
     claim(latest, kept ? "partial" : "not-played", kept ? `One enemy has the "${latest.m[1]}" at a time: giving it to another takes it from the one before.` : unread(latest.m[1]), kept ? "mark" : undefined);
   }
 
-  // "Follow-Up ATK regenerates N Energy" on a page whose Follow-Up ATKs are all this reader's and none is launched.
-  const idleEnergy = energyOf();
-  if (idleEnergy && out.ownsFollowUp && !out.claims[idleEnergy.f.text]) claim(idleEnergy.f, "not-played", "No Follow-Up ATK of this page is launched in this position, so no Energy is gained for one.");
+  // "Follow-Up ATK regenerates N Energy": claimed once for the page, for every Follow-Up ATK its amounts launch.
+  // The move reader's own Follow-Up ATK rows (`moves.followUp`, with the page's amounts) gain it too: the fight adds it
+  // to each of them from `followUpEnergy`. Until the fourth review only the Follow-Up ATKs built in this file had it,
+  // so a row of the move reader's beside one of them launched without the Energy the record said every one gives.
+  if (energyGain) {
+    if (moves.followUp) out.followUpEnergy = Number(energyGain.m[1]);
+    if (energyUsed || moves.followUp) claim(energyGain, "partial", `Each Follow-Up ATK this page launches gives its owner the listed ${energyGain.m[1]} Energy.`, "follow-up-energy");
+    else if (out.ownsFollowUp) claim(energyGain, "not-played", "No Follow-Up ATK of this page is launched in this position, so no Energy is gained for one.");
+  }
 
   // ---- Evaluated and NOT PLAYED: the record gives the reason for each.
   const quench = find(F.mostEquipped);
@@ -657,7 +772,7 @@ export function readDamagePage(rows: readonly DamageRow[], stars: number, moves:
 
   // A page with such a sentence has numbers for a Follow-Up ATK: it is not a page without damage amounts.
   if (out.ownsFollowUp) moves.from.followUp = true;
-  return out.abilities.length || out.turnAfter || out.ultBefore || out.ultPlay || out.ultAfter || out.marks || out.gear || out.record || out.clauseClaims || Object.keys(out.claims).length ? out : undefined;
+  return out.abilities.length || out.turnAfter || out.ultBefore || out.ultPlay || out.ultAfter || out.marks || out.gear || out.record || out.clauseClaims || out.followUpEnergy || Object.keys(out.claims).length ? out : undefined;
 }
 
 /**

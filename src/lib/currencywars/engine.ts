@@ -146,13 +146,13 @@ export interface Profile {
    * Moves with the wiki's own numbers (moves.ts): each hit is a multiple of `hit`, which is then the DMG of one
    * 100%-of-ATK instance. A part the wiki doesn't list falls back to the plain attack / Ultimate above.
    */
-  moves?: { turn?: Hit[]; ult?: Hit[]; followUp?: { hits: Hit[]; every: number; ownTurn: boolean; cap?: number; ownEvery?: number }; counter?: Hit[];
+  moves?: { turn?: Hit[]; ult?: Hit[]; followUp?: { hits: Hit[]; every: number; ownTurn: boolean; cap?: number; ownEvery?: number; energy?: number }; counter?: Hit[];
     /**
      * The Follow-Up ATKs and Counters of the page's other rows (moves.ts MoveSet.followUps, .counters): each is an
      * ability of its own beside `followUp` and `counter`, with its own trigger, count, limit and effect
      * ("follow-up:2", "counter:2"… in fight/abilities.ts). `name` is the row of the page.
      */
-    followUps?: { name: string; hits: Hit[]; every: number; ownTurn: boolean; cap?: number; ownEvery?: number }[];
+    followUps?: { name: string; hits: Hit[]; every: number; ownTurn: boolean; cap?: number; ownEvery?: number; energy?: number }[];
     counters?: { name: string; hits: Hit[]; rule: CounterRule }[];
     /** When `counter` answers and what it does with no attacker left (moves.ts reads it from the page). */
     counterRule?: CounterRule;

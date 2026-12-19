@@ -144,7 +144,8 @@ export function compileAbilities(p: Profile | undefined, o: { ultMult: number; h
       id: freeId(), source: name ? `Follow-Up ATK: ${name}` : "Follow-Up ATK", path: "follow-up", target: { main: "weakest", fallback: "weakest" },
       trigger: fu.ownTurn ? { on: "own-move", scope: "self", count: fu.ownEvery || 1 } : { on: "ally-attack", scope: "others", count: fu.every },
       ...(!fu.ownTurn && fu.cap !== undefined && { caps: { betweenOwnTurns: fu.cap } }),
-      effects: [{ kind: "hits", hits: fu.hits }],
+      // "Follow-Up ATK regenerates N Energy": after its hits, like the Follow-Up ATKs a page's damage clauses launch.
+      effects: [{ kind: "hits", hits: fu.hits }, ...(fu.energy ? [{ kind: "energy" as const, amount: fu.energy, to: "self" as const }] : [])],
     });
     const fu = mv?.followUp;
     if (fu) out.push(launched(fu));
@@ -270,9 +271,12 @@ export function createAbilities(owners: readonly AbilityOwner[], host: AbilityHo
       }
       tell({ event: c.on, actor: c.actor, victim: c.victim, attack: c.attack });
     },
-    /** The owner has cast their Ultimate: the uses "per character" of their abilities come back (`caps.perActor`). */
+    /**
+     * The owner has cast their Ultimate: the uses "per character" of their abilities come back (`caps.perActor`),
+     * except for an ability whose page has no sentence that gives them back (`caps.perActorKept`).
+     */
     renew(owner: string) {
-      for (const o of owners) if (o.id === owner) for (const def of o.abilities) if (def.caps?.perActor !== undefined) states.get(abilityEffectId(owner, def))!.byActor = {};
+      for (const o of owners) if (o.id === owner) for (const def of o.abilities) if (def.caps?.perActor !== undefined && !def.caps.perActorKept) states.get(abilityEffectId(owner, def))!.byActor = {};
     },
     /** The owner's own turn recharges the uses "between own turns". */
     recharge(owner: string) {

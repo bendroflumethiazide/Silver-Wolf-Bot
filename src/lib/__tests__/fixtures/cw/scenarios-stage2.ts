@@ -111,6 +111,14 @@ export const DAMAGE_PAGES: Record<string, CwCharInfo> = {
     drow("Echo", "Talent", "Whenever another member of the squad attacks an enemy, Chaser launches Follow-Up ATK, dealing Ice DMG equal to 40%/50%/72% of Chaser's ATK to one designated enemy. Echo is launched no more than 1 time(s) per turn."),
     drow("Volley", "Talent", "Whenever another member of the squad attacks an enemy, Chaser launches Follow-Up ATK, dealing Ice DMG equal to 25%/30%/45% of Chaser's ATK to all enemies. Volley is launched no more than 3 time(s) per turn."),
   ]),
+  // Added with the fourth review: two rows that each launch a Follow-Up ATK after an ally's Ultimate. Each is an
+  // ability of its own, with its row's amount and its row's count per character. Only the first row has a sentence
+  // that gives the count back with the owner's Ultimate (the points that sentence names are counted by nothing).
+  Bombardier: dpage("off", [
+    drow("Overture", "Ultimate", "Use at max Energy. Deals Fire DMG equal to 180%/225%/324% of Bombardier's ATK to all enemies."),
+    drow("Salvo", "Talent", 'After on-field ally characters use Ultimate, Bombardier launches Follow-Up ATK, dealing Fire DMG equal to 12.0%/16.0%/24.0% of Bombardier\'s Max HP to all enemies. This effect triggers up to 2 time(s) per character. After Bombardier uses Ultimate, resets the trigger count for on-field ally characters and gains 2/3/4 "Shells."'),
+    drow("Barrage", "Talent", "After on-field ally characters use Ultimate, Bombardier launches Follow-Up ATK, dealing Fire DMG equal to 6.0%/8.0%/11.0% of Bombardier's Max HP to all enemies. This effect triggers up to 3 time(s) per character."),
+  ]),
 };
 /** A character with the kit one of those pages gives them, in the page's own position. */
 const clause = (name: string, stars: 1 | 2 | 3, hitSize: number, extra: Partial<FighterIn> = {}): FighterIn => {
@@ -339,6 +347,11 @@ export const STAGE2_CASES: Stage2Case[] = [
   { name: "s2-damage-zone-dot-page", seed: "cw3:s2:damage-zone-dot-page",
     about: "an invented Off-Field page with a DoT of its own (30% for two turns, from its Talent), a Zone's DoT and a DoT sized from the enemy's Max HP (both NOT PLAYED), behind an On-Field character with a DoT of three turns. Its first Ultimate comes before any DoT is on an enemy and sets off nothing: the DoT that Ultimate's own attack applies is not one the enemy had. Its second Ultimate makes every DoT the enemy had before it deal 140% of a tick at once, its own from the turn before and the other character's, each as its owner's DoT under the attack that applied it, and again not the one its own attack applies",
     input: fight([own("Poisoner", 300, { dot: { share: 0.5, turns: 3 } }, { maxHp: 6000 }), clause("Siren", 2, 240, { energy: 50 })], line(3, 60000, { spd: 90 }), { limit: 650 }) },
+  // ---- Added with the fourth review of task 8: every row that launches a Follow-Up ATK after an ally's Ultimate is
+  // an ability of its own. A flat fight, worked out again by the oracle.
+  { name: "s2-damage-two-ultimate-follow-ups", seed: "cw3:s2:damage-two-ultimate-follow-ups",
+    about: "an invented Off-Field page with two rows that each launch a Follow-Up ATK after an On-Field character's Ultimate, behind a character who casts four Ultimates, in a flat fight: each row's Follow-Up ATK is an attack of its own through its own effect, for its own row's amount at every enemy; the first row's is launched twice per character and again after its owner's own Ultimate, as its row says; the second row's three times per character and never again, because no sentence of its row gives the count back",
+    input: fight([own("Caster", 100, { ult: { cost: 100, aoe: false } }, { maxHp: 1e9, brk: -1, energy: 350 }), clause("Bombardier", 1, 100, { maxHp: 1e9, brk: -1 })], [fe("Big", 1e9, { atk: 1, spd: 10 }), fe("Small", 9e8, { atk: 1, spd: 10 })], { flat: true, limit: 450 }) },
 ];
 
 /** Whether CW_GOLDEN_UPDATE asks for the record to be written: only the documented value "1" does. */

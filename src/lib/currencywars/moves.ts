@@ -20,7 +20,7 @@
  * Break, the enemy's HP, an Ultimate's own state), so the Data check and the audit can list it.
  */
 import { abilityCard, groupFor } from "./abilities";
-import { conditionalHit, ENEMY_HP_HIT, readDamagePage, STATE_HIT, type DamagePage } from "./fight/damageAbilities";
+import { conditionalHit, ENEMY_HP_HIT, readDamagePage, STATE_HIT, uncountedHit, type DamagePage } from "./fight/damageAbilities";
 import { energyCostOf } from "./fight/energy";
 import { readSummons, summonRows, type SummonMoves, type SummonSkill } from "./fight/summons";
 import { reach, TARGET_WORDS, targetOf, type Target } from "./fight/targets";
@@ -48,8 +48,6 @@ export const MOVES_ASSUMED = {
   kitRange: [0.5, 3] as [number, number],
   /** Star growth of a kit when a data pack has no numbers to take it from: the wiki's usual 100% / 125% / 180% step. */
   defaultGrowth: [1, 1.25, 1.8],
-  /** "For every 5 stack(s) … deals 1 instance" with stacks that build over a whole run: this many instances per action. */
-  stackedExtra: 1,
   /** An extra hit that follows one chosen ally's attacks ("After the character with "Military Merit" uses an attack"): once per this many ally attacks. */
   partnerEvery: 3,
   /** Share of a fight a Zone or mark that adds "True DMG equal to X% of the original DMG" is up. */
@@ -177,7 +175,11 @@ export interface Move {
   by?: string;
 }
 /** A Follow-Up ATK as the fight launches it: after `every` ally attacks (or on the character's own turn, each one or every `ownEvery`th); at most `cap` times between their own turns. */
-export interface FollowUpMove { hits: Hit[]; every: number; ownTurn: boolean; cap?: number; ownEvery?: number }
+export interface FollowUpMove {
+  hits: Hit[]; every: number; ownTurn: boolean; cap?: number; ownEvery?: number;
+  /** "Follow-Up ATK regenerates N Energy": what each launch gives its owner, when the page says (fight/damageAbilities.ts followUpEnergy). */
+  energy?: number;
+}
 export interface MoveSet {
   /** What the character does on their own turn (Skill, else Basic ATK), with on-hit extras. */
   turn?: Hit[];
@@ -285,10 +287,15 @@ const stateOnly = (before: string, match: string, after: string) => /already|mar
 const enemySized = (before: string, match: string) => /of (?:their|its) (?:current |Max )?HP$|of the (?:enemy(?: target)?|target)['’]s (?:current |Max )?HP$/i.test(match) && /\b(?:enemy|enemies|targets?)\b/i.test(before);
 /** The matches of the damage pattern in a sentence, each with the text before and after it. */
 const instances = (sen: string) => { const found = [...sen.matchAll(DMG)]; return found.map((m, i) => ({ m, before: sen.slice(found[i - 1] ? (found[i - 1].index ?? 0) + found[i - 1][0].length : 0, m.index ?? 0), after: sen.slice((m.index ?? 0) + m[0].length, found[i + 1]?.index ?? sen.length) })); };
-/** Why the reader makes no hit of an amount in this sentence or clause, when one of the two rules above says so. */
+/**
+ * Why the reader makes no hit of an amount in this sentence or clause, when one of the two rules above says so, or when
+ * the whole sentence is one whose amount hangs on stacks, a draw or a designation no fight counts
+ * (fight/damageAbilities.ts uncountedHit: the reason is the one given there).
+ */
 export const unplayableHit = (sen: string): string | undefined => {
   const list = instances(sen);
-  return list.some((x) => stateOnly(x.before, x.m[0], x.after)) ? STATE_HIT : list.some((x) => enemySized(x.before, x.m[0])) ? ENEMY_HP_HIT : undefined;
+  if (!list.length) return undefined;
+  return uncountedHit(sen) ?? (list.some((x) => stateOnly(x.before, x.m[0], x.after)) ? STATE_HIT : list.some((x) => enemySized(x.before, x.m[0])) ? ENEMY_HP_HIT : undefined);
 };
 
 /** Every damage instance in one ability row, for a star rating. */
@@ -309,6 +316,10 @@ export function readHits(text: string, stars: number, res: Resources = {}): { hi
     }
     const found = [...sen.matchAll(DMG)];
     if (!found.length) continue;
+    // An amount whose occurrence or count hangs on stacks, a draw or a designation no fight counts ("If this attack
+    // reduces "Syzygy" to 0, additionally deals…", "a number of times equal to the number of … stacks", "For every 5
+    // stack(s) … deals 1 instance"): no hit, no DoT and no part of any move (fight/damageAbilities.ts uncountedHit).
+    if (uncountedHit(sen)) continue;
     // 'For every 4 point(s) of "Memoria" X currently has, further deals…': half the points it takes to spend them, on average.
     const held = /For every (\d+) point(?:\(s\)|s)? of "([^"]+)"[^.]*currently has/i.exec(sen);
     // 'For each point of "Memoria" consumed, deals…': spread over the turns that built it up (the points one turn brings).
@@ -337,8 +348,6 @@ export function readHits(text: string, stars: number, res: Resources = {}): { hi
       const points: Hit["per"] = held ? { resource: held[2], every: Math.max(1, Number(held[1])), mode: "held", each: count } : spent ? { resource: spent[1], every: 1, mode: "spent", each: count } : undefined;
       if (held) { const need = res[held[2]]?.need; count *= need ? Math.max(1, Math.round(need / 2 / Number(held[1]))) : MOVES_ASSUMED.unknownCount; }
       if (spent) count *= res[spent[1]]?.gain ?? MOVES_ASSUMED.unknownCount;
-      // "For every 5 stack(s), after X uses his Skill to attack, deals 1 instance": the stacks build over the whole run.
-      if (/^For every \d+ stack/i.test(sen)) count *= MOVES_ASSUMED.stackedExtra;
       // "deals True DMG equal to 8% of X's Max HP and Ice DMG equal to 30% of X's Max HP to all enemies": one target for both.
       // Also "…DMG equal to 100% of X's ATK and 1 instance of Additional DMG … equal to 100% of Y's ATK to all enemies".
       const joined = !!found[i + 1] && /^\s*,?\s*and (?:\d+ instance(?:\(s\)|s)? of )?(?:\w+ )?$/i.test(after);
@@ -665,6 +674,16 @@ function compile(info: CwCharInfo, stars: number, place: "on" | "off", cost?: nu
   const ruleOf = (m: Move) => counterRuleAt(m.counter ?? counterRuleOf(m.text), place);
   if (counterRows.length) { out.counter = counterRows[0].hits; out.counterRule = ruleOf(counterRows[0]); }
   if (counterRows.length > 1) out.counters = counterRows.slice(1).map((m) => ({ name: m.name, hits: m.hits, rule: ruleOf(m) }));
+  // The reader's own Follow-Up ATKs: a sentence a typed handler plays with its page's trigger, or refuses with the
+  // reason, never became a move (conditionalHit, above), so every row here is the reader's. The strongest is
+  // `followUp`, as the strongest of the page was. Beside a typed handler's Follow-Up ATK each still is an ability of
+  // its own, under an id of its own (fight/abilities.ts gives every Follow-Up ATK of a kit a different one).
+  if (fuRows.length) {
+    const best = fuRows.reduce((a, b) => (strength(b) > strength(a) ? b : a), fuRows[0]);
+    const move = (m: Move): FollowUpMove => ({ hits: m.hits, every: m.every ?? MOVES_ASSUMED.followUpEvery, ownTurn: !!m.ownTurn, cap: m.cap, ownEvery: m.ownEvery });
+    out.followUp = move(best);
+    if (fuRows.length > 1) out.followUps = fuRows.filter((m) => m !== best).map((m) => ({ name: m.name, ...move(m) }));
+  }
   // Damage sentences nothing above plays, with the reason.
   for (const m of out.moves) {
     const played = m.kind === "skill" || m.kind === "basic" || m.kind === "ultimate" || !!m.by || (m.kind === "extra" && !m.ultOnly) || m.kind === "entry" || m.kind === "dot" || fuRows.includes(m) || counterRows.includes(m);
@@ -680,15 +699,12 @@ function compile(info: CwCharInfo, stars: number, place: "on" | "off", cost?: nu
   // what the reader made of its row. An Ultimate is cast where the position's card lists an Energy cost.
   const damage = readDamagePage(group.list, stars, out, energyCostOf(abilityCard(info, place, cost)?.energy) !== undefined);
   if (damage) out.damage = damage;
-  // The reader's own Follow-Up ATKs: a sentence a typed handler plays with its page's trigger, or refuses with the
-  // reason, never became a move (conditionalHit, above), so every row here is the reader's. The strongest is
-  // `followUp`, as the strongest of the page was. Beside a typed handler's Follow-Up ATK each still is an ability of
-  // its own, under an id of its own (fight/abilities.ts gives every Follow-Up ATK of a kit a different one).
-  if (fuRows.length) {
-    const best = fuRows.reduce((a, b) => (strength(b) > strength(a) ? b : a), fuRows[0]);
-    const move = (m: Move): FollowUpMove => ({ hits: m.hits, every: m.every ?? MOVES_ASSUMED.followUpEvery, ownTurn: !!m.ownTurn, cap: m.cap, ownEvery: m.ownEvery });
-    out.followUp = move(best);
-    if (fuRows.length > 1) out.followUps = fuRows.filter((m) => m !== best).map((m) => ({ name: m.name, ...move(m) }));
+  // "Follow-Up ATK regenerates N Energy": every Follow-Up ATK the page's amounts launch gives it, the reader's own
+  // rows as much as a typed handler's. Until the fourth review of stage 2's damage clauses only the typed ones did.
+  const gain = damage?.followUpEnergy;
+  if (gain !== undefined) {
+    if (out.followUp) out.followUp = { ...out.followUp, energy: gain };
+    if (out.followUps) out.followUps = out.followUps.map((x) => ({ ...x, energy: gain }));
   }
   return out;
 }

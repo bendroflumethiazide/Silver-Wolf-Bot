@@ -260,8 +260,10 @@ export function profileSummary(p: Profile): string[] {
   if (p.aoe) out.push("attacks hit all enemies");
   // Each row of the page that lists a Follow-Up ATK or a Counter is an ability of its own: the further ones are named by their row.
   const launch = (fu: NonNullable<NonNullable<Profile["moves"]>["followUp"]>) => (fu.ownEvery ? `every ${fu.ownEvery} turns of their own` : fu.ownTurn ? "with each action" : fu.cap ? `up to ${fu.cap} between own turns` : `every ${fu.every} ally attacks`);
-  if (mv?.followUp) out.push(`Follow-Up ATK (${launch(mv.followUp)}): ${describeHits(mv.followUp.hits)}`);
-  for (const fu of mv?.followUps ?? []) out.push(`Follow-Up ATK "${fu.name}" (${launch(fu)}): ${describeHits(fu.hits)}`);
+  // "Follow-Up ATK regenerates N Energy": said with each Follow-Up ATK that gives it.
+  const gives = (fu: { energy?: number }) => (fu.energy ? `, then ${fu.energy} Energy for its owner` : "");
+  if (mv?.followUp) out.push(`Follow-Up ATK (${launch(mv.followUp)}): ${describeHits(mv.followUp.hits)}${gives(mv.followUp)}`);
+  for (const fu of mv?.followUps ?? []) out.push(`Follow-Up ATK "${fu.name}" (${launch(fu)}): ${describeHits(fu.hits)}${gives(fu)}`);
   if (mv?.counter) out.push(`Counter (${describeCounter(mv.counterRule)}): ${describeHits(mv.counter)}`);
   for (const c of mv?.counters ?? []) out.push(`Counter "${c.name}" (${describeCounter(c.rule)}): ${describeHits(c.hits)}`);
   if (mv?.dot) out.push(`DoT ${Math.round(mv.dot.mult * 100)}% for ${mv.dot.turns} turns`);

@@ -1907,3 +1907,90 @@ Run on 2026-12-19 on the final files: `tsc --noEmit` clean, `eslint src` clean, 
 - **Two Follow-Up ATKs on one page carry the same source label** ("Follow-Up ATK") when one is the typed reader's and the other the strongest ordinary row. Their effect ids differ, which is what the fight and the report use.
 - **The 108 changed views** were compared by profile, summary and unread list, not fight by fight.
 - **The three generated documents** were not regenerated. **The character card** was not looked at in a browser. End-to-end tests were not run.
+
+### Fourth version, after the third review
+
+The third review made five blocking points. All five were right and are fixed. Three of them were again one defect: an amount whose occurrence or count hangs on something the fight does not count was dealt anyway, by a move, a DoT or an attack of its own. The other two were places where the typed reader and the move reader did not agree about one page.
+
+| Review point | What was wrong | What changed |
+| --- | --- | --- |
+| 1. Only the first Follow-Up ATK after an Ultimate was read | `readDamagePage` took the first sentence of the form "After on-field ally characters use Ultimate, … launches Follow-Up ATK". A second row with the same trigger and another amount launched nothing, and the record called its sentence unrecognised. | Every such sentence is an ability of its own (`fight/damageAbilities.ts`): the first is `follow-up`, the next `follow-up:2`, with the amount of its sentence and the limit and reset of its own row. The same holds for a second row with a Follow-Up ATK at a marked enemy for a Charge, and for one after an attack on a marked enemy: each is an ability with its own amount, Energy and limit, and every row that consumes Charge takes from the one Charge the page gives its owner. A row's count per character comes back with the owner's Ultimate only when that row has the sentence that says so; without it the count is kept (`caps.perActorKept`, honoured by `renew` in `fight/abilities.ts`). |
+| 2. A hit paid for with points, under another projectile name | The typed form knew the hit only as "fires 1 extra Rocket". With any other word the general reader made it a hit of every turn, for no points. The third version's test had changed its fixture from "Bolt" to "Rocket", which hid this. | `F.perPoints` takes any word for the projectile, and `F.paid` covers every sentence that opens "For every N "X" consumed,": none is a move or a hit of the general reader. Wording the typed reader has no hit for is claimed NOT PLAYED with the reason. |
+| 3. No Energy for an ordinary Follow-Up ATK | "Follow-Up ATK regenerates N Energy" was an effect of the typed reader's Follow-Up ATKs only. An ordinary row beside one, and every page with only ordinary rows, gave none, while the record said each Follow-Up ATK gives it. | The amount is carried to the move reader's rows (`DamagePage.followUpEnergy`, `FollowUpMove.energy`) and compiled as an Energy effect after their hits (`fight/abilities.ts`). The sentence is claimed when a Follow-Up ATK the page's amounts launch gives it, and left to the general record when none does. |
+| 4. Jingliu's hit for an attack that empties her stacks | "If this attack reduces "…" to 0, additionally deals" was a third hit of every Off-Field Skill: 220 more on each enemy it reached. | No hit (`uncountedHit`), NOT PLAYED with the reason: the fight does not count that state, so which attacks empty it is not known. |
+| 5. Serval's hits counted from stacks as the kit's DoT | "additionally deals DMG a number of times equal to the number of "…" stacks, with each hit dealing … DoT" became the kit's DoT (520% for the 3 turns of the state it inflicts). The DoT "each stack causes the enemy target to take" stood beside it, and the kit reader gave a ramp of its own for the word "stack". | Neither sentence is a hit, a DoT or a ramp. The DoT the page states for Shock in an ordinary sentence is the kit's DoT: 416% for the reader's 2 turns. |
+
+**The rule added.** `uncountedHit` (`fight/damageAbilities.ts`) names the sentences whose amount hangs on stacks, a draw or a designation that no fight counts, each with the reason the record gives. The move reader makes no hit of such a sentence (`readHits`, `unplayableHit` in `moves.ts`), and the kit reader no attack on all enemies, no DoT and no ramp (`kits.ts`). Unlike the forms of `conditionalHit`, no typed handler plays them: nothing a page could add would let one. Six forms are covered. Three are the review's (points 4 and 5). Three more were found by reading every damage sentence of the snapshot that has a condition (94 sentences) and were dealt the same way before:
+
+- **"For every 5 stack(s), after … uses his Skill to attack, deals 1 instance"** (Anaxa): once with every attack, at `MOVES_ASSUMED.stackedExtra`. That constant is removed.
+- **"For every 3% …, there is a 1% chance to directly trigger "…", dealing"** (Aventurine, both positions): the amount rode on every turn move as an extra to all enemies.
+- **"After the "…" attacks, deals 1 instance of … Additional DMG … to each enemy target hit"** (Jade): the amount was her own turn move, on every enemy, with each of her turns. The page has her designate a character and does not say whom.
+
+**Points and several Follow-Up ATKs.** With more than one Follow-Up ATK after an Ultimate on a page, the points a sentence says "the Talent's Follow-Up ATK" consumes go to the one launched in that sentence's own row; else to the only one the page launches; else to the one whose row gives those points with its reset sentence. Where none of these names one, the points are counted for none and each of their sentences says so. One ability consumes one kind of points.
+
+**ASSUMED readings changed.**
+
+- `MOVES_ASSUMED.stackedExtra` (1 instance per action) is gone. Nothing replaced it: the amount is NOT PLAYED.
+- `MOVES_ASSUMED.chanceShare` is no longer applied to an amount behind a draw sized from a stat ("For every N% …, there is a N% chance to trigger"). It still sizes the other "chance to trigger" wordings.
+- No new number was chosen. That a count per character without a reset sentence does not come back is read from the page: the reset is a sentence of the row.
+
+**Tests corrected because they encoded a defect, none loosened.**
+
+- `cw-fight-sentences.test.ts`, "a part of another row's Follow-Up ATK": the fixture's original word "Bolt" is restored beside "Rocket". Both are held to the same result, and both now fight: a 245% Skill deals 245 with each turn and nothing else, with no points gained, held or used up. A third wording ("…consumed, deals … to all enemies") is no hit either.
+- `cw-fight-sentences.test.ts`, the ordinary Follow-Up ATK beside the charged one: it expected the Ultimate at 300. With the page's 4 Energy for the ordinary row's launch at 200 the Energy is 102 there and the Ultimate is cast at 200; the enhanced Follow-Up ATK and the later launches moved with it. The test also reads the Energy effect off each compiled ability.
+- `cw-fight-sentences.test.ts`, the page with no launching sentence: the three reasons name what is missing in new words (points are counted only for a Follow-Up ATK after an ally's Ultimate).
+- `currencywars-run.test.ts`, "extras the page gives without the move they ride on": it used the "for every 5 stack(s)" sentence and expected it once with every attack. The mechanism is now tested with an unconditional sentence of invented numbers, and the stack sentence is expected in no move, with its reason.
+- `cw-fight-sentences.test.ts`, the snapshot's list of amounts no move deals: seven entries added, of a third kind ("uncounted").
+- `cw-fight-sentences.test.ts`, the count of fixture pages with one sentence removed: 79 pages and 110 typed sentences became 87 and 124 with the new fixture page.
+
+**New tests.** `cw-fight-sentences.test.ts` has 82 tests (71 before), 5 of them only with the snapshot. The new block plays, on invented pages in flat fights with the amounts worked out in comments:
+
+- two rows that each launch a Follow-Up ATK after an Ultimate: two abilities, two effects, each row's amount, and both rows claimed in the record and on the card;
+- the count per character of each row, with the owner's Ultimate between the casts: the row with the reset sentence launches again, the row without never does, and it does once it has a reset sentence of its own. The timing of the owner's Ultimate in that test also depends on the Energy both rows' Follow-Up ATKs give;
+- points with two such rows: in the row of the sentence that consumes them, in the first row by its reset sentence, and for none where the page does not say which, with the reason on each of the four sentences;
+- a second row for a Charge (it finds no Charge left after the first row's, and after the Ultimate's 2 Charge each row's takes one; a second sentence on the Charge with other numbers is not counted and says so) and a second row after an attack on the marked enemy (the fixture's row stops at its 2 between own turns, the row without a limit goes on);
+- Energy on a page with two ordinary rows and no typed one: both abilities carry the effect, the Ultimate is cast at 300 and 500 where it is cast at 500 without the sentence, and a page with the sentence and no Follow-Up ATK amounts claims nothing;
+- each uncounted form: no hit, no DoT, no ramp, the reason in the unread list and in the record, and a fight that is the fight of the page without the sentence. For the stack sentences the ordinary DoT of the same row is kept (40% for 2 turns, one tick per attack), and without that sentence there is no DoT at all, of the page or of typical size.
+
+With the snapshot one new test pins Jingliu (660 and 330 at her first turn and nothing more), Serval (416 per tick, no ramp), Anaxa, Aventurine and Jade, requires that each of the seven such sentences is in no move and NOT PLAYED with every effect, and reads the Energy off the Follow-Up ATKs of The Dahlia, Aventurine and Jade Off-Field.
+
+With the seven source files put back to the commit before, 20 tests fail in `cw-fight-sentences.test.ts`, `currencywars-run.test.ts`, `cw-golden-stage2.test.ts` and `cw-report-oracle.test.ts`: the ten new ones, the new snapshot test, the four corrected ones, the snapshot's list, the test of pages with one sentence removed (the new fixture page's second row has no claim), the seeded record and the oracle's two tests of it. Eighteen fail on the behaviour itself and two on the missing export.
+
+**Fixture sentences.** Every invented sentence added to a test or to the fixture was held against the snapshot with the measure of the provenance test (the same numbers and four words in five shared in order). Two were a page's own and were changed before use: a limit of 1 per character (now 3), and 5 Energy for a Follow-Up ATK (now 7). The one left that the measure matches states no number and was in the repository before ("consumes all "Sparks."").
+
+**`golden-stage2.json`** was rewritten with `CW_GOLDEN_UPDATE=1`: 59 fights became 60. The 59 are identical to the commit before, compared fight by fight. Added: `s2-damage-two-ultimate-follow-ups`, an invented Off-Field page (`Bombardier` in `DAMAGE_PAGES`) with two rows that each launch a Follow-Up ATK after an On-Field character's Ultimate, in a flat fight behind a character who casts four. Reason: point 1 had no seeded fight. The first row's Follow-Up ATK follows the first, second and fourth Ultimate (two per character, given back by its owner's Ultimate after the third); the second row's follows the first three and never again. `baseline-2.0.1.json`, `golden-fights.json` and `clear-rates-stage1.json` are untouched.
+
+**The oracle** reads each Follow-Up ATK after an Ultimate by its own effect, as before, and now keeps a count the kit marks as kept across its owner's Ultimates. It accepts the new fight and refuses three altered copies: the first row's last launch written as the second row's (a fourth for one character), the second row's first launch written as the first row's, and the record without the owner's Ultimate. With the kept rule taken out of the oracle the first refusal fails; with it taken out of the fight the golden test and the oracle both fail. Its counts gain the new fight (6 Follow-Up ATKs after an Ultimate; 11 in all). The oracle does not follow Energy outside the Elation pages: the Energy of a Follow-Up ATK is held by the tests above through the time of the Ultimate.
+
+**Coverage counts.** Offline unchanged: 3 / 27 / 18 / 0 (played / partial / NOT PLAYED / description), with no claim changed. Snapshot at one star: 9 / 444 / 618 / 112 before, 10 / 439 / 622 / 112 after. At four stars: 8 / 431 / 632 / 112 before, 8 / 427 / 636 / 112 after. Eleven sentences changed status at one star:
+
+- partly played to NOT PLAYED (7): Anaxa's instance for every 5 stacks; Jingliu's hit for emptying her stacks (Off-Field); Aventurine's amount behind the draw (both positions); Serval's hits counted from stacks and her DoT per stack; Jade's Additional DMG after the designated character's attacks.
+- NOT PLAYED to partly played (3): the sentence that gives Energy for a Follow-Up ATK, for The Dahlia, Aventurine and Jade (Off-Field).
+- partly played to played (1): Jade's Basic ATK, which is her whole turn move now that the other amount is not.
+
+**What changed on real pages.** Profiles, card lines and unread lists were compared on the snapshot between the commit before and now, for every character in both positions at one to four stars (480 views): 370 identical, 110 differ, for 27 characters.
+
+- **Jingliu**, Off-Field: each turn is 300% of Max HP to one enemy and 150% to the adjacent ones. The third hit of 100% is gone.
+- **Serval**: the DoT is 416% for 2 turns (520% for 3 before), and the ramp of the simulator's own is gone.
+- **Anaxa**: no amount of his page is a number of the fight, so he fights with a kit of typical size and his card says why. Before, he had a typical attack with the 70% instance after it.
+- **Aventurine**: the typical attack alone on his turn in both positions. Off-Field his Follow-Up ATK gives him 10 Energy.
+- **Jade**: each turn is her Basic ATK (320% to one enemy, 160% to the adjacent ones) where it was 160% to all enemies. Her Follow-Up ATK gives her 30 Energy.
+- **The Dahlia**, Off-Field: her Follow-Up ATK gives her 30 Energy.
+- **The typical attack** of the characters that fight with a kit of typical size in some position is 275% at one star (245% before) and 343.5% at two (306% before); three stars and the typical Ultimate are unchanged. It is the median of the pages' turn moves, and the turn moves above changed. This is what differs for the other 21 characters, at one and two stars only. Which page moved the median was not isolated.
+- Tribbie, Ashveil and Cipher are played as before on their whole pages (each has one Follow-Up ATK of each typed kind).
+
+### Verification of the fourth version
+
+Run on 2026-12-19 on the final files: `tsc --noEmit` clean, `eslint src` clean, 49 test files, 890 tests passed, 20 skipped (the ones that need the snapshot), none failed. With `CW_PACK` set to the local snapshot all 49 files passed: 911 passed, 1 skipped (the recorder).
+
+### Not checked, and open points of the fourth version
+
+- **Yunli's Off-Field Counter** ("if Yunli has "…" stacks, immediately launches a Counter") is still played after each attack on an On-Field ally. It was looked at and left: her page gives her a stack when entering combat and more with her Ultimate, and has no sentence that takes one away, so by the page the condition holds for the whole fight.
+- **Other readings of the general reader that rest on an ASSUMED number** were found by the same search and left as they are, because the page states the damage and a trigger the fight can follow, and only a rate is the simulator's: a Follow-Up ATK that needs a Charge whose gain the page ties to events the fight does not count (`MOVES_ASSUMED.chargeDefault`: Xueyi, Jade, Blade, Aventurine, Black Swan); Cerydra's extra hit after a chosen ally's attacks (`partnerEvery`); a move with a normal and an enhanced version (`enhancedShare`); Robin's Additional DMG after allies' attacks, played as one hit of her Ultimate. The record has the ones looked at (Robin's, Cerydra's) partly played, with the note that the condition has no complete check.
+- **Kafka's Mind Control when entering combat** lists the same DoT for two cases that exclude each other (the enemy can be controlled, or cannot). The reader deals both when the fight starts (2 × 800% to one enemy at one star). It was seen in the same search, is older than this task, and was left as it is.
+- **Black Swan's DoT** that is dealt "only when" another of her DoTs deals DMG is claimed partly played and is not the DoT the kit selects.
+- **Serval's Ultimate** also extends Shock and makes the DoTs on Shocked enemies deal a share at once. Its wording is not the form of the typed DoT burst: the 200% hit is played, that part is not, and the sentence has one claim for both (partly played).
+- **Serval's Shock** is applied by each of her attacks to its main target for 2 turns. Her page gives a base chance to inflict it and applies it to the enemies attacked; the chance is not rolled.
+- **A page with several Follow-Up ATKs after an Ultimate** is not on the snapshot: the reading of rows, limits and points for them is tested on invented pages only.
+- **The 110 changed views** were compared by profile, card lines and unread list, not fight by fight. No clear-rate cohort was run again.
+- **The three generated documents** were not regenerated. The dated archive in `CURRENCY_WARS_MISSING_AND_ASSUMED.txt` still lists `stackedExtra`. **The character card** was not looked at in a browser. End-to-end tests were not run.

@@ -19,7 +19,8 @@ import { bondEffect } from "../currencywars/combat";
 import { coverageOf } from "../currencywars/coverage";
 import { profileFactor, simulateFight, type FightIn, type FightOut, type FighterIn, type Profile } from "../currencywars/engine";
 import { assembleFight } from "../currencywars/fight/assemble";
-import { conditionalHit, DAMAGE_ASSUMED, DAMAGE_NOT_PLAYED, DAMAGE_STAT_RATIO, ENEMY_HP_HIT, STATE_HIT } from "../currencywars/fight/damageAbilities";
+import { compileAbilities } from "../currencywars/fight/abilities";
+import { conditionalHit, DAMAGE_ASSUMED, DAMAGE_NOT_PLAYED, DAMAGE_STAT_RATIO, ENEMY_HP_HIT, STATE_HIT, uncountedHit } from "../currencywars/fight/damageAbilities";
 import type { OppositionContext } from "../currencywars/fight/opposition";
 import { resolveSquad, type SquadContext } from "../currencywars/fight/squad";
 import { MOVES_ASSUMED, moveSet, unplayableHit } from "../currencywars/moves";
@@ -742,15 +743,36 @@ describe("each row's Counter and Follow-Up ATK is an ability of its own (second 
   });
 
   it("a part of another row's Follow-Up ATK is no ability beside it, and two versions in one row stay one Follow-Up ATK", () => {
-    // "Rocket" is the page's word for the hit; the form is the one the typed reader knows. Corrected with the third
-    // review: the sentence used to be a move of the general reader that was only left out while another Follow-Up ATK
-    // stood beside it (see the next describe block for a page where none does).
-    const PART = 'For every 2 "Sparks" consumed, fires 1 extra Rocket, dealing Ice DMG equal to 12%/15%/20% of Chaser\'s ATK to one random enemy.';
-    const parts = page("on", [row("Echo", "Talent", ECHO), row("Sparks", "Talent", `When using the Talent's Follow-Up ATK, consumes all "Sparks." ${PART}`)]);
-    expect(profile("Chaser", parts).moves?.followUps).toBeUndefined();
-    expect(profile("Chaser", parts).moves?.followUp?.hits.map((h) => h.raw)).toEqual([0.4]);
-    expect(moveSet(parts, 1, "on", 2, "Chaser").moves.map((m) => m.text)).toEqual([ECHO]);
-    expect(moveSet(parts, 1, "on", 2, "Chaser").unread).toEqual([{ text: PART, why: "It is a part of the Talent's Follow-Up ATK (one more hit for the points that attack consumes), and no sentence of the page launches that Follow-Up ATK in this position. Nothing else deals it: it is no attack of its own and no hit of another move." }]);
+    // The hit for the points, in the word the fixture had from the start ("Bolt") and in the 4.7 pages' own ("Rocket").
+    // The third review's version of this test changed the fixture from "Bolt" to "Rocket", the one word the typed
+    // reader's form knew, and so hid that any other word was a hit of every ordinary turn again, for no points at all
+    // (the fourth review found it). Both cases are held now: what the page calls the hit is not part of the form.
+    const ORPHAN = "It is a part of the Talent's Follow-Up ATK (one more hit for the points that attack consumes). Points are counted only for a Follow-Up ATK the page launches after an ally's Ultimate, and no sentence launches one in this position. Nothing else deals it: it is no attack of its own and no hit of another move.";
+    for (const word of ["Bolt", "Rocket"]) {
+      const PART = `For every 2 "Sparks" consumed, fires 1 extra ${word}, dealing Ice DMG equal to 12%/15%/20% of Chaser's ATK to one random enemy.`;
+      const rows = [row("Echo", "Talent", ECHO), row("Sparks", "Talent", `When using the Talent's Follow-Up ATK, consumes all "Sparks." ${PART}`)];
+      const parts = page("on", rows);
+      expect(conditionalHit(PART), word).toBe(true);
+      expect(profile("Chaser", parts).moves?.followUps, word).toBeUndefined();
+      expect(profile("Chaser", parts).moves?.followUp?.hits.map((h) => h.raw), word).toEqual([0.4]);
+      expect(moveSet(parts, 1, "on", 2, "Chaser").moves.map((m) => m.text), word).toEqual([ECHO]);
+      expect(moveSet(parts, 1, "on", 2, "Chaser").unread, word).toEqual([{ text: PART, why: ORPHAN }]);
+      expect(recorded("Chaser", parts, "For every 2"), word).toEqual(["not-played", undefined]);
+      // In a fight, with a Skill of her own: 245 with each turn and nothing else. With "Bolt" the turn at 100 was
+      // followed by a hit of 12 on a random enemy, with no "Sparks" gained, held or used up.
+      const fights = page("on", [row("Hum", "Skill", "Use during action. Deals Ice DMG equal to 245%/306%/441% of Chaser's ATK to one designated enemy."), ...rows]);
+      expect(profile("Chaser", fights).moves?.turn?.map((h) => [h.raw, h.target, h.count]), word).toEqual([[2.45, "one", 1]]);
+      const out = play(flat([paged("Chaser", fights, 1)], [dummy("Wall"), dummy("Second", 9e8)], 250));
+      expect(out.events.filter((e) => e.kind === "hit").map((e) => [e.t, e.effect, e.to, r6(e.amount!)]), word).toEqual([[100, "a0:turn", "e1", 245], [200, "a0:turn", "e1", 245]]);
+      expect(feed(out, /Sparks/), word).toEqual([]);
+    }
+    // The same price in other words ("deals … to all enemies"): no form of the typed reader's, and no hit of the
+    // Skill it stands in either. The record says that nothing counts the points for it.
+    const PAID = 'For every 2 "Sparks" consumed, deals Ice DMG equal to 12%/15%/20% of Chaser\'s ATK to all enemies.';
+    const paid = page("on", [row("Hum", "Skill", `Use during action. Deals Ice DMG equal to 245%/306%/441% of Chaser's ATK to one designated enemy. ${PAID}`)]);
+    expect(profile("Chaser", paid).moves?.turn?.map((h) => [h.raw, h.target, h.count])).toEqual([[2.45, "one", 1]]);
+    expect(claimsOf("Chaser", paid)[PAID]).toEqual({ status: "not-played", reason: 'Damage paid for with the "Sparks" a move consumes, in words this reader has no hit for: the one form it deals is one more hit on one random enemy for the points a Follow-Up ATK after an ally\'s Ultimate uses up. The "Sparks" are not counted for it, so it is never dealt: it is no hit of any move.' });
+    expect(moveSet(paid, 1, "on", 2, "Chaser").unread.map((u) => u.text)).toEqual([PAID]);
     const versions = page("on", [row("Echo", "Talent", `${ECHO} ${VOLLEY}`)]);
     expect(profile("Chaser", versions).moves?.followUps).toBeUndefined();
     expect(moveSet(versions, 1, "on", 2, "Chaser").unread).toEqual([{ text: ECHO, why: "another version of this row's Follow-Up ATK: the strongest one of a row is played" }]);
@@ -1021,13 +1043,22 @@ describe("each clause is played by what the page gives for it, and by nothing in
     expect(profile("Trapper", trapper).moves?.followUp).toMatchObject({ every: 2, hits: [{ raw: 0.4, target: "one" }] });
     const a = play(flat([plain("Striker"), paged("Trapper", trapper, 1)], foes(), 450));
     expect(chases(a)).toEqual(["a1:follow-up", "a1:follow-up:2", "a1:follow-up:enhanced"]);
-    // The one for a Charge: Striker's attack on the marked enemy at 100, and at 400 with the Ultimate's Charge, as on
-    // the page without the row. The ordinary one: Striker's second and fourth attack, at 200 and 400.
-    expect(through(a, "a1:follow-up")).toEqual([[100, "e1", 120], [400, "e1", 120]]);
+    // The ordinary one: Striker's second and fourth attack, at 200 and 400. Each launch gives her the page's 4 Energy
+    // ("Follow-Up ATK regenerates 4 Energy"), like the page's own. Her Energy (cost 100, starts at 50): at 100, 7 for
+    // the attack on the marked enemy, 4 for the Follow-Up ATK for her Charge and 30 for her turn: 91. At 200, 7 for
+    // the attack and 4 for the ordinary Follow-Up ATK: 102, so her Ultimate is cast on her turn at 200. Until the
+    // fourth review the ordinary row gave no Energy: 98 at 200, and the Ultimate at 300 (this test expected that).
+    expect(a.events.filter((e) => e.kind === "ultimate").map((e) => [e.t, e.from])).toEqual([[200, "a1"]]);
+    expect(through(a, "a1:follow-up:enhanced")).toEqual([[200, "e0", 90], [200, "e1", 90], [200, "e0", 60], [200, "e1", 60]]);
+    // The one for a Charge: Striker's attack on the marked enemy at 100, and at 300 and 400 with the Ultimate's two.
+    expect(through(a, "a1:follow-up")).toEqual([[100, "e1", 120], [300, "e1", 120], [400, "e1", 120]]);
     expect(through(a, "a1:follow-up:2")).toEqual([[200, "e1", 40], [400, "e1", 40]]);
-    expect(through(a, "a1:follow-up:enhanced")).toEqual([[300, "e0", 90], [300, "e1", 90], [300, "e0", 60], [300, "e1", 60]]);
     // Each launch is an attack of its own.
-    expect(new Set(a.events.filter((e) => e.kind === "hit" && /^a1:follow-up/.test(e.effect ?? "")).map((e) => e.attack)).size).toBe(5);
+    expect(new Set(a.events.filter((e) => e.kind === "hit" && /^a1:follow-up/.test(e.effect ?? "")).map((e) => e.attack)).size).toBe(6);
+    // The Energy is an effect of every Follow-Up ATK the fight compiles for the page, whichever reader launches it.
+    expect(compileAbilities(profile("Trapper", trapper), { ultMult: 1 }).filter((x) => x.path === "follow-up").map((x) => [x.id, x.effects.map((e) => (e.kind === "energy" ? `${e.amount} Energy to ${e.to}` : e.kind))])).toEqual([
+      ["follow-up:2", ["hits", "4 Energy to self"]], ["follow-up", ["hits", "4 Energy to self"]], ["follow-up:enhanced", ["hits", "4 Energy to self"]],
+    ]);
 
     // The Follow-Up ATK after an Ultimate, with the same row: Caster casts at 100 and 500.
     const b = play(flat([caster("Caster"), paged("Rocketeer", add(R, echo), 1)], foes(), 560));
@@ -1232,13 +1263,13 @@ describe("each clause is played by what the page gives for it, and by nothing in
     expect(through(out, "a1:ultimate")).toEqual([[300, "e0", 44], [300, "e1", 44]]);
     expect(through(out, "a1:zone").slice(0, 3)).toEqual([[300, "e0", 22], [300, "e0", 22], [300, "e1", 22]]);
     // The record names the missing trigger for each sentence.
-    const none = "no sentence of the page launches that Follow-Up ATK in this position";
+    const none = "Points are counted only for a Follow-Up ATK the page launches after an ally's Ultimate, and no sentence launches one in this position";
     const claims = claimsOf("Rocketeer", info);
     expect([ROCKET, SPEND, GAIN, START, "The Talent's Follow-Up ATK regenerates 6 Energy."].map((s) => claims[s])).toEqual([
-      { status: "not-played", reason: `It is a part of the Talent's Follow-Up ATK (one more hit for the points that attack consumes), and ${none}. Nothing else deals it: it is no attack of its own and no hit of another move.` },
-      { status: "not-played", reason: `It is about the Talent's Follow-Up ATK, and ${none}, so no points are consumed.` },
-      { status: "not-played", reason: `The points are spent on the Talent's Follow-Up ATK alone, and ${none}, so they are not counted.` },
-      { status: "not-played", reason: `The points are spent on the Talent's Follow-Up ATK alone, and ${none}, so they are not counted.` },
+      { status: "not-played", reason: `It is a part of the Talent's Follow-Up ATK (one more hit for the points that attack consumes). ${none}. Nothing else deals it: it is no attack of its own and no hit of another move.` },
+      { status: "not-played", reason: `It is about the points the Talent's Follow-Up ATK consumes. ${none}, so no points are consumed.` },
+      { status: "not-played", reason: `The points are spent on the Talent's Follow-Up ATK alone. ${none}, so they are not counted.` },
+      { status: "not-played", reason: `The points are spent on the Talent's Follow-Up ATK alone. ${none}, so they are not counted.` },
       { status: "not-played", reason: "No Follow-Up ATK of this page is launched in this position, so no Energy is gained for one." },
     ]);
     expect(recorded("Rocketeer", info, "For every 2")).toEqual(["not-played", undefined]);
@@ -1412,8 +1443,9 @@ describe("each clause is played by what the page gives for it, and by nothing in
         seen++;
       }
     }
-    // 79 pages (the fixture's own and each with one sentence out), with 110 such sentences between them.
-    expect([seen, conditional]).toEqual([79, 110]);
+    // 87 pages (the fixture's own and each with one sentence out), with 124 such sentences between them. (79 and 110
+    // until the fourth review added the page with two rows that each launch a Follow-Up ATK after an Ultimate.)
+    expect([seen, conditional]).toEqual([87, 124]);
   });
 });
 
@@ -1526,8 +1558,11 @@ describe.skipIf(!process.env.CW_PACK)("on the wiki snapshot", () => {
       ["Hysilens", "off", "not-played"], ["Cipher", "off", "partial"], ["Tribbie", "on", "partial"], ["Tribbie", "on", "partial"], ["Tribbie", "off", "partial"], ["Tribbie", "off", "partial"], ["Tribbie", "off", "partial"],
       ["Ashveil", "off", "partial"], ["Ashveil", "off", "not-played"], ["Ashveil", "off", "partial"], ["Ashveil", "off", "partial"],
     ]);
-    expect(rec.sentences.filter((x) => unplayableHit(x.text)).map((x) => [x.owner, x.place, unplayableHit(x.text) === ENEMY_HP_HIT ? "enemy HP" : "state"])).toEqual([
-      ["Welt", "on", "state"], ["Welt", "off", "state"], ["Hysilens", "on", "enemy HP"], ["Hysilens", "off", "enemy HP"], ["Natasha", "off", "enemy HP"], ["Clara", "on", "state"], ["Clara", "off", "state"],
+    // "uncounted": the amounts the fourth review added, which hang on stacks, a draw or a designation no fight counts
+    // (the test after this one).
+    expect(rec.sentences.filter((x) => unplayableHit(x.text)).map((x) => [x.owner, x.place, uncountedHit(x.text) ? "uncounted" : unplayableHit(x.text) === ENEMY_HP_HIT ? "enemy HP" : "state"])).toEqual([
+      ["Anaxa", "on", "uncounted"], ["Welt", "on", "state"], ["Welt", "off", "state"], ["Hysilens", "on", "enemy HP"], ["Hysilens", "off", "enemy HP"], ["Natasha", "off", "enemy HP"], ["Jingliu", "off", "uncounted"],
+      ["Aventurine", "on", "uncounted"], ["Aventurine", "off", "uncounted"], ["Serval", "on", "uncounted"], ["Serval", "on", "uncounted"], ["Clara", "on", "state"], ["Clara", "off", "state"], ["Jade", "off", "uncounted"],
     ]);
     // Each of those pages with any one sentence taken out: it still assembles and fights, no id is used twice, a
     // sentence with a trigger of its own is in no move and has a claim, and no Follow-Up ATK of typical size stands
@@ -1550,6 +1585,58 @@ describe.skipIf(!process.env.CW_PACK)("on the wiki snapshot", () => {
       })));
     }
     expect(seen).toBeGreaterThan(200);
+  });
+
+  // Fourth review, on the pages themselves. No sentence of a page is written out: each is found by a few of its words.
+  it("fourth review: an amount that hangs on stacks, a draw or a designation is in no move and no DoT, and a Follow-Up ATK gives the page's Energy", () => {
+    const pack = readPack(process.env.CW_PACK!), typ = typicalMoves(pack);
+    const of = (name: string, place: "on" | "off", stars = 1) => profileOf(pack.info![name], name, stars, place, pack.info![name].cost, typ);
+    const rec = coverageOf(pack);
+    /** Per sentence found: its status, and for each of its effects whether the reason is the one `uncountedHit` gives. */
+    const said = (owner: string, place: "on" | "off", about: RegExp) => rec.sentences.filter((x) => x.owner === owner && x.place === place && about.test(x.text)).map((x) => [x.status, ...x.effects.map((e) => e.reason === uncountedHit(x.text))]);
+    const turnOf = (name: string, place: "on" | "off") => of(name, place).moves!.turn!.map((h) => [r6(h.raw), h.target, h.count]);
+    const three = () => [fe("Wall", 1e9, { atk: 1, spd: 40 }), fe("Second", 9e8, { atk: 1, spd: 40 }), fe("Third", 9.5e8, { atk: 1, spd: 40 })];
+    const lone = (name: string, place: "on" | "off", limit: number) => play(flat([fa(name, 100, 0, { cost: pack.info![name].cost, place, maxHp: 1e9, brk: -1, profile: of(name, place) })], three(), limit));
+    // Jingliu, Off-Field: the Skill's two amounts of her Max HP and nothing else. Until the review every attack also
+    // dealt the amount the page gives only to an attack that brings her stacks to 0: 220 more to each enemy it reached.
+    expect(turnOf("Jingliu", "off")).toEqual([[3, "one", 1], [1.5, "adjacent", 1]]);
+    expect(through(lone("Jingliu", "off", 70), "a0:turn")).toEqual([[62.5, "e1", 660], [62.5, "e0", 330], [62.5, "e2", 330]]);
+    expect(said("Jingliu", "off", /reduces .+ to 0, additionally deals/)).toEqual([["not-played", true]]);
+    // Serval: the DoT the page states for Shock, for the 2 turns the reader gives a DoT. Until the review the kit's DoT
+    // was the amount of the hits counted from her stacks, for the 3 turns of the state those hits inflict: 520 at
+    // the first enemy turn. Her turns at 100 and 200; the enemies' at 250: one tick of 416 from each of her attacks.
+    expect([of("Serval", "on").moves?.dot, of("Serval", "on").dot, of("Serval", "on").ramp]).toEqual([{ mult: 4.16, turns: MOVES_ASSUMED.dotTurns }, undefined, undefined]);
+    expect(lone("Serval", "on", 260).events.filter((e) => e.kind === "hit" && e.from === "a0").map((e) => [e.t, e.effect, e.to, r6(e.amount!)])).toEqual([
+      [100, "a0:turn", "e1", 240], [100, "a0:turn", "e0", 120], [100, "a0:turn", "e2", 120], [200, "a0:turn", "e1", 240], [200, "a0:turn", "e0", 120], [200, "a0:turn", "e2", 120], [250, "a0:dot", "e1", 416], [250, "a0:dot", "e1", 416],
+    ]);
+    expect([said("Serval", "on", /a number of times equal to the number of/), said("Serval", "on", /each stack causes the enemy target to take/)]).toEqual([[["not-played", true]], [["not-played", true]]]);
+    // Anaxa: the one amount of his page is dealt for every so many stacks. Nothing of the page is a number of the
+    // fight now, and his card says that he fights with a kit of typical size.
+    expect(of("Anaxa", "on").moves).toBeUndefined();
+    expect(typicalKitReason(pack.info!.Anaxa, "Anaxa", 1, "on", pack.info!.Anaxa.cost)?.kind).toBe("missing");
+    expect(said("Anaxa", "on", /^For every \d+ stack/)).toEqual([["not-played", true]]);
+    // Aventurine: the typical attack alone in both positions. Until the review a share of the amount behind the draw
+    // rode on every turn.
+    expect([turnOf("Aventurine", "on"), turnOf("Aventurine", "off")]).toEqual(Array(2).fill([[r6(typ.turn[0]), "one", 1]]));
+    expect([said("Aventurine", "on", /chance to (?:directly )?trigger/), said("Aventurine", "off", /chance to (?:directly )?trigger/)]).toEqual(Array(2).fill([["not-played", true]]));
+    // Jade: the Additional DMG after the attacks of the character she designates was her own turn move on every enemy.
+    // Her turn is her Basic ATK's two amounts now.
+    expect(turnOf("Jade", "off")).toEqual([[3.2, "one", 1], [1.6, "adjacent", 1]]);
+    expect(said("Jade", "off", /attacks, deals \d+ instance/)).toEqual([["not-played", true, true]]);
+    // Every such sentence of the roster: in no move of its page, and NOT PLAYED in the record with every effect.
+    const uncounted = rec.sentences.filter((x) => uncountedHit(x.text));
+    expect(uncounted).toHaveLength(7);
+    for (const x of uncounted) {
+      expect(moveSet(pack.info![x.owner], 1, x.place as "on" | "off", pack.info![x.owner].cost, x.owner).moves.some((m) => m.text === x.text), x.owner).toBe(false);
+      expect([x.status, ...new Set(x.effects.map((e) => e.status))], x.owner).toEqual(["not-played", "not-played"]);
+    }
+    // The Energy a page gives for a Follow-Up ATK, on the pages whose Follow-Up ATK the move reader launches: an effect
+    // of the ability, and claimed by its sentence. Until the review only the typed reader's Follow-Up ATKs gave it.
+    const energyOf = (name: string) => [of(name, "off").moves?.followUp?.energy, compileAbilities(of(name, "off"), { ultMult: 1 }).filter((a) => a.path === "follow-up").map((a) => a.effects.map((e) => (e.kind === "energy" ? `${e.amount} to ${e.to}` : e.kind))),
+      rec.sentences.filter((x) => x.owner === name && x.place === "off" && x.effects.some((e) => e.claimId === "follow-up-energy")).length];
+    expect(["The Dahlia", "Aventurine", "Jade"].map(energyOf)).toEqual([[30, [["hits", "30 to self"]], 1], [10, [["hits", "10 to self"]], 1], [30, [["hits", "30 to self"]], 1]]);
+    // The pages of the typed reader are as they were: one Follow-Up ATK after an Ultimate, with its points.
+    expect((of("Tribbie", "off").abilities ?? []).map((a) => [a.id, a.caps, a.spends]).filter((a) => String(a[0]).startsWith("follow-up"))).toEqual([["follow-up", { perActor: 1 }, "Rocket Components"]]);
   });
 
   // The invented pages of this task (DAMAGE_PAGES, the pages the tests above and the seeded record fight on) are the
@@ -1621,5 +1708,264 @@ describe.skipIf(!process.env.CW_PACK)("on the wiki snapshot", () => {
       expect(fx.squad, `level ${level.count}`).toEqual({});
       expect(fx.summons).toEqual([]);
     }
+  });
+});
+
+describe("every row that launches a Follow-Up ATK is read on its own, and an amount that hangs on a count is counted or not dealt (fourth review)", () => {
+  const cut = (info: CwCharInfo, from: string, to = ""): CwCharInfo => { const out = { ...info, abilities: info.abilities!.map((g) => ({ ...g, list: g.list.map((r) => ({ ...r, effect: r.effect.replace(from, to) })) })) }; expect(JSON.stringify(out), from).not.toBe(JSON.stringify(info)); return out; };
+  const add = (info: CwCharInfo, ...rows: CwAbility[]): CwCharInfo => ({ ...info, abilities: info.abilities!.map((g) => ({ ...g, list: [...g.list, ...rows] })) });
+  const sentence = (info: CwCharInfo, start: string) => { const s = info.abilities![0].list.flatMap((r) => sentencesOf(r.effect)).filter((x) => x.startsWith(start)); expect(s, start).toHaveLength(1); return s[0]; };
+  const reasons = (name: string, info: CwCharInfo, start: string) => { const s = coverageOf(packOf({ [name]: info })).sentences.filter((x) => x.text.startsWith(start)); expect(s, start).toHaveLength(1); return s[0].effects.map((e) => [e.status, e.reason]); };
+  const caster = (name: string, extra: Partial<FighterIn> = {}) => plain(name, 0, { profile: { ult: { cost: 100, aoe: false } }, energy: 50, ...extra });
+  const foes = () => [dummy("Big"), dummy("Small", 9e8)];
+  const times = (out: FightOut, effect: string) => [...new Set(through(out, effect).map(([t]) => t))];
+  const fus = (info: CwCharInfo) => profile("Rocketeer", info).abilities!.filter((a) => a.path === "follow-up").map((a) => [a.id, a.source, a.trigger.on, a.caps, a.spends]);
+  const R = DAMAGE_PAGES.Rocketeer;
+  // A second row of the same form with its own amount and its own limit. Every name and number is invented.
+  const VOLLEY = "After on-field ally characters use Ultimate, Rocketeer launches Follow-Up ATK, dealing Quantum DMG equal to 8.0%/10.0%/14.0% of Rocketeer's Max HP to all enemies.";
+  const BARRAGE = `${VOLLEY} This effect triggers up to 3 time(s) per character.`;
+  const two = add(R, row("Barrage", "Talent", BARRAGE));
+
+  // 1. Until the review only the first such sentence of a page was read: the second row launched nothing, and the
+  // record called its sentence unrecognised.
+  it("two rows that each launch a Follow-Up ATK after an ally's Ultimate are two abilities, each with its own amount, limit and effect", () => {
+    // The points stay with the row whose own sentence gives them (its reset "…and gains 5 "Fuse Parts"").
+    expect(fus(two)).toEqual([
+      ["follow-up", "Follow-Up ATK", "ally-ultimate", { perActor: 2 }, "Fuse Parts"],
+      ["follow-up:2", "Follow-Up ATK: Barrage", "ally-ultimate", { perActor: 3, perActorKept: true }, undefined],
+    ]);
+    expect(profile("Rocketeer", two).abilities!.map((a) => a.id)).toEqual(["follow-up", "points:entry", "points:attack", "follow-up:2", "zone"]);
+    // Caster holds 400 Energy: Ultimates at 100, 200, 300 and 400. Rocketeer casts none in this time.
+    const out = play(flat([caster("Caster", { energy: 350 }), paged("Rocketeer", two, 1, { energy: -150 })], foes(), 450));
+    expect(out.events.filter((e) => e.kind === "ultimate").map((e) => [e.t, e.from])).toEqual([[100, "a0"], [200, "a0"], [300, "a0"], [400, "a0"]]);
+    // The first row, 2 per character: at 100 and 200. 15% of Max HP is 33 to both; then one 11 per 2 "Fuse Parts":
+    // 4 from the start and 1 for Caster's Ultimate at 100 (two hits), and 1 each for Caster's turn move, her own and
+    // Caster's Ultimate by 200 (one hit).
+    expect(through(out, "a1:follow-up").map(([t, , n]) => [t, n])).toEqual([[100, 33], [100, 33], [100, 11], [100, 11], [200, 33], [200, 33], [200, 11]]);
+    // The second row, 3 per character: at 100, 200 and 300, and not at 400. 8% of Max HP is 17.6 to both, and no hit
+    // for points.
+    expect(through(out, "a1:follow-up:2")).toEqual([100, 200, 300].flatMap((t) => [[t, "e0", 17.6], [t, "e1", 17.6]]));
+    // Each launch is an attack of its own, through its own effect.
+    expect(out.effects.filter((e) => e.path === "follow-up").map((e) => [e.id, e.source])).toEqual([["a1:follow-up", "Follow-Up ATK"], ["a1:follow-up:2", "Follow-Up ATK: Barrage"]]);
+    expect(new Set(out.events.filter((e) => e.kind === "hit" && /^a1:follow-up/.test(e.effect ?? "")).map((e) => e.attack)).size).toBe(5);
+    // The card and the record: each sentence for its own row.
+    expect(profileSummary(profile("Rocketeer", two)).filter((x) => x.startsWith("Follow-Up ATK"))).toEqual([
+      "Follow-Up ATK after an On-Field character's Ultimate (2 per character until their own Ultimate): 15% Max HP to all enemies, then one 5% hit on a random enemy per 2 \"Fuse Parts\" used up",
+      "Follow-Up ATK \"Barrage\" after an On-Field character's Ultimate (3 per character): 8% Max HP to all enemies",
+    ]);
+    const rec = coverageOf(packOf({ Rocketeer: two })).sentences.filter((x) => x.ability === "Busy" || x.ability === "Barrage");
+    expect(rec.map((x) => [x.ability, x.status, [...new Set(x.effects.map((e) => e.claimId))]])).toEqual([
+      ["Busy", "partial", ["ultimate-follow-up"]], ["Busy", "partial", ["ultimate-follow-up-limit"]], ["Busy", "partial", ["ultimate-follow-up-reset"]],
+      ["Barrage", "partial", ["ultimate-follow-up"]], ["Barrage", "partial", ["ultimate-follow-up-limit"]],
+    ]);
+    const claims = claimsOf("Rocketeer", two);
+    expect(claims[VOLLEY].reason).toContain("Each of the 2 sentences of this page that launch a Follow-Up ATK after an Ultimate is an ability of its own, with its own count per character.");
+    expect(claims["This effect triggers up to 3 time(s) per character."].reason).toBe("Each character's Ultimates launch it at most 3 time(s); the count is kept per character and does not come back: no sentence of this row resets it.");
+    expect(claims["This effect triggers up to 2 time(s) per character."].reason).toBe("Each character's Ultimates launch it at most 2 time(s); the count is kept per character and comes back only with the owner's own Ultimate.");
+    expect(moveSet(two, 1, "off", 2, "Rocketeer").unread).toEqual([]);
+  });
+
+  it("each row's count per character comes back with the owner's Ultimate only where that row says so", () => {
+    // Caster's Ultimates at 100, 200, 300 and 400. Rocketeer starts with 20 Energy (cost 100): 6 for each Follow-Up ATK
+    // and 30 for each turn make 74 before her turn at 200 and 110 before her turn at 300, where she casts her
+    // Ultimate, after Caster's third. (Without the 6 for the second row's Follow-Up ATKs she would hold 92 there.)
+    const ults = (info: CwCharInfo) => play(flat([caster("Caster", { energy: 350 }), paged("Rocketeer", info, 1, { energy: -30 })], foes(), 450));
+    const out = ults(two);
+    expect(out.events.filter((e) => e.kind === "ultimate").map((e) => [e.t, e.from])).toEqual([[100, "a0"], [200, "a0"], [300, "a0"], [300, "a1"], [400, "a0"]]);
+    // The first row: Caster's two at 100 and 200, none at 300, and again at 400: her Ultimate started the count again
+    // (its row says so).
+    expect(times(out, "a1:follow-up")).toEqual([100, 200, 400]);
+    // The second row has no such sentence: Caster has had its three by 300, and her Ultimate gives nothing back.
+    expect(times(out, "a1:follow-up:2")).toEqual([100, 200, 300]);
+    // With a reset sentence of its own, the second row's count starts again too: once more at 400. The points that
+    // sentence names are not counted (no sentence says what consumes them), and its claim says so.
+    const OWN = 'After Rocketeer uses Ultimate, resets the trigger count for on-field ally characters and gains 1 "Embers."';
+    const resets = add(R, row("Barrage", "Talent", `${BARRAGE} ${OWN}`));
+    expect(fus(resets).map((x) => x[3])).toEqual([{ perActor: 2 }, { perActor: 3 }]);
+    expect(times(ults(resets), "a1:follow-up:2")).toEqual([100, 200, 300, 400]);
+    expect(times(ults(resets), "a1:follow-up")).toEqual([100, 200, 400]);
+    expect(feed(ults(resets), /Embers/)).toEqual([]);
+    expect(claimsOf("Rocketeer", resets)[OWN]).toEqual({ status: "partial", reason: "After each Ultimate of the owner the counts per character start again. The points the sentence gives are NOT PLAYED: the page's other sentences do not count them.", claimId: "ultimate-follow-up-reset" });
+    expect(claimsOf("Rocketeer", resets)["This effect triggers up to 3 time(s) per character."].reason).toBe("Each character's Ultimates launch it at most 3 time(s); the count is kept per character and comes back only with the owner's own Ultimate.");
+  });
+
+  it("points go to the Follow-Up ATK whose row says so, and to none where the page does not say which", () => {
+    const SPEND = sentence(R, "When using the Talent's Follow-Up ATK"), ROCKET = sentence(R, "For every 2"), RESET = sentence(R, "After Rocketeer uses Ultimate");
+    const GAIN = sentence(R, "After any target in the ally squad attacks"), START = sentence(R, "When entering combat");
+    // The sentence that a Follow-Up ATK consumes the points, in the second row: that row's Follow-Up ATK consumes them.
+    const moved = add(cut(cut(R, ` ${SPEND}`), ` ${ROCKET}`), row("Barrage", "Talent", `${BARRAGE} ${SPEND} ${ROCKET}`));
+    expect(fus(moved).map((x) => [x[0], x[4]])).toEqual([["follow-up", undefined], ["follow-up:2", "Fuse Parts"]]);
+    const a = play(flat([caster("Caster"), paged("Rocketeer", moved, 1, { energy: -150 })], foes(), 150));
+    // At 100: the first row's 33 to both and no more; the second row's 17.6 to both and two hits of 11 for 5 points.
+    expect(through(a, "a1:follow-up").map(([, , n]) => n)).toEqual([33, 33]);
+    expect(through(a, "a1:follow-up:2").map(([, , n]) => n)).toEqual([17.6, 17.6, 11, 11]);
+    expect(feed(a, /uses up/)).toEqual(['100 Rocketeer uses up 5 "Fuse Parts"']);
+    expect(claimsOf("Rocketeer", moved)[ROCKET]).toMatchObject({ status: "partial", claimId: "points-hits" });
+    // Two rows, the sentence in the row of neither, and no row that gives the points: the page does not say which
+    // Follow-Up ATK consumes them. Both are launched, and no points are counted.
+    const unclear = add(cut(R, ` ${RESET}`), row("Barrage", "Talent", BARRAGE));
+    expect(fus(unclear).map((x) => [x[0], x[3], x[4]])).toEqual([["follow-up", { perActor: 2, perActorKept: true }, undefined], ["follow-up:2", { perActor: 3, perActorKept: true }, undefined]]);
+    expect(profile("Rocketeer", unclear).abilities!.map((x) => x.id)).toEqual(["follow-up", "follow-up:2", "zone"]);
+    const b = play(flat([caster("Caster"), paged("Rocketeer", unclear, 1, { energy: -150 })], foes(), 150));
+    expect([through(b, "a1:follow-up").map(([, , n]) => n), through(b, "a1:follow-up:2").map(([, , n]) => n)]).toEqual([[33, 33], [17.6, 17.6]]);
+    expect(feed(b, /Fuse Parts/)).toEqual([]);
+    const WHY = 'The page launches 2 Follow-Up ATKs after an ally\'s Ultimate. The sentence that says a Follow-Up ATK consumes the "Fuse Parts" is in the row of none of them, and no one row of theirs gives these points: the page does not say which one consumes them, so they are not counted and no hit is dealt for them.';
+    const claims = claimsOf("Rocketeer", unclear);
+    expect([GAIN, START, SPEND].map((s) => claims[s])).toEqual(Array(3).fill({ status: "not-played", reason: WHY }));
+    expect(claims[ROCKET]).toEqual({ status: "not-played", reason: `${WHY} It is no hit of any other move either.` });
+    expect(reasons("Rocketeer", unclear, "For every 2")).toEqual([["not-played", `${WHY} It is no hit of any other move either.`]]);
+  });
+
+  // 3. Until the review a Follow-Up ATK row of the move reader's had no Energy effect, also beside one of this
+  // reader's on a page whose record said that every Follow-Up ATK gives it (the test of the third review above).
+  it("the Energy a page gives for a Follow-Up ATK is gained with every one its amounts launch, from either reader", () => {
+    const ECHO = "Whenever another member of the squad attacks an enemy, Chaser launches Follow-Up ATK, dealing Ice DMG equal to 40%/50%/72% of Chaser's ATK to one designated enemy. Echo is launched no more than 1 time(s) per turn.";
+    const VOLLEYS = "Whenever another member of the squad attacks an enemy, Chaser launches Follow-Up ATK, dealing Ice DMG equal to 25%/30%/45% of Chaser's ATK to all enemies. Volley is launched no more than 3 time(s) per turn.";
+    const TEMPO = "Follow-Up ATK regenerates 7 Energy.";
+    const rows = [row("Echo", "Talent", ECHO), row("Volley", "Talent", VOLLEYS), row("Crescendo", "Ultimate", "Use at max Energy. Deals Ice DMG equal to 100%/125%/180% of Chaser's ATK to all enemies.")];
+    const without = page("on", rows), withIt = page("on", [...rows, row("Tempo", "Talent", TEMPO)]);
+    const p = profile("Chaser", withIt);
+    expect([p.moves?.followUp?.energy, p.moves?.followUps?.map((x) => x.energy)]).toEqual([7, [7]]);
+    expect([profile("Chaser", without).moves?.followUp?.energy, profile("Chaser", without).moves?.followUps?.map((x) => x.energy)]).toEqual([undefined, [undefined]]);
+    expect(compileAbilities(p, { ultMult: 1 }).filter((x) => x.path === "follow-up").map((x) => [x.id, x.effects.map((e) => (e.kind === "energy" ? `${e.amount} Energy to ${e.to}` : e.kind))])).toEqual([
+      ["follow-up", ["hits", "7 Energy to self"]], ["follow-up:2", ["hits", "7 Energy to self"]],
+    ]);
+    expect(compileAbilities(profile("Chaser", without), { ultMult: 1 }).filter((x) => x.path === "follow-up").map((x) => x.effects.map((e) => e.kind))).toEqual([["hits"], ["hits"]]);
+    // Striker (a0) has a turn every 50, Chaser (a1) every 100 and starts with no Energy (cost 100). Between two of her
+    // turns "Volley" launches twice and "Echo" once: 21 Energy, beside the 30 of her own turn. Before her turn at 200
+    // she has 30 + 2 × 21 = 72; before her turn at 300, 2 × 30 + 3 × 21 = 123: her Ultimate. The 23 left and two more
+    // rounds of 51 are 125 before her turn at 500: her second. Without the sentence: 30 a turn, 90 before her turn at
+    // 400 and 120 before the one at 500.
+    const cast = (info: CwCharInfo) => play(flat([plain("Striker", 1), paged("Chaser", info, 1, { energy: -50 })], [dummy("Wall")], 520)).events.filter((e) => e.kind === "ultimate").map((e) => [e.t, e.from]);
+    expect([cast(withIt), cast(without)]).toEqual([[[300, "a1"], [500, "a1"]], [[500, "a1"]]]);
+    // The record and the card say it for the rows that give it.
+    expect(claimsOf("Chaser", withIt)[TEMPO]).toEqual({ status: "partial", reason: "Each Follow-Up ATK this page launches gives its owner the listed 7 Energy.", claimId: "follow-up-energy" });
+    expect(recorded("Chaser", withIt, "Follow-Up ATK regenerates")).toEqual(["partial", "follow-up-energy"]);
+    expect(profileSummary(p).filter((x) => x.startsWith("Follow-Up ATK"))).toEqual([
+      "Follow-Up ATK (up to 3 between own turns): 25% to all enemies, then 7 Energy for its owner",
+      'Follow-Up ATK "Echo" (up to 1 between own turns): 40% to one enemy, then 7 Energy for its owner',
+    ]);
+    // A page with the sentence and no Follow-Up ATK amounts: nothing is launched from its amounts, and nothing is claimed.
+    const none = page("on", [row("Hum", "Skill", "Use during action. Deals Ice DMG equal to 100%/125%/180% of Chaser's ATK to one designated enemy."), row("Tempo", "Talent", TEMPO)]);
+    expect(moveSet(none, 1, "on", 2, "Chaser").damage).toBeUndefined();
+    expect(recorded("Chaser", none, "Follow-Up ATK regenerates")).toEqual(["not-played", undefined]);
+  });
+
+  // 1, for the other two typed Follow-Up ATKs. Until the review a second row of either form launched nothing.
+  it("a second row with a Follow-Up ATK at a marked enemy, for a Charge or after an attack on it, is an ability of its own too", () => {
+    const SPITE = `After "Lure" is attacked by an on-field ally target, Trapper regenerates a fixed amount of 3 Energy, then consumes 1 Charge to launch a Follow-Up ATK against "Lure," dealing Lightning DMG equal to 70%/90%/130% of Trapper's ATK.`;
+    const spite = add(DAMAGE_PAGES.Trapper, row("Spite", "Talent", SPITE));
+    const launched = (info: CwCharInfo) => profile("Trapper", info).abilities!.filter((a) => a.path === "follow-up" || a.id.startsWith("mark:energy")).map((a) => [a.id, a.source, a.spend]);
+    expect(launched(spite)).toEqual([
+      ["mark:energy", 'Energy when the "Lure" is attacked', undefined], ["follow-up", "Follow-Up ATK", { name: "Charge", amount: 1 }],
+      ["mark:energy:2", 'Energy when the "Lure" is attacked', undefined], ["follow-up:2", "Follow-Up ATK: Spite", { name: "Charge", amount: 1 }],
+      ["follow-up:enhanced", "enhanced Follow-Up ATK", undefined],
+    ]);
+    // Both rows take from the one Charge the page gives its owner (1 at the start, 2 with her Ultimate). Small has the
+    // mark. Striker's attack at 50: the first row's Follow-Up ATK takes the Charge, and none is left for the second
+    // row's. Her Ultimate at 300 gives 2: after Striker's attack at 350 each row's takes one.
+    const fights = (info: CwCharInfo) => play(flat([plain("Striker", 1), paged("Trapper", info, 1, { energy: -50 })], [dummy("Big"), dummy("Small", 5e8)], 420));
+    const out = fights(spite);
+    expect(out.events.filter((e) => e.kind === "ultimate").map((e) => [e.t, e.from])).toEqual([[300, "a1"]]);
+    expect(through(out, "a1:follow-up")).toEqual([[50, "e1", 120], [350, "e1", 120]]);
+    expect(through(out, "a1:follow-up:2")).toEqual([[350, "e1", 70]]);
+    expect(feed(out, /Charge/)).toEqual(['0 Trapper: +1 "Charge" (1)', '50 Trapper uses 1 "Charge" (0 left)', '300 Trapper: +2 "Charge" (2)', '350 Trapper uses 1 "Charge" (1 left)', '350 Trapper uses 1 "Charge" (0 left)']);
+    // The page without the row: the first row's alone, at 350 and again at 400.
+    expect(through(fights(DAMAGE_PAGES.Trapper), "a1:follow-up")).toEqual([[50, "e1", 120], [350, "e1", 120], [400, "e1", 120]]);
+    // The record has both clauses of each row's sentence, and the card names the second row.
+    expect(coverageOf(packOf({ Trapper: spite })).sentences.filter((x) => /Charge to launch/.test(x.text)).map((x) => [x.ability, x.effects.map((e) => [e.status, e.claimId])])).toEqual([
+      ["Grudge", [["partial", "mark-energy"], ["partial", "mark-follow-up"]]], ["Spite", [["partial", "mark-energy"], ["partial", "mark-follow-up"]]],
+    ]);
+    expect(profileSummary(profile("Trapper", spite)).filter((x) => x.includes('"Spite"'))).toEqual([`Follow-Up ATK "Spite" at the "Lure" after an On-Field character's attack reaches it, for 1 Charge (the same Charge): 70% to that enemy`]);
+    // A sentence on the Charge with other numbers in the second row: one Charge is counted, the first row's, and the
+    // second sentence says so. The fight is the same.
+    const STOCK = "Trapper starts with 2 Charge, up to a max of 5.";
+    const stocked = add(DAMAGE_PAGES.Trapper, row("Spite", "Talent", `${STOCK} ${SPITE}`));
+    expect(launched(stocked)).toEqual(launched(spite));
+    expect(feed(fights(stocked), /Charge/)).toEqual(feed(out, /Charge/));
+    expect(claimsOf("Trapper", stocked)[STOCK]).toEqual({ status: "not-played", reason: "Another sentence of the page already says what Charge the owner starts with and may hold, and that one is the one counted: every Follow-Up ATK that consumes Charge takes from it." });
+    expect(claimsOf("Trapper", stocked)["Trapper starts with 1 Charge, up to a max of 2."]).toMatchObject({ status: "partial", claimId: "charge" });
+
+    // After an attack on a marked enemy: the fixture's row is limited to 2 between its owner's turns, the second row
+    // has no limit. Two attackers at 50 and at 100 on the one enemy, which has the mark; her own turn follows at 100.
+    const INTEREST = `After the "Debtor" gets attacked by other members of the ally squad, Ledger immediately launches Follow-Up ATK against all enemies, dealing Quantum DMG equal to 35%/45%/65% of Ledger's ATK.`;
+    const interest = add(DAMAGE_PAGES.Ledger, row("Interest", "Talent", INTEREST));
+    expect(profile("Ledger", interest).abilities!.filter((a) => a.path === "follow-up").map((a) => [a.id, a.source, a.caps])).toEqual([["follow-up", "Follow-Up ATK", { betweenOwnTurns: 2 }], ["follow-up:2", "Follow-Up ATK: Interest", undefined]]);
+    const b = play(flat([plain("Striker", 1), plain("Second", 1), paged("Ledger", interest, 1, { energy: -150 })], [dummy("Wall")], 120));
+    expect(through(b, "a2:follow-up")).toEqual([[50, "e0", 50], [50, "e0", 50]]);
+    expect(through(b, "a2:follow-up:2")).toEqual([[50, "e0", 35], [50, "e0", 35], [100, "e0", 35], [100, "e0", 35]]);
+    expect(coverageOf(packOf({ Ledger: interest })).sentences.filter((x) => /gets attacked by other/.test(x.text)).map((x) => [x.ability, x.effects.map((e) => [e.status, e.claimId])])).toEqual([["Books", [["partial", "mark-follow-up"]]], ["Interest", [["partial", "mark-follow-up"]]]]);
+  });
+
+  // 4, 5. Until the review each of these was dealt without its condition: the first as a hit of every Skill, the
+  // second as the kit's DoT for three turns, the third beside it, the fourth at a tenth of its amount with every turn
+  // move, and the last as its owner's own turn move on every enemy. (The sentence "For every 5 stack(s) … deals 1
+  // instance" is held in currencywars-run.test.ts, where an older test expected it once with every attack.)
+  describe("an amount whose occurrence or count hangs on something no fight counts is in no move, and nothing stands in for it", () => {
+    const SKILL = "Use during action. Deals Ice DMG equal to 100%/125%/180% of Diver's ATK to one designated enemy.";
+    const EMPTIED = 'If this attack reduces "Tide" to 0, additionally deals Ice DMG equal to 90%/110%/160% of Diver\'s ATK to all attack targets.';
+    const HIT = "Deals Lightning DMG equal to 100%/125%/180% of Rocker's ATK to one designated enemy.";
+    const PER_STACK = 'Then, additionally deals DMG a number of times equal to the number of "Amp" stacks, with each hit dealing Lightning DoT equal to 300%/375%/540% of Rocker\'s ATK to one random enemy, and inflicting the "Feedback" state on the attacked enemy target, lasting for 3 turn(s).';
+    const SHOCK = "While in the Shock state, enemy targets take Lightning DoT equal to 40%/50%/72% of Rocker's ATK at the start of each turn.";
+    const STATE_STACKS = 'While in the "Feedback" state, each stack causes the enemy target to take Lightning DoT equal to 20%/25%/36% of Rocker\'s ATK at the start of each turn, stacking up to 50 time(s).';
+    const CHANCE = 'For every 4% Lucky Strike Rate, there is a 1% chance to directly trigger "Jackpot," dealing Imaginary DMG equal to 900%/1,100%/1,600% of Gambler\'s DEF to all enemy targets.';
+    const HOLDER = 'After the "Enforcer" attacks, deals 1 instance of Quantum Additional DMG equal to 120%/150%/216% of Broker\'s ATK to each enemy target hit, and consumes 3% of the "Enforcer"\'s Max HP.';
+    const wall = () => [fe("Wall", 1e9, { atk: 1, spd: 40 })];
+    const hitsOf = (out: FightOut) => out.events.filter((e) => e.kind === "hit" && e.from === "a0").map((e) => [e.t, e.effect, e.to, r6(e.amount!)]);
+
+    it("says why for each form, and only for a sentence that lists an amount", () => {
+      for (const s of [EMPTIED, PER_STACK, STATE_STACKS, CHANCE, HOLDER]) { expect(uncountedHit(s), s).toEqual(expect.any(String)); expect(unplayableHit(s), s).toBe(uncountedHit(s)); }
+      expect(uncountedHit(EMPTIED)).toBe('It is dealt only by an attack that brings "Tide" to 0. The fight does not count "Tide", so which attacks do is not known: the amount is in no move and nothing stands in for it.');
+      // An ordinary amount, an ordinary DoT of a state, and a sentence about stacks that deals nothing: none of them.
+      for (const s of [SKILL, SHOCK, "For every 5 stack(s), after Diver uses his Skill to attack, his CRIT DMG increases by 10%."]) expect(unplayableHit(s), s).toBeUndefined();
+    });
+
+    it("a hit only for an attack that empties a state is no hit of the Skill it stands in", () => {
+      const withIt = page("off", [row("Plunge", "Skill", `${SKILL} ${EMPTIED}`)]), without = page("off", [row("Plunge", "Skill", SKILL)]);
+      expect(profile("Diver", withIt).moves?.turn?.map((h) => [h.raw, h.target, h.count])).toEqual([[1, "one", 1]]);
+      // The page with the sentence fights exactly as the page without it: 100 at the weaker enemy with each turn.
+      const out = play(flat([paged("Diver", withIt, 1, { energy: -50 })], [dummy("Big"), dummy("Small", 9e8)], 250));
+      expect(hitsOf(out)).toEqual([[100, "a0:turn", "e1", 100], [200, "a0:turn", "e1", 100]]);
+      expect(hitsOf(play(flat([paged("Diver", without, 1, { energy: -50 })], [dummy("Big"), dummy("Small", 9e8)], 250)))).toEqual(hitsOf(out));
+      expect(moveSet(withIt, 1, "off", 2, "Diver").unread).toEqual([{ text: EMPTIED, why: uncountedHit(EMPTIED) }]);
+      expect(reasons("Diver", withIt, "If this attack")).toEqual([["not-played", uncountedHit(EMPTIED)]]);
+    });
+
+    it("hits counted from stacks and a DoT per stack are no DoT of the kit; the ordinary DoT of the same row is", () => {
+      const full = page("on", [row("Riff", "Skill", `Use during action. ${HIT} ${PER_STACK} ${SHOCK} ${STATE_STACKS}`)]);
+      // The DoT is the one the page states for the state: 40% for the reader's 2 turns. Until the review it was the
+      // 300% of the hits counted from stacks, for the 3 turns of the state those hits inflict.
+      expect(profile("Rocker", full).moves?.dot).toEqual({ mult: 0.4, turns: MOVES_ASSUMED.dotTurns });
+      // Nothing else of the two sentences reaches the fight: no ramp for their "stacks" either.
+      expect(profile("Rocker", full).ramp).toBeUndefined();
+      // Her turns at 100 and 200 (100 each); the Wall's turn at 250: one tick of 40 from each of her two attacks.
+      const out = play(flat([paged("Rocker", full, 1, { energy: -50 })], wall(), 260));
+      expect(hitsOf(out)).toEqual([[100, "a0:turn", "e0", 100], [200, "a0:turn", "e0", 100], [250, "a0:dot", "e0", 40], [250, "a0:dot", "e0", 40]]);
+      expect(moveSet(full, 1, "on", 2, "Rocker").unread).toEqual([{ text: PER_STACK, why: uncountedHit(PER_STACK) }, { text: STATE_STACKS, why: uncountedHit(STATE_STACKS) }]);
+      expect([reasons("Rocker", full, "Then, additionally deals DMG a number of times"), reasons("Rocker", full, 'While in the "Feedback" state')]).toEqual([[["not-played", uncountedHit(PER_STACK)]], [["not-played", uncountedHit(STATE_STACKS)]]]);
+      // Without the ordinary DoT sentence there is no DoT at all: none of the page's, and none of typical size.
+      const bare = page("on", [row("Riff", "Skill", `Use during action. ${HIT} ${PER_STACK} ${STATE_STACKS}`)]);
+      expect([profile("Rocker", bare).moves?.dot, profile("Rocker", bare).dot, profile("Rocker", bare).ramp]).toEqual([undefined, undefined, undefined]);
+      expect(hitsOf(play(flat([paged("Rocker", bare, 1, { energy: -50 })], wall(), 260)))).toEqual([[100, "a0:turn", "e0", 100], [200, "a0:turn", "e0", 100]]);
+    });
+
+    it("an amount behind a draw sized from a stat is no share of the turn move", () => {
+      const ante = row("Ante", "Skill", "Use during action. Deals Imaginary DMG equal to 100%/125%/180% of Gambler's DEF to one designated enemy.");
+      const withIt = page("on", [ante, row("Jackpot", "Talent", `When Gambler uses his Ultimate, he places a Wager. ${CHANCE}`)]);
+      // 100% of DEF alone. Until the review a tenth of the 900% rode on every turn.
+      expect(profile("Gambler", withIt).moves?.turn?.map((h) => [h.raw, h.target, h.count])).toEqual([[1, "one", 1]]);
+      expect(moveSet(withIt, 1, "on", 2, "Gambler").unread).toEqual([{ text: CHANCE, why: uncountedHit(CHANCE) }]);
+      expect(reasons("Gambler", withIt, "For every 4%")).toEqual([["not-played", uncountedHit(CHANCE)]]);
+    });
+
+    it("Additional DMG after the attacks of a character the page designates is not its owner's turn move", () => {
+      const use = 'Use at the start of combat. Designates one on-field ally to become the "Enforcer" until the end of combat.';
+      const withIt = page("off", [row("Contract", "Skill", `${use} ${HOLDER}`)]);
+      const set = moveSet(withIt, 1, "off", 2, "Broker");
+      // No move at all: until the review the amount was the owner's own turn move, on every enemy, with each turn.
+      expect([set.turn, set.moves, set.from]).toEqual([undefined, [], { turn: false, ult: false, followUp: false }]);
+      expect(set.unread).toEqual([{ text: HOLDER, why: uncountedHit(HOLDER) }]);
+      expect(reasons("Broker", withIt, 'After the "Enforcer" attacks')[0]).toEqual(["not-played", uncountedHit(HOLDER)]);
+    });
   });
 });

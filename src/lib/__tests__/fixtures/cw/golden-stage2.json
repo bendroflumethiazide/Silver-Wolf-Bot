@@ -60,7 +60,8 @@
   "s2-damage-two-counters | lost | cleared 0% | end 650 of 650 | kills 0 | falls 0 | events 63 | a0:counter ×14 = 1050, a0:counter:2 ×7 = 1330, a0:turn ×6 = 600",
   "s2-damage-two-follow-ups | lost | cleared 0% | end 450 of 450 | kills 0 | falls 0 | events 60 | a0:turn ×9 = 900, a1:turn ×9 = 900, a2:follow-up ×14 = 700, a2:follow-up:2 ×5 = 200, a2:turn ×4 = 360",
   "s2-damage-shutdown-ultimate | lost | cleared 0% | end 650 of 650 | kills 0 | falls 0 | events 40 | a0:turn ×6 = 600, a1:turn ×6 = 1200, a1:ultimate ×2 = 606",
-  "s2-damage-zone-dot-page | lost | cleared 5.1% | end 650 of 650 | kills 0 | falls 0 | events 68 | a0:break ×1 = 174, a0:dot ×6 = 2532, a0:turn ×6 = 1956, a1:break ×2 = 273, a1:dot ×8 = 1104, a1:turn ×6 = 1855, a1:ultimate ×2 = 1281"
+  "s2-damage-zone-dot-page | lost | cleared 5.1% | end 650 of 650 | kills 0 | falls 0 | events 68 | a0:break ×1 = 174, a0:dot ×6 = 2532, a0:turn ×6 = 1956, a1:break ×2 = 273, a1:dot ×8 = 1104, a1:turn ×6 = 1855, a1:ultimate ×2 = 1281",
+  "s2-damage-two-ultimate-follow-ups | lost | cleared 0% | end 450 of 450 | kills 0 | falls 0 | events 32 | a0:turn ×4 = 400, a0:ultimate ×4 = 1200, a1:follow-up ×3 = 158, a1:follow-up:2 ×3 = 79, a1:turn ×4 = 400, a1:ultimate ×1 = 360"
  ],
  "fights": [
   {
@@ -10750,6 +10751,119 @@
    ],
    "name": "s2-damage-zone-dot-page",
    "seed": "cw3:s2:damage-zone-dot-page"
+  },
+  {
+   "about": "an invented Off-Field page with two rows that each launch a Follow-Up ATK after an On-Field character's Ultimate, behind a character who casts four Ultimates, in a flat fight: each row's Follow-Up ATK is an attack of its own through its own effect, for its own row's amount at every enemy; the first row's is launched twice per character and again after its owner's own Ultimate, as its row says; the second row's three times per character and never again, because no sentence of its row gives the count back",
+   "fight": {
+    "avLeft": 0,
+    "breaks": 0,
+    "cleared": 0.0000013671578947368424,
+    "dealt": [
+     1600,
+     997.5999999999999
+    ],
+    "effects": [
+     {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
+     {"id":"a0:ultimate","owner":"a0","path":"ultimate","source":"Ultimate"},
+     {"id":"a0:break","owner":"a0","path":"break","source":"Weakness Break"},
+     {"id":"a0:overkill","owner":"a0","path":"overkill","source":"overkill carried to the next enemy"},
+     {"id":"a1:turn","owner":"a1","path":"turn","source":"turn move"},
+     {"id":"a1:ultimate","owner":"a1","path":"ultimate","source":"Ultimate"},
+     {"id":"a1:follow-up","owner":"a1","path":"follow-up","source":"Follow-Up ATK"},
+     {"id":"a1:follow-up:2","owner":"a1","path":"follow-up","source":"Follow-Up ATK: Barrage"},
+     {"id":"a1:break","owner":"a1","path":"break","source":"Weakness Break"},
+     {"id":"a1:overkill","owner":"a1","path":"overkill","source":"overkill carried to the next enemy"},
+     {"id":"e0:enemy","owner":"e0","path":"enemy","source":"attack"},
+     {"id":"e1:enemy","owner":"e1","path":"enemy","source":"attack"}
+    ],
+    "end": 450,
+    "events": [
+     {"from":"a0","kind":"ultimate","seq":0,"t":100,"text":"Caster: Ultimate"},
+     {"amount":300,"attack":1,"effect":"a0:ultimate","from":"a0","kind":"hit","lucky":false,"seq":1,"t":100,"to":"e1"},
+     {"amount":26.400000000000002,"attack":2,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":2,"t":100,"text":"Bombardier: Follow-Up ATK","to":"e0"},
+     {"amount":26.400000000000002,"attack":2,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":3,"t":100,"to":"e1"},
+     {"amount":13.200000000000001,"attack":3,"effect":"a1:follow-up:2","from":"a1","kind":"hit","lucky":false,"seq":4,"t":100,"text":"Bombardier: Follow-Up ATK","to":"e0"},
+     {"amount":13.200000000000001,"attack":3,"effect":"a1:follow-up:2","from":"a1","kind":"hit","lucky":false,"seq":5,"t":100,"to":"e1"},
+     {"amount":100,"attack":4,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":6,"t":100,"to":"e1"},
+     {"amount":100,"attack":5,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":7,"t":100,"to":"e1"},
+     {"from":"a0","kind":"ultimate","seq":8,"t":200,"text":"Caster: Ultimate"},
+     {"amount":300,"attack":6,"effect":"a0:ultimate","from":"a0","kind":"hit","lucky":false,"seq":9,"t":200,"to":"e1"},
+     {"amount":26.400000000000002,"attack":7,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":10,"t":200,"text":"Bombardier: Follow-Up ATK","to":"e0"},
+     {"amount":26.400000000000002,"attack":7,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":11,"t":200,"to":"e1"},
+     {"amount":13.200000000000001,"attack":8,"effect":"a1:follow-up:2","from":"a1","kind":"hit","lucky":false,"seq":12,"t":200,"text":"Bombardier: Follow-Up ATK","to":"e0"},
+     {"amount":13.200000000000001,"attack":8,"effect":"a1:follow-up:2","from":"a1","kind":"hit","lucky":false,"seq":13,"t":200,"to":"e1"},
+     {"amount":100,"attack":9,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":14,"t":200,"to":"e1"},
+     {"amount":100,"attack":10,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":15,"t":200,"to":"e1"},
+     {"from":"a0","kind":"ultimate","seq":16,"t":300,"text":"Caster: Ultimate"},
+     {"amount":300,"attack":11,"effect":"a0:ultimate","from":"a0","kind":"hit","lucky":false,"seq":17,"t":300,"to":"e1"},
+     {"amount":13.200000000000001,"attack":12,"effect":"a1:follow-up:2","from":"a1","kind":"hit","lucky":false,"seq":18,"t":300,"text":"Bombardier: Follow-Up ATK","to":"e0"},
+     {"amount":13.200000000000001,"attack":12,"effect":"a1:follow-up:2","from":"a1","kind":"hit","lucky":false,"seq":19,"t":300,"to":"e1"},
+     {"amount":100,"attack":13,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":20,"t":300,"to":"e1"},
+     {"from":"a1","kind":"ultimate","seq":21,"t":300,"text":"Bombardier: Ultimate"},
+     {"amount":180,"attack":14,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":22,"t":300,"to":"e0"},
+     {"amount":180,"attack":14,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":23,"t":300,"to":"e1"},
+     {"amount":100,"attack":15,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":24,"t":300,"to":"e1"},
+     {"from":"a0","kind":"ultimate","seq":25,"t":400,"text":"Caster: Ultimate"},
+     {"amount":300,"attack":16,"effect":"a0:ultimate","from":"a0","kind":"hit","lucky":false,"seq":26,"t":400,"to":"e1"},
+     {"amount":26.400000000000002,"attack":17,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":27,"t":400,"text":"Bombardier: Follow-Up ATK","to":"e0"},
+     {"amount":26.400000000000002,"attack":17,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":28,"t":400,"to":"e1"},
+     {"amount":100,"attack":18,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":29,"t":400,"to":"e1"},
+     {"amount":100,"attack":19,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":30,"t":400,"to":"e1"},
+     {"kind":"end","seq":31,"t":450,"text":"Out of Action Value"}
+    ],
+    "falls": 0,
+    "kills": 0,
+    "limit": 450,
+    "penalties": [],
+    "penalty": 0,
+    "squadHpHits": 0,
+    "turns": [
+     {"id":"a0","t":100},
+     {"id":"a1","t":100},
+     {"id":"a0","t":200},
+     {"id":"a1","t":200},
+     {"id":"a0","t":300},
+     {"id":"a1","t":300},
+     {"id":"a0","t":400},
+     {"id":"a1","t":400}
+    ],
+    "ultimates": 5,
+    "units": [
+     {"cost":3,"id":"a0","idle":false,"maxHp":1000000000,"name":"Caster","place":"on","side":"ally","stars":2},
+     {"cost":2,"id":"a1","idle":false,"maxHp":1000000000,"name":"Bombardier","place":"off","side":"ally","stars":1},
+     {"id":"e0","maxHp":1000000000,"name":"Big","side":"enemy","wave":1},
+     {"id":"e1","maxHp":900000000,"name":"Small","side":"enemy","wave":1}
+    ],
+    "won": false
+   },
+   "input": {
+    "allies": [
+     {"brk":-1,"cost":3,"energy":350,"hit":100,"lucky":0,"luckyDmg":0,"maxHp":1000000000,"mit":0,"name":"Caster","place":"on","profile":{"ult":{"aoe":false,"cost":100}},"spd":0,"stars":2},
+     {"brk":-1,"cost":2,"hit":100,"lucky":0,"luckyDmg":0,"maxHp":1000000000,"mit":0,"name":"Bombardier","place":"off","profile":{"abilities":[{"caps":{"perActor":2},"conditions":[{"kind":"actor-place","place":"on"}],"effects":[{"hits":[{"count":1,"mult":0.264,"raw":0.12,"stat":"HP","target":"all"}],"kind":"hits"}],"id":"follow-up","path":"follow-up","source":"Follow-Up ATK","target":{"fallback":"weakest","main":"weakest"},"trigger":{"count":1,"on":"ally-ultimate","scope":"others"}},{"caps":{"perActor":3,"perActorKept":true},"conditions":[{"kind":"actor-place","place":"on"}],"effects":[{"hits":[{"count":1,"mult":0.132,"raw":0.06,"stat":"HP","target":"all"}],"kind":"hits"}],"id":"follow-up:2","path":"follow-up","source":"Follow-Up ATK: Barrage","target":{"fallback":"weakest","main":"weakest"},"trigger":{"count":1,"on":"ally-ultimate","scope":"others"}}],"moves":{"notes":["Follow-Up ATK after an On-Field character's Ultimate (2 per character until their own Ultimate): 12% Max HP to all enemies","Follow-Up ATK \"Barrage\" after an On-Field character's Ultimate (3 per character): 6% Max HP to all enemies"],"ult":[{"count":1,"mult":1.8,"raw":1.8,"stat":"ATK","target":"all"}]},"ult":{"aoe":true,"cost":100}},"spd":0,"stars":1}
+    ],
+    "boss": false,
+    "enemies": [
+     {"atk":1,"hp":1000000000,"name":"Big","spd":10,"wave":1},
+     {"atk":1,"hp":900000000,"name":"Small","spd":10,"wave":1}
+    ],
+    "flat": true,
+    "limit": 450,
+    "reviveCost": 15
+   },
+   "kits": [
+    {
+     "name": "Caster",
+     "place": "on",
+     "summary": ["ability at 100 Energy"]
+    },
+    {
+     "name": "Bombardier",
+     "place": "off",
+     "summary": ["Follow-Up ATK after an On-Field character's Ultimate (2 per character until their own Ultimate): 12% Max HP to all enemies","Follow-Up ATK \"Barrage\" after an On-Field character's Ultimate (3 per character): 6% Max HP to all enemies","Ultimate at 100 Energy: 180% to all enemies"]
+    }
+   ],
+   "name": "s2-damage-two-ultimate-follow-ups",
+   "seed": "cw3:s2:damage-two-ultimate-follow-ups"
   }
  ]
 }

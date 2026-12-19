@@ -2912,13 +2912,25 @@ describe("2.0.1: damage forms the move reader used to skip (moves.ts)", () => {
   });
 
   it("extras the page gives without the move they ride on go on the typical attack; the Ultimate's own extras don't", () => {
-    const anaxa = kitInfo([["Truth", "Talent (Change)", 'For every 2 time(s) Anaxa uses his Skill, permanently gains 1 stack of "Magic Trick." For every 5 stack(s), after Anaxa uses his Skill to attack, deals 1 instance of random Type Additional DMG equal to 70%/87%/126% of Anaxa\'s ATK to 1 random enemy target hit by this attack.']]) as never;
-    const m = moveSet(anaxa, 1, "on");
-    expect(raw(m.extras)).toEqual([[0.7, "random", A.stackedExtra]]);
+    // An extra hit with no condition of its own. (Until the fourth review of stage 2's damage clauses this test used a
+    // sentence that deals one instance "for every 5 stack(s)" of a state and expected it once with every attack, at
+    // MOVES_ASSUMED.stackedExtra: the fight counts no such stacks. That sentence is in no move now, below.)
+    const rider = kitInfo([["Truth", "Talent (Change)", "After using Skill, additionally deals 1 instance of random Type Additional DMG equal to 60%/75%/108% of Rider's ATK to 1 random enemy target hit by this attack."]]) as never;
+    const m = moveSet(rider, 1, "on");
+    expect(raw(m.extras)).toEqual([[0.6, "random", 1]]);
     expect(hasNumbers(m)).toBe(true);
-    const p = profileOf(anaxa, "Anaxa", 1, "on", 1, { turn: [2, 3, 4], ult: [3, 4, 5] });
-    expect(raw(p.moves!.turn as never)).toEqual([[2, "one", 1], [0.7, "random", 1]]);
-    expect(profileSummary(p).slice(0, 2)).toEqual(["each turn: a typical attack (200%; this move isn't on the wiki page)", "after each attack: 70% to a random enemy"]);
+    const p = profileOf(rider, "Rider", 1, "on", 1, { turn: [2, 3, 4], ult: [3, 4, 5] });
+    expect(raw(p.moves!.turn as never)).toEqual([[2, "one", 1], [0.6, "random", 1]]);
+    expect(profileSummary(p).slice(0, 2)).toEqual(["each turn: a typical attack (200%; this move isn't on the wiki page)", "after each attack: 60% to a random enemy"]);
+    // An amount for every 5 stacks the owner has gathered: stacks no fight counts. No extra, no move, and the reason.
+    const STACKED = "For every 5 stack(s), after Anaxa uses his Skill to attack, deals 1 instance of random Type Additional DMG equal to 70%/87%/126% of Anaxa's ATK to 1 random enemy target hit by this attack.";
+    const anaxa = kitInfo([["Truth", "Talent (Change)", `For every 2 time(s) Anaxa uses his Skill, permanently gains 1 stack of "Magic Trick." ${STACKED}`]]) as never;
+    const stacked = moveSet(anaxa, 1, "on");
+    expect(stacked.extras).toBeUndefined();
+    expect(stacked.moves).toEqual([]);
+    expect(hasNumbers(stacked)).toBe(false);
+    expect(stacked.unread).toEqual([{ text: STACKED, why: "It is dealt once for every so many stacks its owner has gathered. The fight does not count those stacks, so how many instances an attack adds, if any, is not known: the amount is in no move and nothing stands in for it." }]);
+    expect("stackedExtra" in A).toBe(false);
     const fei = kitInfo([
       ["Terrasplit", "Ultimate (Change)", "Deals Wind DMG equal to 700%/770%/840% of Fei's ATK to one designated enemy."],
       ["Claw", "Talent (New)", 'When Fei becomes an "Ensign," each hit of the Ultimate additionally deals Wind DMG equal to 60%/66%/72% of Fei\'s ATK to adjacent targets.'],
