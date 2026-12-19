@@ -1311,13 +1311,13 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       if (stop()) break;
       if (x.kind === "hits") { if (damaging) { const hits = sized(x.hits); if (hits.length) strikeHits(a, hits, def.path!, { at, main, effect, up }); } }
       else if (x.kind === "tally" && x.tally === "recorded") {
-        // "Deals True DMG equal to 25% of the current tally … to the one designated enemy" / "…75% of the current tally
-        // … to all enemies. And this True DMG is distributed evenly among all targets": a share of DMG the fight has
-        // dealt already, so it is dealt as it is (`raw`), under this ability's effect and attack.
+        // True DMG of a share of the record, to the enemy the Ultimate was aimed at or divided evenly among all enemies
+        // (fight/damageAbilities.ts, F.tallyMain, F.tallyAll, F.tallyEven): a share of DMG the fight has dealt already,
+        // so it is dealt as it is (`raw`), under this ability's effect and attack.
         const amount = (recorded.get(a.id) ?? 0) * x.share, pool = x.to === "aimed" ? [aimed()].filter((e): e is E => !!e) : alive();
         if (damaging && amount > 0 && pool.length) {
           const tag: DamageTag = { effect: effect!, attack: at! };
-          pool.forEach((e, k) => strike(a, e, amount / pool.length, tag, { raw: true, text: k === 0 ? `${a.f.name}: True DMG, ${Math.round(x.share * 100)}% of the recorded DMG (${Math.round(recorded.get(a.id) ?? 0)})` : undefined }));
+          pool.forEach((e, k) => strike(a, e, amount / pool.length, tag, { raw: true, text: k === 0 ? `${a.f.name}: True DMG, ${Math.round(x.share * 100)}% of the recorded DMG (${Math.round(recorded.get(a.id) ?? 0)})` : `${a.f.name}: True DMG (its share of the same amount)` }));
         }
       }
       else if (x.kind === "struck-hits") {

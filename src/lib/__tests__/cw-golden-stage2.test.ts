@@ -64,7 +64,11 @@ describe("Currency Wars stage 2 golden fights", () => {
       "their pages alone bring Aha", "counts the highest Certified Banger in the squad", "only while the Trailblazer holds some of their own", "a fixed 10 Energy per attack and no generic gain", "exactly one Elation Skill of hers that counts a fixed 20 Punchline",
       "counts 40 Punchline", "the larger Elation base", "Energy gives as much Certified Banger", "counting at least the 480 Energy her card lists as its cost", "to the enemy its last random hit struck that still stands", "Master Fox's Follow-Up ATK", "with its 5 Certified Banger", "no Elation Skill listed for the position",
       // The second version of task 6: her card's 480 Energy is a cost On-Field too, and a hit for the attacked enemy follows the move's own target.
-      "the typical Ultimate is cast at 480", "to the enemy the Skill attacked", "to the enemy it was aimed at"]) expect(text, word).toContain(word);
+      "the typical Ultimate is cast at 480", "to the enemy the Skill attacked", "to the enemy it was aimed at",
+      // Task 8: damage clauses with a typed handler (fight/damageAbilities.ts) and Strength Through Setbacks.
+      "150% of the Skill's own multiplier", "by the pieces they wear", "every DoT on every enemy deal 160% of a tick at once", "under the attack that applied it", "never after an Off-Field one's", "once per character until its owner's own Ultimate",
+      "one more hit on a random enemy per 2 points", "on the one with the most HP among them", "a mark that one enemy has at a time", "for 1 Charge", "an enhanced Follow-Up ATK", "a share of the HP lost since the last one", "counted up to 30% of Max HP",
+      "nothing past an enemy's HP, no carried overkill, no True DMG", "60% shared evenly among all enemies as True DMG", "Strength Through Setbacks", "counted before the Counter that answers it", "so it is never launched (NOT PLAYED)"]) expect(text, word).toContain(word);
     // A fight that ends on a kill is in the record: the end-of-fight rules are replayed too.
     expect(buildStage2().filter((r) => r.fight.won).map((r) => r.name)).toEqual(["s2-won-with-support", "s2-memosprite-wins"]);
     for (const c of STAGE2_CASES) expect(c.name.startsWith("s2-"), c.name).toBe(true);

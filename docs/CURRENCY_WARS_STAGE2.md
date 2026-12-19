@@ -1567,3 +1567,198 @@ Sentences added since the commit before the task were compared with the snapshot
 - **`ELATION_ASSUMED.damageScale` and the two targets of an area hit** are the table's and apply to these hits as well. The weakest-enemy rule applies to the table's single hits, and no longer to a hit a page gives to an attacked enemy. Otherwise unchanged.
 - **The three generated documents** were not regenerated. `CURRENCY_WARS_MISSING_AND_ASSUMED.txt` still has "played by the Elation engine" for the On-Field Trailblazer (line 995) and does not list `ELATION_PAGE_ASSUMED`. The last task of the stage regenerates them from the snapshot.
 - **`Elation.tsx`** was rendered in a test, not looked at in a browser. End-to-end tests were not run.
+
+## Task 7: damage clauses and Counter-related investments (suggested task 8)
+
+Every claim below was read in the code or measured by a test run on 2026-12-18 and 2026-12-19. Where something could not be checked, it says so.
+
+### What was wrong
+
+- **Damage clauses that only one generic reading played.** The move reader keeps one Follow-Up ATK and one Counter per page, the strongest, and puts a conditional hit into every use of the move at an ASSUMED share. A page that states its own trigger, cost, target or tally was played with none of it, or not at all. Section 1.4 of `CURRENCY_WARS_MISSING_AND_ASSUMED.txt` lists 30 such rows.
+- **A Follow-Up ATK that could never be launched was claimed.** The offline page of Ashveil has one sentence of her Follow-Up ATK (it consumes Charge) and no sentence on the Charge she starts with or on which enemy is the "Bait". The profile still got a generic Follow-Up ATK (375% after every fifth ally attack) and the card and the record said so.
+- **Strength Through Setbacks** was a flat average on the squad. The page ties it to the Counter King and to the attacks that character receives.
+- **Intern Development Plan** on an older pack reads "Unknown" for its item. Nothing was granted and the plan was shown as partly played with a missing item.
+- **Astropolis Merchant Guild** paid its Lucky Strike Rate twice: once from the Bond's own rule and once from the generic reader of the summary (Lucky Strike Rate stood 2 points above Lucky Strike DMG).
+- **Acheron** fights with the typical kit and nothing said why.
+
+### What changed
+
+| File | Change |
+| --- | --- |
+| `fight/damageAbilities.ts` (new) | `readDamagePage(rows, stars, moves, hasUlt)` reads whole sentence forms (the table `F`) for one position at one star and returns typed abilities, effects around the turn move and the Ultimate, marks, the equipment multipliers, the record, card notes and one claim per sentence. It holds this task's ASSUMED readings (`DAMAGE_ASSUMED`) and the reasons of three clauses that were evaluated and stay NOT PLAYED (`DAMAGE_NOT_PLAYED`). |
+| `fight/abilityTypes.ts`, `fight/abilities.ts` | New trigger `ally-ultimate`; conditions `actor-place` and `struck` (an attack reached the enemy that has a mark); effects `struck-hits`, `mark`, `dot-burst`, `reset`, a tally of kind `recorded`, an HP cost of Max HP, Energy for the owner, a point maximum; a cap per launching character that the owner's own Ultimate gives back; a stated amount of points spent; target "the enemy with the mark". |
+| `engine.ts` | One handler per new effect. Marks are settled when none stands (`settleMarks`). `gearOf` multiplies each instance of a character's DMG by the pieces they wear. `recorded` keeps the record of the squad's DMG. `a.lost` keeps the HP a character lost. Strength Through Setbacks counts the attacks that reach the Counter King (`FightIn.setbacks`). True DMG is dealt as it is. |
+| `moves.ts`, `profiles.ts`, `fight/kitSize.ts`, `kits.ts` | The damage page is read once per profile and merged into it. A Follow-Up ATK this reader plays with the page's own trigger is not also compiled from the move reader's selection. The record is left out of the kit that is sized. `TYPICAL_KIT` and `typicalKitReason` say why a page is played with the typical kit. |
+| `coverage.ts` | A sentence with a damage claim gets that claim or its NOT PLAYED reason before every other rule. A character on the typical kit shows the reason. |
+| `rules.ts`, `fight/assemble.ts` | `SETBACKS_ASSUMED`; the rule gives `{ per: 0.05, cap: 99 }` to the fight and the assembler names the Counter King. Faster, Luckier keeps its average, with the reason beside it. |
+| `specialItems.ts`, `run.ts`, `gear.ts` | `UNNAMED_ASSUMED`; the plan's grants; the text shown for an unnamed item. |
+| `combat.ts` | The Guild's Lucky Strike Rate is counted once. The gaps are listed beside it. |
+| `components/currencywars/CharacterCard.tsx` | Shows the typical kit reason. |
+
+### Section 1.4, row by row
+
+Each of the 30 rows was evaluated on its own on the local snapshot. "Partly played" means the record gives a claim id and names the assumption; nothing became "played".
+
+| Row | Now | What is played, or why nothing is |
+| --- | --- | --- |
+| Ashveil, the "Bait" and its Follow-Up ATK | partly played, this task | Below, "A mark and a Charge". |
+| Tribbie On-Field, Follow-Up ATK and "Rocket Components" | partly played, this task | Below, "After an ally's Ultimate". |
+| Tribbie Off-Field, the same | partly played, this task | The same. |
+| Tribbie Off-Field, the Zone's Additional DMG on the highest-HP target among those hit | partly played, this task | Below, "The Zone". |
+| Welt Off-Field, an instance of the Skill's multiplier | partly played, this task | Below, "A share of the Skill's multiplier". |
+| Yunli On-Field, own Follow-Up ATK by equipment | partly played, this task | Below, "Equipment thresholds". |
+| Yunli Off-Field, other allies by equipment | partly played, this task | The same. |
+| Hysilens Off-Field, every DoT deals damage at once | partly played, this task | Below, "DoT at once". |
+| Blade On-Field, the Ultimate's HP-loss tally (two rows) | partly played, this task | Below, "HP-loss tally". |
+| Cipher Off-Field, True DMG from the record | partly played, this task | Below, "The record". |
+| Hyacine, the healing tally | partly played since Task 4 | Unchanged. |
+| Yao Guang (two rows) | partly played since Task 5 and the Elation table | Unchanged. |
+| Trailblazer (Elation) On-Field | partly played since Task 6 | Unchanged. |
+| Evanescia Off-Field | partly played since Task 6 | Unchanged. |
+| Blade Off-Field, the same tally (two rows) | NOT PLAYED | The position lists no Energy cost and uses the Ultimate when HP is below 1% of Max HP. The fight has no such moment: a killing blow revives the character at full HP. The Ultimate is not cast, so nothing is dealt from the tally. |
+| Mortenax Blade, "Blade Quenching" | NOT PLAYED | The quantities are tracked: the fight knows what each character wears. Three readings would still be ASSUMED (whether Off-Field and benched characters count, which enemy "the target" is when an attack reaches several, who deals an amount sized from another character's Max HP), and the fight has no state one character's kit gives to another. Evaluated and not implemented. The record gives this reason (`DAMAGE_NOT_PLAYED.mostEquipped`). |
+| Rappa, Break DMG at the third hit | NOT PLAYED | The fight has one Break DMG amount per Weakness Break and no Break DMG of a character to take a share of; the move reader does not number a move's hits; the Charge from Weakness Breaks is not counted (`DAMAGE_NOT_PLAYED.breakRider`). Super Break stays a gap. |
+| Castorice On-Field, Joint ATK | NOT PLAYED | No attack that two units make together, and the Skill that launches it replaces the ordinary one only while Netherwing is on the battlefield, which nothing switches on. The ordinary Skill is played (`DAMAGE_NOT_PLAYED.jointAttack`). |
+| Castorice Off-Field, six hits | NOT PLAYED | The "Newbud" limit is not kept. |
+| Hanya | NOT PLAYED | "Burden" stacks and Skill Points are not counted, and "base DMG" has no size. |
+| Huohuo | NOT PLAYED | Height is not tracked. |
+| Acheron | NOT PLAYED | The clause depends on the enemy's HP. The page gives no ordinary amounts, so the typical kit is used (below). |
+| Cyrene (two rows) | NOT PLAYED | They take effect only with the Summon Bond rows the fight does not play. |
+| Feixiao (two rows) | NOT PLAYED | They depend on states with no timing in the fight ("Ensign", "Cloud Marshal"). |
+| Topaz, the adjacent rider | NOT PLAYED | How often it applies is not stated. |
+
+Height, Super Break, enemy-HP and unsupported Summon Bond rows are gaps as before.
+
+### The clauses that are played
+
+All of them are read from the sentence form and never from a name. The amounts are the page's for the owner's star. The invented pages of the tests keep the forms with numbers of their own (`DAMAGE_PAGES` in `fixtures/cw/scenarios-stage2.ts`).
+
+- **A share of the Skill's multiplier** (Welt Off-Field). After the Skill's hits, the stated number of instances at the stated share of the multiplier the Skill lists for the star, in the Skill's own attack. ASSUMED target (`skillExtraTarget`): the move's main target. NOT PLAYED where the Skill lists two different multipliers: the page does not say which one it is a share of.
+- **Equipment thresholds** (Yunli). Off-Field: every other character deals the value for the pieces they wear on every instance of DMG, DoT included (`gear`); a summon or helper wears nothing. Both positions: the owner's Follow-Up ATK deals the value for the pieces the owner wears. The three values are the three thresholds at every star. Yunli's page lists no amounts for a Follow-Up ATK, so the one multiplied is the kit reader's generic one, and the claim says so. It is not applied to her Counters: no Currency Wars source says that a Counter is a Follow-Up ATK.
+- **DoT at once** (Hysilens Off-Field). After the Ultimate's hits every DoT on every enemy standing deals the stated share of one tick. Each is dealt as the DoT of the character who applied it and under the attack that applied it, and its remaining turns are unchanged (`dotBurst`). The sentence gives its owner no DoT of their own.
+- **After an ally's Ultimate** (Tribbie). A Follow-Up ATK on all enemies after an On-Field character's Ultimate (On-Field the page says another character's), with or without damage, never after an Off-Field one's. The stated number of times per character; the count comes back with the owner's own Ultimate. Points are gained when entering combat, after each attack by the squad (`attack`) and with the owner's Ultimate, up to the page's maximum. The Follow-Up ATK uses up all of them: one more hit on a random enemy per stated number of points, each chosen on its own. The sentence that keeps the Follow-Up ATK for enemies arriving later is NOT PLAYED: the fight has no launch that waits for a target.
+- **The Zone** (Tribbie Off-Field). From the Ultimate that activates it to the end of the fight (`zone`; the page gives it no duration in this position): after each attack by the squad, one instance of Additional DMG per enemy the attack reached, each on the enemy with the highest current HP among the reached enemies still standing. It is Additional DMG of its own path, and launches no Follow-Up ATK.
+- **A mark and a Charge** (Ashveil Off-Field). One enemy has the "Bait" at a time: the enemy with the lowest HP whenever none has it (first in the wave's line-up among equals, `markTie`), and the enemy the Skill designates. After an On-Field character's attack reaches the marked enemy the owner gains the stated Energy, then spends the stated Charge, if held, on a Follow-Up ATK at the enemy that has the mark then. The Skill's further hit is dealt only when its target already had the mark. After the Ultimate: the stated Charge, then one enhanced Follow-Up ATK on all enemies for no Charge. NOT PLAYED: the "Gluttony" stacks and the instances they pay for (the move reader had put that instance into every Ultimate), and any other way a Follow-Up ATK becomes enhanced. A page without the sentence on the starting Charge, or without one that says which enemy has the mark, launches nothing and its claim says which sentence is missing.
+- **HP-loss tally** (Blade On-Field). The Ultimate first consumes the stated share of Max HP, never the last point (`hpCost`), then deals the stated share of Max HP plus the stated share of the HP lost since the last Ultimate, to the main target and to the enemies beside it. The tally counts HP taken by enemies after Shields and HP the character's own abilities consumed (`hpLoss`), up to the page's cap, and starts again after the Ultimate. The underlying quantity is tracked by the fight (`a.lost`). The page must give both the cap and the reset, or none of it is played.
+- **The record** (Cipher Off-Field). The enemy with the highest Max HP has the "Patron" whenever none has it and after each Skill; the Ultimate's target has it after the Ultimate. The owner records the stated share of every instance of DMG the squad deals to the marked enemy and the stated smaller share of DMG to the others, as applied: nothing past an enemy's HP, no carried overkill, no True DMG (`record`). The Ultimate deals the stated share of the record to its target and the stated share divided evenly among all enemies standing, as True DMG with no modifier, and the record starts again. Her Follow-Up ATK is launched when another squad member's attack reaches the marked enemy, the stated number of times between her turns (`perTurn`). The underlying quantity is every damage instance the fight applies, which it tracks.
+
+`DAMAGE_STAT_RATIO` repeats `MOVES_ASSUMED.statRatio` (a Max HP amount as a multiple of the same percent of ATK) and a test keeps the two in step.
+
+### Strength Through Setbacks
+
+**Who the Counter King is** comes from Currency Wars evidence: the Counter Bond's summary on the snapshot says that the On-Field Counter character with the most equipment becomes the Counter King. The assembler picks that character while the Counter Bond is active, the first in board order among equals (`SETBACKS_ASSUMED.tie`, `.bond`). With no Counter Bond active or no On-Field member there is no Counter King, nothing is counted, and the rule gives nothing.
+
+**What is played.** Each enemy attack that reaches the Counter King is one stack, absorbed by a Shield or not; an area attack is one; a strike back and a burn are not attacks received (`.attack`). The stack is counted before the Counter that answers the attack (`.order`). Each stack adds 5% of the listed DMG of the Counter the fight plays for the Counter King (`.growth`). The stacks last through the fight and every fight starts from none.
+
+**ASSUMED, in one place (`SETBACKS_ASSUMED` in `rules.ts`):** the 99 is a cap on stacks, so at most +495% (`.cap`); and the 5% is added to the Counter the fight does play, because the Bond's own "Base Counter DMG" has no size in any source and is not in the fight. A Counter King whose kit plays no Counter collects stacks and nothing is multiplied.
+
+The flat average the rule had before is gone.
+
+### Intern Development Plan
+
+The plan gives one item when picked and two more at the fourth node entered after it, once. On the local snapshot the page names the Intern Projector in both sentences, and the run uses the name the text gives. On a pack whose text reads "Unknown", the item is the Intern Projector by the identification supplied with the stage's research (`UNNAMED_ASSUMED`, source hsr.nanoka.cc, not the wiki): ASSUMED, and the run log and the shown text say "name ASSUMED". I did not open that site. An unnamed item of any other plan stays unnamed and is not granted.
+
+### Faster, Luckier
+
+Left as the average it was, and the spreading is NOT PLAYED. The fight works out each actor's interval between turns once when it starts, and a summon's, Aha's and the Express's SPD from the squad's at that moment, so an SPD Amplification gained in the middle of a fight cannot move the holder's and their memosprite's later turns correctly. The page also does not say which character is next. The reason is beside the rule in `rules.ts`.
+
+### Astropolis Merchant Guild
+
+- **Verified and played:** each Guild character gives the Bond's members 2% Lucky Strike Rate and 2% Lucky Strike DMG, more with their star rating, and level 3 raises the star rating's share by 100%. ASSUMED, as before: the page gives no amounts for 2 and 3 stars, so each star counts 2% and level 3 doubles all of it. The summary's flat 2% Lucky Strike Rate that the generic reader added on top is taken out; the two stats are now equal (tested on a board and on the snapshot's Bond).
+- **The card:** five Guild characters deployed give the Astropolis Privilege Card once (`run.ts`, tested).
+- **NOT PLAYED, kept as gaps:** the page activates one level per 3-star Guild character deployed, and here the level is the number of Guild characters, as for every Bond; level 1 (Experience per paid refresh), level 2 (a free refresh per node), level 3's Guild character in the Store, level 4 (the Treasury), the top level's sale of Store characters upgraded to 2, 3 or 4 stars at the 1-star price (no source gives the odds of each star, and none is invented), and the appearance rate that does not fall with the Store level. Store odds and merging are unchanged.
+
+### Acheron
+
+Her Currency Wars page modifies the normal kit without giving its damage amounts: it names abilities of that kit and says what changes about them. The normal kit's own amounts are not Currency Wars data, so none is used. Her turn move and Ultimate are the typical ones (the median of the pages that list amounts), sized by her page's Strength. `typicalKitReason` tells this from the page's wording for any character, the record shows it (`typical`), and the character card shows it. On the snapshot it applies to Acheron in both positions and to Robin • Summeretto On-Field, whose page names a Trace of the normal kit; on the offline roster to Acheron alone. A position with no page amounts for another reason gets "Typical kit for missing ordinary damage amounts." (30 position views on the snapshot).
+
+### Tests
+
+`cw-fight-sentences.test.ts` (new, 42 tests, 3 of them only with the snapshot):
+
+- For each played clause: a test that the page of the test is the page the seeded record fights on, then exact amounts, targets, order, the cap or count, the star's value, and what is NOT PLAYED when a sentence is missing.
+- Three clauses evaluated and NOT PLAYED: each reason exactly, and that nothing of it changes the kit.
+- Strength Through Setbacks: who is eligible, exact growth (100, 105, 110 …), the cap, a fresh start in each fight, and that only the Counter King's Counter grows.
+- Acheron's explanation, from wording and for anyone.
+- With the snapshot: the seven real pages (what each is played with and what stays NOT PLAYED), every roster view assembles and fights at 1 and 4 stars, and the Guild's Bond.
+
+`currencywars-run.test.ts`: four new tests (the immediate grant and two after four new nodes and no more; the number is the plan's own, a named item is used as named and another plan's unnamed item stays unnamed; the Guild's bonus; the card).
+
+**Tests corrected because they encoded the old behaviour, none loosened:**
+
+- `currencywars-run.test.ts`: two expectations required Intern Development Plan's unnamed item to be skipped ("not simulated: an item the wiki hasn't named", an empty bag, a partly played plan with a missing item). They now require the Intern Projector, marked ASSUMED. A third required Tribbie's page to keep one Follow-Up ATK with the reason "only the strongest Follow-Up ATK on the page is played"; it now requires the page's own.
+- `cw-fight-team-effects.test.ts`: Cipher's limit sentence is claimed by the damage reader with the ability's own cap, and Tribbie's sentence on the later launch has this reader's NOT PLAYED reason.
+- `cw-report-oracle.test.ts`: "points used up are all held" failed for a Charge that is spent by a stated number. The rule is now: an event that states a number must match it and the points must be held; "uses up" still means all.
+- `cw-golden-stage2.test.ts`: the list of rules that need a fight was extended.
+
+**The oracle** (`cw-report-oracle.test.ts`, 20 tests) has a new independent reading, `checkClauses`, that works from the input and the events alone: who has each mark and why, each paid Follow-Up ATK and its target, point caps, the Follow-Up ATK after an Ultimate with its scope, cap and number of hits, the Zone's target, each DoT burst's owner, attack and share, the record recomputed from every damage event and the True DMG taken from it, the HP-loss tally, and the Setbacks stacks and Counter amounts. It accepts the eight new fights with exact counts (marks 7, paid Follow-Up ATKs 3, after an Ultimate 5, rockets 12, Zone instances 9, bursts 5, True DMG amounts 4, tally-sized hits 12, stacks 7, Counters 14) and refuses 23 altered records with pinned messages. One limit: a Weakness Broken enemy takes 10% more, so an altered DoT burst within that margin is not told apart.
+
+`cw-coverage.test.ts` got one test: the claims and reasons of the damage clauses on the offline roster, that Ashveil's profile has no Follow-Up ATK, and that only Acheron shows the typical kit reason.
+
+Ten changes were undone one at a time and the whole suite was run against each (offline). Every one was caught:
+
+| Undone | Tests that failed |
+| --- | --- |
+| 6% per stack | 2 |
+| A cap of 5 | 2 |
+| A stack for an attack on any ally | 4 |
+| Summons multiplied by equipment | 2 |
+| The Skill instance without its share | 2 |
+| No DoT burst | 6 |
+| The Follow-Up ATK launched without a sentence on the mark | 1 |
+| Off-Field Ultimates launch the Follow-Up ATK | 5 |
+| The HP-loss tally never reset | 3 |
+| Another item for Intern Development Plan | 5 |
+
+### Working records
+
+`baseline-2.0.1.json`, `golden-fights.json` and `clear-rates-stage1.json` were not written and replay unchanged. The pinned clear rate did not move: a sensible player clears 12 of 40 runs on the wiki's countdown and a passive one none.
+
+`golden-stage2.json` was rewritten with `CW_GOLDEN_UPDATE=1`. It went from 47 fights to 55. Compared fight by fight with the file of the commit before: 46 identical, one changed, eight new.
+
+| Scenario | Why it changed or is recorded |
+| --- | --- |
+| `s2-ashveil-follow-up` (changed) | The roster's page has one sentence of her Follow-Up ATK and none on the Charge or on who has the mark. The profile no longer gets the generic Follow-Up ATK (375% after every fifth ally attack), so none is launched. Cleared 19.1% of the enemy HP before, 16.6% now. |
+| `s2-damage-skill-extra` | One more instance of 150% of the Skill's own multiplier at the move's main target, in the Skill's attack. |
+| `s2-damage-gear-thresholds` | Others deal 104 / 112 / 125% by the pieces they wear, DoT included; the owner's Follow-Up ATK 140%; a helper wears nothing. |
+| `s2-damage-dot-burst` | Each DoT deals 160% of a tick as its own owner's, under the attack that applied it, with its turns left alone; the second Ultimate finds several. |
+| `s2-damage-ultimate-follow-up` | The Follow-Up ATK after On-Field Ultimates only, once per character until the owner's own, the points used up on rockets, and the Zone. |
+| `s2-damage-mark-charge` | The mark over two waves, the Energy, the Follow-Up ATK for a Charge, the Skill's further hit, the enhanced Follow-Up ATK. |
+| `s2-damage-hp-loss-tally` | The cost, the tally and its cap, the reset. |
+| `s2-damage-record` | The record by who has the mark, as applied; True DMG to the target and shared evenly; the reset. |
+| `s2-setbacks-counter-king` | Stacks for attacks on the Counter King only, counted before the Counter; the other character's Counter does not grow. |
+
+### Coverage counts
+
+Sentences by status, at one star, on the commit before this task and now.
+
+| Pack | | Played | Partly played | NOT PLAYED | Description |
+| --- | --- | --- | --- | --- | --- |
+| Local snapshot (1,183 sentences) | before | 9 | 414 | 645 | 115 |
+| | after | 9 | 450 | 612 | 112 |
+| Offline roster (48 sentences) | before | 3 | 25 | 20 | 0 |
+| | after | 3 | 27 | 18 | 0 |
+
+On the snapshot 56 sentences changed. NOT PLAYED to partly played (34): Welt Off-Field 1, Hysilens Off-Field 1, Yunli On-Field 1 and Off-Field 2, Cipher Off-Field 7, Blade On-Field 4, Tribbie On-Field 6 and Off-Field 7, Ashveil Off-Field 5. Description to partly played (3): two of Cipher's and one of Ashveil's, on the mark and the even split, which now say what is played. Partly played with a new claim (8): Cipher 3, Tribbie 3, Ashveil 2. Partly played to NOT PLAYED (1): Ashveil's "Gluttony" instance, which was in every Ultimate and is not dealt any more. NOT PLAYED with a new reason (10): Blade Off-Field 4, Mortenax Blade 2, Tribbie 2, Rappa 1, Castorice 1. On the offline roster six changed: Hysilens and Yunli (both positions) to partly played, Ashveil to NOT PLAYED, Welt and Blade with a new reason (the roster's short pages lack the Skill row and the cap and reset).
+
+### Fixture sentences
+
+The seven invented pages and the test sentences were held against the snapshot. Every sentence with an amount has numbers of its own. Twelve rule sentences state no amount, and the reader reads each as a whole sentence, so there is no number to change. Seven have an invented owner or state. Four have none to invent and use a wording of the form that no page has; the reader accepts both wordings (two forms were widened by an optional word for this, and the low-HP form now reads any percent). One was in the repository's documents before the task. A test behind `CW_PACK` lists the twelve, fails on any other sentence that is a page's under other names, and proves that it finds a page's own sentence under another name. The sentence on the later launch was taken out of the fixture; its claim is tested on the real page with the snapshot. This is the same exception the team-effects task made for two sentences, at a larger number: see the open points.
+
+### Verification
+
+Run on 2026-12-19 on the final files, with the coordinator's command run locally: `tsc --noEmit` clean, `eslint src` clean, 49 test files, 851 tests passed, 18 skipped (the ones that need the snapshot), none failed. With `CW_PACK` set to the local snapshot all 49 files passed: 870 passed, 1 skipped (the recorder).
+
+### Not checked, and open points
+
+- **Twelve rule sentences without an amount** are in the fixtures in a page's form (above). The agreed rule calls a value-less sentence under other names a copy unless it is excepted. They are listed in a test with the reason. If they are not acceptable, the mark, the record, the points and the two limits can only be tested with the snapshot.
+- **Mortenax Blade's "Blade Quenching"** was evaluated and not implemented (the 1.4 table). It is the largest clause left whose quantities the fight tracks.
+- **Yunli's equipment multiplier** applies to the generic Follow-Up ATK, because her page lists no amounts for one, and not to her Counters. If the game treats her Counter as the Follow-Up ATK, she deals too little.
+- **Tribbie's Zone** lasts to the end of the fight from her first Ultimate. The Off-Field page gives no duration.
+- **The record** counts DMG as applied, and a True DMG amount takes no modifier. Whether the game records DMG before or after an enemy's remaining HP beyond "Overflow DMG will not be recorded" was not checked against the game.
+- **What 99 counts** in Strength Through Setbacks, and what the 5% is added to, are ASSUMED. The Counter Bond's own Counter DMG is still not in the fight.
+- **The oracle's DoT check** does not tell a burst altered by less than 10% from one on a Weakness Broken enemy.
+- **The real pages are tested only with the snapshot** (three tests). The coordinator's run plays the offline roster's shorter pages and the invented pages.
+- **How much real squads gain** was not measured, and nothing was retuned. Stage 3 does that.
+- **The three generated documents** were not regenerated. Section 1.4 of `CURRENCY_WARS_MISSING_AND_ASSUMED.txt` still lists the rows as they were, and the file does not list `DAMAGE_ASSUMED`, `SETBACKS_ASSUMED` or `UNNAMED_ASSUMED`. The last task of the stage regenerates them from the snapshot.
+- **The character card** was not looked at in a browser. End-to-end tests were not run.

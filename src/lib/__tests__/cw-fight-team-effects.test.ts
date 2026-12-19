@@ -1368,7 +1368,7 @@ describe("a generic fallback the page's own numbered move replaces is in no figh
     // The limit sentences: each belongs to the row of the Follow-Up ATK the fight plays, the limit is the one the
     // profile has, and without the sentence the profile is another (no limit, and the reader's ASSUMED count).
     const limits = rec.sentences.filter((x) => x.effects.some((e) => e.claimId === "follow-up-limit"));
-    // Corrected with the damage clauses (stage 2, task 9): Cipher's Off-Field limit sentence was the fifth here. Her
+    // Corrected with the damage clauses (stage 2, task 8): Cipher's Off-Field limit sentence was the fifth here. Her
     // Follow-Up ATK is now the page's own (launched when the "Patron" is attacked, fight/damageAbilities.ts), so the
     // sentence is claimed by that reader, and the limit is the ability's own cap.
     expect(limits.map((x) => `${x.owner} ${x.place}`).sort()).toEqual(["Feixiao on", "Kafka on", "The Dahlia off", "The Dahlia on"]);
@@ -1395,7 +1395,7 @@ describe("a generic fallback the page's own numbered move replaces is in no figh
     const typ = typicalMoves(pack);
     for (const [owner, place, ability, n] of [["Aventurine", "off", "Shot Loaded Right", 5], ["Tribbie", "on", "Busy as Tribbie", 4], ["Tribbie", "off", "Busy as Tribbie", 4]] as const) {
       const x = at(owner, place, ability, n), info = pack.info![owner];
-      // Corrected with the damage clauses (stage 2, task 9): Tribbie's sentence is one of the page's own Follow-Up
+      // Corrected with the damage clauses (stage 2, task 8): Tribbie's sentence is one of the page's own Follow-Up
       // ATK now (fight/damageAbilities.ts), and that reader says why nothing of it is played. It is NOT PLAYED as before.
       const why = owner === "Tribbie" ? "A Follow-Up ATK that finds no enemy standing is not launched and is not kept for the next wave: the fight has no launch that waits for a target." : FOLLOW_UP_DROPPED;
       expect([x.status, x.effects.map((e) => [e.claimId, e.reason])], `${owner} ${place}`).toEqual(["not-played", [[undefined, why]]]);

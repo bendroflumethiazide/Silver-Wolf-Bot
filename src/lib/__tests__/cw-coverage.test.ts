@@ -7,7 +7,7 @@ import { RosterAudit } from "../../components/currencywars/RosterAudit";
 import { readPack } from "../../../scripts/cw-coverage-input";
 import { coverageOf, sentenceStatus } from "../currencywars/coverage";
 import { GAPS, generateDocuments, PLANS, ROSTER } from "../currencywars/docgen";
-import { profileFor } from "../currencywars/profiles";
+import { profileFor, TYPICAL_KIT } from "../currencywars/profiles";
 import { simulateFight } from "../currencywars/engine";
 import type { CwCharInfo } from "../currencywars/parse";
 import type { CwPack } from "../currencywars/sim";
@@ -106,6 +106,32 @@ describe("position and component coverage (defect 6)", () => {
     expect(record.characters.find(c => c.owner === "Evernight")!.views.find(v => v.place === "off")!.summons).toEqual(["Evey"]);
     expect(JSON.parse(readFileSync("src/lib/__tests__/fixtures/cw/coverage-before.json", "utf8")).fixture.inventory.memoAndHelper).toContain("Evernight/off/1/1");
     expect(record.inventory.others.map(id => decodeURIComponent(id.split("/")[0]))).toEqual(["Evernight", "Feixiao", "Dan Heng • Imbibitor Lunae"]);
+  });
+
+  it("gives a damage clause with a handler of its own that reader's claim and reason, and says why a page is played with the typical kit (task 8)", () => {
+    const one = (owner: string, place: "on" | "off", start: string) => { const found = record.sentences.filter(s => s.owner === owner && s.place === place && s.text.startsWith(start)); expect(found, owner + " " + place).toHaveLength(1); return found[0]; };
+    const claim = (owner: string, place: "on" | "off", start: string) => { const s = one(owner, place, start); return [s.status, ...new Set(s.effects.map(e => e.claimId))]; };
+    // Played in part, each with the reading it stands on.
+    expect(claim("Yunli", "on", "When equipped with 1/2/3")).toEqual(["partial", "gear-threshold"]);
+    expect(claim("Yunli", "off", "When other allies in the squad are equipped")).toEqual(["partial", "gear-threshold"]);
+    expect(one("Yunli", "off", "When other allies").effects[0].reason).toMatch(/105% \/ 110% \/ 120% of their DMG while they wear 1 \/ 2 \/ 3 or more pieces of equipment.*ASSUMED: every instance of DMG of every other character, DoT included/);
+    expect(claim("Hysilens", "off", "If the enemy target is in a DoT state")).toEqual(["partial", "dot-burst"]);
+    expect(one("Hysilens", "off", "If the enemy target").effects[0].reason).toMatch(/as the DoT of the character who applied it and under the attack that applied it; its remaining turns are unchanged\. ASSUMED:/);
+    // NOT PLAYED on the roster's one-sentence rows, each for the part its row does not give. (The whole pages give those
+    // parts; they are read from a local snapshot only: cw-fight-sentences.test.ts, "on the wiki snapshot".)
+    expect([claim("Ashveil", "off", 'After "Bait" is attacked'), one("Ashveil", "off", 'After "Bait"').effects[0].reason]).toEqual([["not-played", undefined], "The page gives no sentence on the Charge this Follow-Up ATK starts with, so it is never launched."]);
+    expect([claim("Welt", "off", "When using Skill, additionally deals"), one("Welt", "off", "When using Skill").effects[0].reason]).toEqual([["not-played", undefined], "The Skill it adds to is not the move this position is played with."]);
+    expect([claim("Blade", "on", "Consumes HP equal to 20% of Max HP"), one("Blade", "on", "Consumes HP").effects[0].reason]).toEqual([["not-played", undefined], "It belongs to an Ultimate, and this position casts none with an Energy cost."]);
+    // Her fixture row was claimed by the generic Follow-Up ATK until this task; the fight no longer launches one for it.
+    expect(profileFor(pack, "Ashveil", 1, "off", 5).moves?.followUp).toBeUndefined();
+    expect(profileFor(pack, "Ashveil", 1, "off", 5).abilities).toBeUndefined();
+    // Acheron: the typical kit, and the record says why in the page's own terms (no character is asked for by name).
+    const acheron = record.characters.find(c => c.owner === "Acheron")!.views;
+    expect(acheron.map(v => v.typical)).toEqual(acheron.map(() => TYPICAL_KIT.changes));
+    expect(TYPICAL_KIT.changes).toMatch(/modifies the normal kit without giving its damage amounts.*not Currency Wars data, so none is used/);
+    expect(record.characters.flatMap(c => c.views).filter(v => v.typical === TYPICAL_KIT.changes).map(v => v.owner)).toEqual(acheron.map(() => "Acheron"));
+    // The offline roster, sentence by sentence, after this task.
+    expect(record.counts).toEqual({ played: 3, partial: 27, "not-played": 18, description: 0 });
   });
 
   it("records the Counter as partial for what is still ASSUMED, not for a count or a target it no longer loses", () => {

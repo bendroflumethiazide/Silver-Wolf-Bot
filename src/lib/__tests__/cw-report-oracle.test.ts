@@ -25,7 +25,7 @@ import type { Timeline } from "../currencywars/timeline";
 import { autoplay, P47, PACK, play47 } from "./fixtures/cw/packs";
 import { SCENARIOS, SP, WHOLE_RUNS } from "./fixtures/cw/scenarios";
 import { ELATION_PACK } from "./fixtures/cw/roster-stage2";
-import { buildStage2 } from "./fixtures/cw/scenarios-stage2";
+import { buildStage2, type Stage2Record } from "./fixtures/cw/scenarios-stage2";
 
 // The rules, restated. These are the 2.0.1 numbers; the oracle must not read them from the code it checks.
 const BASE_INCOME = 6, GOLD_PER_INTEREST = 10, BATTLE_XP = 2, MAX_LEVEL = 10, START_HP = 100;
@@ -127,7 +127,7 @@ function checkRecord(label: string, tl: Timeline) {
   // once (a "summon" event from its owner) and does nothing before that. What it deals is its own: the rule above
   // already holds every hit to an effect of its actor, so an owner cannot deal a summon's hit or the reverse.
   // The points a kit counts ("resource" events) add up: each event states the change and the new total of one
-  // holder, who is a character; a negative change uses up everything held. An extra turn follows a turn of the same
+  // holder, who is a character; a negative change uses up everything held, or the number it names. An extra turn follows a turn of the same
   // unit: never two at one moment, and never more extra turns than ordinary ones.
   // A Caught in Recollection penalty that names a unit names a memosprite, at the moment that memosprite arrives.
   // A summon that disappears (a "dismiss" event from its owner, revision of task 4) does so once, after it arrived,
@@ -166,7 +166,11 @@ function checkRecord(label: string, tl: Timeline) {
       expect(holder?.side === "ally" && !holder.summon, `${label}: the points at seq ${e.seq} are held by no character`).toBe(true);
       const key = `${e.to}|${/"([^"]+)"/.exec(e.text ?? "")?.[1]}`, had = held.get(key) ?? 0;
       expect(Number.isInteger(e.amount) && e.amount !== 0, `${label}: the points at seq ${e.seq} do not change`).toBe(true);
-      if (e.amount! < 0) expect(-e.amount!, `${label}: the points used up at seq ${e.seq} are not all that were held`).toBe(had);
+      // Points leave in two ways (the second since task 8): an ability "uses up" everything held, or it "uses" the
+      // number its kit states ("consumes 1 Charge"), which must be held and is the number the event names.
+      const stated = / uses (\d+) "/.exec(e.text ?? "");
+      if (e.amount! < 0 && stated) { expect(-e.amount!, `${label}: the points used at seq ${e.seq} are not the number the event names`).toBe(Number(stated[1])); expect(had, `${label}: more points are used at seq ${e.seq} than were held`).toBeGreaterThanOrEqual(-e.amount!); }
+      else if (e.amount! < 0) expect(-e.amount!, `${label}: the points used up at seq ${e.seq} are not all that were held`).toBe(had);
       expect(e.stacks, `${label}: the points at seq ${e.seq} do not add up`).toBe(had + e.amount!);
       held.set(key, e.stacks!);
     }
@@ -992,6 +996,334 @@ const trotters = (): RunState => {
 };
 const sources = (report: BattleReport, key: "gold" | "hp") => report.payments!.filter((p) => p[key] !== undefined).map((p) => p.source);
 
+/**
+ * Damage clauses with a handler of their own, and Strength Through Setbacks (stage 2, task 8), worked out again here.
+ * Two things are read: the fight's input as it stood before the fight (who stands where, each unit's Max HP, and the
+ * numbers a kit or a rule states: a share, a cap, a cost in points) and the events. Nothing of the engine or of the
+ * page reader is asked. The rules, restated:
+ * - A mark is on one standing enemy at a time. When none has it (the start, a new wave, its holder defeated) it goes at
+ *   once to the enemy with the lowest HP, or the highest Max HP, as its kit says; otherwise only its owner's Skill or
+ *   Ultimate moves it, to the enemy that move was aimed at (or, for the second kind, back to the highest Max HP).
+ * - A Follow-Up ATK that costs points is launched right after an On-Field character's turn move or Ultimate reached
+ *   the marked enemy, takes exactly its cost, and every hit of it lands on the enemy that has the mark then. Points
+ *   never go below zero or above the most their kit allows.
+ * - A Follow-Up ATK after an Ultimate follows a cast by a character its kit allows (On-Field, another or its owner), at
+ *   most the stated number of times per caster between two Ultimates of its owner. Its hits are one per enemy standing
+ *   and one more per stated number of points it used up.
+ * - A Zone's Additional DMG follows each turn move or Ultimate of a character once the Zone is on: one attack per
+ *   attack, at most one hit per enemy that attack reached, each on the one of them with the most HP at that moment.
+ * - "DoTs deal N% at once": as many hits as DoTs are on standing enemies (one per attack of a character with a DoT,
+ *   until it has ticked its turns), each by the character who applied it, under the attack that applied it, for the
+ *   stated share of a tick; the DoT then still ticks its full number of turns. (What one tick is depends on whether
+ *   the enemy is Weakness Broken, which is not followed here: the share of any amount that DoT ticked for is accepted.)
+ * - Recorded True DMG: the record is the stated share of every hit an ally unit lands on an enemy (carried overkill
+ *   and True DMG left out), by whether that enemy had the mark when it was hit. The Ultimate deals its first share of
+ *   the record so far to the enemy it was aimed at, its second share split evenly among the enemies standing, and the
+ *   record starts again.
+ * - The HP-loss tally (flat fights): the HP the owner lost since their last Ultimate, the cost of this one included,
+ *   as a share of Max HP up to the cap, sizes each hit of the Ultimate by the kit's two multipliers.
+ * - Strength Through Setbacks (flat fights): each enemy attack that reaches the Counter King is one stack up to the
+ *   cap, announced at once; the Counter King's Counter deals 1 + 5% per stack of its listed amount, counted before
+ *   the Counter that answers the attack; nobody else's Counter grows.
+ */
+function checkClauses(label: string, input: Stage2Record["input"], tl: Timeline) {
+  const out = { marks: 0, charged: 0, afterUltimate: 0, rockets: 0, zone: 0, bursts: 0, trueDmg: 0, tallies: 0, stacks: 0, counters: 0 };
+  const units = new Map(tl.units.map((u) => [u.id, u]));
+  const effects = new Map((tl.effects ?? []).map((x) => [x.id, x]));
+  const pathOf = (e: Timeline["events"][number]) => effects.get(e.effect ?? "")?.path;
+  const ally = (id: string | undefined) => { const i = Number((id ?? "").slice(1)); return id?.startsWith("a") && i < input.allies.length ? input.allies[i] : undefined; };
+  const character = (id: string | undefined) => { const f = ally(id); return !!f && !f.summon; };
+  const enemyIds = tl.units.filter((u) => u.side === "enemy").map((u) => u.id);
+  const maxHp = (id: string) => (units.get(id) as { maxHp?: number } | undefined)?.maxHp ?? 0;
+  const waveOf = (id: string) => (units.get(id) as { wave?: number } | undefined)?.wave ?? 1;
+  const hp = new Map(enemyIds.map((id) => [id, maxHp(id)]));
+  const down = new Set<string>();
+  let wave = 1;
+  const standing = () => enemyIds.filter((id) => waveOf(id) === wave && !down.has(id));
+  const most = (ids: string[], of: (id: string) => number) => ids.reduce((best, id) => (of(id) > of(best) ? id : best), ids[0]);
+
+  // ---- What the kits and the rule state, from the input.
+  type Kit = NonNullable<Stage2Record["input"]["allies"][number]["profile"]>;
+  const kits = input.allies.map((f, i) => ({ id: `a${i}`, f, p: (f.summon ? undefined : f.profile) ?? ({} as Kit) }));
+  const markRule = new Map<string, string>();
+  const pointCap = new Map<string, number>();
+  for (const k of kits) {
+    for (const [name, rule] of Object.entries(k.p.marks ?? {})) markRule.set(`${k.id}|${name}`, rule);
+    const lists = [...(k.p.abilities ?? []).map((a) => a.effects), k.p.moves?.ultBefore ?? [], k.p.moves?.ultAfter ?? [], k.p.moves?.turnAfter ?? []];
+    for (const x of lists.flat()) if (x.kind === "resource" && x.max !== undefined) pointCap.set(`${k.id}|${x.name}`, x.max);
+  }
+  const effectId = (owner: string, a: { id: string; path?: string }) => (a.id === a.path ? `${owner}:${a.path}` : `${owner}:${a.id}`);
+  const charged = new Map(kits.flatMap((k) => (k.p.abilities ?? []).filter((a) => a.spend && a.target?.main === "mark").map((a) => [effectId(k.id, a), { owner: k.id, key: `${k.id}|${a.target!.mark}`, spend: a.spend! }] as const)));
+  const afterUlt = new Map(kits.flatMap((k) => (k.p.abilities ?? []).filter((a) => a.trigger.on === "ally-ultimate" && a.path === "follow-up").map((a) => {
+    const counted = a.effects.flatMap((x) => (x.kind === "hits" ? x.hits : [])).find((h) => h.per?.mode === "spent");
+    return [effectId(k.id, a), { owner: k.id, scope: a.trigger.scope, onField: !!a.conditions?.some((c) => c.kind === "actor-place" && c.place === "on"), perActor: a.caps?.perActor, spends: a.spends, per: counted?.per, hits: a.effects.flatMap((x) => (x.kind === "hits" ? x.hits : [])) }] as const;
+  })));
+  const zones = new Map(kits.flatMap((k) => (k.p.abilities ?? []).filter((a) => a.path === "additional").map((a) => [effectId(k.id, a), k.id] as const)));
+  const bursters = new Map(kits.flatMap((k) => (k.p.moves?.ultAfter ?? []).flatMap((x) => (x.kind === "dot-burst" ? [[k.id, x.share] as const] : []))));
+  const burstersPresent = kits.some((k) => (k.p.moves?.ultAfter ?? []).some((x) => x.kind === "dot-burst"));
+  const dotTurns = new Map(kits.flatMap((k) => (k.p.dot ? [[k.id, k.p.dot.turns] as const] : [])));
+  const recorders = kits.filter((k) => k.p.record).map((k) => ({ id: k.id, rec: k.p.record!, shares: (k.p.moves?.ultPlay ?? []).flatMap((x) => (x.kind === "tally" && x.tally === "recorded" ? [x] : [])), tally: 0, attack: 0, group: 0, split: null as null | { want: number; got: number[]; n: number } }));
+  const losers = kits.filter((k) => k.p.moves?.ult?.some((h) => h.plus)).map((k) => ({ id: k.id, f: k.f, ult: k.p.moves!.ult!, lost: 0, attack: 0, n: 0 }));
+  const setbacks = input.setbacks && { ...input.setbacks, id: `a${input.setbacks.king}`, stacks: 0, seen: new Set<number>(), told: 0 };
+  if ((losers.length || setbacks) && !input.flat) throw new Error(`${label}: an amount can be worked out again only in a flat fight`);
+
+  // ---- The walk.
+  const holder = new Map<string, string>();
+  const unsettled = new Set(markRule.keys());
+  let last: { actor: string; attack: number; t: number; reached: Set<string>; marked: Set<string> } | null = null;
+  const aimed = new Map<string, string>();
+  const seenAttacks = new Set<number>();
+  const paid = new Map<string, { name: string; n: number; t: number }>(), usedUp = new Map<string, { n: number; t: number }>();
+  let cast: { from: string; t: number } | null = null;
+  const launchedFor = new Map<string, Map<string, number>>();
+  const salvos = new Map<number, { effect: string; want: number; hits: number; killed: boolean }>();
+  const zoneOn = new Set<string>(), zoneCause = new Map<number, number>(), zoneHits = new Map<number, number>(), eligible: number[] = [];
+  // DoTs, for the burst: one per attack of a character with a DoT, on the enemy that attack hit first.
+  const dots = new Map<number, { from: string; to: string }>();
+  const burstHits = new Set<number>();
+  const burstAt: { seq: number; owner: string; share: number; n: number; from: number }[] = [];
+  const lastUlt = new Map<string, number>();
+  tl.events.forEach((e, at) => {
+    const bm = e.kind === "boon" ? /: (.+) becomes the "([^"]+)"$/.exec(e.text ?? "") : null;
+    // A mark that is due comes before anything else happens.
+    if (!bm && e.kind !== "kill" && e.kind !== "wave" && e.kind !== "end") for (const key of unsettled) if (standing().length) expect.fail(`${label}: no enemy has the mark ${key} at seq ${e.seq}`);
+    if (e.kind === "wave") { wave++; for (const key of markRule.keys()) unsettled.add(key); return; }
+    if (e.kind === "ultimate" && e.from) {
+      cast = { from: e.from, t: e.t }; lastUlt.set(e.from, at);
+      // The owner's own Ultimate gives every caster their uses back.
+      for (const [id, x] of afterUlt) if (x.owner === e.from) launchedFor.set(id, new Map());
+      return;
+    }
+    if (bm) {
+      const key = `${e.from}|${bm[2]}`, where = `${label}: the mark at seq ${e.seq}`, rule = markRule.get(key);
+      expect(rule, `${where} is of no kit of this fight`).toBeDefined();
+      const pool = standing(), had = holder.get(key);
+      expect(pool.includes(e.to!), `${where} goes to an enemy that does not stand`).toBe(true);
+      expect(had === e.to && !unsettled.has(key), `${where} goes to the enemy that already has it`).toBe(false);
+      const byRule = rule === "lowest-hp" ? most(pool, (id) => -hp.get(id)!) : most(pool, maxHp);
+      if (unsettled.has(key)) expect(e.to, `${where}: with no holder it goes to the enemy the kit names (${rule})`).toBe(byRule);
+      else expect([aimed.get(e.from!), ...(rule === "highest-max-hp" ? [byRule] : [])], `${where} moves to an enemy its owner's move was not aimed at`).toContain(e.to);
+      holder.set(key, e.to!); unsettled.delete(key); out.marks++;
+      return;
+    }
+    if (e.kind === "kill" && e.to) {
+      down.add(e.to);
+      for (const [key, id] of holder) if (id === e.to) { holder.delete(key); unsettled.add(key); }
+      for (const s of salvos.values()) if (s.hits > 0) s.killed = true;
+      return;
+    }
+    if (e.kind === "heal" && hp.has(e.to ?? "")) hp.set(e.to!, hp.get(e.to!)! + (e.amount ?? 0));
+    if (e.kind === "resource") {
+      const name = /"([^"]+)"/.exec(e.text ?? "")?.[1] ?? "", cap = pointCap.get(`${e.to}|${name}`);
+      expect(e.stacks! >= 0, `${label}: fewer than no "${name}" at seq ${e.seq}`).toBe(true);
+      if (cap !== undefined) expect(e.stacks!, `${label}: more "${name}" than the kit allows at seq ${e.seq}`).toBeLessThanOrEqual(cap);
+      if (name === "Zone" && e.amount! > 0) zoneOn.add(e.to!);
+      const some = / uses (\d+) "/.exec(e.text ?? ""), all = / uses up (\d+) "/.exec(e.text ?? "");
+      if (some) { expect(paid.has(e.from!), `${label}: points are taken at seq ${e.seq} while the ones taken before launched nothing`).toBe(false); paid.set(e.from!, { name, n: Number(some[1]), t: e.t }); }
+      if (all) usedUp.set(e.from!, { n: Number(all[1]), t: e.t });
+      return;
+    }
+    if (e.kind === "boon" && setbacks && /^Strength Through Setbacks ×(\d+):/.test(e.text ?? "")) {
+      const prev = tl.events[at - 1];
+      expect(e.to, `${label}: a stack at seq ${e.seq} is not the Counter King's`).toBe(setbacks.id);
+      expect(prev.kind === "hit" && prev.to === setbacks.id && pathOf(prev) === "enemy" && prev.t === e.t, `${label}: the stack at seq ${e.seq} does not follow an enemy attack on the Counter King`).toBe(true);
+      expect(Number(/×(\d+):/.exec(e.text!)![1]), `${label}: the stack at seq ${e.seq} is miscounted`).toBe(setbacks.stacks);
+      expect(e.text, `${label}: the stack at seq ${e.seq} states another amount`).toContain(`+${Math.round(setbacks.stacks * setbacks.per * 100)}%`);
+      setbacks.told++; out.stacks++;
+      return;
+    }
+    const burst = e.kind === "boon" ? /: (\d+) DoTs? deals? (\d+)% at once$/.exec(e.text ?? "") : null;
+    if (burst) {
+      expect(bursters.has(e.from ?? ""), `${label}: the DoTs at seq ${e.seq} are set off by a kit without that clause`).toBe(true);
+      expect(Number(burst[2]), `${label}: the DoTs at seq ${e.seq} deal another share than the kit states`).toBe(Math.round(bursters.get(e.from!)! * 100));
+      burstAt.push({ seq: e.seq!, owner: e.from!, share: bursters.get(e.from!)!, n: Number(burst[1]), from: lastUlt.get(e.from!) ?? -1 });
+      return;
+    }
+    if (e.kind !== "hit" || !e.from || !e.to) return;
+    const path = pathOf(e), fresh = !seenAttacks.has(e.attack!);
+    seenAttacks.add(e.attack!);
+    // ---- A hit on an ally: the HP-loss tally and the Counter King's stacks.
+    if (units.get(e.to)?.side === "ally") {
+      for (const l of losers) if (l.id === e.to) {
+        if (l.attack && e.attack !== l.attack) { l.lost = 0; l.attack = 0; }
+        l.lost += e.amount!;
+      }
+      if (setbacks && e.to === setbacks.id && path === "enemy" && !setbacks.seen.has(e.attack!)) {
+        setbacks.seen.add(e.attack!);
+        if (setbacks.stacks < setbacks.cap) {
+          setbacks.stacks++;
+          expect(/^Strength Through Setbacks ×/.test(tl.events[at + 1]?.text ?? ""), `${label}: the attack at seq ${e.seq} reaches the Counter King and no stack is counted`).toBe(true);
+        }
+      }
+      return;
+    }
+    if (units.get(e.from)?.side !== "ally") return;
+    const isTrue = /: True DMG\b/.test(e.text ?? "");
+    // ---- The record of the squad's damage, before this hit changes who has the mark.
+    for (const r of recorders) {
+      const mine = e.effect === `${r.id}:ultimate`;
+      // The record starts again once the Ultimate that released it is over: at the first hit of another attack.
+      if (r.attack && e.attack !== r.attack) { r.tally = 0; r.attack = 0; r.group = 0; r.split = null; }
+      if (!isTrue && path !== "overkill") r.tally += e.amount! * (holder.get(`${r.id}|${r.rec.mark}`) === e.to ? r.rec.marked : r.rec.others);
+      if (!isTrue || !mine) continue;
+      const where = `${label}: the True DMG at seq ${e.seq}`;
+      const head = /True DMG, (\d+)% of the recorded DMG/.exec(e.text!);
+      if (head) {
+        const x = r.shares[r.group++];
+        expect(x, `${where} is one more than the kit's Ultimate states`).toBeDefined();
+        expect(Number(head[1]), `${where} states another share`).toBe(Math.round(x.share * 100));
+        r.attack = e.attack!;
+        if (x.to === "aimed") {
+          expect(e.to, `${where} misses the enemy the Ultimate was aimed at`).toBe(aimed.get(r.id));
+          expect(near(e.amount!, x.share * r.tally), `${where} is ${e.amount}, and ${Math.round(x.share * 100)}% of the recorded ${r.tally} is ${x.share * r.tally}`).toBe(true);
+        } else r.split = { want: x.share * r.tally, got: [e.amount!], n: standing().length };
+        out.trueDmg++;
+      } else {
+        expect(r.split, `${where} is a share of no amount`).not.toBeNull();
+        r.split!.got.push(e.amount!);
+      }
+      if (r.split && r.split.got.length === r.split.n) {
+        for (const g of r.split.got) expect(near(g, r.split.want / r.split.n), `${where}: ${r.split.got.join(" + ")} is not ${r.split.want} shared evenly among ${r.split.n}`).toBe(true);
+        r.split = null;
+      }
+    }
+    // ---- The HP-loss tally sizes the Ultimate.
+    for (const l of losers) if (e.effect === `${l.id}:ultimate`) {
+      if (l.attack !== e.attack) { l.attack = e.attack!; l.n = 0; }
+      const h = l.ult[Math.min(l.n++, l.ult.length - 1)];
+      const want = l.f.hit * (h.mult + (h.plus ? h.plus.mult * Math.min(h.plus.cap, l.lost / l.f.maxHp) : 0));
+      expect(near(e.amount!, want), `${label}: the Ultimate's hit at seq ${e.seq} is ${e.amount}; with ${l.lost} HP lost since the last one it is ${want}`).toBe(true);
+      out.tallies++;
+    }
+    // ---- Counters under Strength Through Setbacks.
+    if (setbacks && path === "counter") {
+      const f = ally(e.from)!, listed = f.profile!.moves!.counter![0].mult;
+      const want = f.hit * listed * (e.from === setbacks.id ? 1 + setbacks.per * setbacks.stacks : 1);
+      expect(near(e.amount!, want), `${label}: the Counter at seq ${e.seq} deals ${e.amount}; with ${e.from === setbacks.id ? setbacks.stacks : "no"} stack(s) it is ${want}`).toBe(true);
+      out.counters++;
+    }
+    // ---- A turn move or an Ultimate of a character: what the reactions after it are about.
+    if ((path === "turn" || path === "ultimate") && character(e.from)) {
+      if (fresh || last?.attack !== e.attack) {
+        last = { actor: e.from, attack: e.attack!, t: e.t, reached: new Set(), marked: new Set() };
+        aimed.set(e.from, e.to);
+        if (zoneOn.size) eligible.push(e.attack!);
+        if (dotTurns.has(e.from) && path === "turn") dots.set(e.attack!, { from: e.from, to: e.to });
+      }
+      const cur = last as NonNullable<typeof last>;
+      cur.reached.add(e.to);
+      for (const [key, id] of holder) if (id === e.to) cur.marked.add(key);
+    }
+    // The DoTs read here are the ones a turn move applies. A character with a DoT who attacks in another way would
+    // apply more, which this reading does not follow: such a record is refused, not passed.
+    if (burstersPresent && dotTurns.has(e.from) && character(e.from) && !["turn", "dot", "break", "overkill"].includes(path ?? "")) expect.fail(`${label}: ${units.get(e.from)?.name} has a DoT and attacks through "${path}" at seq ${e.seq}: not covered by this reading`);
+    // ---- A Follow-Up ATK for points, at the mark.
+    const ch = charged.get(e.effect ?? "");
+    if (ch) {
+      const where = `${label}: the Follow-Up ATK at seq ${e.seq}`;
+      if (fresh) {
+        const p = paid.get(ch.owner);
+        expect(p && p.t === e.t && p.name === ch.spend.name && p.n === ch.spend.amount, `${where} is launched without its ${ch.spend.amount} "${ch.spend.name}"`).toBe(true);
+        paid.delete(ch.owner);
+        expect(last && last.t === e.t && character(last.actor) && ally(last.actor)!.place === "on", `${where} follows no attack by an On-Field character`).toBe(true);
+        expect(last!.marked.has(ch.key), `${where} follows an attack that did not reach the marked enemy`).toBe(true);
+        out.charged++;
+      }
+      expect(e.to, `${where} misses the enemy that has the mark`).toBe(holder.get(ch.key));
+    }
+    // ---- A Follow-Up ATK after an Ultimate, and the hits its points pay for.
+    const fu = afterUlt.get(e.effect ?? "");
+    if (fu) {
+      const where = `${label}: the Follow-Up ATK at seq ${e.seq}`;
+      if (fresh) {
+        expect(cast && cast.t === e.t, `${where} follows no Ultimate`).toBe(true);
+        expect(cast!.from === fu.owner, `${where} follows the Ultimate of ${fu.scope === "self" ? "someone else" : "its own owner"}`).toBe(fu.scope === "self");
+        if (fu.onField) expect(character(cast!.from) && ally(cast!.from)!.place === "on", `${where} follows the Ultimate of a unit that is no On-Field character`).toBe(true);
+        const by = launchedFor.get(e.effect!) ?? new Map<string, number>();
+        if (fu.perActor !== undefined) expect(by.get(cast!.from) ?? 0, `${where}: ${units.get(cast!.from)?.name}'s Ultimates have launched it ${fu.perActor} time(s) already`).toBeLessThan(fu.perActor);
+        by.set(cast!.from, (by.get(cast!.from) ?? 0) + 1); launchedFor.set(e.effect!, by);
+        const used = fu.spends ? usedUp.get(fu.owner) : undefined;
+        const points = used && used.t === e.t ? used.n : 0;
+        if (fu.spends) usedUp.delete(fu.owner);
+        const extra = fu.per ? Math.floor(points / fu.per.every) * fu.per.each : 0;
+        // One hit per enemy standing for each hit "to all enemies", the listed count for any other, and the counted ones.
+        const want = fu.hits.reduce((n, h) => n + (h.per ? extra : h.target === "all" ? standing().length * h.count : h.count), 0);
+        salvos.set(e.attack!, { effect: e.effect!, want, hits: 0, killed: false });
+        out.afterUltimate++; out.rockets += extra;
+      }
+      salvos.get(e.attack!)!.hits++;
+    }
+    // ---- A Zone's Additional DMG.
+    const zone = zones.get(e.effect ?? "");
+    if (zone) {
+      const where = `${label}: the Zone's hit at seq ${e.seq}`;
+      if (fresh) {
+        expect(zoneOn.has(zone), `${where} comes before the Zone is on`).toBe(true);
+        expect(last && last.t === e.t, `${where} follows no attack`).toBe(true);
+        expect(zoneCause.has(last!.attack), `${where}: the attack it follows was followed already`).toBe(false);
+        zoneCause.set(last!.attack, e.attack!); zoneHits.set(e.attack!, 0); out.zone++;
+      }
+      const cause = last!, pool = [...cause.reached].filter((id) => !down.has(id));
+      expect(zoneCause.get(cause.attack), `${where} belongs to no attack of the Zone's`).toBe(e.attack);
+      expect(pool.includes(e.to), `${where} lands on an enemy the attack did not reach`).toBe(true);
+      expect(near(hp.get(e.to)!, hp.get(most(pool, (id) => hp.get(id)!))!), `${where} lands on ${units.get(e.to)?.name}, which has not the most HP among the enemies the attack reached`).toBe(true);
+      zoneHits.set(e.attack!, zoneHits.get(e.attack!)! + 1);
+      expect(zoneHits.get(e.attack!)!, `${where} is one more than the enemies the attack reached`).toBeLessThanOrEqual(cause.reached.size);
+    }
+    hp.set(e.to, hp.get(e.to)! - e.amount!);
+  });
+
+  // ---- After the walk.
+  expect([...paid.keys()], `${label}: points were taken and no Follow-Up ATK was launched for them`).toEqual([]);
+  for (const [attack, s] of salvos) expect(s.killed ? s.hits <= s.want : s.hits === s.want, `${label}: the Follow-Up ATK of attack ${attack} has ${s.hits} hit(s); one per enemy standing and one per point counted make ${s.want}`).toBe(true);
+  // Every attack after the Zone was on is followed, the fight's last one aside (the fight may have ended on it).
+  for (const attack of eligible.slice(0, -1)) expect(zoneCause.has(attack), `${label}: attack ${attack} is not followed by the Zone's Additional DMG`).toBe(true);
+  for (const [attack, cause] of [...zoneCause].map(([cause, attack]) => [attack, cause] as const)) expect(zoneHits.get(attack)! >= 1, `${label}: the Zone's attack after attack ${cause} deals nothing`).toBe(true);
+  // The bursts, looked at once the whole record is known: which DoT hits were set off, and what a tick is.
+  const ticks = new Map<string, Set<number>>();
+  for (const b of burstAt) {
+    const k = tl.events.findIndex((e) => e.seq === b.seq);
+    const set = tl.events.slice(b.from + 1, k).filter((e) => e.kind === "hit" && pathOf(e) === "dot");
+    expect(b.from >= 0 && tl.events[b.from].t === tl.events[k].t, `${label}: the DoTs at seq ${b.seq} are set off outside their owner's Ultimate`).toBe(true);
+    expect(set.length, `${label}: ${b.n} DoT(s) are announced at seq ${b.seq}`).toBe(b.n);
+    for (const e of set) burstHits.add(e.seq!);
+    out.bursts += b.n;
+  }
+  for (const e of tl.events) if (e.kind === "hit" && pathOf(e) === "dot" && !burstHits.has(e.seq!)) { const key = `${e.from}|${e.to}`; ticks.set(key, (ticks.get(key) ?? new Set()).add(e.amount!)); }
+  if (burstAt.length) {
+    // Replayed in order: the DoTs on standing enemies at each burst are the ones that have not ticked their turns.
+    const count = new Map<number, number>(), opened = new Map<number, { from: string; to: string }>();
+    const gone = new Set<string>();
+    for (const e of tl.events) {
+      if (e.kind === "kill" && e.to) gone.add(e.to);
+      const b = burstAt.find((x) => x.seq === e.seq);
+      if (b) {
+        const active = [...opened].filter(([attack, d]) => !gone.has(d.to) && (count.get(attack) ?? 0) < dotTurns.get(d.from)!).map(([attack]) => attack).sort((x, y) => x - y);
+        const k = tl.events.findIndex((x) => x.seq === b.seq);
+        const set = tl.events.slice(b.from + 1, k).filter((x) => x.kind === "hit" && pathOf(x) === "dot");
+        expect(set.map((x) => x.attack).sort((x, y) => x! - y!), `${label}: the DoTs set off at seq ${b.seq} are not the ones on the enemies`).toEqual(active);
+        for (const x of set) {
+          const d = opened.get(x.attack!)!;
+          expect([x.from, x.to], `${label}: the DoT hit at seq ${x.seq} is not its own owner's, on the enemy it is on`).toEqual([d.from, d.to]);
+          const one = [...(ticks.get(`${x.from}|${x.to}`) ?? [])];
+          expect(one.some((v) => near(v * b.share, x.amount!)), `${label}: the DoT hit at seq ${x.seq} is ${x.amount}, which is ${Math.round(b.share * 100)}% of no tick of that DoT (${one.join(", ")})`).toBe(true);
+        }
+      }
+      if (e.kind !== "hit") continue;
+      const d = dots.get(e.attack!);
+      if (d && pathOf(e) === "turn" && !opened.has(e.attack!)) opened.set(e.attack!, d);
+      if (d && pathOf(e) === "dot" && !burstHits.has(e.seq!)) count.set(e.attack!, (count.get(e.attack!) ?? 0) + 1);
+    }
+    // Its turns are left alone: no DoT ticks more often than its turns, and one that was set off still ticks them all.
+    for (const [attack, n] of count) expect(n, `${label}: the DoT of attack ${attack} ticks more often than its turns`).toBeLessThanOrEqual(dotTurns.get(dots.get(attack)!.from)!);
+    const setOff = new Set(tl.events.filter((e) => burstHits.has(e.seq!)).map((e) => e.attack!));
+    expect([...setOff].some((attack) => count.get(attack) === dotTurns.get(dots.get(attack)!.from)), `${label}: no DoT that was set off ticks all its turns afterwards`).toBe(true);
+  }
+  if (setbacks) expect(setbacks.told, `${label}: the stacks announced are not the attacks the Counter King received`).toBe(Math.min(setbacks.cap, setbacks.seen.size));
+  for (const r of recorders) expect(r.split, `${label}: a shared True DMG is not dealt to every enemy standing`).toBeNull();
+  return out;
+}
+
 describe("Counters against an independent reading of the events (stage 2)", () => {
   const fights = buildStage2();
   const copy = (name: string) => structuredClone(fights.find((r) => r.name === name)!.fight) as Timeline;
@@ -1365,6 +1697,99 @@ describe("Counters against an independent reading of the events (stage 2)", () =
     expect(cost.to).toBe(cost.from);
     cost.to = cost.from === "a0" ? "a1" : "a0";
     expect(() => checkRecord("a cost paid by a squadmate", costs)).toThrow(/an HP cost is paid by someone other than its owner/);
+  });
+
+  // ---- Task 8: damage clauses with a handler of their own, and Strength Through Setbacks.
+  const whole = (name: string) => structuredClone(fights.find((r) => r.name === name)!);
+  const clauses = (r: Stage2Record) => checkClauses(r.name, r.input, r.fight);
+  it("marks, points, Follow-Up ATKs, a Zone, DoTs set off at once, recorded True DMG, the HP-loss tally and Strength Through Setbacks follow from the input and the events (task 8)", () => {
+    const seen: ReturnType<typeof checkClauses> = { marks: 0, charged: 0, afterUltimate: 0, rockets: 0, zone: 0, bursts: 0, trueDmg: 0, tallies: 0, stacks: 0, counters: 0 };
+    const by: Record<string, ReturnType<typeof checkClauses>> = {};
+    for (const r of fights) { const x = clauses(r); by[r.name] = x; for (const k of Object.keys(seen) as (keyof typeof seen)[]) seen[k] += x[k]; }
+    // What the eight fights of the record hold. A count that moves means a fight moved: re-record and say why.
+    const none = { marks: 0, charged: 0, afterUltimate: 0, rockets: 0, zone: 0, bursts: 0, trueDmg: 0, tallies: 0, stacks: 0, counters: 0 };
+    expect(Object.fromEntries(Object.entries(by).filter(([, x]) => Object.values(x).some((n) => n > 0)))).toEqual({
+      // The mark at the start and its passing on at a kill; three Follow-Up ATKs for a Charge; two enhanced ones after her Ultimates.
+      "s2-damage-mark-charge": { ...none, marks: 2, charged: 3, afterUltimate: 2 },
+      // Three Follow-Up ATKs after On-Field Ultimates with 12 rockets between them (9, 4 and 12 points), and the Zone after nine attacks.
+      "s2-damage-ultimate-follow-up": { ...none, afterUltimate: 3, rockets: 12, zone: 9 },
+      // One DoT at the first Ultimate and four at the second.
+      "s2-damage-dot-burst": { ...none, bursts: 5 },
+      // The mark at the start and its two moves at each of two Ultimates; two True DMG amounts per Ultimate.
+      "s2-damage-record": { ...none, marks: 5, trueDmg: 4 },
+      // Four Ultimates of three hits.
+      "s2-damage-hp-loss-tally": { ...none, tallies: 12 },
+      // Seven attacks on the Counter King, and seven Counters each from him and from the other character.
+      "s2-setbacks-counter-king": { ...none, stacks: 7, counters: 14 },
+    });
+    expect(seen).toEqual({ marks: 7, charged: 3, afterUltimate: 5, rockets: 12, zone: 9, bursts: 5, trueDmg: 4, tallies: 12, stacks: 7, counters: 14 });
+  });
+
+  it("refuses a record whose mark, points, Follow-Up ATK, Zone hit, DoT, True DMG, tally or stack is not what the events before it give (task 8)", () => {
+    const hitsOf = (r: Stage2Record, effect: string) => r.fight.events.filter((e) => e.kind === "hit" && e.effect === effect);
+    // A Follow-Up ATK at the mark that lands elsewhere, one launched without its Charge, and a mark given to the wrong enemy.
+    const astray = whole("s2-damage-mark-charge"); const fu = hitsOf(astray, "a2:follow-up")[0]; fu.to = fu.to === "e0" ? "e1" : "e0";
+    expect(() => clauses(astray)).toThrow(/misses the enemy that has the mark/);
+    const unpaid = whole("s2-damage-mark-charge"); unpaid.fight.events = unpaid.fight.events.filter((e) => !(e.kind === "resource" && / uses 1 "Charge"/.test(e.text ?? "")));
+    expect(() => clauses(unpaid)).toThrow(/is launched without its 1 "Charge"/);
+    const misplaced = whole("s2-damage-mark-charge"); const first = misplaced.fight.events.find((e) => /becomes the "Lure"/.test(e.text ?? ""))!; first.to = first.to === "e0" ? "e1" : "e0";
+    expect(() => clauses(misplaced)).toThrow(/with no holder it goes to the enemy the kit names/);
+    const unmarked = whole("s2-damage-mark-charge"); unmarked.fight.events = unmarked.fight.events.filter((e) => !/becomes the "Lure"/.test(e.text ?? ""));
+    expect(() => clauses(unmarked)).toThrow(/no enemy has the mark/);
+    // A Follow-Up ATK after an Off-Field character's Ultimate, a second one for the same caster, a rocket too few, and a Zone hit on the wrong enemy.
+    const rear = whole("s2-damage-ultimate-follow-up");
+    const k = rear.fight.events.findIndex((e) => e.kind === "hit" && e.effect === "a3:follow-up");
+    const castAt = rear.fight.events.slice(0, k).map((e) => e.kind).lastIndexOf("ultimate");
+    rear.fight.events[castAt].from = "a2";
+    expect(() => clauses(rear)).toThrow(/no On-Field character/);
+    const twice = whole("s2-damage-ultimate-follow-up");
+    twice.fight.events = twice.fight.events.filter((e) => !(e.kind === "ultimate" && e.from === "a3"));
+    expect(() => clauses(twice)).toThrow(/Ultimates have launched it 1 time\(s\) already/);
+    // (A rocket that deals nothing, so that no enemy's HP and no later Zone hit moves with it.)
+    const long = whole("s2-damage-ultimate-follow-up"); const salvo = hitsOf(long, "a3:follow-up"); const rocket = salvo.filter((e) => e.attack === salvo[0].attack).at(-1)!;
+    long.fight.events.splice(long.fight.events.indexOf(rocket) + 1, 0, { ...rocket, amount: 0 });
+    expect(() => clauses(long)).toThrow(/has 8 hit\(s\); one per enemy standing and one per point counted make 7/);
+    const low = whole("s2-damage-ultimate-follow-up"); const z = hitsOf(low, "a3:zone")[0]; z.to = ["e0", "e1", "e2"].find((id) => id !== z.to)!;
+    expect(() => clauses(low)).toThrow(/has not the most HP|did not reach/);
+    const early = whole("s2-damage-ultimate-follow-up"); early.fight.events = early.fight.events.filter((e) => !(e.kind === "resource" && /"Zone"/.test(e.text ?? "")));
+    expect(() => clauses(early)).toThrow(/comes before the Zone is on/);
+    // A DoT set off for another amount, by someone else's attack, or announced and not dealt.
+    const burst = (r: Stage2Record) => { const at = r.fight.events.findIndex((e) => / at once$/.test(e.text ?? "")); return r.fight.events[at - 1]; };
+    // (Not by a tenth: a Weakness Broken enemy takes a tenth more, a state this reading does not follow. It accepts the
+    // stated share of any amount that DoT's ticks dealt on that enemy, so 110% of an unbroken tick would pass.)
+    const more = whole("s2-damage-dot-burst"); burst(more).amount! *= 1.2;
+    expect(() => clauses(more)).toThrow(/% of no tick of that DoT/);
+    const other = whole("s2-damage-dot-burst"); burst(other).attack = other.fight.events.find((e) => e.kind === "hit" && e.effect === "a1:turn")!.attack;
+    expect(() => clauses(other)).toThrow(/are not the ones on the enemies/);
+    const silent = whole("s2-damage-dot-burst"); const b0 = burst(silent); silent.fight.events = silent.fight.events.filter((e) => e !== b0);
+    expect(() => clauses(silent)).toThrow(/DoT\(s\) are announced/);
+    // True DMG that is not the stated share of the record, an uneven split, and overkill that was recorded.
+    const trueHits = (r: Stage2Record) => r.fight.events.filter((e) => /: True DMG/.test(e.text ?? ""));
+    const padded = whole("s2-damage-record"); trueHits(padded)[0].amount! += 1;
+    expect(() => clauses(padded)).toThrow(/% of the recorded/);
+    const uneven = whole("s2-damage-record"); trueHits(uneven)[1].amount! += 1; trueHits(uneven)[2].amount! -= 1;
+    expect(() => clauses(uneven)).toThrow(/shared evenly among/);
+    const carried = whole("s2-damage-record"); const over = carried.fight.events.find((e) => e.effect === "a0:overkill")!; over.effect = "a0:turn";
+    expect(() => clauses(carried)).toThrow(/% of the recorded/);
+    const missed = whole("s2-damage-record"); trueHits(missed)[0].to = "e0";
+    expect(() => clauses(missed)).toThrow(/misses the enemy the Ultimate was aimed at/);
+    // An Ultimate sized from another tally.
+    const sized = whole("s2-damage-hp-loss-tally"); hitsOf(sized, "a0:ultimate").at(-1)!.amount! += 1;
+    expect(() => clauses(sized)).toThrow(/HP lost since the last one it is/);
+    const unpaidCost = whole("s2-damage-hp-loss-tally"); const cost = hitsOf(unpaidCost, "a0:ultimate:self-cost")[1]; unpaidCost.fight.events = unpaidCost.fight.events.filter((e) => e !== cost);
+    expect(() => clauses(unpaidCost)).toThrow(/HP lost since the last one it is/);
+    // A Counter that did not grow, one that grew for somebody else, and an attack on the Counter King that was not counted.
+    const flatKing = whole("s2-setbacks-counter-king"); hitsOf(flatKing, "a0:counter")[2].amount = 100;
+    expect(() => clauses(flatKing)).toThrow(/deals 100; with 3 stack\(s\) it is 11[45]/);
+    const squire = whole("s2-setbacks-counter-king"); hitsOf(squire, "a1:counter")[0].amount = 105;
+    expect(() => clauses(squire)).toThrow(/with no stack\(s\) it is 100/);
+    const uncounted = whole("s2-setbacks-counter-king"); const told = uncounted.fight.events.find((e) => /^Strength Through Setbacks ×2/.test(e.text ?? ""))!; uncounted.fight.events = uncounted.fight.events.filter((e) => e !== told);
+    expect(() => clauses(uncounted)).toThrow(/reaches the Counter King and no stack is counted/);
+    const capped = whole("s2-setbacks-counter-king"); capped.input.setbacks!.cap = 3;
+    expect(() => clauses(capped)).toThrow(/does not follow an enemy attack on the Counter King|is miscounted|it is 115/);
+    // A fight with a spread cannot have its amounts worked out again, and says so.
+    const spread = whole("s2-setbacks-counter-king"); delete spread.input.flat;
+    expect(() => clauses(spread)).toThrow(/only in a flat fight/);
   });
 });
 
