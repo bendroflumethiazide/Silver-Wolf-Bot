@@ -68,6 +68,9 @@ function bench(members: ElationAlly[], o: { bond?: AhaState | null; base?: numbe
     turn: () => undefined,
     dispel: (list) => list.filter((i) => frozen.delete(i)),
     amplify: (ally, mult) => { amps.push({ ally, mult, afterHits: hits.length }); },
+    // No kit of the table gives Energy or reads an Ultimate's cost: a call would be a defect here.
+    energize: (ally, n) => { throw new Error(`the table's kits give no Energy: ally ${ally}, ${n}`); },
+    maxEnergy: () => 0,
   };
   const el = createElation(setup, allies, () => 100, host);
   const said = (kind: string) => notes.filter((n) => n.kind === kind);

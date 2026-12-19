@@ -8,6 +8,8 @@
  * engine.profileFactor, so the character's total DMG stays their wiki Strength.
  */
 import { abilityCard } from "./abilities";
+import { elationPageOf } from "./elation";
+import { elationAttackEnergy } from "./fight/elationAbilities";
 import { ENERGY_ASSUMED } from "./fight/energy";
 import { summonDefs } from "./fight/summons";
 import { describeTeamEffect } from "./fight/teamEffects";
@@ -56,6 +58,15 @@ export function profileOf(info: CwCharInfo | null | undefined, name: string, sta
   const energy = card?.energy;
   if (energy === 0) p.zeroEnergyCost = true;
   else if (energy !== undefined && energy >= 40 && energy <= ENERGY_ASSUMED.max) p.ult = { cost: energy, aoe: !!kit.ultAoe || (/all enem|all targets/i.test(card?.desc ?? "") && !namesOthers(card?.desc ?? "")) };
+  // The Elation abilities the page states for this position, for a character elation.ts has no kit for (stage 2,
+  // defect 5): typed records the fight's Elation state plays. A fixed Energy gain per attack among them is the
+  // profile's, so that the reference fight a kit is sized in and the real fight give the same Energy.
+  const elation = elationPageOf(info, name, stars, place, cost);
+  if (elation) {
+    p.elation = elation;
+    const fixed = elationAttackEnergy(elation);
+    if (fixed !== undefined) p.energyPerAttack = fixed;
+  }
   // Blade: "When Blade is knocked down, action value is not deducted".
   if (/action value is not deducted/i.test(card?.desc ?? "")) p.noPenalty = true;
   // Moves with the wiki's own numbers replace the matching generic pieces.

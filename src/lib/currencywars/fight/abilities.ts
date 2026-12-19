@@ -181,7 +181,7 @@ export interface AbilityHost {
   ended(): boolean;
 }
 /** Something that happened which is not a trigger of this file. */
-export type AbilitySignal = "heal" | "resource" | "summon" | "modifier" | "ultimate-cast" | "enemy-attack";
+export type AbilitySignal = "heal" | "resource" | "summon" | "modifier" | "ultimate-cast" | "enemy-attack" | "follow-up";
 export interface AbilityNote { event: AbilityTrigger | AbilitySignal; actor?: string; victim?: string; attack?: number; to?: string; amount?: number; what?: string }
 export interface TimedModifier { id: string; holder: string; stat: ModifierStat; value: number; turns: number }
 

@@ -384,7 +384,8 @@ export function resolveSquad(pack: CwPack, input: SquadContext) {
   }
   // Elation before the fight: who takes part and how fast Aha is. Information only; the fight plays Elation itself.
   const elation = elationPrep(
-    per.filter((p) => p.eligible).map((p) => ({ name: p.name, stars: p.combatStar, spd: ENGINE_ASSUMED.baseSpd * Math.max(0.2, 1 + p.spd) * (p.profile?.spdMult ?? 1) })),
+    // `page`: the Elation abilities a character's page states for their position (profiles.ts), for one the table has no kit for.
+    per.filter((p) => p.eligible).map((p) => ({ name: p.name, stars: p.combatStar, spd: ENGINE_ASSUMED.baseSpd * Math.max(0.2, 1 + p.spd) * (p.profile?.spdMult ?? 1), ...(p.profile?.elation && { page: p.profile.elation }) })),
     input.aha, av ?? 150,
   );
   const units = per.reduce((n, x) => n + x.power, 0);

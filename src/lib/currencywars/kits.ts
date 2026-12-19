@@ -19,7 +19,7 @@ import { groupFor, sentencesOf } from "./abilities";
 import type { Stats } from "./combat";
 import type { Profile } from "./engine";
 import type { CwCharInfo } from "./parse";
-import { ELATION_KITS } from "./elation";
+import { elationPageOf, elationPlayedSentences } from "./elation";
 import { namesSummon, readSummons, summonBondRow, summonPace, summonRows, SUMMONS_ASSUMED, type SummonKind } from "./fight/summons";
 import { namesOthers } from "./fight/targets";
 import { readTeamEffects, type TeamReading } from "./fight/teamEffects";
@@ -114,6 +114,7 @@ export function starValue(text: string, stars: number): number {
 const NUM = String.raw`(\d[\d,.]*%?(?:\s*\/\s*\d[\d,.]*%?)*)`;
 const pctOf = (m: RegExpExecArray, i: number, stars: number) => starValue(m[i], stars) / 100;
 
+const ELATION_PART = "Elation engine: a typed ability read from part of this sentence";
 const SQUAD = /(ally squad|all allies|all ally|allies'|team|on-field allies|ally characters|other members|teammates)/i;
 /**
  * A sentence whose only amount is a multiple of Height ("4% × Height", "For every 1 point of Height …, 2%"). Height is
@@ -157,6 +158,9 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
   // Team buffs and enemy debuffs the fight plays itself (fight/teamEffects.ts). A character on the bench has none.
   const team = teamReading(info, name, stars, place, cost);
   if (team.effects.length) P.effects = team.effects;
+  // The Elation abilities the page states for this position, and the sentences the Elation engine plays something of.
+  const elationPage = place === "bench" ? undefined : elationPageOf(info, name, stars, place, cost);
+  const elationPlayed = place === "bench" ? new Set<string>() : elationPlayedSentences(info, name, stars, place, cost);
   // Shields and healing count fully once per character (a kit describes them in several lines).
   const seen = new Set<string>();
   const once = (key: string, to: Partial<Stats>, k: keyof Stats, v: number) => { add(to, k, seen.has(key) ? v * 0.15 : v); seen.add(key); };
@@ -188,6 +192,17 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
       // generic shape of the character's own damage ("stacks build up" for a stack that is now counted on the enemy).
       const played = team.effects.find((e) => e.sentences.includes(sen));
       if (played) { done(`team effect: ${played.name}`, "team"); out.lines.push(line); continue; }
+      // A sentence the page's Elation reader answers for (fight/elationAbilities.ts) is that and nothing else: its
+      // words shape no generic move. Until stage 2's defect 5 "to all enemies" in a sentence about Elation DMG made
+      // the character's own attacks hit everyone. It is an "elation" line only when a typed ability is played from
+      // it; one the reader names as NOT PLAYED stays unmodelled. A claim for a part alone leaves the rest to the
+      // patterns below (a Skill's ATK damage beside the Certified Banger it gives).
+      const typed = elationPage?.claims.filter((c) => c.text === sen) ?? [];
+      if (typed.length && !typed.some((c) => c.rest)) {
+        if (elationPlayed.has(sen)) { line.status = "elation"; line.effect = "Elation engine: a typed ability read from this sentence"; }
+        out.lines.push(line);
+        continue;
+      }
       // Own damage lines, self buffs and the character's own mechanics are part of their wiki strength.
       const settle = (selfBuff: boolean) => {
         if (line.status === "other" && !/(ally|allies|squad|team|teammate|on-field|enem|summon)/i.test(sen)) line.status = "strength";
@@ -298,8 +313,13 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
       if (!summonOwn && /Taunt|more likely to be attacked|chance of being attacked/i.test(sen) && !/enem(?:y|ies) (?:is|are) Taunt/i.test(sen)) { P.taunt = true; fights("draws attacks", "taunt"); }
       // "True DMG equal to X% of the original DMG" on the squad's hits is applied below from the move reader.
       if (line.status === "other" && /True DMG equal to [\d.%/]+ of the original DMG/i.test(sen) && !/\bHeight\b|"Summon" Bond/.test(sen)) { line.status = "modelled"; line.effect = "extra True DMG as a share of the hit"; }
-      // Elation mechanics run in the Elation engine (elation.ts).
-      if (line.status === "other" && ELATION_KITS[name] && /Punchline|Certified Banger|Aha|Elation|Hidden MMR|Repellency/i.test(sen)) { line.status = "elation"; line.effect = "Elation engine"; }
+      // Elation mechanics the Elation engine demonstrably plays (elation.ts elationPlayedSentences): a clause the
+      // table's rule claims, or a typed ability of the page. Until stage 2's defect 5 this was every sentence with an
+      // Elation word on the page of any character in the table, played or not.
+      // A typed claim for a part of the sentence (the Certified Banger a Skill gives beside its ATK damage) is named
+      // beside whatever the rest of the sentence was read as.
+      if (line.status === "other" && elationPlayed.has(sen)) { line.status = "elation"; line.effect = typed.length ? ELATION_PART : "Elation engine"; }
+      else if (typed.length && elationPlayed.has(sen)) line.effect = line.effect ? `${line.effect}; ${ELATION_PART}` : ELATION_PART;
       settle(selfBuff);
       out.lines.push(line);
     }

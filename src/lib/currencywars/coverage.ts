@@ -1,9 +1,10 @@
 /** One audit per star. Position, cost group and sentence occurrence belong to the
  * identity. Changing a multiplier or a translation does not rename its slot.
  * Parser recognition alone never licenses a "played" claim. */
-import { groupFor, sentencesOf } from "./abilities";
+import { clausesOf, groupFor, sentencesOf } from "./abilities";
 import { TWIN_CALL, twinDragon } from "./combat";
-import { ELATION_KITS } from "./elation";
+import { ELATION_KITS, elationTableClaim } from "./elation";
+import { elationClaimFor } from "./fight/elationAbilities";
 import { heightOnly, KIT_ASSUMED, kitEffect, teamReading, type KitLine } from "./kits";
 import type { Profile } from "./engine";
 import { profileOf, shapeDropped, shapePlayed, typicalMoves } from "./profiles";
@@ -71,23 +72,6 @@ export function sentenceStatus(effects: readonly Pick<Component, "status">[]): P
  */
 const BONDMATE = /"Bondmate[.,]?"|\bBondmate['’]s\b/;
 const NO_BONDMATE = "The fight makes no ally the \"Bondmate\"";
-const SPLIT = /;\s+|,? (?:and |then )(?=(?:additionally |immediately )?(?:gain|grant|use|deal|increase|increasing|DoT received|reduce|restore|consume|dispel|clear|summon|(?:\w+ )?DMG equal|\d+ Punchline))/i;
-/** The component effects of one sentence. Split at action boundaries only, never at a list of recipients. */
-function clausesOf(text: string): string[] {
-  // "…deals DMG equal to A of X's ATK and 1 instance of Additional DMG … of the Bondmate's ATK to all enemies": two
-  // effects with one target. The first is the summon's own hit, the second needs the Bondmate.
-  const rider = /,? and (\d+ instance(?:\(s\)|s)? of Additional DMG\b.*?of (?:the )?"?Bondmate"?['’]s (?:ATK|Max HP|DEF))( to [^.]*?)?\.$/i.exec(text);
-  if (rider) return [...clausesOf(text.slice(0, rider.index) + (rider[2] ?? "") + "."), rider[1] + (rider[2] ?? "") + "."];
-  // 'Designates one … ally … as the "Bondmate," gaining increased ATK …, and the ability provides … a Shield …'.
-  const mark = /^(Designates [^.]*?"Bondmate[.,]?"[^.]*?),? and (the ability provides .+)$/i.exec(text);
-  if (mark) return [mark[1], ...clausesOf(mark[2])];
-  // '…dispels 1 debuff(s) from all on-field allies and provides all on-field allies with a Shield…': two effects. A
-  // dispel and a Shield are played, or not, each on its own.
-  const dispel = /^(.*?\bdispels? \d+ debuff(?:\(s\)|s)?(?: from [^,.]*?)?),? and (provides? .+)$/i.exec(text);
-  if (dispel) return [dispel[1], ...clausesOf(dispel[2])];
-  return text.split(SPLIT);
-}
-
 type Context = Pick<View, "owner" | "place" | "cost" | "stars"> & {
   row: CwAbility; line?: KitLine; moves: MoveSet; text: string; clause: string;
   /** The kit's team buffs and enemy debuffs as the fight plays them, and the ones it knows and does not play (fight/teamEffects.ts). */
@@ -171,6 +155,11 @@ function assess(c: Context): Assessment {
   const { clause, text, row, stars, moves, owner, line, place, inSquad, team } = c;
   const types = row.types.join(" ");
   if (/^Summon\b/i.test(types) || /"Summon" Bond/.test(text)) return absent("The conditional Summon Bond row has no verified execution path.");
+  // An Elation ability of the character's own page (fight/elationAbilities.ts): a typed record the fight's Elation
+  // state plays, read from this sentence for this position and star, or a sentence that reader names as NOT PLAYED.
+  // The claim is the reader's, clause by clause. No Elation word and no membership makes one (defect 5).
+  const typed = elationClaimFor(c.profile.elation, text, clause);
+  if (typed) return typed.status === "partial" ? partial(typed.reason, typed.claimId) : absent(typed.reason);
   // A team buff or enemy debuff the fight plays with its own timing and recipients (fight/teamEffects.ts): the claim
   // is the effect's own status and reason, for every sentence it was read from (its amount, what applies it, its
   // stacks and its duration). It comes before the Height rule: a sentence with a stated amount "+ 6% × Height" is
@@ -219,32 +208,14 @@ function assess(c: Context): Assessment {
   if (/Elation DMG|Punchline|Certified Banger|\bAha\b|\bElation\b/i.test(clause) || /Elation Skill/.test(types)) {
     const kit = ELATION_KITS[owner];
     if (!kit) return absent("No Elation handler for this character and effect.");
-    // Match both the triggering action and the selected value. In particular
-    // ultPunch exists on the kit table but ultimate() never awards it.
-    const points = clause.match(/(\d+(?:\/\d+)*) Punchline/i)?.[1].split("/")[stars - 1];
-    if (points && /Basic ATK/i.test(text) && Number(points) === kit.punchOnAction?.[stars - 1])
-      return partial("The listed Punchline gain runs after the turn move, even when the attack type is unspecified.", "punch-action");
-    if (points && /Ultimate/i.test(types) && /extra turn/i.test(clause) && Number(points) === kit.ultAhaTurn?.[stars - 1])
-      return partial("The fixed Punchline turn runs on Ultimate. Casting time depends on ASSUMED Energy gains.", "aha-extra");
-    if (points && /Ultimate/i.test(types) && Number(points) === kit.punchOnce?.[stars - 1])
-      return partial("The first Ultimate gives Punchline once. The field condition is not checked.", "punch-once");
-    if (/ally squad uses an attack/i.test(text) && (/Punchline/.test(clause) && kit.punchPerAllyAttack || /Certified Banger/.test(clause) && kit.bangerPerAllyAttack))
-      return partial("Only qualifying ally attack notifications grant the resource.", "elation-ally");
-    if (kit.bangerOnAction && /Basic ATK/i.test(types) && clause.includes("Gains " + kit.bangerOnAction + " points of \"Certified Banger"))
-      return partial("Granted on the owner's turn move with a cap. Other grant conditions remain separate.", "banger-action");
-    if (kit.bangerHit && /Certified Banger/.test(text) && /Elation DMG/.test(clause) && /Basic ATK/i.test(types))
-      return partial("Only the weakest enemy receives the extra hit.", "banger-hit");
-    if (/Elation Skill/.test(types) && kit.canElationSkill) {
-      const pct = clause.match(/Elation DMG equal to ([\d./%]+)%/i)?.[1].split("/")[stars - 1];
-      if (pct && /to all enem/i.test(clause) && Number.parseFloat(pct) === kit.aoe?.[stars - 1])
-        return partial("Aha Instant uses the listed multiplier, but divides an estimated area total among living enemies.", "elation-area");
-      if (pct && /random enemy/i.test(clause) && Number.parseFloat(pct) === kit.hit?.[stars - 1] && kit.hits)
-        return partial("The Instant uses the listed hit multiplier but selects the weakest enemy.", "elation-single");
-    }
+    // The table's kits: a claim only where the triggering action and the selected value are the ones the engine
+    // plays (elation.ts elationTableClaim, which the kit lines and the data check ask too).
+    const claim = elationTableClaim(owner, types, text, clause, stars);
+    if (claim) return partial(claim.reason, claim.claimId);
     return absent("Participation alone does not establish this Elation effect.");
   }
   const skipped = moves.unread.find(u => u.text === text);
-  if (skipped) return absent(/played by the Elation engine/i.test(skipped.why) ? "No demonstrated Elation handler for this clause." : skipped.why);
+  if (skipped) return absent(/^Elation DMG/i.test(skipped.why) ? "No demonstrated Elation handler for this clause." : skipped.why);
   if (/^Use (?:at|during|when)\b/i.test(text)) return { status: "description", reason: "Usage note for the following ability." };
   if (moves.energy !== undefined && text.includes("regenerates " + moves.energy + " Energy"))
     return partial("The listed gain applies per turn, without checking the actual move type.", "energy-action");

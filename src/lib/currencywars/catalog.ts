@@ -8,7 +8,7 @@
  */
 import { enemyBoost } from "./enemies";
 import { combineResult } from "./items";
-import { ELATION_KITS } from "./elation";
+import { elationPlayedSentences } from "./elation";
 import { moveSet, usesNumbers } from "./moves";
 import { fieldOf } from "./parse";
 import { costMedian, infoOf, STRENGTH_FALLBACK } from "./fight/squad";
@@ -119,18 +119,22 @@ export function catalogOf(pack: CwPack): Catalog {
     const places = (f === "both" ? ["on", "off"] : [f]) as ("on" | "off")[];
     positions += places.length;
     const sets = places.map((p) => moveSet(info, 1, p, c.cost, c.name));
-    for (const m of sets) for (const u of m.unread) { unread.add(`${c.name}|${u.text}`); unreadOn.add(c.name); }
+    // A damage sentence the move reader skips is "not played" unless the Elation engine demonstrably plays it: a
+    // clause the table's rule claims, or a typed ability of the page (elation.ts). Not a name, and not an Elation word.
+    const byElation = places.map((p) => elationPlayedSentences(info, c.name, 1, p, c.cost));
+    const left = sets.map((m, k) => m.unread.filter((u) => !byElation[k].has(u.text)));
+    for (const list of left) for (const u of list) { unread.add(`${c.name}|${u.text}`); unreadOn.add(c.name); }
     if (sets.some(usesNumbers)) withNumbers++;
-    else if (ELATION_KITS[c.name]) elation.push(c.name);
-    else if (sets.some((m) => m.unread.length)) skipped.push(c.name);
+    else if (byElation.some((x) => x.size)) elation.push(c.name);
+    else if (left.some((list) => list.length)) skipped.push(c.name);
     else plain.push(c.name);
     if (!info.onField.some((x) => x > 0) && !info.offField.some((x) => x > 0)) say("problem", "Characters", `${c.name} has no positive Strength in this pack and cannot fight.`);
     for (const b of info.bonds ?? []) if (!bondNames.has(b)) say("note", "Characters", `${c.name}'s page lists the Bond "${b}", which the Bonds page doesn't have.`);
   }
   if (!pack.pages) say("note", "Characters", "Download history unknown for this older pack. Press Update to check page availability.");
-  // Why a character fights with the typical kit: nothing on the page to use, the Elation engine, or wording the reader skips.
+  // Why a character fights with the typical kit: nothing on the page to use, Elation sentences the Elation engine has a handler for, or wording the reader skips.
   if (pack.info && plain.length) say("note", "Characters", `${plain.length} character${plain.length === 1 ? " has" : "s have"} no damage numbers on their page (healers, buffers, or a kit the page doesn't repeat) and ${plain.length === 1 ? "fights" : "fight"} with the typical kit: ${plain.join(", ")}.`);
-  if (pack.info && elation.length) say("note", "Characters", `${elation.join(", ")}: no ATK-based numbers; their Elation DMG is played by the Elation engine.`);
+  if (pack.info && elation.length) say("note", "Characters", `${elation.join(", ")}: no ATK-based numbers. The Elation engine plays the Elation sentences it has a handler for; the roster audit says which, and marks every other one NOT PLAYED.`);
   if (pack.info && skipped.length) say("note", "Characters", `${skipped.join(", ")}: the page has damage sentences, but none in a form the reader plays, so ${skipped.length === 1 ? "they fight" : "these fight"} with the typical kit.`);
   if (pack.info && unread.size) say("note", "Characters", `${unread.size} damage sentence${unread.size === 1 ? "" : "s"} on ${unreadOn.size} character page${unreadOn.size === 1 ? "" : "s"} ${unread.size === 1 ? "isn't" : "aren't"} played (${unread.size === 1 ? "it needs" : "they need"} the "Summon" Bond, Height, Super Break, the enemy's HP, or wording the reader doesn't know). The roster audit lists each one.`);
 

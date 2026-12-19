@@ -64,6 +64,7 @@ import { damageFactor } from "./combat";
 import { ENERGY_ASSUMED } from "./fight/energy";
 import { LIGHT_RAIL, type Express } from "./fight/express";
 import { createElation, elationActors, elationUltCost, type ElationAlly, type ElationIn } from "./elation";
+import type { ElationPage } from "./fight/elationAbilities";
 import { createClock, type Penalty } from "./fight/clock";
 import { createKitSizeCache } from "./fight/kitSize";
 import { abilityCostId, abilityEffectId, compileAbilities, createAbilities, type Abilities } from "./fight/abilities";
@@ -164,8 +165,20 @@ export interface Profile {
   spdMult?: number;
   /** Energy per own action when the wiki says ("Skill regenerates 30 Energy"). */
   energyPerAction?: number;
+  /**
+   * Energy after each attack of the character's own, when the page states a fixed gain per attack ("a fixed 10 Energy
+   * after using an attack"): after the turn move, and after an Ultimate the fight plays with damage. With it the
+   * generic gain per action is not added: the page has said what the move gives. A gain per action the page states as
+   * well (`energyPerAction`) is still given.
+   */
+  energyPerAttack?: number;
   /** A listed zero has no known casting rule. Do not supply a stand-in Ultimate. */
   zeroEnergyCost?: true;
+  /**
+   * The Elation abilities the character's page states for this position (fight/elationAbilities.ts), for a character
+   * elation.ts has no kit for. The fight's Elation state plays them; a fight without one (a reference fight) plays none.
+   */
+  elation?: ElationPage;
   /**
    * Abilities written out in full (fight/abilityTypes.ts), on top of the parts above: plain data, played by the same
    * dispatcher, each through an effect of its own (`<actor>:<id>`). An id may not repeat one of the parts above.
@@ -361,7 +374,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
   // Elation (elation.ts): its state is advanced by this fight's own events. Aha is an actor like any helper; THEIR SPD
   // comes from the SPD the Elation characters really act at.
   const el = input.elation;
-  const elAllies: ElationAlly[] = roster.map((f) => ({ name: f.name, cost: f.cost, stars: f.stars, place: f.place, lucky: f.lucky, luckyDmg: f.luckyDmg, idle: f.idle, helper: !!f.summon, hasUltimate: !!f.profile?.ult }));
+  const elAllies: ElationAlly[] = roster.map((f) => ({ name: f.name, cost: f.cost, stars: f.stars, place: f.place, lucky: f.lucky, luckyDmg: f.luckyDmg, idle: f.idle, helper: !!f.summon, hasUltimate: !!f.profile?.ult, ...(f.profile?.elation && !f.summon && { page: f.profile.elation }) }));
   const elation = el ? createElation(el, elAllies, (i) => 10000 / gapOf(i, roster[i]), {
     rng, flat: !!input.flat, luckyCut, smirk: affix.has("Malevolent Smirk") ? 10 : 0,
     live: () => !stop(),
@@ -395,6 +408,8 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     // Crowd Control in this engine is Frozen (Overheat Protection, Cryogenic Hibernation).
     dispel: (list) => list.filter((i) => { const a = allies[i]; if (a.frozen <= 0) return false; a.frozen = 0; return true; }),
     amplify: (i, mult) => { allies[i].amp = mult; },
+    energize: (i, n) => energize(allies[i], n),
+    maxEnergy: (i) => allies[i].ultCost,
   }) : null;
   const allies: A[] = roster.map((f, i) => {
     // Aha acts on the SPD the Elation state worked out, whatever the input's helper entry says.
@@ -545,7 +560,8 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     if (a.f.summon) return 1;
     const strength = rail * LIGHT_RAIL + (input.earlyPush ? Math.max(0, 60 - clock.now) / 100 : 0) + (crowded ? crowd!.strength : 0);
     // A team effect's "DMG dealt" / "DMG Amplification" for this character at this moment (TEAM_ASSUMED.amplification).
-    const dmg = quintetDmg + (input.delayedReturns && clock.now >= 60 ? 0.4 : 0) + team.dealt(a.id);
+    // A squadmate's Elation aura (fight/elationAbilities.ts): "DMG dealt" for the squad's characters without an Elation kit.
+    const dmg = quintetDmg + (input.delayedReturns && clock.now >= 60 ? 0.4 : 0) + team.dealt(a.id) + (elation?.dealt(a.i) ?? 0);
     if (!strength && !dmg) return 1;
     const initial = a.f.initial ?? { strength: 1, dmg: 0 };
     return (initial.strength > 0 ? 1 + strength / initial.strength : 1)
@@ -920,7 +936,10 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       ab.signal({ event: "ultimate-cast", actor: a.id });
       // The Ultimate, or a Follow-Up ATK to it, won the fight: the turn move is never used.
       if (stop()) return;
+      // A fixed gain per attack the page states: an Ultimate played with damage is an attack.
+      if (p.ult && p.energyPerAttack) energize(a, p.energyPerAttack);
     }
+    let moved = false;
     // The turn move is one attack: the HP it costs and the hits it deals share its id. With no enemy left in the
     // wave (the Ultimate cleared it and the next has not arrived) there is nothing to attack: the move is not used,
     // so nothing is paid and nothing that counts uses of a move counts this one.
@@ -932,13 +951,18 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       withHits(a, () => ab.emit({ on: "own-turn", actor: a.id }));
       ab.emit({ on: "own-move", actor: a.id });
       ab.emit({ on: "ally-attack", actor: a.id });
+      moved = true;
     }
     // A reactive Follow-Up ATK's uses "between own turns" recharge with the turn itself.
     ab.recharge(a.id);
     // Won: no heal, shield or anything else follows the last kill.
     if (stop()) return;
     if (p.ramp) a.ramp = Math.min(p.ramp.max, a.ramp + p.ramp.per);
-    energize(a, p.energyPerAction ?? X.energy.perAction);
+    // Energy for the turn. A page that states a fixed gain per attack has said what the move gives: that gain when the
+    // move was used, with a gain per action the page states as well, and never the generic gain on top (stage 2,
+    // defect 5: Trailblazer (Elation)'s fixed 10 Energy). Every other kit: its page's gain per action, or the generic one.
+    if (p.energyPerAttack !== undefined) { if (moved && p.energyPerAttack) energize(a, p.energyPerAttack); if (p.energyPerAction) energize(a, p.energyPerAction); }
+    else energize(a, p.energyPerAction ?? X.energy.perAction);
     // Energy for allies, a heal, the shield of every third action, an advance: in that order (as in stage 1).
     ab.emit({ on: "turn-end", actor: a.id });
     a.acts++;
@@ -1175,6 +1199,8 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     // A summon's row has been used: what its owner's page gives "after use" (fight/teamEffects.ts). A summon's ability
     // is named "<summon>: <row>" (fight/summons.ts).
     if (a.def && a.master && team.listens(a.master.id, "ability")) fireTeam(a.master, { on: "ability", name: def.source.startsWith(`${a.def.name}: `) ? def.source.slice(a.def.name.length + 2) : def.source });
+    // A Follow-Up ATK was launched: Elation DMG a page adds to its owner's Follow-Up ATK follows it (elation.ts).
+    if (damaging && def.path === "follow-up" && !stop()) ab.signal({ event: "follow-up", actor: a.id });
     return true;
   };
   const holds = (owner: string, c: AbilityCondition) => {
@@ -1191,6 +1217,9 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     ab.on("ally-attack", (n) => elation.attacked(at(n.actor)));
     ab.on("ultimate-cast", (n) => elation.ultimate(at(n.actor)));
     ab.on("enemy-attack", () => elation.enemyAttacked());
+    ab.on("follow-up", (n) => elation.followedUp(at(n.actor)));
+    // Energy a character gains (a page can turn it into Certified Banger). Other resources are a kit's own counts.
+    ab.on("resource", (n) => { if (n.what === "Energy" && n.to && (n.amount ?? 0) > 0) elation.energized(at(n.to), n.amount!); });
   }
   // Helpers are on the field from the start: their arrival is told once, before anything is played. A kit's summon
   // is told when its owner brings it in (the "summon" effect), which for most is the opening below.

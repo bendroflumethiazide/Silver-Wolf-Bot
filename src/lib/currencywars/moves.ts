@@ -375,7 +375,9 @@ function whyUnread(sen: string, types: string): string {
   if (/"Summon" Bond/i.test(sen) || /^Summon\b/i.test(types)) return 'only with the "Summon" Bond active, which the reader does not check';
   if (/\bHeight\b/.test(sen)) return "depends on Height, which is not tracked";
   if (/Super Break/i.test(sen)) return "Super Break DMG is not modelled";
-  if (/Elation DMG|Punchline|Certified Banger|\bAha\b/i.test(sen)) return "Elation DMG: played by the Elation engine";
+  // Not a claim that anything plays it. Until stage 2's defect 5 this read "played by the Elation engine" for every
+  // sentence with one of these words, whoever the character was. The move reader only knows that it plays none of it.
+  if (/Elation DMG|Punchline|Certified Banger|\bAha\b/i.test(sen)) return "Elation DMG, which is no move of the move reader: the coverage record says per sentence whether a typed Elation handler plays it";
   if (/(?:enemy|target|their|its)(?:'s)? (?:current |Max )?HP|of the (?:enemy|target)/i.test(sen)) return "based on the enemy's HP";
   if (/recorded|Records/i.test(sen)) return "releases recorded DMG";
   if (/of the (?:Skill|Ultimate|Basic ATK)(?:'s)? DMG multiplier|of the original DMG/i.test(sen)) return "a share of another hit's DMG, in a form the reader does not place";
