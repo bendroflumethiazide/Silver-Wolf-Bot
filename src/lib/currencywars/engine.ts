@@ -862,7 +862,15 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     }
   };
 
-  const energize = (a: A, n: number) => { if (a.ultCost) { a.energy = Math.min(X.energy.max, a.energy + n); ab.signal({ event: "resource", to: a.id, amount: n, what: "Energy" }); } };
+  // The signal carries the Energy really stored: the simulator's cap (ENERGY_ASSUMED.max) can cut a gain, and whoever
+  // reads "the Energy a character gains" (a page that turns it into Certified Banger, elation.ts) reads what was kept.
+  const energize = (a: A, n: number) => {
+    if (!a.ultCost) return;
+    const whole = a.energy + n <= X.energy.max;
+    const got = whole ? n : Math.max(0, X.energy.max - a.energy);
+    a.energy = whole ? a.energy + n : X.energy.max;
+    ab.signal({ event: "resource", to: a.id, amount: got, what: "Energy" });
+  };
   // What a kit counts during the fight (fight/summons.ts). A resource ("Memoria") is held by a character; a summon's
   // is its owner's. The healing tally is the healing a character and their summons have given, as it was applied.
   const holderOf = (a: A) => a.master ?? a;

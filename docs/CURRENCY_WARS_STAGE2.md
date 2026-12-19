@@ -1347,3 +1347,170 @@ Found while checking point 4: the coverage record and the kit reader split a row
 - **Other sentences the move reader reads and the record calls NOT PLAYED** were not looked for beyond the limit sentence. The audit of the last task should take a sentence out of its page and compare the move set as well, not only the kit.
 - **The three generated documents** were not regenerated. The gaps file does not yet list `TEAM_ASSUMED`; this document and the code do. The last task of the stage regenerates them from the snapshot.
 - **`BattleView.tsx`** shows the new lines as ordinary `boon` lines. It was not looked at in a browser.
+
+## Task 6: Trailblazer (Elation) and Evanescia, from their own pages (defect 5)
+
+Every claim below was read in the code or measured by a test run on 2026-12-18. Where something could not be checked, it says so.
+
+### What was wrong
+
+- **A claim with nothing behind it.** `elation.ts` plays a hand-written table of seven characters (`ELATION_KITS`). Trailblazer (Elation) and Evanescia are not in it, and nothing of theirs was played. The app said otherwise in three places: the move reader gave "Elation DMG: played by the Elation engine" as the reason for every skipped sentence with an Elation word in it, whoever the character was; the kit reader labelled every such sentence of a table member "Elation engine"; and the data check listed such characters as played by the Elation engine.
+- **A word shaped a move.** "to all enemies" in the sentence about the Skill's Elation DMG made the On-Field Trailblazer's ordinary attacks hit every enemy.
+- **The generic Energy gain on top of a stated one.** A page that states a fixed 10 Energy per attack still received the simulator's generic gain per action.
+
+### What changed
+
+| File | Change |
+| --- | --- |
+| `fight/elationAbilities.ts` (new) | The typed abilities, one handler per kind, and the reader that makes them from one position's rows at one star. It also holds both sources for the forced Skill (`ELATION_PAGE_SOURCES`) and the task's ASSUMED readings (`ELATION_PAGE_ASSUMED`). |
+| `elation.ts` | A character without a table kit gets the kit their page states (`elationPageOf`, `kitOf`). The fight-local state plays the page's abilities through `ElationCore` on the same Punchline, Certified Banger and hits as the table's kits. New: `followedUp`, `energized`, `dealt`, the forced Skill (`force`), the conversion, `UNKNOWN_PID`, `elationTableClaim`, `elationPlayedSentences`. |
+| `engine.ts` | `Profile.elation` and `Profile.energyPerAttack`. A fixed gain per attack replaces the generic gain per action. `energize` signals the Energy really stored. A "follow-up" signal reaches the Elation state. The aura's DMG dealt is added in `earned`. |
+| `profiles.ts`, `fight/squad.ts`, `fight/abilities.ts`, `abilities.ts` | The page is read once per profile and passed to the fight; `clausesOf` moved to `abilities.ts` so that the coverage record and the Elation reader split a sentence the same way. |
+| `moves.ts` | The reason for a skipped Elation sentence no longer says that anything plays it. |
+| `kits.ts` | A line is "Elation engine" only for a sentence with a claim. An Elation DMG sentence no longer gives a generic move shape. |
+| `catalog.ts` | The data check names a character under the Elation engine only for claimed sentences. A table member with no claimed sentence gets a note of its own: the engine plays its own kit for them, tied to no sentence of the page. |
+| `coverage.ts` | A sentence of these two characters gets the reader's claim for its clause, or its NOT PLAYED reason. |
+| `components/currencywars/Elation.tsx` | A participant with no known Participant ID is shown first, dashed, with "(ID unknown, place assumed)". |
+
+### The abilities
+
+Seven kinds (`ElationAbility`), each read from a whole sentence form and never from a name or a word: `attack-gain`, `move-gain`, `gated-hit`, `aura`, `forced-skill`, `energy-banger`, `elation-skill`. A sentence that is none of the forms gives no ability and is NOT PLAYED in the record.
+
+**Participation** comes from the rows of the position the character stands in:
+
+- an Elation Skill row with amounts: the character uses that Skill in each Aha Instant ("listed");
+- no such row, and a Talent that says what they gain while using their Elation Skill: they take part, receive Certified Banger at the start and after each Instant, and deal nothing with a Skill ("named");
+- neither: they keep their abilities and are no participant.
+
+**Does either character alone make the fight an Elation fight?** Yes, when their page gives the position at least one ability or a participation, and through that alone. A name, the Elation Bond, a Strength value or a page with only NOT PLAYED sentences does not (`kitOf`). Tested in "who makes a fight an Elation fight" and, in whole runs, by the oracle on six boards.
+
+| | On-Field | Off-Field |
+| --- | --- | --- |
+| Trailblazer (Elation) | Skill adds Lightning Elation DMG to all enemies at 30/37/54% while they hold Certified Banger, counting the highest Certified Banger in the squad. Fixed 10 Energy per attack. Punchline per attack as listed. "That Smile Hits Different": Elation for the squad's Elation members and DMG dealt for the others, 20/40/80%. Takes part in Instants with no Skill of their own (none is listed for the position). | The same Skill sentence, aura and gains where the page repeats them. Certified Banger with the Skill as listed. Ultimate: 5 Punchline, then the designated On-Field ally gains Certified Banger and uses their Elation Skill once with the fixed Punchline. Their own Elation Skill in each Aha Instant. |
+| Evanescia | The Skill's Elation DMG while she holds Certified Banger; Master Fox's Follow-Up ATK likewise. Takes part in Instants with no Skill listed. | The Skill's, the Ultimate's (counting at least the Ultimate's Energy cost) and Master Fox's Elation DMG while she holds Certified Banger. Energy gained gives as much Certified Banger and the reverse, at most 100 in one instance, never back and forth. Her Elation Skill in each Instant with its 5 Certified Banger. 5 Punchline with her Skill. |
+
+The amounts in the table are the snapshot's pages'. The fixture's two invented pages (`ELATION_PACK` in `roster-stage2.ts`) keep the sentence forms with numbers of their own, and the offline roster has shorter pages.
+
+On the local snapshot the On-Field page of the Trailblazer lists 3/4/6 Punchline per attack and the Off-Field page 3. The Off-Field page also states "Skill regenerates 30 Energy" in the Ultimate row, which the profile reads as a gain per action: an Off-Field Trailblazer on the real page receives that 30 and the fixed 10 with a turn move, and 10 with an Ultimate. The generic gain is added in neither position. On the snapshot the On-Field Evanescia has no Energy cost the fight reads, so she casts no Ultimate and converts nothing.
+
+### The two sources for the forced Skill
+
+| | Certified Banger | Fixed Punchline | Stars shown |
+| --- | --- | --- | --- |
+| HSR Wiki page, as quoted in `CURRENCY_WARS_MISSING_AND_ASSUMED.txt` (now at lines 1302 to 1304; the task named lines 1103 to 1105, where the file had it earlier) | 20 | 20 / 30 / 40 | 1 to 3 |
+| Unofficial values supplied with the task (hsr.nanoka.cc, 4.7.55) | 10 | 20 | 1 only |
+
+Both are kept in `ELATION_PAGE_SOURCES.forcedSkill`. The reader has no value of its own: it plays the amounts of the page it is given. The local snapshot's Currency Wars page states the wiki's 20 and 20/30/40, and so does the offline fixture, which is the chosen fallback (`fallback: "wiki"`). A page that states 10 and 20 is played with 10 and 20 (tested). Unresolved: whether the grant is 10 or 20, and whether the Punchline grows with the star. The unofficial page shows one star, where both give 20 Punchline, so the two sources contradict each other only in the grant. I did not open either site in this task; the unofficial values are the ones the task supplied.
+
+Selected values by star, tested: 20 Certified Banger at every star; 20, 30 and 40 Punchline at one, two and three stars; at four stars the page lists no value and the sentence is NOT PLAYED.
+
+### ASSUMED readings added
+
+In `ELATION_PAGE_ASSUMED`, each with its reason beside it:
+
+| Name | Reading |
+| --- | --- |
+| `unknownId` | No page gives either character's Participant ID. They use their Skill before the participants with a known ID, in board order. |
+| `designated` | The Ultimate designates the On-Field ally with an Elation Skill the fight can play and the largest Elation base, the first on the board among equals. With no such ally nobody is designated. |
+| `maxEnergy` | "Max Energy" is the Energy cost the fight casts that Ultimate at. |
+| `gateBeforeGain` | The gate and the amount counted are read before the same move's own Certified Banger gain. |
+
+Said in the claims' reasons and in the code where they apply:
+
+- "Their Skill" is the turn move and "an attack" is the turn move or an Ultimate the fight plays with damage, as for the table's kits.
+- "Elation members" are the squad's characters with an Elation kit in this fight; "other members" are the squad's other characters. Aha and summons are neither.
+- Energy the simulator's cap cuts gives only as much Certified Banger as was kept (`energize` in `engine.ts` signals the Energy stored).
+- A gain per action that the page itself states is given beside the fixed gain per attack.
+
+### NOT PLAYED, each with its own reason in the record
+
+- The Off-Field Ultimate's CRIT DMG for the designated ally, and the dispel. A fight has no CRIT DMG and nothing stands in for it. No approximation is used, so nothing is partial here.
+- Evanescia's Elation from a share of her CRIT DMG.
+- The advance for a designated ally without an Elation Skill, and the Skill launched later on a new enemy.
+- The 240 accumulated Energy as the trigger of Master Fox's Follow-Up ATK: the Follow-Up ATK the fight launches is the move reader's.
+- The conversion that needs Evanescia's Participant ID.
+- Every amount a page leaves blank or lists no value for at a star. No conversion rate, Participant ID or higher-star amount is made up. A list that ends before the star leaves out that amount alone: the fixed Energy of the same sentence is one number for every star and is still given.
+- On-Field Evanescia's Ultimate sentences and conversion on the snapshot, because the fight casts no Ultimate for the position.
+- The Talent that names an Elation Skill, for a position that lists none.
+
+### Tests
+
+`cw-elation-characters.test.ts` (39 tests, 3 of them only with the snapshot):
+
+- The reader: amounts by star for both characters in both positions, both sources, no made-up amount, wording and not names.
+- The state: the gated Skill's percent, recipients and the highest Certified Banger; the gate and its two turns; one Lucky Strike draw for a hit that is played and none for one that is not; the aura's recipients in both positions; the Ultimate's 5 Punchline and one forced Skill with 20 Certified Banger; an Ultimate without damage is no attack; nobody designated, and no Skill on an empty wave; a forced Skill cannot set off another; the Instant's order; Evanescia's conversion with its cap and no way back, the Ultimate's floor, the closed gate, her Elation Skill, the On-Field position.
+- Who makes a fight an Elation fight; the table's order and Pearl's and Sparkle's fights unchanged.
+- Whole fights: the fixed 10 Energy as the only Energy of the move (casts at the times that follow from it); a page-stated gain beside it; the capped Energy; the forced Skill counted per Ultimate and outside any Instant; the same seed gives the same fight.
+- Honest reporting: one claim per typed ability, the NOT PLAYED reasons, kit lines, move explanations, the data check, the preparation panel.
+
+`cw-report-oracle.test.ts` got an independent reading of the Elation abilities: it keeps its own ledgers of Punchline, Certified Banger (with the move it was granted on) and Energy from the events, and checks every gated hit, cast, conversion note, forced Skill and Instant order against them. It accepts the five new fights with exact counts and refuses nine altered records with pinned messages. A third test plays six boards as runs (each character alone in each position, both together on a Boss node, and the Trailblazer on an Express board) with the two fixture pages and without them: with the pages each is an Elation fight with one Aha and the expected participants; without them none is, except the board that also holds Sparxie.
+
+Two expectations in `cw-coverage.test.ts` encoded the defect and were corrected, not loosened: one required "No Elation handler" to be shown for the Trailblazer, the other required every Elation sentence of the two characters to be NOT PLAYED. They now require the typed reasons, no "played" status, a claim id for every partly played clause, and NOT PLAYED at a star with no listed amount and for wording or participation alone.
+
+Eleven changes were undone one at a time and the Elation test files were run against each. Every one was caught:
+
+| Undone | Tests that failed |
+| --- | --- |
+| `energize` signals the Energy asked for instead of stored | 1 |
+| The generic gain per action added beside the fixed gain | 6 |
+| A forced Skill may start inside another | 1 |
+| The gated Skill counts the holder's own Certified Banger | 4 |
+| No cap on one conversion | 1 |
+| The gate removed | 6 |
+| The data check's note on table kits removed | 1 |
+| Designation by board order | 2 (the oracle and the seeded record; no test of the state alone covers it) |
+| A page of NOT PLAYED sentences alone gives a kit | 2 |
+| Energy from Certified Banger is turned back | 8 |
+| The fixed Energy dropped with a Punchline list that has no value for the star | 1 |
+
+### Working records
+
+`baseline-2.0.1.json`, `golden-fights.json` and `clear-rates-stage1.json` were not written and replay unchanged.
+
+`golden-stage2.json` was rewritten with `CW_GOLDEN_UPDATE=1`. It went from 42 fights to 47. Compared record by record, the 42 are identical and five are new:
+
+| Scenario | Why it is recorded |
+| --- | --- |
+| `s2-elation-trailblazer-on-field` | The pages alone bring Aha (no Elation Bond). The gated Skill counts the highest Certified Banger in the squad and is closed while the Trailblazer holds none; 3 Punchline per attack; the aura's two kinds of recipients. |
+| `s2-elation-forced-skill` | A fixed 10 Energy per attack and no generic gain decide when the Ultimate is cast; each cast gives 5 Punchline, 20 Certified Banger and exactly one forced Skill counting a fixed 20 Punchline, outside any Aha Instant. |
+| `s2-elation-forced-skill-designation` | At three stars the forced Skill counts 40 Punchline and goes (ASSUMED) to the ally with the larger Elation base; the other is given nothing. |
+| `s2-elation-evanescia-off-field` | The conversion in both directions and never back, the three gated hits with the Ultimate's floor, her Elation Skill before Aha's with its 5 Certified Banger, with the Elation Bond's Aha. |
+| `s2-elation-evanescia-on-field` | Only the Skill's Elation DMG; participation with no Skill listed; no Ultimate, so no conversion. |
+
+### Coverage counts
+
+Sentences by status, at one star, on the commit before this task and now.
+
+| Pack | | Played | Partly played | NOT PLAYED | Description |
+| --- | --- | --- | --- | --- | --- |
+| Local snapshot (1,183 sentences) | before | 9 | 379 | 680 | 115 |
+| | after | 9 | 406 | 653 | 115 |
+| Offline roster (48 sentences) | before | 3 | 18 | 27 | 0 |
+| | after | 3 | 25 | 20 | 0 |
+
+On the snapshot 41 sentences changed, all of them the two characters'. NOT PLAYED to partly played (27): the Trailblazer On-Field 4 and Off-Field 9, Evanescia On-Field 3 and Off-Field 11. Same status with a new reason (14): thirteen NOT PLAYED sentences that now say exactly why, and the Off-Field Trailblazer's Skill sentence, which keeps its ATK damage and gains a claim for its Certified Banger. On the offline roster ten changed: seven to partly played and three NOT PLAYED with a new reason. Nothing became "played": every claim names its assumption.
+
+### Behaviour that moved outside the two characters' Elation effects
+
+Compared on the snapshot between the commit before the task and now, for every character in both positions at one to four stars (480 views): the typical kit, every squad stat and every move set are identical. One profile differs apart from the new fields: the On-Field Trailblazer no longer attacks all enemies with their ordinary attack.
+
+Kit lines of six of the table's members changed label. At one star 51 lines that read "Elation engine" by membership now carry the label the kit reader gives them without it (Aeon ★ Aha 4, Aventurine • Waveflair 6, Yao Guang 11, Silver Wolf LV.999 4, Sparxie 12, Pearl 14). Lines with a claim keep the label.
+
+### Verification
+
+Run on 2026-12-18 on the final files, with the coordinator's command run locally: `tsc --noEmit` clean, `eslint src` clean, 48 test files, 795 tests passed, 12 skipped (the twelve that need the snapshot), none failed. With `CW_PACK` set to the local snapshot the 25 test files named `cw-…` or `currencywars…` passed: 679 passed, 1 skipped.
+
+Sentences added since the commit before the task were compared with the snapshot's 2,251 sentences. Of 379 added, 28 are close to a snapshot sentence (0.8 or more of its words in order). Seven were in the repository before the task. Thirteen in fixtures and tests keep a page's form with numbers of their own. The other eight are the reader's own patterns in `fight/elationAbilities.ts`, which must match the page's wording to read it; three of them hold no number to differ in. No sentence of this section is among the 28.
+
+### Not checked, and open points
+
+- **Which source is right** for the forced Skill's grant is not settled (above). The fights follow the page they are given.
+- **The Off-Field Trailblazer's Energy on the real page** is 40 per turn move (the page's 30 and the fixed 10). If the page's 30 is meant for another move, the Ultimate is cast too often. ASSUMED, and not measured against the game.
+- **The table's kits are under-claimed.** The engine plays effects of the seven table characters that no sentence is tied to: Yao Guang's Zone and "Great Boon", the Aha SPD bonuses, the share of Aha's stats on a Basic ATK, Pearl's Repellency and next-attack DMG, Silver Wolf LV.999's Hidden MMR at the start. The record already called those sentences NOT PLAYED ("Participation alone does not establish this Elation effect") and the kit lines now agree with it. The data check says so for the members with no claimed sentence. Tying each to its sentence needs a claim rule and a test per effect in `elationTableClaim`; not done here.
+- **A claimed Elation Skill sentence can carry a move label.** Yao Guang's "to all enemies" Elation Skill sentence is claimed in the record and labelled "fights as: hits all enemies" in her kit lines. The table's characters were left as they were in this respect.
+- **Designation has no test of the state alone.** The oracle and the seeded record pin it.
+- **The three real pages are tested only with the snapshot** (three tests). The coordinator's run plays the offline roster's shorter pages and the fixture's two pages.
+- **How much real squads with these two characters gain** was not measured, and nothing was retuned. Stage 3 does that.
+- **`ELATION_ASSUMED.damageScale`, the two targets of an area hit and the weakest-enemy rule** are the table's and apply to these hits as well. Unchanged.
+- **The three generated documents** were not regenerated. `CURRENCY_WARS_MISSING_AND_ASSUMED.txt` still has "played by the Elation engine" for the On-Field Trailblazer (line 995) and does not list `ELATION_PAGE_ASSUMED`. The last task of the stage regenerates them from the snapshot.
+- **`Elation.tsx`** was rendered in a test, not looked at in a browser. End-to-end tests were not run.

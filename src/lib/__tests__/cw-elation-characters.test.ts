@@ -24,7 +24,7 @@ import { catalogOf } from "../currencywars/catalog";
 import { coverageOf } from "../currencywars/coverage";
 import { createElation, ELATION_ASSUMED, ELATION_KITS, elationPageOf, elationPlayedSentences, elationPrep, type AhaState, type ElationAlly, type ElationHost, type ElationIn } from "../currencywars/elation";
 import { simulateFight, type EnemyIn, type FighterIn, type FightIn, type FightOut, type Profile } from "../currencywars/engine";
-import { ELATION_PAGE_SOURCES, readElationPage, type ElationAbility, type ElationPage } from "../currencywars/fight/elationAbilities";
+import { ELATION_PAGE_SOURCES, elationAttackEnergy, readElationPage, type ElationAbility, type ElationPage } from "../currencywars/fight/elationAbilities";
 import { GENERIC_ENERGY } from "../currencywars/fight/energy";
 import { kitEffect } from "../currencywars/kits";
 import { moveSet } from "../currencywars/moves";
@@ -126,6 +126,14 @@ describe("defect 5: Elation abilities are read from the page of the position, by
     expect(kinds(four)).toEqual(["attack-gain"]);
     expect(four.claims.filter((c) => /lists no amount for this star/.test(c.reason)).map((c) => c.status)).toEqual(["not-played", "not-played"]);
     expect(ability(pageOf(TB, 4, "off"), "forced-skill")).toBeUndefined();
+    // A list that ends before the star leaves that amount out and nothing else: the fixed Energy of the same sentence
+    // is one number for every star and is still given (it was dropped with the Punchline, and the generic gain came back).
+    const listed = (stars: number) => readElationPage([row("Gain", "Talent", "Regenerates a fixed 12 Energy and gains 2/5/7 Punchline after using an attack.")], stars, HAS)!;
+    expect(listed(3).abilities).toEqual([{ kind: "attack-gain", energy: 12, punchline: 7 }]);
+    expect(listed(4).abilities).toEqual([{ kind: "attack-gain", energy: 12, punchline: 0 }]);
+    expect(listed(4).claims.map((c) => [c.part, c.status, c.claimId])).toEqual([["Energy", "partial", "elation-attack-energy"], ["Punchline", "not-played", undefined]]);
+    expect(listed(4).claims[1].reason).toMatch(/lists no amount for this star/);
+    expect(elationAttackEnergy(listed(4))).toBe(12);
     // Evanescia's Elation Skill lists a fourth value; her synthetic riders do not.
     const ev = pageOf(EV, 4, "off");
     expect(ability(ev, "elation-skill")).toEqual({ kind: "elation-skill", hits: [{ pct: 392, target: "all", count: 1 }], banger: 5 });
@@ -537,6 +545,28 @@ describe("defect 5, in whole fights", () => {
     expect(at(generic, "ultimate", "a0").map((e) => e.t).slice(0, 2)).toEqual([80, 180]);
   });
 
+  it("a gain per action the page states as well is given beside the fixed 10, and the generic gain is still not added", () => {
+    // The wiki's Off-Field page states both: its Skill regenerates 30 Energy, and each attack a fixed 10. A page that
+    // says so gives 40 with the turn move and 10 with the Ultimate. The generic 30 (ASSUMED) is no third gain.
+    const profile: Profile = { ...profileFor(pack, TB, 1, "off", 3), energyPerAction: 30 };
+    const out = play(elFight([fa("Front", 100, 0, { maxHp: 1e9 }), fighter(TB, 1, "off", 4, profile)]));
+    // Cost 100, 50 at the start, a turn every 20. 90, 130: cast with the 3rd turn (60). Then 30 + 10 + 40 = 80, 120:
+    // cast with the 5th (100); 70, 110: the 7th (140); 60, 100: the 9th (180).
+    expect(at(out, "ultimate", "a1").map((e) => e.t).slice(0, 4)).toEqual([60, 100, 140, 180]);
+    // With the generic 30 on top (70 a turn) the first cast would have come with the 2nd turn (40).
+  });
+
+  it("Energy the simulator's cap cuts gives only as much Certified Banger as was kept", () => {
+    // Cost 400, which is also the simulator's Energy cap: 200 at the start, 165 more from the fighter's own input, and
+    // 20 for the Certified Banger of the start make 385. Her first turn's 30 Energy: 15 are kept.
+    const ev = { ...fighter(EV, 1, "off", 4, { ...profileFor(pack, EV, 1, "off", costOf(EV)), ult: { cost: 400, aoe: true } }), energy: 165 };
+    const out = play(elFight([fa("Front", 100, 0, { maxHp: 1e9 }), ev]));
+    const converted = text(out, /Certified Banger from \d+ Energy\.$/);
+    expect([converted[0].t, converted[0].text]).toEqual([20, `${EV}: +15 Certified Banger from 15 Energy.`]);
+    // Full: the Ultimate is cast with her next turn.
+    expect(at(out, "ultimate", "a1")[0].t).toBe(40);
+  });
+
   it("On-Field: the Skill's Elation DMG follows the turn move while the Trailblazer holds Certified Banger, and Kafka deals more", () => {
     const out = play(elFight([fighter(TB, 1, "on", 4), fa("Kafka", 100, 0, { maxHp: 1e9 })]));
     const first = out.events.filter((e) => e.t === 20);
@@ -748,6 +778,14 @@ describe("defect 5: the app says what is played and what is not, for both charac
     expect(notes.some((n) => /is played by the Elation engine/.test(n))).toBe(false);
     expect(notes.some((n) => /^Word, Sparkle: the page has damage sentences, but none in a form the reader plays/.test(n))).toBe(true);
     expect(catalogOf(lone).counts.unread).toBe(2);
+    // Sparkle is in the engine's own table, which is played whatever the page says: the check says so apart, ties it
+    // to no sentence, and names neither the character with words alone nor the one with a page of typed abilities.
+    const own = notes.filter((n) => /the Elation engine plays its own kit for/.test(n));
+    expect(own).toEqual(["Sparkle: the Elation engine plays its own kit for this character (the table in the simulator, not the page), and no sentence of the page is tied to what it plays; the roster audit marks the page's Elation sentences NOT PLAYED."]);
+    // A table member with a sentence the rule claims is not in that note: the claimed sentence is what the check names.
+    const claimed = catalogOf({ ...lone, characters: [{ name: "Sparkle", cost: 2 }], info: { Sparkle: { ...lone.info!.Sparkle, abilities: [{ group: "On Field", list: [row("Loose", "Ultimate", "Gains 10/20/30/40 Punchline.")] }] } } }).notes.map((n) => n.text);
+    expect(claimed.some((n) => /plays its own kit/.test(n))).toBe(false);
+    expect(claimed.some((n) => /^Sparkle: no ATK-based numbers\. The Elation engine plays the Elation sentences it has a handler for/.test(n))).toBe(true);
     // The coverage record agrees: NOT PLAYED, with no handler.
     const cov = coverageOf(lone).sentences.filter((s) => s.owner !== TB);
     expect(cov.map((s) => s.status)).toEqual(["not-played", "not-played"]);

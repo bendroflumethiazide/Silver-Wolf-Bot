@@ -59,7 +59,10 @@ describe("Currency Wars stage 2 golden fights", () => {
       // Task 4 (defect 2): summons and memosprites as actors of their own.
       "summon", "memosprite", "Hits Per Action", "ASSUMED helper share", "extra turn", "healing the fight really applied", "Caught in Recollection", "never arrive", "to adjacent targets", "uses their Ultimate",
       // Task 7: team buffs and enemy debuffs with real timing and recipients.
-      "every enemy takes more DMG", "Weaken", "three turns of each enemy", "from entering combat", "listed before its owner", "On-Field Slot 1", "a stack on each enemy its owner hits", "add up", "60% base chance", "HP loss", "Ultimate gives its owner a state", "for the rest of the fight"]) expect(text, word).toContain(word);
+      "every enemy takes more DMG", "Weaken", "three turns of each enemy", "from entering combat", "listed before its owner", "On-Field Slot 1", "a stack on each enemy its owner hits", "add up", "60% base chance", "HP loss", "Ultimate gives its owner a state", "for the rest of the fight",
+      // Task 6 (defect 5): the Elation abilities of Trailblazer (Elation) and Evanescia, in both positions.
+      "their pages alone bring Aha", "counts the highest Certified Banger in the squad", "only while the Trailblazer holds some of their own", "a fixed 10 Energy per attack and no generic gain", "exactly one Elation Skill of hers that counts a fixed 20 Punchline",
+      "counts 40 Punchline", "the larger Elation base", "Energy gives as much Certified Banger", "counting at least its Energy cost", "Master Fox's Follow-Up ATK", "with its 5 Certified Banger", "no Elation Skill listed for the position", "no Energy becomes Certified Banger"]) expect(text, word).toContain(word);
     // A fight that ends on a kill is in the record: the end-of-fight rules are replayed too.
     expect(buildStage2().filter((r) => r.fight.won).map((r) => r.name)).toEqual(["s2-won-with-support", "s2-memosprite-wins"]);
     for (const c of STAGE2_CASES) expect(c.name.startsWith("s2-"), c.name).toBe(true);

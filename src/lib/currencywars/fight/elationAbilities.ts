@@ -237,11 +237,13 @@ export function readElationPage(rows: readonly CwAbility[], stars: number, has: 
     for (const text of sentencesOf(row.effect)) {
       let m: RegExpExecArray | null;
       if ((m = FORMS.attackGain[0].exec(text) ?? FORMS.attackGain[1].exec(text))) {
+        // The Energy is one fixed number for every star. A Punchline list that ends before this star gives none, and
+        // takes nothing from the Energy the same sentence states.
         const punchline = pick(m[2], stars);
-        if (punchline === undefined) { say(text, "not-played", NO_STAR); continue; }
-        abilities.push({ kind: "attack-gain", energy: Number(m[1]), punchline });
+        abilities.push({ kind: "attack-gain", energy: Number(m[1]), punchline: punchline ?? 0 });
         say(text, "partial", "The fixed " + m[1] + " Energy is given after each attack of the character's own, in place of the generic gain per action: the page states this gain and no other for the move. ASSUMED: an attack is the turn move, or an Ultimate the fight plays with damage. A position that casts no Ultimate keeps no Energy.", "elation-attack-energy", "Energy");
-        say(text, "partial", "The listed " + punchline + " Punchline is gained after each attack of the character's own. ASSUMED: an attack is the turn move, or an Ultimate the fight plays with damage.", "elation-attack-punchline", "Punchline");
+        if (punchline === undefined) say(text, "not-played", NO_STAR, undefined, "Punchline");
+        else say(text, "partial", "The listed " + punchline + " Punchline is gained after each attack of the character's own. ASSUMED: an attack is the turn move, or an Ultimate the fight plays with damage.", "elation-attack-punchline", "Punchline");
       } else if ((m = FORMS.skillRider.exec(text))) {
         const pct = pick(m[1], stars);
         if (pct === undefined) { say(text, "not-played", NO_STAR); continue; }

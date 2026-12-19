@@ -8,7 +8,7 @@
  */
 import { enemyBoost } from "./enemies";
 import { combineResult } from "./items";
-import { elationPlayedSentences } from "./elation";
+import { ELATION_KITS, elationPlayedSentences } from "./elation";
 import { moveSet, usesNumbers } from "./moves";
 import { fieldOf } from "./parse";
 import { costMedian, infoOf, STRENGTH_FALLBACK } from "./fight/squad";
@@ -108,7 +108,7 @@ export function catalogOf(pack: CwPack): Catalog {
 
   // ---- characters
   let withPage = 0, withNumbers = 0, positions = 0;
-  const elation: string[] = [], skipped: string[] = [], plain: string[] = [];
+  const elation: string[] = [], skipped: string[] = [], plain: string[] = [], tableOnly: string[] = [];
   const unread = new Set<string>(), unreadOn = new Set<string>();
   for (const c of pack.characters) {
     const info = pack.info?.[c.name];
@@ -124,6 +124,9 @@ export function catalogOf(pack: CwPack): Catalog {
     const byElation = places.map((p) => elationPlayedSentences(info, c.name, 1, p, c.cost));
     const left = sets.map((m, k) => m.unread.filter((u) => !byElation[k].has(u.text)));
     for (const list of left) for (const u of list) { unread.add(`${c.name}|${u.text}`); unreadOn.add(c.name); }
+    // A character of the Elation table whose page has no sentence the table's rule claims: the engine still plays the
+    // table's kit for them, so "the typical kit" alone would leave that out. Said apart, and tied to no sentence.
+    if (ELATION_KITS[c.name] && !byElation.some((x) => x.size)) tableOnly.push(c.name);
     if (sets.some(usesNumbers)) withNumbers++;
     else if (byElation.some((x) => x.size)) elation.push(c.name);
     else if (left.some((list) => list.length)) skipped.push(c.name);
@@ -136,6 +139,7 @@ export function catalogOf(pack: CwPack): Catalog {
   if (pack.info && plain.length) say("note", "Characters", `${plain.length} character${plain.length === 1 ? " has" : "s have"} no damage numbers on their page (healers, buffers, or a kit the page doesn't repeat) and ${plain.length === 1 ? "fights" : "fight"} with the typical kit: ${plain.join(", ")}.`);
   if (pack.info && elation.length) say("note", "Characters", `${elation.join(", ")}: no ATK-based numbers. The Elation engine plays the Elation sentences it has a handler for; the roster audit says which, and marks every other one NOT PLAYED.`);
   if (pack.info && skipped.length) say("note", "Characters", `${skipped.join(", ")}: the page has damage sentences, but none in a form the reader plays, so ${skipped.length === 1 ? "they fight" : "these fight"} with the typical kit.`);
+  if (pack.info && tableOnly.length) say("note", "Characters", `${tableOnly.join(", ")}: the Elation engine plays its own kit for ${tableOnly.length === 1 ? "this character" : "these characters"} (the table in the simulator, not the page), and no sentence of ${tableOnly.length === 1 ? "the" : "their"} page is tied to what it plays; the roster audit marks the page's Elation sentences NOT PLAYED.`);
   if (pack.info && unread.size) say("note", "Characters", `${unread.size} damage sentence${unread.size === 1 ? "" : "s"} on ${unreadOn.size} character page${unreadOn.size === 1 ? "" : "s"} ${unread.size === 1 ? "isn't" : "aren't"} played (${unread.size === 1 ? "it needs" : "they need"} the "Summon" Bond, Height, Super Break, the enemy's HP, or wording the reader doesn't know). The roster audit lists each one.`);
 
   // ---- equipment and recipes
