@@ -10,9 +10,10 @@
 import { abilityCard } from "./abilities";
 import { ENERGY_ASSUMED } from "./fight/energy";
 import { summonDefs } from "./fight/summons";
+import { describeTeamEffect } from "./fight/teamEffects";
 import { namesOthers } from "./fight/targets";
 import { profileFactor, type Profile } from "./engine";
-import { kitEffect } from "./kits";
+import { kitEffect, type KitShape } from "./kits";
 import { describeCounter, describeHits, hasNumbers, hitsTotal, moveSet, MOVES_ASSUMED, type Hit } from "./moves";
 import { fieldOf, type CwCharInfo } from "./parse";
 
@@ -87,6 +88,24 @@ export function profileOf(info: CwCharInfo | null | undefined, name: string, sta
   }
   return p;
 }
+
+/**
+ * Whether the fight still reads a generic piece the kit reader set (kits.ts KitShape), on the finished profile.
+ * profileOf above drops the generic Follow-Up ATK, Counter, DoT and area attack when the page gives the move its own
+ * numbers (or, for the area attack, when the turn move is the typical one), and fight/abilities.ts plays an Ultimate
+ * with listed hits from those hits, not from `ult.aoe`. A dropped piece is in no fight: the coverage record must not
+ * claim the sentence it was read from (stage 2's third review: a sentence about a point gained after an ally's Follow-Up ATK was partly played
+ * for a generic Follow-Up ATK that the numbered one had replaced).
+ */
+export const shapePlayed = (p: Profile, shape: KitShape): boolean => shape === "ultAoe" ? !!p.ult?.aoe && !p.moves?.ult : p[shape] !== undefined;
+/** Why a dropped piece is not read, in the record's words. */
+export const shapeDropped = (p: Profile, shape: KitShape): string =>
+  shape === "ultAoe" ? (p.moves?.ult ? "the Ultimate is played from the hits its page lists, each with its own targets" : "no Ultimate with an Energy cost is played for this position")
+  : shape === "aoe" ? (p.moves?.assumed?.includes("turn") ? "the turn move is the typical attack on one target, because the page lists other damage and not this move" : "the turn move is played from the hits its page lists, each with its own targets")
+  : shape === "followUp" ? "the Follow-Up ATK the page gives numbers for is the one played, with its own trigger"
+  : shape === "counter" ? "the Counter the page gives numbers for is the one played, with its own rule"
+  : shape === "dot" ? "the DoT the page gives numbers for is the one played"
+  : "the finished profile does not have it";
 
 /** The reference fight every kit is measured in: one boss, the whole 300 Action Value, no SPD bonus. */
 const REF = { limit: 300, spd: 0, boss: true } as const;
@@ -186,6 +205,8 @@ export function profileSummary(p: Profile): string[] {
   if (p.execute) out.push("executes");
   if (p.taunt) out.push("draws attacks");
   if (p.noPenalty) out.push("knock-downs cost no Action Value");
+  // The kit's team buffs and enemy debuffs the fight plays with their own timing (fight/teamEffects.ts).
+  for (const e of p.effects ?? []) out.push(describeTeamEffect(e));
   // The kit's summons and memosprites, each with what it does itself.
   for (const s of p.summons ?? []) {
     const parts = s.abilities.flatMap((a) => a.effects.flatMap((x) => {

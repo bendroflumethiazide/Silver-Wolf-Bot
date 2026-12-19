@@ -24,6 +24,10 @@ interface Reference {
 function measure(play: typeof simulateFight, whole: Profile, ref: Required<Reference> & { limit: number }): number {
   const { limit, spd, boss, enemySpd, energy } = ref;
   const kept = whole.summons?.filter(measuredSummon);
+  // A kit is sized without its team effects (fight/teamEffects.ts; `profileFactor` takes them out before it gets here):
+  // they are what the kit adds for the squad on top of the character's own Strength-based damage, the owner's
+  // included, as the squad stat they replace was. Measured with them, an enemy debuff would make its owner's own hits
+  // smaller by exactly what it adds to them.
   const profile: Profile = whole.summons ? { ...whole, summons: kept } : whole;
   // `summons.hp`: the reference Max HP is the subject's own, so a summon's hit sized from Max HP is measured as the
   // page lists it (the oversized HP of the reference fight is no HP Amplification).
@@ -47,8 +51,12 @@ function measure(play: typeof simulateFight, whole: Profile, ref: Required<Refer
 export function createKitSizeCache(play: typeof simulateFight) {
   const factors = new Map<string, number>();
 
-  function profileFactor(profile: Profile | undefined, ctx: Reference): number {
-    if (!profile || !Object.keys(profile).length) return 1;
+  function profileFactor(whole: Profile | undefined, ctx: Reference): number {
+    if (!whole) return 1;
+    // Sized without its team effects (see `measure`): a profile that holds nothing else is a plain attacker.
+    const profile: Profile = { ...whole };
+    delete profile.effects;
+    if (!Object.keys(profile).length) return 1;
     // ASSUMED existing defaults for a missing countdown, enemy SPD and extra Energy.
     // Even a fractional change can cross a turn or Ultimate boundary. Key exactly what we play.
     const ref = {

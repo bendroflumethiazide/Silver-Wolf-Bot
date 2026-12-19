@@ -224,6 +224,68 @@ export const STAGE2_SYNTHETIC: Record<string, CwCharInfo> = {
   ] }),
   // "Increases the ally squad's Max HP": HP Amplification from another kit, for a memosprite's hits sized from Max HP.
   "Sun Matron": page(2, { off: [row("After Rain", "Talent", "Increases the ally squad's Max HP by 30%/40%/60%.", test)] }),
+
+  // ---- Team buffs and enemy debuffs (fight/teamEffects.ts). Invented owners, rows, states and amounts, written for
+  // these tests in the sentence forms the team reader has to tell apart (an amount, what applies it, a base chance,
+  // stacks, a duration). Evidence for no character: no sentence of a wiki page is copied here. The roster above keeps
+  // the one-sentence rows it had, which state no trigger; the real pages are checked from a local snapshot only (CW_PACK).
+  // Provenance, sentence by sentence (cw-fight-team-effects.test.ts checks it against the snapshot when CW_PACK is set):
+  // every sentence added here either was in the repository before this task (the memosprite rows of "Maiden Night" are
+  // "Dusk Maiden"'s above, and "X acts at 160%/200%/240% SPD." is a line the roster had under other invented names), or differs from every page's
+  // sentence in a stated number or in its wording, beyond the names. Two sentences of "Hall Diva" are the exception,
+  // and the only one: "This duration decreases by 1 at the start of X's every turn." and 'When entering combat, gains
+  // the Skill's "X" effect.' hold no amount, and fight/teamEffects.ts reads each as a whole sentence, so the invented
+  // owner and state are all a fixture can change. They are kept for the offline tests of the entry trigger and of the
+  // countdown on the owner's turns.
+  // A 100% base chance on the Skill the page says is used during action: DMG received for three turns of each enemy.
+  "Brine Singer": page(2, { off: [row("Undertow", "Skill", "Use during action. Singer acts at 160%/200%/240% SPD.\nHas a 100% base chance to increase the DMG received by all enemies by 10%/14%/18%, lasting for 3 turn(s).", test)] }),
+  // A base chance under 100%: one seeded draw per enemy standing, each time the Skill is used.
+  "Odds Reader": page(2, { off: [row("Long Odds", "Skill", "Use during action. Reader acts at 160%/200%/240% SPD.\nHas a 60% base chance to increase the DMG received by all enemies by 20%/25%/30%, lasting for 3 turn(s).", test)] }),
+  // Weaken at a 120% base chance with no duration, beside an unconditional Talent for every enemy.
+  "Coin Thief": page(3, { off: [
+    row("Sleight", "Skill", "Use during action. Thief acts at 160%/200%/240% SPD.\nHas a 120% base chance to Weaken all enemies, reducing their DMG dealt by 20%/24%/30% and increasing their DMG received by 10%/15%/20%.", test),
+    row("Open House", "Talent", "Increases DMG taken by all enemies by 40%/50%/60%.", test),
+  ] }),
+  // A state for the squad that its owner has from entering combat, counted down on the owner's turns. The Skill row
+  // does not say when it is used, so there is no later one.
+  "Hall Diva": page(2, { on: [
+    row("Refrain", "Skill", 'Gains "Encore": Increase DMG dealt by the ally squad by 40%/60%/80%, lasting for 3 turn(s). This duration decreases by 1 at the start of Diva\'s every turn.', test),
+    row("Curtain Up", "Talent", 'When entering combat, gains the Skill\'s "Encore" effect.', test),
+  ] }),
+  // DMG Amplification for the character in On-Field Slot 1, replaced while a Bond is active.
+  "Pit King": page(2, { off: [row("Crown", "Talent", 'Increases the on-field Slot 1\'s DMG Amplification by 20%/35%/50%. When the "Counter" Bond is active, instead increases "Counter King" DMG Amplification by 20%/35%/50%.', test)] }),
+  // A stack on each enemy hit, at a base chance above 100% (it always lands, with no draw): the amounts at one stack,
+  // what each further stack adds, a cap and a duration.
+  "Ember Cook": page(3, { on: [row("Slow Fire", "Talent", 'When Cook hits an enemy with Basic ATK, Skill or Ultimate, there is a 150% base chance to inflict 1 stack of "Scald" on them. At 1 stack, increases DMG received by the enemy by 10.0%/14.0%/18.0% and DoT received by an additional 10.0%/14.0%/18.0%. Then, each subsequent stack increases DMG received by 5.0%/6.0%/7.0% and DoT received by an additional 5.0%/6.0%/7.0%.\n"Scald" is capped at 4 stack(s) and lasts for 2 turn(s).', test)] }),
+  // Stacks of its owner's own DMG dealt, one for each HP loss of an On-Field ally, four at most, for two turns.
+  "Griever Vale": page(3, { off: [
+    row("Caress", "Skill", "Use during action. Griever acts at 160%/200%/240% SPD.\nDeals Quantum DMG equal to 80%/100%/144% of Griever's ATK to one designated enemy.", test),
+    row("Palms", "Talent", "When an on-field ally target suffers HP loss, DMG dealt by Griever and Wyrm increases by 10%/20%/30%. This effect can stack up to 4 time(s), lasting for 2 turn(s).", test),
+  ] }),
+  // An Ultimate that gives its owner a state for three turns, with a part that grows with Height (NOT PLAYED).
+  "Jester Mask": page(2, { on: [
+    row("Jab", "Basic ATK", "Deals Quantum DMG equal to 100%/125%/150% of Jester's ATK to one designated enemy.", test),
+    row("Faces", "Ultimate", 'Then, every ally has "Guise" for 2 turn(s). Additionally, grants Jester "Enigma," increasing DMG taken by all enemies by (5%/10%/15% + 5% × Height), lasting for 3 turn(s).', test),
+  ] }),
+  // A state for the rest of the fight that the memosprite's skill puts its owner in: for every enemy, the owner and
+  // the memosprite.
+  "Maiden Night": page(1, { off: [
+    row("With Me", "Talent", 'When entering combat, summons memosprite Shade, who initially has 160%/200%/240% of Maiden\'s SPD, and Max HP equal to 50% of Maiden\'s. At the end of the memosprite Shade\'s turn, Maiden is granted 8 "Memoria." When Maiden has 16 or more "Memoria," immediately grants memosprite Shade an extra turn and uses "Dew."', test),
+    row("Rain", "Memosprite Skill", "Use when memosprite takes action.\nDeals Ice DMG equal to 50%/62%/90% of Shade's Max HP to one enemy target.", test),
+    row("Dew", "Memosprite Skill", 'Consumes all "Memoria" to launch an attack. For each point of "Memoria" consumed, deals Ice DMG equal to 12.0%/15.0%/21.6% of Shade\'s Max HP to the primary target. After use, Maiden and Shade are back at full HP. Moreover, Maiden will remain in the "Deep Dusk" state throughout this combat, during which the DMG received by all enemies increases by 8%/16%/24%, and the DMG dealt by both Maiden and Shade increases by 50%/75%/100%.', test),
+  ] }),
+  // Height beside a stated amount, and Height alone (kits.ts heightOnly; coverage.ts). The first keeps the kit reader's
+  // ASSUMED approximation of the stated amount; the second states no amount a fight has.
+  "Spire Seer": page(3, { off: [
+    row("Foresight", "Talent", 'While "Clear Sight" is active, DMG dealt by the ally squad increases by 20%/30%/40% + Height × 5%.', test),
+    row("Vantage", "Talent", "Increases the ally squad's DMG dealt by 4% × Height.", test),
+  ] }),
+  // A count the fight does not keep, gained when other allies heal or shield: a condition, not a heal or a Shield of
+  // its owner's.
+  "Tempo Keeper": page(2, { off: [
+    row("Metronome", "Talent", "When an ally provides healing or a Shield, Keeper gains 2 Vibes, capped at 40.", test),
+    row("Crescendo", "Talent", "The DMG dealt by Keeper increases by an amount equal to (30% + Vibes × 1.0%).", test),
+  ] }),
 };
 
 /**

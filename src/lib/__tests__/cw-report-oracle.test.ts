@@ -535,6 +535,94 @@ function check(label: string, before: RunState, after: RunState, pack: CwPack, i
   return { report, f };
 }
 
+/**
+ * Timed team effects (stage 2, task 7), read from the feed and the turn list alone. The feed says when an effect with
+ * a number of turns is put on ("<owner>: <effect> (3 turns)" for its owner, "… on <enemy> (2 turns)" for an enemy hit,
+ * "… on 3 enemies (3 turns)" for every enemy standing, "… on 2 of 3 enemies" when a base chance left some out) and when
+ * it ends ("<holder>: <effect> ends"). The rule restated here: an effect ends at the start of the turn of the unit
+ * that has it, the turn that brings the count of that unit's turns since the last use to the stated number; a new use
+ * starts the count again; it ends once; and "every enemy standing" is the wave's enemies not yet defeated, counted
+ * here from the wave and kill events.
+ */
+function checkTimed(label: string, tl: Timeline) {
+  const units = new Map(tl.units.map((u) => [u.id, u]));
+  const escape = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  type Put = { seq: number; t: number; turns: number; sure: boolean };
+  const puts = new Map<string, Put[]>();
+  const names = new Set<string>();
+  const ends: { key: string; holder: string; name: string; seq: number; t: number }[] = [];
+  const down = new Map<string, number>();
+  const out = { put: 0, ended: 0, open: 0, draws: 0 };
+  let wave = 1;
+  const add = (holder: string, name: string, p: Put) => { const key = `${holder}|${name}`; puts.set(key, [...(puts.get(key) ?? []), p]); names.add(name); out.put++; };
+  for (const e of tl.events) {
+    if (e.kind === "wave") wave++;
+    if (e.kind === "kill" && e.to) down.set(e.to, e.t);
+    if (e.kind !== "boon" || !e.text) continue;
+    const timed = / \((\d+) turns?\)$/.exec(e.text);
+    if (timed && e.from) {
+      const where = `${label}: "${e.text}" at seq ${e.seq}`;
+      const owner = units.get(e.from);
+      expect(owner?.side, `${where} is not an ally's`).toBe("ally");
+      if (!e.text.startsWith(`${owner!.name}: `)) continue;
+      const middle = e.text.slice(owner!.name.length + 2, timed.index);
+      const p = { seq: e.seq!, t: e.t, turns: Number(timed[1]) };
+      const all = /^(.*) on (\d+)(?: of (\d+))? (?:enemy|enemies)$/.exec(middle);
+      if (e.to === e.from) add(e.from, middle.replace(/ ×\d+$/, ""), { ...p, sure: true });
+      else if (e.to) {
+        const target = units.get(e.to)!;
+        expect(target.side, `${where} is put on no enemy`).toBe("enemy");
+        const m = new RegExp(`^(.*?)(?: ×\\d+)? on ${escape(target.name)}$`).exec(middle);
+        expect(m, `${where} does not name the enemy it is put on`).not.toBeNull();
+        add(e.to, m![1], { ...p, sure: true });
+      } else if (all) {
+        const standing = tl.units.filter((u) => u.side === "enemy" && (u as { wave?: number }).wave === wave && !down.has(u.id));
+        expect(Number(all[3] ?? all[2]), `${where}: ${standing.length} enemies stand`).toBe(standing.length);
+        if (all[3]) out.draws++;
+        // With a base chance that left some out, the feed does not say which: any of them may have it.
+        for (const u of standing) add(u.id, all[1], { ...p, sure: !all[3] });
+      }
+      continue;
+    }
+    const end = e.to && !e.from && units.has(e.to) ? new RegExp(`^${escape(units.get(e.to)!.name)}: (.+) ends$`).exec(e.text) : null;
+    if (end) ends.push({ key: `${e.to}|${end[1]}`, holder: e.to!, name: end[1], seq: e.seq!, t: e.t });
+  }
+  const turnsOf = (id: string, from: number, to: number) => (tl.turns ?? []).filter((x) => x.id === id && x.t > from && x.t <= to).length;
+  const closed = new Set<Put>();
+  for (const end of ends) {
+    // Another kind of state may end in the same words (an ability's own modifier): only the effects seen put on here.
+    if (!names.has(end.name)) continue;
+    const where = `${label}: "${end.name}" on ${end.holder} at seq ${end.seq}`;
+    const before = (puts.get(end.key) ?? []).filter((p) => p.seq < end.seq);
+    expect(before.length, `${where} ends with nothing that put it on`).toBeGreaterThan(0);
+    let from: Put | undefined;
+    for (const p of [...before].reverse()) {
+      const n = turnsOf(end.holder, p.t, end.t);
+      if (n === p.turns) { from = p; break; }
+      // The last use that surely reached this unit decides. One a base chance may have kept off does not.
+      if (p.sure) expect(n, `${where} ends after ${n} turn(s) of its holder since the last use, not ${p.turns}`).toBe(p.turns);
+    }
+    expect(from, `${where} ends at no counted turn of its holder`).toBeDefined();
+    expect(closed.has(from!), `${where} ends twice`).toBe(false);
+    closed.add(from!); out.ended++;
+  }
+  // And the other way round: a use that surely reached a unit, not followed by another before the unit's last counted
+  // turn, has its end in the feed at that turn, unless the unit was defeated or the fight was over first.
+  for (const [key, list] of puts) {
+    const holder = key.slice(0, key.indexOf("|"));
+    list.forEach((p, i) => {
+      if (!p.sure) return;
+      const mine = (tl.turns ?? []).filter((x) => x.id === holder && x.t > p.t).map((x) => x.t);
+      const last = mine[p.turns - 1];
+      if (last === undefined || (down.get(holder) ?? Infinity) <= last || last >= tl.end!) { out.open++; return; }
+      const next = list[i + 1];
+      if (next && next.t <= last) return;
+      expect(closed.has(p), `${label}: "${key.slice(holder.length + 1)}" on ${holder}, put on at seq ${p.seq}, is still on after ${p.turns} turns of its holder`).toBe(true);
+    });
+  }
+  return out;
+}
+
 const rule = (name: string) => ({ name, effect: "", rarity: "Silver" as const, planes: [1, 2, 3] });
 const scenario = (name: string) => SCENARIOS.find((s) => s.name === name)!.state();
 const settle = (label: string, before: RunState, into: Tally) => check(label, before, battle(before, SP), SP, into);
@@ -624,8 +712,9 @@ describe("Counters against an independent reading of the events (stage 2)", () =
     }
     // Pip (twice), Thunder-Lord, Ember, Super Svarog, Blazer, Volt-Lord, Golem, Cinder and Bolt-Lord; Evey, Netherwing,
     // Shade (four times), Glutton, Little Cloud (three times), Wyrm, Summer Chorus and Little Mist. The revision of
-    // task 4 added five fights: the counts were 8 and 8.
-    expect([seen.summons, seen.memosprites]).toEqual([10, 13]);
+    // task 4 added five fights: the counts were 8 and 8. Task 7 (team effects) added one fight with a memosprite,
+    // s2-team-state-for-fight (a fifth Shade, whose skill puts its owner in a state): 13 memosprites became 14.
+    expect([seen.summons, seen.memosprites]).toEqual([10, 14]);
     // A summon that acts with its owner's Ultimate: read from the events alone, each such attack stands at the moment
     // of one Ultimate of its owner, after it, and there is one per Ultimate.
     const ult = copy("s2-summon-with-ultimate");
@@ -727,6 +816,63 @@ describe("Counters against an independent reading of the events (stage 2)", () =
     const hit = owners.events.find((e) => e.kind === "hit" && owners.units.find((u) => u.id === e.from)?.summon?.owner)!;
     hit.effect = owners.effects!.find((x) => x.id.startsWith(`${owners.units.find((u) => u.id === hit.from)!.summon!.owner}:`))!.id;
     expect(() => checkRecord("a summon's hit through its owner's effect", owners)).toThrow(/the effect belongs to someone else/);
+  });
+
+  it("a timed team effect ends at the start of its holder's last counted turn, and at no other moment (task 7)", () => {
+    const seen = { put: 0, ended: 0, open: 0, draws: 0 };
+    for (const r of fights) { const x = checkTimed(r.name, r.fight); for (const k of ["put", "ended", "open", "draws"] as const) seen[k] += x[k]; }
+    // Every way a timed effect is held is in the record: by its owner, by every enemy standing, by each enemy hit;
+    // and a base chance that left some enemies out.
+    // 100 uses on a unit, 5 of them feed lines of a base chance that left some enemy out. 9 ends: 7 on the fast enemy
+    // of s2-team-three-turns, the entry state of s2-team-entry-state, and one stack of s2-team-stacks-on-hit on an
+    // enemy its owner stopped hitting. 37 uses were still counting when their holder was defeated or the fight was
+    // over, and every other one was followed by a new use before its holder's last counted turn.
+    // (The pages of these fights are invented: fixtures/cw/roster-stage2.ts, STAGE2_SYNTHETIC.)
+    // 37 was 40 while the invented HP-loss stacks of s2-team-hp-loss-stacks lasted three of their owner's turns. They
+    // last two now (the fixture's numbers were changed to be its own), so three uses near the end of that fight have
+    // their second turn inside it, each after a newer use; the 16 uses, and no end, are as before.
+    expect(seen).toEqual({ put: 100, ended: 9, open: 37, draws: 5 });
+    // Three turns of each enemy. The fast enemy outruns the Skill, so it ends on it between two uses, each time at
+    // the third turn the enemy takes after the use; the slow ones are covered again before their third turn.
+    const hys = copy("s2-team-three-turns");
+    const runner = hys.units.find((u) => u.name === "Runner")!.id;
+    const used = (e: Timeline["events"][number]) => e.kind === "boon" && / on 3 enemies \(3 turns\)$/.test(e.text ?? "");
+    const uses = hys.events.filter(used);
+    const ends = hys.events.filter((e) => e.kind === "boon" && / ends$/.test(e.text ?? ""));
+    expect(uses.length).toBeGreaterThan(3);
+    expect(ends.length).toBeGreaterThan(3);
+    expect(new Set(ends.map((e) => e.to))).toEqual(new Set([runner]));
+    for (const e of ends) {
+      const use = uses.filter((u) => u.seq! < e.seq!).at(-1)!;
+      expect(hys.turns!.filter((x) => x.id === runner && x.t > use.t && x.t <= e.t).length, `the end at ${e.t}`).toBe(3);
+    }
+    // A state from entering combat, counted down at the start of its owner's turns: it ends at her third turn exactly,
+    // and it is told before the first entering-combat attack of the squad, which a character listed before her deals.
+    const entry = copy("s2-team-entry-state");
+    const her = entry.units.find((u) => u.name === "Hall Diva")!.id;
+    const encore = entry.events.filter((e) => e.kind === "boon" && /Encore/.test(e.text ?? ""));
+    expect(encore.map((e) => [e.text, e.t])).toEqual([["Hall Diva: Encore (3 turns)", 0], ["Hall Diva: Encore ends", entry.turns!.filter((x) => x.id === her)[2].t]]);
+    const opening = entry.events.filter((e) => e.kind === "hit" && e.t === 0);
+    expect(opening.map((e) => entry.units.find((u) => u.id === e.from)!.name)).toEqual(["Opener"]);
+    expect(entry.units.findIndex((u) => u.name === "Opener")).toBeLessThan(entry.units.findIndex((u) => u.name === "Hall Diva"));
+    expect(encore[0].seq!).toBeLessThan(opening[0].seq!);
+    // The same records, damaged: each is refused by name.
+    const renumber = (tl: Timeline) => { tl.events.forEach((e, i) => { e.seq = i; }); return tl; };
+    const kept = copy("s2-team-entry-state"); kept.events = kept.events.filter((e) => e.text !== "Hall Diva: Encore ends");
+    expect(() => checkTimed("never ends", renumber(kept))).toThrow(/is still on after 3 turns/);
+    const early = copy("s2-team-three-turns");
+    const first = early.events.find((e) => e.kind === "boon" && / ends$/.test(e.text ?? ""))!;
+    const second = early.turns!.filter((x) => x.id === runner && x.t < first.t).at(-1)!;
+    early.events.splice(early.events.indexOf(first), 1);
+    first.t = second.t;
+    early.events.splice(early.events.findIndex((e) => e.t >= second.t), 0, first);
+    expect(() => checkTimed("ends a turn early", renumber(early))).toThrow(/ends after 2 turn\(s\)/);
+    const twice = copy("s2-team-entry-state"); const end = twice.events.findIndex((e) => e.text === "Hall Diva: Encore ends"); twice.events.splice(end, 0, { ...twice.events[end] });
+    expect(() => checkTimed("ends twice", renumber(twice))).toThrow(/ends twice/);
+    const fewer = copy("s2-team-three-turns"); const put = fewer.events.find(used)!; put.text = put.text!.replace("on 3 enemies", "on 2 enemies");
+    expect(() => checkTimed("an enemy left out", fewer)).toThrow(/3 enemies stand/);
+    const stranger = copy("s2-team-three-turns"); stranger.events.find(used)!.from = runner;
+    expect(() => checkTimed("applied by an enemy", stranger)).toThrow(/is not an ally's/);
   });
 
   it("refuses a heal, a shield or a hit after the kill that won, and an HP cost paid by someone else", () => {

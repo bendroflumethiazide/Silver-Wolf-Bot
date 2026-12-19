@@ -1,11 +1,13 @@
 /** One audit per star. Position, cost group and sentence occurrence belong to the
  * identity. Changing a multiplier or a translation does not rename its slot.
  * Parser recognition alone never licenses a "played" claim. */
-import { groupFor } from "./abilities";
+import { groupFor, sentencesOf } from "./abilities";
 import { TWIN_CALL, twinDragon } from "./combat";
 import { ELATION_KITS } from "./elation";
-import { kitEffect, type KitLine } from "./kits";
-import { BONDMATE_STAT, COUNTER_FALLBACK, counterRuleAt, hasNumbers, moveSet, readHits, type MoveSet } from "./moves";
+import { heightOnly, KIT_ASSUMED, kitEffect, teamReading, type KitLine } from "./kits";
+import type { Profile } from "./engine";
+import { profileOf, shapeDropped, shapePlayed, typicalMoves } from "./profiles";
+import { BONDMATE_STAT, COUNTER_FALLBACK, counterRuleAt, hasNumbers, moveSet, readHits, limitOfUses, type MoveSet } from "./moves";
 import { fieldOf, type CwAbility } from "./parse";
 import { effectCoverage, type EffectCoverage } from "./run";
 import { RULE_INFO } from "./rules";
@@ -15,6 +17,7 @@ import { unusedBases } from "./stats";
 import { GENERIC_ENERGY } from "./fight/energy";
 import { infoOf } from "./fight/squad";
 import { summonedIn, summonRows, SUMMONS_ASSUMED } from "./fight/summons";
+import type { TeamReading } from "./fight/teamEffects";
 
 export type Play = "played" | "partial" | "not-played" | "description";
 export type Position = "on" | "off";
@@ -87,24 +90,109 @@ function clausesOf(text: string): string[] {
 
 type Context = Pick<View, "owner" | "place" | "cost" | "stars"> & {
   row: CwAbility; line?: KitLine; moves: MoveSet; text: string; clause: string;
+  /** The kit's team buffs and enemy debuffs as the fight plays them, and the ones it knows and does not play (fight/teamEffects.ts). */
+  team: TeamReading;
   /**
    * The character is one of the squad's own fighters, whose kit fight/squad.ts adds to the squad's stats. False for a
    * character a Bond summons (Dan Heng • Permansor Terrae through Twin Dragons' Call): he is assembled apart, with his
    * profile and without that sum, so nothing his kit would give the squad as a stat is played.
    */
   inSquad: boolean;
+  /**
+   * The profile the fight is assembled with (profiles.ts profileOf, as fight/squad.ts calls it). The kit reader's
+   * generic pieces are fallbacks, and the finished profile has dropped the ones the page's own numbered move replaces.
+   */
+  profile: Profile;
 };
 type Assessment = Execution & { reason: string };
+const NO_VIBES = "the fight keeps no such count, so nothing that gives it, spends it, is set off by it or grows with it is played";
+/** Whether a clause is about what a kit effect of its sentence changes (a sentence of several clauses is claimed clause by clause). */
+const claimsKit = (clause: string, text: string, effect: string) => /DMG|ATK|SPD|Shield|heal|Energy|DoT|Toughness|HP|action|Counter|Follow-Up/i.test(clause) && (text === clause ||
+  /Energy/.test(clause) && /Energy/.test(effect) ||
+  /DMG|ATK/.test(clause) && /DMG|ATK|vulnerability/.test(effect) ||
+  /HP|heal/i.test(clause) && /HP|heal/i.test(effect) ||
+  /Shield/.test(clause) && /shields/.test(effect) && BONDMATE.test(text));
+type Part = NonNullable<KitLine["parts"]>[number];
+/**
+ * Why a part of a kit line is in no fight, or undefined when it reaches one (kits.ts KitReach). A stat for the
+ * character alone is read by nothing. A stat for the squad is added up for the squad's own fighters only. A generic
+ * piece of the profile is a fallback: where the page's own numbered move replaced it (profiles.ts), the sentence it
+ * was read from changes nothing, so the record does not claim it. Until stage 2's third review every "fights as" part
+ * counted as played: a sentence that only names a Follow-Up ATK (a point gained after one, whom it is aimed at next)
+ * was partly played for a generic Follow-Up ATK the fight never launches.
+ */
+const lostWhy = (p: Part, { inSquad, profile }: Context): string | undefined =>
+  p.reach === "self" ? "a stat for the character alone, which nothing reads"
+  : p.reach === "squad" && !inSquad ? "a stat for the squad, which is not added up for a character a Bond summons"
+  : p.reach === "profile" && p.shape && !shapePlayed(profile, p.shape) ? "a generic fallback the fight does not use: " + shapeDropped(profile, p.shape)
+  : undefined;
+/** The effects the kit reader made of the sentence that reach the fight: what still shapes the profile, and a squad stat for one of the squad's own fighters. */
+const reaching = (c: Context) => c.line?.parts?.filter(p => (p.reach === "profile" || p.reach === "squad") && !lostWhy(p, c)).map(p => p.effect) ?? [];
 const absent = (reason: string): Assessment => ({ status: "not-played", reason });
 const partial = (reason: string, claimId?: string): Assessment => ({ status: "partial", reason, claimId });
+/**
+ * The Follow-Up ATK the fight plays for a page: moves.ts picks the strongest one the page gives numbers for and puts
+ * that move's own hit list in `MoveSet.followUp`, so the move is the one that holds the same list. Its `name` is the
+ * row and its `text` the sentence it was read from.
+ */
+const selectedFollowUp = (moves: MoveSet) => moves.followUp && moves.moves.find(m => m.kind === "followUp" && m.hits === moves.followUp!.hits);
+/**
+ * What launches the selected Follow-Up ATK, as the fight plays it (fight/abilities.ts compileAbilities, engine.ts):
+ * tied to its owner's own turn move, or counted from the attacks of the other squad members. Only an attack count is
+ * kept, so whatever else the page asks of the attack is not checked, and the reason says so: the claim stays partial.
+ */
+function followUpTrigger(fu: NonNullable<MoveSet["followUp"]>, text: string, limit: ReturnType<typeof limitOfUses>): string {
+  const what = "Launches the Follow-Up ATK the fight plays for this page: ";
+  if (fu.ownTurn)
+    return what + (fu.ownEvery ? "with every " + fu.ownEvery + " turn moves of its owner" : "with each turn move of its owner") + ". Nothing else the sentence asks for is checked.";
+  // The number of attacks is the page's where the sentence counts points, or where the row limits the uses per turn
+  // (every attack, up to that limit). Any other number is the move reader's (moves.ts MOVES_ASSUMED).
+  const stated = fu.every === 1 || /(?:reaching|having|reaches|consumes?) \d+ points?/i.test(text);
+  return what + "after " + (fu.every > 1 ? "every " + fu.every + " attacks" : "each attack") + " by another squad member (their turn move, or an Ultimate that deals damage)"
+    + (fu.cap !== undefined && limit ? ", " + limitText(fu.cap) + " (the limit is the row's own sentence on it)" : "")
+    + ". ASSUMED: every such attack counts. Who the page says must attack or be attacked (a named state, a chosen target) is not checked, and attacks by summons, Follow-Up ATKs and Counters are not counted."
+    + (stated ? "" : " ASSUMED: the number of attacks, which the page does not give.");
+}
+const limitText = (uses: number) => "at most " + uses + " time" + (uses === 1 ? "" : "s") + " between two of its owner's turns";
+/**
+ * The sentence of the selected Follow-Up ATK's row that limits its uses (moves.ts limitOfUses), as the fight plays it
+ * (fight/abilities.ts `caps.betweenOwnTurns`, given back by engine.ts when the owner's turn ends). With a limit stated
+ * the move reader also lets every attack launch it, where a page with none waits for an ASSUMED number of attacks.
+ */
+function followUpLimit(fu: NonNullable<MoveSet["followUp"]>, limit: NonNullable<ReturnType<typeof limitOfUses>>): string {
+  return "Limits the Follow-Up ATK the fight plays for this page: it is launched " + limitText(fu.cap!) + (fu.every === 1 ? ", and by every attack that counts until then" : "")
+    + ". ASSUMED: a turn is its owner's own, and the uses come back when that turn ends."
+    + (limit.regained ? " ASSUMED: the uses regained each turn are the limit. The larger number the page starts it with is NOT PLAYED." : "");
+}
 
 // Keep narrow witnesses next to their recognition criteria. A match must also
 // survive move selection. e.g. a Skill can displace a Basic ATK from the turn.
 function assess(c: Context): Assessment {
-  const { clause, text, row, stars, moves, owner, line, place, inSquad } = c;
+  const { clause, text, row, stars, moves, owner, line, place, inSquad, team } = c;
   const types = row.types.join(" ");
   if (/^Summon\b/i.test(types) || /"Summon" Bond/.test(text)) return absent("The conditional Summon Bond row has no verified execution path.");
-  if (/\bHeight\b/.test(clause)) return absent("Height is not tracked.");
+  // A team buff or enemy debuff the fight plays with its own timing and recipients (fight/teamEffects.ts): the claim
+  // is the effect's own status and reason, for every sentence it was read from (its amount, what applies it, its
+  // stacks and its duration). It comes before the Height rule: a sentence with a stated amount "+ 6% × Height" is
+  // played for the stated amount, and says that the Height part is not. In a sentence that also deals damage ("Deals
+  // 6 instance(s) of DMG …, and increasing DMG received by all enemies…") only the clause about the change is this.
+  if (clause === text || /DMG (?:received|taken|dealt)|DoT received|DMG Amplification|\bWeaken\b/i.test(clause)) {
+    const effect = team.effects.find(e => e.sentences.includes(text));
+    if (effect) return effect.status === "played" ? { status: "played", reason: effect.reason, claimId: "team-effect" } : partial(effect.reason, "team-effect");
+    const not = team.unplayed.get(text);
+    if (not) return absent(not);
+  }
+  if (/\bHeight\b/.test(clause)) {
+    // Height is not tracked. A sentence that states an amount and adds a multiple of Height to it ("10%/20%/30% +
+    // Height × 10%") is still read by the kit reader for the stated amount, and the fight applies that: the record
+    // says both. Until stage 2's review every clause that names Height read NOT PLAYED, while the squad fought with
+    // the averaged base. A sentence whose only amount is a multiple of Height gives the fight nothing (kits.ts heightOnly).
+    const base = heightOnly(text) ? [] : reaching(c);
+    if (base.length && claimsKit(clause, text, base.join("; ")))
+      return partial("ASSUMED kit approximation · " + base.join("; ") + ", from the amount the sentence states without Height" + (base.some(e => /^squad |vulnerability/.test(e)) ? ", at the assumed uptime of " + Math.round(KIT_ASSUMED.uptime * 100) + "%" : "")
+        + ". NOT PLAYED: the part that grows with Height (Height is not tracked, so it counts as 0), and anything else in the sentence.", "kit-approximation");
+    return absent("Height is not tracked.");
+  }
   // A summon's action that advances its owner's is played (fight/summons.ts) even where the same sentence also
   // recovers a Skill Point, which is not: the claim says both, before the Skill Point rule can drop the sentence.
   const advancing = moves.summons?.find(s => s.arrives !== "state" && !s.gated && !!s.said.advance && text.includes(s.said.advance) && clause.includes(s.said.advance));
@@ -119,7 +207,15 @@ function assess(c: Context): Assessment {
     if (/action advances/i.test(clause)) return absent(NO_BONDMATE + ", so no attack of theirs advances the summon's action. It acts at its stated SPD alone.");
     return absent(NO_BONDMATE + ", so nothing that depends on one is played.");
   }
-  if (/\bDEF\b/.test(clause) && /reduc|ignore|decreas/i.test(clause)) return absent("Enemy DEF reduction is not simulated.");
+  if (/\bDEF\b/.test(clause) && /reduc|ignore|decreas/i.test(clause)) {
+    // Nothing stands in for a DEF reduction (kits.ts gives the squad no stat for one since stage 2). A clause that
+    // holds one beside another change the kit reader still approximates ("the target's DEF decreases by 30% and DMG
+    // received increases by 50%") is that approximation, and the record says both: until this was checked the whole
+    // clause read NOT PLAYED while the fight added the averaged increase.
+    const kept = (line?.parts ?? []).filter(p => p.reach === "squad" && !lostWhy(p, c)).map(p => p.effect).join("; ");
+    if (kept) return partial("ASSUMED kit approximation · " + kept + ". NOT PLAYED: the DEF reduction in the same clause (a fight has no DEF, and nothing stands in for it).", "kit-approximation");
+    return absent("Enemy DEF reduction is not simulated.");
+  }
   if (/Elation DMG|Punchline|Certified Banger|\bAha\b|\bElation\b/i.test(clause) || /Elation Skill/.test(types)) {
     const kit = ELATION_KITS[owner];
     if (!kit) return absent("No Elation handler for this character and effect.");
@@ -218,6 +314,23 @@ function assess(c: Context): Assessment {
     if (moves.followUp && /Follow-Up ATK/i.test(text)) return partial("Only the selected follow-up runs, with an estimated trigger unless explicitly specified.", "follow-up");
     return partial("Damage is compiled, but the condition, timing or target has no complete behavioral check.", "compiled-damage");
   }
+  // The clause that launches the Follow-Up ATK the fight plays, in a sentence the clause split parts from its amounts
+  // ("…, X launches Follow-Up ATK" | "deals … DMG equal to …"). It states
+  // no amount, so the rule above does not see it, and all the kit line knows of it is the generic Follow-Up ATK, which
+  // is dropped beside a numbered one. But it is this clause that makes the sentence's hits a Follow-Up ATK set off by
+  // the squad's attacks: taken out of the page, nothing is launched. The fourth review found Kafka's and The Dahlia's
+  // On-Field clauses NOT PLAYED as "a generic fallback the fight does not use" while the fight launched both. It is
+  // claimed here, before the kit-line rule can reject the fallback, and only for the selected move's own sentence.
+  const launched = selectedFollowUp(moves);
+  if (launched && launched.name === row.name && launched.text === text && !hits.length && /Follow-?[Uu]p ATK/.test(clause) && /\b(?:launch(?:es|ing)?|uses?|using)\b/i.test(clause))
+    return partial(followUpTrigger(moves.followUp!, text, limitOfUses(row.effect, stars)), "follow-up-trigger");
+  // The sentence of the same row that limits its uses ("… N time(s) per turn", with N listed by star or not). The
+  // move reader takes the limit from the row (moves.ts limitOfUses) and gives it to the Follow-Up ATK it selects, so the
+  // sentence is played wherever that Follow-Up ATK is one that answers the squad's attacks. Until the fourth review
+  // it read NOT PLAYED while the fight counted the uses by it.
+  const limit = launched && launched.name === row.name && !moves.followUp!.ownTurn && moves.followUp!.cap !== undefined ? limitOfUses(row.effect, stars) : null;
+  if (limit && limit.uses === moves.followUp!.cap && clause.includes(limit.said))
+    return partial(followUpLimit(moves.followUp!, limit), "follow-up-limit");
   // A Shield a fielded summon gives on its own action. kits.ts gives its owner none for such a sentence, and no summon
   // gives one: the fight's only Shield for the squad is the one an owner's own sentence gives (profile.shield).
   const theirs = moves.summons?.length ? summonRows(row.effect, row.name, moves.summons) : undefined;
@@ -230,17 +343,18 @@ function assess(c: Context): Assessment {
   // stat for the squad only for one of the squad's own fighters, a stat for the character alone never. Until this was
   // checked, a sentence about how Shields stack and a dispel by a character a Bond summons were "partly played"
   // because the kit reader had recognised them, although no fight was changed by either.
+  // The claim names the line's parts only (kits.ts KitLine.parts). `line.effect` also holds the reader's notes on what
+  // the character's Strength already counts ("self SPD", "Follow-Up ATK"): nothing plays a note, and until the third
+  // review the record repeated them as if the fight did (Sunday's squad CRIT DMG sentence read "squad CRIT DMG; self SPD").
   if (line?.status === "modelled" && line.effect && !/^self /.test(line.effect)) {
-    const claims = (effect: string) => /DMG|ATK|SPD|Shield|heal|Energy|DoT|Toughness|HP|action|Counter|Follow-Up/i.test(clause) && (text === clause ||
-        /Energy/.test(clause) && /Energy/.test(effect) ||
-        /DMG|ATK/.test(clause) && /DMG|ATK|vulnerability/.test(effect) ||
-        /HP|heal/i.test(clause) && /HP|heal/i.test(effect) ||
-        /Shield/.test(clause) && /shields/.test(effect) && BONDMATE.test(text));
+    const claims = (effect: string) => claimsKit(clause, text, effect);
     const parts = line.parts ?? [];
-    const lost = parts.filter(p => p.reach === "self" || p.reach === "squad" && !inSquad);
-    const kept = lost.length ? parts.filter(p => !lost.includes(p)).map(p => p.effect).join("; ") : line.effect;
-    const unread = lost.map(p => p.effect + (p.reach === "self" ? " (a stat for the character alone, which nothing reads)" : " (a stat for the squad, which is not added up for a character a Bond summons)")).join("; ");
-    if (kept && claims(kept)) return partial("ASSUMED kit approximation · " + kept + (lost.length ? ". NOT PLAYED: " + unread + "." : ""), "kit-approximation");
+    const lost = parts.filter(p => lostWhy(p, c));
+    const kept = parts.filter(p => !lost.includes(p)).map(p => p.effect).join("; ");
+    const unread = lost.map(p => p.effect + " (" + lostWhy(p, c) + ")").join("; ");
+    // A stated amount with a multiple of Vibes added to it: the stated amount is what the kit reader approximates.
+    const vibes = /\bVibes\b/.test(clause) ? (lost.length ? " " : ". ") + "NOT PLAYED: the part that grows with Vibes (" + NO_VIBES + ")." : "";
+    if (kept && claims(kept)) return partial("ASSUMED kit approximation · " + kept + (lost.length ? ". NOT PLAYED: " + unread + "." : "") + vibes, "kit-approximation");
     if (lost.length && (claims(line.effect) || !inSquad && /\bdispels?\b/i.test(clause) && lost.some(p => p.effect === "dispels debuffs"))) {
       if (/Shield/i.test(clause) && /\bstack/i.test(clause)) return absent("Shields do not stack in the fight: a new Shield replaces a smaller one, and no cap is counted. The kit reader recognises the sentence and nothing reads what it notes.");
       if (/\bdispels?\b/i.test(clause) && !inSquad) return absent("Debuffs on allies are not kept, so nothing is dispelled. For one of the squad's own fighters the kit reader counts a dispel as a small ASSUMED mitigation for the squad; the kit of a character a Bond summons is not part of that sum (fight/squad.ts), so nothing stands in for it here.");
@@ -248,6 +362,10 @@ function assess(c: Context): Assessment {
     }
   }
   if (moves.share && /True DMG.*original DMG/i.test(clause)) return partial(moves.share.note, "true-share");
+  // Vibes (Robin • Summeretto): a count the fight does not keep. Whatever gives it, spends it or is set off by it is NOT
+  // PLAYED, and the record says that by name. It comes after every claim above on purpose: a clause the fight does
+  // play something of keeps that claim (a blanket rule in front would hide it, as the Height rule once did).
+  if (/\bVibes\b/.test(clause)) return absent("Vibes is not counted: " + NO_VIBES + ".");
   if (!/\d|\b(if|while|when|after|before|upon|during|each|every|gain\w*|increase\w*|decrease\w*|deal\w*|summon\w*|attack\w*|use\w*|grant\w*|remove\w*|trigger\w*|restore\w*|consume\w*|dispels?|cannot|will|becomes?)\b/i.test(clause))
     return { status: "description", reason: "No independent effect identified." };
   return absent("No demonstrated implementation of this clause. Strength alone is insufficient evidence.");
@@ -338,6 +456,8 @@ function viewOf(pack: CwPack, owner: string, place: Position, cost: number, star
   const group = groupFor(info, place, cost);
   const kit = kitEffect(info, owner, stars, place, cost);
   const moves = moveSet(info, stars, place, cost, owner);
+  const team = teamReading(info, owner, stars, place, cost);
+  const profile = profileOf(info, owner, stars, place, cost, typicalMoves(pack));
   const id = key(owner, place, cost, stars);
   const sentences: Sentence[] = [];
   const occurrences = new Map<string, number>();
@@ -347,13 +467,13 @@ function viewOf(pack: CwPack, owner: string, place: Position, cost: number, star
     const fixture = "fixtureSource" in row ? String(row.fixtureSource) : undefined;
     const source: Source = { source: fixture ?? pack.source, provenance: !fixture && pack.source === WIKI.name ? "VERIFIED" : "ASSUMED" };
     // Keep quoted full stops and decimals intact. Split distinct component
-    // effects only at action boundaries, never at a list of recipients.
-    const parts = row.effect.split(/(?<=[.!])\s+|(?<=[.!]["”])\s+(?=[A-Z"“])|\n/).map(s => s.trim()).filter(Boolean);
-    parts.forEach((text, i) => {
+    // effects only at action boundaries, never at a list of recipients. The kit reader splits at the same places
+    // (abilities.ts sentencesOf), so each sentence here has the kit line that was made of it and of nothing else.
+    sentencesOf(row.effect).forEach((text, i) => {
       const sid = id + "/" + key(row.name, occurrence, i + 1);
       const line = kit.lines.find(l => l.ability === row.name && l.text === text);
       const clauses = clausesOf(text);
-      const effects = clauses.map((clause, j) => component({ owner, place, cost, stars, row, text, clause, moves, line, inSquad }, sid + "/" + (j + 1), source));
+      const effects = clauses.map((clause, j) => component({ owner, place, cost, stars, row, text, clause, moves, line, inSquad, team, profile }, sid + "/" + (j + 1), source));
       sentences.push({ id: sid, owner, place, cost, stars, ability: row.name, text, effects, status: sentenceStatus(effects) });
     });
   }

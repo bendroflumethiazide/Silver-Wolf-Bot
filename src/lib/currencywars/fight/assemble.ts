@@ -37,7 +37,6 @@ export function assembleFight(ctx: AssemblyContext, rng: () => number) {
   // DMG_SCALE only makes the numbers read like the game's (a 1-cost hits for about a thousand); it scales DMG and enemy HP alike.
   // Nothing else is in it: 2.0.1 also multiplied every hit by a share of Pearl's Repellency, a defensive effect.
   const squadMult = ENGINE_ASSUMED.dmgScale;
-  const changingStats = tp.express?.railCap || tp.summons.some((s) => s.quintet) || tp.rules?.earlyPush || tp.rules?.delayedReturns || tp.rules?.strengthInNumbers;
   const fighter = (p: ResolvedFighter): FighterIn => {
     const ks = p.measurement;
     // ASSUMED existing conversion: offensive Strength × damage scale / measured kit factor.
@@ -50,8 +49,14 @@ export function assembleFight(ctx: AssemblyContext, rng: () => number) {
       maxHp: (ENGINE_ASSUMED.allyHp.base + ENGINE_ASSUMED.allyHp.perCost * p.cost) * Math.max(0.3, 1 + p.defense.hp),
       mit: p.defense.mit, lucky: p.lucky, luckyDmg: p.luckyDmg, energy: p.energy, brk: p.brk, support: p.support,
       healingStrength: p.healingStrength, shieldStrength: p.shieldStrength,
-      // Only the additive channels to which played bonuses will be applied.
-      ...(changingStats && p.eligible ? { initial: { strength: 1 + p.stats[p.place] + p.stats.str, dmg: p.stats.dmg } } : {}),
+      // The additive channels played bonuses are added to: the Strength and the DMG Amplification the character starts
+      // with. Every character that fights gets them, whatever the squad has: a team effect's "DMG dealt" or "DMG
+      // Amplification" (fight/teamEffects.ts) is added to the DMG Amplification here, like the Quintet Joint's, so it
+      // combines with equipment as one more piece of equipment would. Until stage 2 they were passed only with the
+      // Astral Express, the Quintet Joint or a timed rule, and a fight without one would have applied such a bonus to
+      // a character with no DMG Amplification at all.
+      ...(p.eligible ? { initial: { strength: 1 + p.stats[p.place] + p.stats.str, dmg: p.stats.dmg } } : {}),
+      ...(p.slot !== undefined && { slot: p.slot }),
       items: p.items.length, plotArmor: p.plotArmor, profile: p.profile, idle: !p.eligible,
       // The character's own kit summons are fielded by the fight from `profile.summons` (fight/summons.ts). The squad
       // only adds what they are sized from: the ASSUMED helper share's base, the Summon Bond's multiplier, and the Max
