@@ -215,6 +215,22 @@ export type Resources = Record<string, { gain?: number; need?: number }>;
 export const BONDMATE_STAT = /of (?:the )?"?Bondmate"?['’]s (?:ATK|Max HP|DEF)/i;
 const FORMULA = /(?:DMG|damage) equal to [^.;(]*?ATK \((\d[\d.]*) × Break Effect \+ (\d[\d.,]*)%\)/i;
 
+/**
+ * How often a row lets its Follow-Up ATK or Counter be used between two of its owner's turns, and the words that say
+ * so: "up to 2 time(s), 1 of which can be regained at the end of X's turn" (the uses that come back are the limit that
+ * is played; the larger number it starts with is not), "N time(s) per turn", or "once per turn". A limit listed by
+ * star ("up to 1/2/2 time(s) per turn") is the owner's star's, and a star past the list keeps its last value. Until
+ * stage 2's fourth review only the last number of such a list was read, so that limit was 2 at one star.
+ */
+export function limitOfUses(text: string, stars: number): { uses: number; said: string; regained: boolean } | null {
+  const regain = /(\d+) of which (?:can be|is) regained/i.exec(text);
+  if (regain) return { uses: Number(regain[1]), said: regain[0], regained: true };
+  const perTurn = /(\d+(?:\/\d+)*) time(?:\(s\)|s)? per turn/i.exec(text);
+  if (perTurn) { const list = perTurn[1].split("/"); return { uses: Number(list[Math.min(stars, list.length) - 1]), said: perTurn[0], regained: false }; }
+  const once = /once per turn|only (?:be )?trigger(?:ed)? once/i.exec(text);
+  return once ? { uses: 1, said: once[0], regained: false } : null;
+}
+
 /** Every damage instance in one ability row, for a star rating. */
 export function readHits(text: string, stars: number, res: Resources = {}): { hits: Hit[]; sentence: string; kindHint: MoveKind | null; every?: number; cap?: number; ownTurn?: boolean; ownEvery?: number; turns?: number; averaged?: boolean; counter?: CounterRule }[] {
   const out: ReturnType<typeof readHits> = [];
@@ -293,16 +309,14 @@ export function readHits(text: string, stars: number, res: Resources = {}): { hi
     // 'When using the Talent's Follow-Up ATK, consumes all "Rocket Components." For every 2 consumed, fires 1 extra Rocket…': part of that Follow-Up ATK.
     const ofFollowUp = /^For every/i.test(sen) && /^When using [^.]*Follow-?[Uu]p ATK/.test(before0);
     const kindHint: MoveKind | null = /\bDoT\b/.test(found[0][0]) ? "dot" : /Counter(?! King)/.test(sen) && /(launch|uses?|Counter against)/i.test(sen) ? "counter" : /Follow-?[Uu]p ATK/.test(sen) || partner || ofFollowUp ? "followUp" : /Additional DMG/i.test(sen) ? "extra" : null;
-    // "N time(s) per turn", "once per turn", or "up to 2 time(s), 1 of which can be regained at the end of X's turn".
-    const regain = /(\d+) of which (?:can be|is) regained/i.exec(text);
-    const lim = regain ?? /(\d+) time(?:\(s\)|s)? per turn/i.exec(text) ?? (/once per turn|only (?:be )?trigger(?:ed)? once/i.test(text) ? ["", "1"] : null);
+    const lim = limitOfUses(text, stars);
     const pts = /(?:reaching|having|reaches|consumes?) (\d+) points?/i.exec(sen);
     // 'After using Skill, gains 1 point of "Recollection." When having 5 points, … uses a Follow-Up ATK': every 5th turn of their own.
     const ownEvery = pts && /^After using (?:Skill|Basic ATK)[^.]*\bgains? 1 point\b/i.test(before0) ? Number(pts[1]) : undefined;
     const ownTurn = !!ownEvery || /When taking action|after (?:this unit|using|taking) (?:action|Skill|Basic)/i.test(sen);
     const reactive = kindHint === "followUp" || kindHint === "counter";
     const every = !reactive ? undefined : partner ? MOVES_ASSUMED.partnerEvery : pts ? Number(pts[1]) : /Charge|stack reaches|reaches (?:its )?max/i.test(sen) ? MOVES_ASSUMED.chargeDefault : lim ? 1 : MOVES_ASSUMED.followUpEvery;
-    const cap = reactive && lim && !pts ? Number(lim[1]) : undefined;
+    const cap = reactive && lim && !pts ? lim.uses : undefined;
     const turns = Number(/(?:lasting|for) (\d+) turn/i.exec(sen)?.[1] ?? 0) || undefined;
     out.push({ hits, sentence: sen, kindHint, every, cap, ownTurn, ownEvery, turns, averaged: !!spent, ...(kindHint === "counter" && { counter: counterRuleOf(sen, text) }) });
   }

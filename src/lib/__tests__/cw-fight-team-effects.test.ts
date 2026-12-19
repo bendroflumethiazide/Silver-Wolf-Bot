@@ -20,6 +20,7 @@ import type { OppositionContext } from "../currencywars/fight/opposition";
 import { infoOf, resolveSquad, type SquadContext } from "../currencywars/fight/squad";
 import { createTeamEffects, describeTeamEffect, readTeamEffects, TEAM_ASSUMED, teamAmount, type TeamEffectDef } from "../currencywars/fight/teamEffects";
 import { heightOnly, KIT_ACTIONS, KIT_ASSUMED, kitEffect, teamReading } from "../currencywars/kits";
+import { MOVES_ASSUMED, limitOfUses } from "../currencywars/moves";
 import type { CwAbility, CwCharInfo } from "../currencywars/parse";
 import { profileFor, profileOf, profileSummary, shapePlayed, typicalMoves } from "../currencywars/profiles";
 import type { CwPack } from "../currencywars/sim";
@@ -1246,6 +1247,128 @@ describe("a generic fallback the page's own numbered move replaces is in no figh
     // No reason of a kit approximation names a dropped piece as played.
     for (const pack of [packOf(pages), STAGE2_PACK, packOf(STAGE2_SYNTHETIC)]) for (const e of coverageOf(pack).sentences.flatMap((x) => x.effects))
       if (e.claimId === "kit-approximation") expect(e.reason.split("NOT PLAYED")[0], e.id).not.toMatch(/; (?:self |Follow-Up ATK(?:;|$))|· (?:self |Follow-Up ATK(?:;|$))/);
+  });
+
+  // The fourth review. A numbered Follow-Up ATK whose sentence the clause split parts in two: the clause that launches
+  // it states no amount, and the clause with the amounts does not say what launches it. The fallback rule above read
+  // the first as a dropped generic Follow-Up ATK and marked it NOT PLAYED, although it is that clause that makes the
+  // hits a Follow-Up ATK answering the squad's attacks. Invented pages, in the two sentence forms the review named.
+  const LAUNCH = "After Lurker's teammate uses an attack on an enemy target, Lurker immediately launches Follow-Up ATK and deals";
+  const REGAIN = "This effect can trigger up to 2 time(s), 1 of which can be regained at the end of Lurker's turn.";
+  const WALTZ = 'After an enemy target gets attacked by other "Partners," Dancer launches Follow-Up ATK and deals';
+  const PER_TURN = "This effect can trigger up to 1/2/2 time(s) per turn.";
+  const chasers: Record<string, CwCharInfo> = {
+    Lurker: page("on", [row("Ambush", "Talent", `${LAUNCH} Ice DMG equal to 300%/375%/450% of Lurker's ATK to all enemies. ${REGAIN}`)], 5),
+    // A second, weaker Follow-Up ATK in another row: the fight plays one, and a clause of the other launches nothing.
+    Dancer: page("on", [
+      row("Last Waltz", "Talent", `${WALTZ} 5 instance(s) of DMG, each dealing Fire DMG equal to 30% of Dancer's ATK to one random enemy. ${PER_TURN}`),
+      row("Aside", "Talent", "After Dancer's teammate uses an attack on an enemy target, Dancer launches Follow-Up ATK and deals Fire DMG equal to 10% of Dancer's ATK to one random enemy."),
+    ], 5),
+  };
+  const TRIGGER = (uses: string) => `Launches the Follow-Up ATK the fight plays for this page: after each attack by another squad member (their turn move, or an Ultimate that deals damage), at most ${uses} between two of its owner's turns (the limit is the row's own sentence on it). ASSUMED: every such attack counts. Who the page says must attack or be attacked (a named state, a chosen target) is not checked, and attacks by summons, Follow-Up ATKs and Counters are not counted.`;
+  const LIMIT = (uses: string) => `Limits the Follow-Up ATK the fight plays for this page: it is launched at most ${uses} between two of its owner's turns, and by every attack that counts until then. ASSUMED: a turn is its owner's own, and the uses come back when that turn ends.`;
+  const REGAINED = " ASSUMED: the uses regained each turn are the limit. The larger number the page starts it with is NOT PLAYED.";
+  const SELECTED = "Only the selected follow-up runs, with an estimated trigger unless explicitly specified.";
+  /** The page with the words that launch the Follow-Up ATK taken out, and what they launched left as a plain sentence. */
+  const unlaunched = (info: CwCharInfo, launch: string): CwCharInfo => ({ ...info, abilities: info.abilities!.map((g) => ({ ...g, list: g.list.map((r) => ({ ...r, effect: r.effect.replace(launch, "Deals") })) })) });
+  /** An ally with a turn every 50 beside the owner, who has one every 100: the owner's Follow-Up ATK hits, as [time, amount]. */
+  const chased = (name: string, info: CwCharInfo, stars: 1 | 2 | 3, typ: ReturnType<typeof typicalMoves>, enemies: FightIn["enemies"]) =>
+    hits(play(flat([plain("Striker", 100, 1), fa(name, 100, 0, { cost: info.cost, stars, place: "on", maxHp: 1e9, brk: -1, profile: profileOf(info, name, stars, "on", info.cost, typ) })], enemies, 260)), "a1", undefined, "a1:follow-up");
+
+  it("the clause that launches the numbered Follow-Up ATK is partly played, with its limit: without it nothing is launched", () => {
+    const pack = packOf(chasers), typ = typicalMoves(pack), info = chasers.Lurker;
+    // The kit line knows the generic pieces only, and the finished profile has neither: the claim is not theirs.
+    const profile = profileOf(info, "Lurker", 1, "on", 5, typ);
+    expect(kitEffect(info, "Lurker", 1, "on", 5).lines[0].parts?.map((p) => [p.shape, shapePlayed(profile, p.shape!)])).toEqual([["aoe", false], ["followUp", false]]);
+    expect(profile.moves?.followUp).toMatchObject({ every: 1, cap: 1, ownTurn: false, hits: [{ raw: 3, target: "all", count: 1 }] });
+    // Clause by clause: what launches it, then its amounts; and the sentence that limits it.
+    expect(claims(pack, "Lurker")).toEqual([
+      ["partial", [["partial", "follow-up-trigger", TRIGGER("1 time")], ["partial", "follow-up", SELECTED]]],
+      ["partial", [["partial", "follow-up-limit", LIMIT("1 time") + REGAINED]]],
+    ]);
+    const first = coverageOf(pack).sentences.find((x) => x.owner === "Lurker")!;
+    expect(first.effects.map((e) => e.clause)).toEqual(["After Lurker's teammate uses an attack on an enemy target, Lurker immediately launches Follow-Up ATK", "deals Ice DMG equal to 300%/375%/450% of Lurker's ATK to all enemies."]);
+    // The fight. Striker attacks at 50, 100, 150, 200 and 250, Lurker has a turn at 100 and 200, and at the same moment
+    // Striker is first. 300% of 100 to both enemies after the attack at 50; the one use is spent, so the attack at 100
+    // launches nothing; Lurker's turn at 100 gives it back for 150, and the turn at 200 for 250.
+    const two = [dummy("Left"), dummy("Right")];
+    expect(chased("Lurker", info, 1, typ, two)).toEqual([[50, 300], [50, 300], [150, 300], [150, 300], [250, 300], [250, 300]]);
+    // Without the clause the page has no Follow-Up ATK at all, numbered or generic, and nothing answers Striker.
+    const cut = unlaunched(info, LAUNCH);
+    expect(JSON.stringify(cut)).not.toBe(JSON.stringify(info));
+    const bare = profileOf(cut, "Lurker", 1, "on", 5, typ);
+    expect([bare.moves?.followUp, bare.followUp]).toEqual([undefined, undefined]);
+    expect(chased("Lurker", cut, 1, typ, two)).toEqual([]);
+    // Without the limit: no uses are counted, and the reader waits for its ASSUMED number of attacks (100 and 200).
+    const free = without(info, REGAIN);
+    expect(profileOf(free, "Lurker", 1, "on", 5, typ).moves?.followUp).toMatchObject({ every: MOVES_ASSUMED.followUpEvery, cap: undefined });
+    expect(chased("Lurker", free, 1, typ, [dummy("Main")])).toEqual([[100, 300], [200, 300]]);
+  });
+
+  it("a limit listed by star is the owner's star's, and a Follow-Up ATK the fight does not select launches nothing", () => {
+    const pack = packOf(chasers), typ = typicalMoves(pack), info = chasers.Dancer;
+    // Until the review "1/2/2 time(s) per turn" was read as its last number at every star.
+    expect([1, 2, 3, 4].map((stars) => [limitOfUses(PER_TURN, stars)?.uses, profileOf(info, "Dancer", stars, "on", 5, typ).moves?.followUp?.cap])).toEqual([[1, 1], [2, 2], [2, 2], [2, 2]]);
+    expect([limitOfUses(REGAIN, 1), limitOfUses("This effect can only trigger once per turn.", 3), limitOfUses("Deals DMG 3 time(s).", 1)]).toEqual([
+      { uses: 1, said: "1 of which can be regained", regained: true }, { uses: 1, said: "only trigger once", regained: false }, null]);
+    const OTHER = "only the strongest Follow-Up ATK on the page is played";
+    expect(claims(pack, "Dancer")).toEqual([
+      ["partial", [["partial", "follow-up-trigger", TRIGGER("1 time")], ["partial", "follow-up", SELECTED]]],
+      ["partial", [["partial", "follow-up-limit", LIMIT("1 time")]]],
+      // The weaker one's clause has the same words, and it is not the selected move's sentence.
+      ["not-played", [["not-played", undefined, OTHER], ["not-played", undefined, OTHER]]],
+    ]);
+    expect(coverageOf(pack, 2).sentences.filter((x) => x.owner === "Dancer").slice(0, 2).map((x) => x.effects.map((e) => e.reason))).toEqual([[TRIGGER("2 times"), SELECTED], [LIMIT("2 times")]]);
+    // One star: five hits of 30% of 100 after the attack at 50, none at 100 (the use is spent), again at 150 and 250.
+    const five = (t: number) => [0, 1, 2, 3, 4].map(() => [t, 30]);
+    expect(chased("Dancer", info, 1, typ, [dummy("Main")])).toEqual([...five(50), ...five(150), ...five(250)]);
+    // Two stars: two uses between her turns, so every attack of Striker's is answered.
+    expect(chased("Dancer", info, 2, typ, [dummy("Main")])).toEqual([50, 100, 150, 200, 250].flatMap(five));
+    // Without the launching clause of the selected one, the weaker row is all the page has, at its ASSUMED count.
+    const cut = unlaunched(info, WALTZ);
+    expect(profileOf(cut, "Dancer", 1, "on", 5, typ).moves?.followUp).toMatchObject({ every: MOVES_ASSUMED.followUpEvery, cap: undefined, hits: [{ raw: 0.1 }] });
+    expect(chased("Dancer", cut, 1, typ, [dummy("Main")])).toEqual([[100, 10], [200, 10]]);
+  });
+
+  it.skipIf(!process.env.CW_PACK)("on the wiki snapshot: Kafka's and The Dahlia's launching clauses, and the five limit sentences", () => {
+    const pack = readPack(process.env.CW_PACK!), typ = typicalMoves(pack);
+    const rec = coverageOf(pack);
+    const launching = (owner: string, place: "on" | "off") => rec.sentences.filter((x) => x.owner === owner && x.place === place && x.effects.some((e) => e.claimId === "follow-up-trigger"));
+    // The review's two: the clause that launches it, then the clause with its amounts. Kafka's has a third effect.
+    for (const [owner, uses, amounts] of [["Kafka", "1 time", [[50, 300], [50, 300]]], ["The Dahlia", "1 time", [0, 1, 2, 3, 4].map(() => [50, 30])]] as const) {
+      const info = pack.info![owner], found = launching(owner, "on");
+      expect(found.map((x) => x.status), owner).toEqual(["partial"]);
+      expect(found[0].effects.slice(0, 2).map((e) => [e.status, e.claimId, e.reason]), owner).toEqual([["partial", "follow-up-trigger", TRIGGER(uses)], ["partial", "follow-up", SELECTED]]);
+      expect(found[0].effects[0].clause, owner).toMatch(/launches Follow-Up ATK$/);
+      // The review's fight: an ally's attack at 50 is answered at once (Kafka: 300% of 100 to both enemies; The
+      // Dahlia: five hits of 30% of 100 at one enemy).
+      const enemies = owner === "Kafka" ? [dummy("Left"), dummy("Right")] : [dummy("Main")];
+      expect(chased(owner, info, 1, typ, enemies).filter(([t]) => t === 50), owner).toEqual(amounts);
+      // Taken out of the page, with the rest of the sentence left: the numbered Follow-Up ATK is gone. Kafka's page
+      // then has none. The Dahlia's row still names a Follow-Up ATK in its last sentence, so the kit reader's generic
+      // one is no longer replaced: 80% of 100 after Striker's third attack, which is not what the page lists.
+      const cut = unlaunched(info, found[0].effects[0].clause + " and deals");
+      expect(JSON.stringify(cut), owner).not.toBe(JSON.stringify(info));
+      const bare = profileOf(cut, owner, 1, "on", info.cost, typ);
+      expect([bare.moves?.followUp, bare.followUp], owner).toEqual([undefined, owner === "Kafka" ? undefined : KIT_ACTIONS.followUp]);
+      expect(chased(owner, cut, 1, typ, enemies), owner).toEqual(owner === "Kafka" ? [] : [[150, 80]]);
+    }
+    // No other clause of the roster is claimed as one that launches a Follow-Up ATK, at any star.
+    for (const stars of [1, 2, 3, 4]) expect(coverageOf(pack, stars).sentences.filter((x) => x.effects.some((e) => e.claimId === "follow-up-trigger")).map((x) => `${x.owner} ${x.place}`), `${stars} stars`).toEqual(["The Dahlia on", "Kafka on"]);
+    // The limit sentences: each belongs to the row of the Follow-Up ATK the fight plays, the limit is the one the
+    // profile has, and without the sentence the profile is another (no limit, and the reader's ASSUMED count).
+    const limits = rec.sentences.filter((x) => x.effects.some((e) => e.claimId === "follow-up-limit"));
+    expect(limits.map((x) => `${x.owner} ${x.place}`).sort()).toEqual(["Cipher off", "Feixiao on", "Kafka on", "The Dahlia off", "The Dahlia on"]);
+    for (const x of limits) {
+      const info = pack.info![x.owner], name = `${x.owner} ${x.place}`;
+      expect([x.status, x.effects.map((e) => e.reason)], name).toEqual(["partial", [LIMIT("1 time") + (x.owner === "Kafka" ? REGAINED : "")]]);
+      expect(profileOf(info, x.owner, 1, x.place, info.cost, typ).moves?.followUp, name).toMatchObject({ every: 1, cap: 1, ownTurn: false });
+      const cut = without(info, x.text);
+      expect(JSON.stringify(cut), name).not.toBe(JSON.stringify(info));
+      expect(profileOf(cut, x.owner, 1, x.place, info.cost, typ).moves?.followUp?.cap, name).toBeUndefined();
+    }
+    // The Dahlia's limit is listed by star, in both positions: 1, 2, 2, and the last value at four stars.
+    for (const place of ["on", "off"] as const) expect([1, 2, 3, 4].map((stars) => profileOf(pack.info!["The Dahlia"], "The Dahlia", stars, place, pack.info!["The Dahlia"].cost, typ).moves?.followUp?.cap), place).toEqual([1, 2, 2, 2]);
   });
 
   it.skipIf(!process.env.CW_PACK)("on the wiki snapshot: the review's three sentences, Sunday's squad CRIT DMG sentence, and the whole roster at every star", () => {

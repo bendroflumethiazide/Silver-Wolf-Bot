@@ -7,7 +7,7 @@ import { ELATION_KITS } from "./elation";
 import { heightOnly, KIT_ASSUMED, kitEffect, teamReading, type KitLine } from "./kits";
 import type { Profile } from "./engine";
 import { profileOf, shapeDropped, shapePlayed, typicalMoves } from "./profiles";
-import { BONDMATE_STAT, COUNTER_FALLBACK, counterRuleAt, hasNumbers, moveSet, readHits, type MoveSet } from "./moves";
+import { BONDMATE_STAT, COUNTER_FALLBACK, counterRuleAt, hasNumbers, moveSet, readHits, limitOfUses, type MoveSet } from "./moves";
 import { fieldOf, type CwAbility } from "./parse";
 import { effectCoverage, type EffectCoverage } from "./run";
 import { RULE_INFO } from "./rules";
@@ -130,6 +130,40 @@ const lostWhy = (p: Part, { inSquad, profile }: Context): string | undefined =>
 const reaching = (c: Context) => c.line?.parts?.filter(p => (p.reach === "profile" || p.reach === "squad") && !lostWhy(p, c)).map(p => p.effect) ?? [];
 const absent = (reason: string): Assessment => ({ status: "not-played", reason });
 const partial = (reason: string, claimId?: string): Assessment => ({ status: "partial", reason, claimId });
+/**
+ * The Follow-Up ATK the fight plays for a page: moves.ts picks the strongest one the page gives numbers for and puts
+ * that move's own hit list in `MoveSet.followUp`, so the move is the one that holds the same list. Its `name` is the
+ * row and its `text` the sentence it was read from.
+ */
+const selectedFollowUp = (moves: MoveSet) => moves.followUp && moves.moves.find(m => m.kind === "followUp" && m.hits === moves.followUp!.hits);
+/**
+ * What launches the selected Follow-Up ATK, as the fight plays it (fight/abilities.ts compileAbilities, engine.ts):
+ * tied to its owner's own turn move, or counted from the attacks of the other squad members. Only an attack count is
+ * kept, so whatever else the page asks of the attack is not checked, and the reason says so: the claim stays partial.
+ */
+function followUpTrigger(fu: NonNullable<MoveSet["followUp"]>, text: string, limit: ReturnType<typeof limitOfUses>): string {
+  const what = "Launches the Follow-Up ATK the fight plays for this page: ";
+  if (fu.ownTurn)
+    return what + (fu.ownEvery ? "with every " + fu.ownEvery + " turn moves of its owner" : "with each turn move of its owner") + ". Nothing else the sentence asks for is checked.";
+  // The number of attacks is the page's where the sentence counts points, or where the row limits the uses per turn
+  // (every attack, up to that limit). Any other number is the move reader's (moves.ts MOVES_ASSUMED).
+  const stated = fu.every === 1 || /(?:reaching|having|reaches|consumes?) \d+ points?/i.test(text);
+  return what + "after " + (fu.every > 1 ? "every " + fu.every + " attacks" : "each attack") + " by another squad member (their turn move, or an Ultimate that deals damage)"
+    + (fu.cap !== undefined && limit ? ", " + limitText(fu.cap) + " (the limit is the row's own sentence on it)" : "")
+    + ". ASSUMED: every such attack counts. Who the page says must attack or be attacked (a named state, a chosen target) is not checked, and attacks by summons, Follow-Up ATKs and Counters are not counted."
+    + (stated ? "" : " ASSUMED: the number of attacks, which the page does not give.");
+}
+const limitText = (uses: number) => "at most " + uses + " time" + (uses === 1 ? "" : "s") + " between two of its owner's turns";
+/**
+ * The sentence of the selected Follow-Up ATK's row that limits its uses (moves.ts limitOfUses), as the fight plays it
+ * (fight/abilities.ts `caps.betweenOwnTurns`, given back by engine.ts when the owner's turn ends). With a limit stated
+ * the move reader also lets every attack launch it, where a page with none waits for an ASSUMED number of attacks.
+ */
+function followUpLimit(fu: NonNullable<MoveSet["followUp"]>, limit: NonNullable<ReturnType<typeof limitOfUses>>): string {
+  return "Limits the Follow-Up ATK the fight plays for this page: it is launched " + limitText(fu.cap!) + (fu.every === 1 ? ", and by every attack that counts until then" : "")
+    + ". ASSUMED: a turn is its owner's own, and the uses come back when that turn ends."
+    + (limit.regained ? " ASSUMED: the uses regained each turn are the limit. The larger number the page starts it with is NOT PLAYED." : "");
+}
 
 // Keep narrow witnesses next to their recognition criteria. A match must also
 // survive move selection. e.g. a Skill can displace a Basic ATK from the turn.
@@ -280,6 +314,23 @@ function assess(c: Context): Assessment {
     if (moves.followUp && /Follow-Up ATK/i.test(text)) return partial("Only the selected follow-up runs, with an estimated trigger unless explicitly specified.", "follow-up");
     return partial("Damage is compiled, but the condition, timing or target has no complete behavioral check.", "compiled-damage");
   }
+  // The clause that launches the Follow-Up ATK the fight plays, in a sentence the clause split parts from its amounts
+  // ("After X's teammate uses an attack…, X immediately launches Follow-Up ATK" | "deals … DMG equal to …"). It states
+  // no amount, so the rule above does not see it, and all the kit line knows of it is the generic Follow-Up ATK, which
+  // is dropped beside a numbered one. But it is this clause that makes the sentence's hits a Follow-Up ATK set off by
+  // the squad's attacks: taken out of the page, nothing is launched. The fourth review found Kafka's and The Dahlia's
+  // On-Field clauses NOT PLAYED as "a generic fallback the fight does not use" while the fight launched both. It is
+  // claimed here, before the kit-line rule can reject the fallback, and only for the selected move's own sentence.
+  const launched = selectedFollowUp(moves);
+  if (launched && launched.name === row.name && launched.text === text && !hits.length && /Follow-?[Uu]p ATK/.test(clause) && /\b(?:launch(?:es|ing)?|uses?|using)\b/i.test(clause))
+    return partial(followUpTrigger(moves.followUp!, text, limitOfUses(row.effect, stars)), "follow-up-trigger");
+  // The sentence of the same row that limits its uses ("This effect can trigger up to 1/2/2 time(s) per turn"). The
+  // move reader takes the limit from the row (moves.ts limitOfUses) and gives it to the Follow-Up ATK it selects, so the
+  // sentence is played wherever that Follow-Up ATK is one that answers the squad's attacks. Until the fourth review
+  // it read NOT PLAYED while the fight counted the uses by it.
+  const limit = launched && launched.name === row.name && !moves.followUp!.ownTurn && moves.followUp!.cap !== undefined ? limitOfUses(row.effect, stars) : null;
+  if (limit && limit.uses === moves.followUp!.cap && clause.includes(limit.said))
+    return partial(followUpLimit(moves.followUp!, limit), "follow-up-limit");
   // A Shield a fielded summon gives on its own action. kits.ts gives its owner none for such a sentence, and no summon
   // gives one: the fight's only Shield for the squad is the one an owner's own sentence gives (profile.shield).
   const theirs = moves.summons?.length ? summonRows(row.effect, row.name, moves.summons) : undefined;
