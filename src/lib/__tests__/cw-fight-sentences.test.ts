@@ -23,7 +23,8 @@ import { compileAbilities } from "../currencywars/fight/abilities";
 import { conditionalHit, DAMAGE_ASSUMED, DAMAGE_NOT_PLAYED, DAMAGE_STAT_RATIO, ENEMY_HP_HIT, STATE_HIT, uncountedHit } from "../currencywars/fight/damageAbilities";
 import type { OppositionContext } from "../currencywars/fight/opposition";
 import { resolveSquad, type SquadContext } from "../currencywars/fight/squad";
-import { MOVES_ASSUMED, moveSet, unplayableHit } from "../currencywars/moves";
+import { readElationPage } from "../currencywars/fight/elationAbilities";
+import { MOVES_ASSUMED, moveEnergyOf, moveSet, unplayableHit } from "../currencywars/moves";
 import type { CwAbility, CwCharInfo } from "../currencywars/parse";
 import { profileOf, profileSummary, TYPICAL_KIT, typicalKitReason, typicalMoves } from "../currencywars/profiles";
 import { combatRules, RULE_INFO, SETBACKS_ASSUMED } from "../currencywars/rules";
@@ -1443,9 +1444,11 @@ describe("each clause is played by what the page gives for it, and by nothing in
         seen++;
       }
     }
-    // 87 pages (the fixture's own and each with one sentence out), with 124 such sentences between them. (79 and 110
-    // until the fourth review added the page with two rows that each launch a Follow-Up ATK after an Ultimate.)
-    expect([seen, conditional]).toEqual([87, 124]);
+    // 96 pages (the fixture's own and each with one sentence out), with 124 such sentences between them. (79 and 110
+    // until the fourth review added the page with two rows that each launch a Follow-Up ATK after an Ultimate; 87
+    // pages until the fifth added the page that states the Energy of its Basic ATK and of its Follow-Up ATK, none of
+    // whose eight sentences has a trigger of its own in this sense.)
+    expect([seen, conditional]).toEqual([96, 124]);
   });
 });
 
@@ -1637,6 +1640,67 @@ describe.skipIf(!process.env.CW_PACK)("on the wiki snapshot", () => {
     expect(["The Dahlia", "Aventurine", "Jade"].map(energyOf)).toEqual([[30, [["hits", "30 to self"]], 1], [10, [["hits", "10 to self"]], 1], [30, [["hits", "30 to self"]], 1]]);
     // The pages of the typed reader are as they were: one Follow-Up ATK after an Ultimate, with its points.
     expect((of("Tribbie", "off").abilities ?? []).map((a) => [a.id, a.caps, a.spends]).filter((a) => String(a[0]).startsWith("follow-up"))).toEqual([["follow-up", { perActor: 1 }, "Rocket Components"]]);
+  });
+
+  // Fifth review, on the pages themselves. No sentence of a page is written out: each is found by a few of its words.
+  it("fifth review: the Energy a page states for its Basic ATK or its Skill is the turn's, wherever its sentence stands, beside the Energy of its Follow-Up ATK", () => {
+    const pack = readPack(process.env.CW_PACK!), typ = typicalMoves(pack);
+    const kit = (info: CwCharInfo, name: string) => profileOf(info, name, 1, "off", info.cost, typ);
+    const rec = coverageOf(pack);
+    const claim = (owner: string, about: RegExp) => rec.sentences.filter((x) => x.owner === owner && x.place === "off" && about.test(x.text)).map((x) => [x.status, ...x.effects.map((e) => e.claimId)]);
+    // Jade's page states her Follow-Up ATK's Energy and then her Basic ATK's in her Ultimate's row. The word "Basic"
+    // of the second begins before the 60th character of the row and ends after it: the window the old reader looked
+    // through cut it, so her Basic ATK gave the generic 30.
+    const J = pack.info!.Jade;
+    const ultRow = J.abilities!.flatMap((g) => g.list).find((r) => /Ultimate/.test(r.types.join(" ")) && /Basic ATK regenerates/.test(r.effect))!;
+    const [fu, basic] = [/^Follow-Up ATK regenerates \d+ Energy\.$/, /^Basic ATK regenerates \d+ Energy\.$/].map((re) => sentencesOf(ultRow.effect).find((s) => re.test(s))!);
+    expect(ultRow.effect.indexOf(fu)).toBeLessThan(ultRow.effect.indexOf(basic));
+    expect([ultRow.effect.indexOf(basic) < 60, ultRow.effect.indexOf(basic) + "Basic".length > 60]).toEqual([true, true]);
+    const edit = (f: (s: string) => string): CwCharInfo => ({ ...J, abilities: J.abilities!.map((g) => ({ ...g, list: g.list.map((r) => ({ ...r, effect: f(r.effect) })) })) });
+    const swapped = edit((s) => s.replace(`${fu} ${basic}`, `${basic} ${fu}`)), noBasic = edit((s) => s.replace(` ${basic}`, "")), noFu = edit((s) => s.replace(` ${fu}`, ""));
+    for (const x of [swapped, noBasic, noFu]) expect(JSON.stringify(x)).not.toBe(JSON.stringify(J));
+    // 20 for each Basic ATK and 30 for each Follow-Up ATK, in either order of the two sentences; each alone without the other.
+    expect([J, swapped, noBasic, noFu].map((info) => [kit(info, "Jade").energyPerAction, kit(info, "Jade").moves?.followUp?.energy])).toEqual([[20, 30], [20, 30], [undefined, 30], [20, undefined]]);
+    expect([claim("Jade", /^Basic ATK regenerates/), claim("Jade", /^Follow-Up ATK regenerates/)]).toEqual([[["partial", "energy-action"]], [["partial", "follow-up-energy"]]]);
+    // In a flat fight: she acts at 160% SPD (a turn every 62.5), her Ultimate costs 140 and she starts with 70.
+    // 20 a turn is 150 after her fourth turn at 250: the Ultimate opens her fifth, at 312.5. (30 a turn was 160 after
+    // her third: the Ultimate at 250 that the review found.) Her Follow-Up ATK comes with every eighth attack of the
+    // other character (the reading of her Charge, not changed here).
+    const cast = (info: CwCharInfo, spd: number) => play(flat([plain("Striker", spd), fa("Jade", 100, 0, { cost: info.cost, stars: 1, place: "off", maxHp: 1e9, brk: -1, profile: kit(info, "Jade") })], [dummy("Wall")], 760));
+    const ults = (out: FightOut) => out.events.filter((e) => e.kind === "ultimate").map((e) => e.t);
+    // Beside a character who attacks every 100, no Follow-Up ATK comes before 800: 10 left after the Ultimate and
+    // seven turns of 20 are 150 after her turn at 687.5, and the second Ultimate opens the one at 750.
+    expect([ults(cast(J, 0)), hits(cast(J, 0), "a1", undefined, "a1:follow-up")]).toEqual([[312.5, 750], []]);
+    // Beside one who attacks every 50, his eighth attack at 400 launches it, and it gives 30: 10 + 2 × 20 + 30 + 3 × 20
+    // is 140 after her turn at 562.5, and the second Ultimate opens the one at 625.
+    expect([ults(cast(J, 1)), hits(cast(J, 1), "a1", undefined, "a1:follow-up").map(([t]) => t)]).toEqual([[312.5, 625], [400]]);
+    expect(ults(cast(swapped, 1))).toEqual([312.5, 625]);
+    // Without the Follow-Up ATK's sentence its launch gives nothing (750 again); without the Basic ATK's, the generic
+    // 30 a turn: 160 after her third turn, then 20 + 3 × 30 + 30 after the one at 375, then 10 + 5 × 30 after 687.5.
+    expect([ults(cast(noFu, 1)), ults(cast(noBasic, 1))]).toEqual([[312.5, 750], [250, 437.5, 750]]);
+    // The three other pages whose sentence was not read. Aventurine's Skill sentence stands behind his Follow-Up
+    // ATK's in the same way (his 30 is what the generic gain happens to be). Yao Guang's names her Basic ATKs in the
+    // plural, and Natasha's puts the amount first: neither wording was read at all.
+    expect(["Aventurine", "Yao Guang", "Natasha"].map((name) => kit(pack.info![name], name).energyPerAction)).toEqual([30, 20, 30]);
+    expect([claim("Aventurine", /^Skill regenerates \d+ Energy/), claim("Yao Guang", /^Basic ATKs regenerate \d+ Energy/), claim("Natasha", /^Regenerates \d+ Energy after using Basic ATK/)]).toEqual(Array(3).fill([["partial", "energy-action"]]));
+    // Yao Guang starts with 90 of 180 and acts at 160% SPD: 20 a turn is 190 after her fifth turn at 312.5, so her
+    // Ultimate opens the sixth, at 375. (With the generic 30 it opened the fourth, at 250.)
+    const yao = play(flat([plain("Striker", 1), fa("Yao Guang", 100, 0, { cost: pack.info!["Yao Guang"].cost, stars: 1, place: "off", maxHp: 1e9, brk: -1, profile: kit(pack.info!["Yao Guang"], "Yao Guang") })], [dummy("Wall")], 400));
+    expect(ults(yao)).toEqual([375]);
+    // Every page that states such a gain states it for the move its turn is: none is left on the generic gain beside
+    // a sentence of its own, and none states a gain for both moves.
+    let stating = 0;
+    for (const c of pack.characters) for (const place of ["on", "off"] as const) {
+      const info = pack.info![c.name];
+      if (!info) continue;
+      const m = moveSet(info, 1, place, info.cost, c.name);
+      if (!m.energyStated) continue;
+      stating++;
+      expect(Object.keys(m.energyStated), `${c.name} ${place}`).toHaveLength(1);
+      expect(m.energy, `${c.name} ${place}`).toBe(m.turnKind ? m.energyStated[m.turnKind] : m.energyStated.skill ?? m.energyStated.basic);
+      expect(m.energy, `${c.name} ${place}`).toBeGreaterThan(0);
+    }
+    expect(stating).toBeGreaterThan(15);
   });
 
   // The invented pages of this task (DAMAGE_PAGES, the pages the tests above and the seeded record fight on) are the
@@ -1967,5 +2031,113 @@ describe("every row that launches a Follow-Up ATK is read on its own, and an amo
       expect(set.unread).toEqual([{ text: HOLDER, why: uncountedHit(HOLDER) }]);
       expect(reasons("Broker", withIt, 'After the "Enforcer" attacks')[0]).toEqual(["not-played", uncountedHit(HOLDER)]);
     });
+  });
+});
+
+// Fifth review. Until it the reader searched a row once for "Skill|Basic ATK|this ability regenerates N Energy" and
+// kept the find only when "Skill" or "Basic" stood in the row's types or in the first 60 characters of its text. A
+// page that states its Follow-Up ATK's Energy before its Basic ATK's, in its Ultimate's row, has the word "Basic" end
+// past the 60th character: the Basic ATK then gave the generic 30 and the Ultimate came early (Jade: at 250 and not at
+// 312.5 Action Value).
+describe("the Energy a page states for its Skill or its Basic ATK is read sentence by sentence, wherever it stands (fifth review)", () => {
+  const FU_GAIN = "Follow-Up ATK regenerates 12 Energy.", BASIC_GAIN = "Basic ATK regenerates 15 Energy.";
+  const TALLY = "Use during action. Deals Quantum DMG equal to 90%/115%/165% of Appraiser's ATK to one designated enemy.";
+  const DEALS = "Deals Quantum DMG equal to 210%/260%/380% of Appraiser's ATK to all enemies.";
+  const SEIZURE = "Whenever another member of the squad attacks an enemy, Appraiser launches Follow-Up ATK, dealing Quantum DMG equal to 35%/45%/65% of Appraiser's ATK to all enemies. Seizure is launched no more than 1 time(s) per turn.";
+  const built = (ult: string, ...more: CwAbility[]) => page("off", [row("Tally", "Basic ATK", TALLY), row("Foreclosure", "Ultimate", ult), row("Seizure", "Talent", SEIZURE), ...more]);
+  const appraiser = built(`Use at max Energy. ${FU_GAIN} ${BASIC_GAIN} ${DEALS}`);
+  const swapped = built(`Use at max Energy. ${BASIC_GAIN} ${FU_GAIN} ${DEALS}`);
+  const apart = built(`Use at max Energy. ${DEALS}`, row("Dividend", "Talent", `${FU_GAIN} ${BASIC_GAIN}`));
+  const noBasic = built(`Use at max Energy. ${FU_GAIN} ${DEALS}`), noFu = built(`Use at max Energy. ${BASIC_GAIN} ${DEALS}`);
+  const reasonsOf = (info: CwCharInfo, start: string) => coverageOf(packOf({ Appraiser: info })).sentences.filter((x) => x.text.startsWith(start)).map((x) => [x.status, ...x.effects.map((e) => e.reason)]);
+
+  it("is the page the seeded record fights on (fixtures/cw/scenarios-stage2.ts)", () => expect(DAMAGE_PAGES.Appraiser).toEqual(appraiser));
+
+  it("the Basic ATK's gain and the Follow-Up ATK's gain are each read, in either order of their sentences and from any row", () => {
+    // The page's order is the one the old reader lost: its 60 characters end inside the word "Basic".
+    expect(appraiser.abilities![0].list[1].effect.slice(0, 60)).toMatch(/ Basi$/);
+    const read = (info: CwCharInfo) => {
+      const m = moveSet(info, 1, "off", 2, "Appraiser"), p = profile("Appraiser", info);
+      return [m.energy, m.energyMove, m.turnKind, m.followUp?.energy, p.energyPerAction,
+        compileAbilities(p, { ultMult: 1 }).filter((a) => a.path === "follow-up").flatMap((a) => a.effects.flatMap((e) => (e.kind === "energy" ? [`${e.amount} to ${e.to}`] : [])))];
+    };
+    expect([read(appraiser), read(swapped), read(apart)]).toEqual(Array(3).fill([15, "basic", "basic", 12, 15, ["12 to self"]]));
+    // Either gain without the other: the one sentence gives the one gain, and takes nothing from the other move.
+    expect(read(noBasic)).toEqual([undefined, undefined, "basic", 12, undefined, ["12 to self"]]);
+    expect(read(noFu)).toEqual([15, "basic", "basic", undefined, 15, []]);
+  });
+
+  it("each Basic ATK gives its 15 Energy and each Follow-Up ATK its 12: the Ultimate comes on the turn those fill it", () => {
+    const fights = (info: CwCharInfo) => play(flat([plain("Striker", 1), paged("Appraiser", info, 1, { energy: -50 })], [dummy("Wall")], 820));
+    const cast = (info: CwCharInfo) => fights(info).events.filter((e) => e.kind === "ultimate").map((e) => [e.t, e.from]);
+    // Striker (a0) attacks every 50, Appraiser (a1) has her turn every 100 and starts with no Energy (cost 100). Her
+    // Follow-Up ATK is launched once between two of her turns, by Striker's attack at 50, 150, 250…
+    expect(through(fights(appraiser), "a1:follow-up").filter(([t]) => Number(t) <= 320)).toEqual([[50, "e0", 35], [150, "e0", 35], [250, "e0", 35]]);
+    expect(hits(fights(appraiser), "a1", "e0", "a1:turn").filter(([t]) => t <= 320)).toEqual([[100, 90], [200, 90], [300, 90]]);
+    // Before her turn at 100 × k she has had k Follow-Up ATKs and k - 1 turns: 12k + 15(k - 1). That is 93 at 400 and
+    // 120 at 500: her first Ultimate. The 20 left and three more rounds of 27 are 101 before her turn at 800.
+    expect(cast(appraiser)).toEqual([[500, "a1"], [800, "a1"]]);
+    // The order of the two sentences changes nothing, and neither does a row of their own.
+    expect([cast(swapped), cast(apart)]).toEqual([cast(appraiser), cast(appraiser)]);
+    // Without the Basic ATK's sentence a turn gives the generic 30 (what the old reader played for the page as it
+    // is): 12k + 30(k - 1) is 138 at 400, then 38 + 2 × 42 at 600 and 22 + 2 × 42 at 800.
+    expect(cast(noBasic)).toEqual([[400, "a1"], [600, "a1"], [800, "a1"]]);
+    // Without the Follow-Up ATK's sentence its launches give nothing: 15 a turn is 105 before her turn at 800.
+    expect(cast(noFu)).toEqual([[800, "a1"]]);
+  });
+
+  it("the record claims each gain by its own sentence, and says what is not checked", () => {
+    for (const info of [appraiser, swapped, apart]) {
+      expect(recorded("Appraiser", info, "Basic ATK regenerates")).toEqual(["partial", "energy-action"]);
+      expect(recorded("Appraiser", info, "Follow-Up ATK regenerates")).toEqual(["partial", "follow-up-energy"]);
+    }
+    expect(reasonsOf(appraiser, "Basic ATK regenerates")).toEqual([["partial", "The listed gain is given with every turn. The Basic ATK it names is the turn move the page gives amounts for. Whether the move was used on that turn is not checked."]]);
+    expect(reasonsOf(appraiser, "Follow-Up ATK regenerates")).toEqual([["partial", "Each Follow-Up ATK this page launches gives its owner the listed 12 Energy."]]);
+  });
+
+  it("every wording the pages use for it is read, and a gain of another move is not", () => {
+    const of = (s: string, types = "Ultimate") => { const g = moveEnergyOf(s, types); return g ? [g.move, g.amount] : undefined; };
+    expect(["Skill regenerates 25 Energy.", "After use, Skill regenerates 25 Energy.", "Basic ATK regenerates 15 Energy.", "Basic ATKs regenerate 15 Energy.", "Regenerates 15 Energy after using Basic ATK.", "Regenerates 25 Energy after using Skill."].map((s) => of(s)))
+      .toEqual([["skill", 25], ["skill", 25], ["basic", 15], ["basic", 15], ["basic", 15], ["skill", 25]]);
+    // "This ability" is the move of its row: the Skill's in a Skill row, the Basic ATK's in a Basic ATK row, and no
+    // turn move's in any other.
+    expect(["Skill", "Skill (Change)", "Basic ATK (Change)", "Ultimate", "Talent", "Memosprite Skill", "Elation Skill"].map((types) => of("This ability regenerates 15 Energy.", types)))
+      .toEqual([["skill", 15], ["skill", 15], ["basic", 15], undefined, undefined, undefined, undefined]);
+    // Not a turn move's: a Follow-Up ATK's (read by fight/damageAbilities.ts), another kind of Skill's or Basic ATK's,
+    // a gain somebody has after a Skill, and a list by star.
+    for (const s of [FU_GAIN, "The Talent's Follow-Up ATK regenerates 12 Energy.", "Memosprite Skill regenerates 15 Energy.", "Elation Skill regenerates 15 Energy.", "Enhanced Basic ATK regenerates 15 Energy.",
+      "After an ally uses their Skill, Appraiser regenerates 15 Energy.", "Skill regenerates 10/15/25 Energy.", "Regenerates 15 Energy after using Ultimate."]) expect(of(s), s).toBeUndefined();
+  });
+
+  it("a gain stated for the move that is not the turn move is not given, and one on a page without a turn move is ASSUMED to be the turn's", () => {
+    // The page's amounts make the Skill the turn move, and the page states the Basic ATK's gain alone: the turn gives
+    // the generic 30. Alone, from no Energy: 120 before her turn at 500, then 20 + 3 × 30 before the one at 800. (With
+    // the 15 it would be one Ultimate, at 800.)
+    const skilled = page("off", [row("Audit", "Skill", TALLY), row("Foreclosure", "Ultimate", `Use at max Energy. ${BASIC_GAIN} ${DEALS}`)]);
+    const m = moveSet(skilled, 1, "off", 2, "Appraiser");
+    expect([m.turnKind, m.energyStated, m.energy, m.energyMove, profile("Appraiser", skilled).energyPerAction]).toEqual(["skill", { basic: 15 }, undefined, undefined, undefined]);
+    const cast = (info: CwCharInfo, limit: number) => play(flat([paged("Appraiser", info, 1, { energy: -50 })], [dummy("Wall")], limit)).events.filter((e) => e.kind === "ultimate").map((e) => e.t);
+    expect(cast(skilled, 820)).toEqual([500, 800]);
+    expect(reasonsOf(skilled, "Basic ATK regenerates")).toEqual([["not-played", "The page states this gain for the Basic ATK. The turn move the fight plays from the page's amounts is the Skill, so the gain is not given."]]);
+    // No amounts for a turn move, and a gain for each move: the Skill's is the turn's (ASSUMED) and the Basic ATK's is
+    // not given. 25 a turn: 100 before her turn at 500 and again before the one at 900 (30 a turn would be 500 and 800).
+    const bare = page("off", [row("Foreclosure", "Ultimate", `Use at max Energy. Skill regenerates 25 Energy. ${BASIC_GAIN} ${DEALS}`)]);
+    const b = moveSet(bare, 1, "off", 2, "Appraiser");
+    expect([b.turnKind, b.energyStated, b.energy, b.energyMove, profile("Appraiser", bare).energyPerAction]).toEqual([undefined, { skill: 25, basic: 15 }, 25, "skill", 25]);
+    expect(cast(bare, 920)).toEqual([500, 900]);
+    expect(reasonsOf(bare, "Skill regenerates")).toEqual([["partial", "The listed gain is given with every turn. The page gives no amounts for a turn move, so the Skill it names is ASSUMED to be the turn move."]]);
+    expect(reasonsOf(bare, "Basic ATK regenerates")).toEqual([["not-played", "The page states this gain for the Basic ATK. The page gives no amounts for a turn move and states a gain for the Skill as well: that one is given with every turn, and this one is not."]]);
+  });
+
+  it("an Elation page's fixed gain per attack names the Basic ATK when that is the move the other gain is stated for", () => {
+    const gain = "Regenerates a fixed 12 Energy and gains 2/5/7 Punchline after using an attack.";
+    const reason = (energyMove?: "Skill" | "Basic ATK") => readElationPage([row("Gain", "Talent", gain)], 1, { ultimate: true, followUp: false, skillEnergy: 15, ...(energyMove && { energyMove }) })!.claims.find((c) => c.claimId === "elation-attack-energy")!.reason;
+    expect(reason("Basic ATK")).toMatch(/The page also states that the Basic ATK regenerates 15 Energy: a turn move that is used gives both \(27\)/);
+    expect(reason()).toMatch(/The page also states that the Skill regenerates 15 Energy: a turn move that is used gives both \(27\)/);
+    // Through a page: the Basic ATK's gain beside the fixed gain per attack.
+    const info = page("off", [row("Tally", "Basic ATK", TALLY), row("Gain", "Talent", gain), row("Foreclosure", "Ultimate", `Use at max Energy. ${BASIC_GAIN} ${DEALS}`)]);
+    const p = profile("Appraiser", info);
+    expect([p.energyPerAction, p.energyPerAttack]).toEqual([15, 12]);
+    expect(p.elation!.claims.find((c) => c.claimId === "elation-attack-energy")!.reason).toMatch(/also states that the Basic ATK regenerates 15 Energy: a turn move that is used gives both \(27\)/);
   });
 });

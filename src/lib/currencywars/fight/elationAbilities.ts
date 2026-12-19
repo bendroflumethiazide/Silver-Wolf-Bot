@@ -228,6 +228,8 @@ export interface ElationContext {
   followUp: boolean;
   /** Energy the page states for the position's Skill ("Skill regenerates 30 Energy"), which the fight gives with each turn move that is used. */
   skillEnergy?: number;
+  /** The move that gain is stated for, when it is not the Skill ("Basic ATK regenerates 20 Energy"): the claim names it. */
+  energyMove?: "Skill" | "Basic ATK";
 }
 
 const NO_STAR = "The page lists no amount for this star, and none is made up: NOT PLAYED.";
@@ -270,7 +272,7 @@ export function readElationPage(rows: readonly CwAbility[], stars: number, has: 
         const punchline = pick(m[2], stars);
         abilities.push({ kind: "attack-gain", energy: Number(m[1]), punchline: punchline ?? 0 });
         say(text, "partial", "The fixed " + m[1] + " Energy is given after each attack of the character's own, in place of the generic gain per action. "
-          + (has.skillEnergy ? "The page also states that the Skill regenerates " + has.skillEnergy + " Energy: a turn move that is used gives both (" + (Number(m[1]) + has.skillEnergy) + "), and an Ultimate the fixed " + m[1] + " alone." : "The page states no other gain for the move.")
+          + (has.skillEnergy ? "The page also states that the " + (has.energyMove ?? "Skill") + " regenerates " + has.skillEnergy + " Energy: a turn move that is used gives both (" + (Number(m[1]) + has.skillEnergy) + "), and an Ultimate the fixed " + m[1] + " alone." : "The page states no other gain for the move.")
           + " ASSUMED: an attack is the turn move, or an Ultimate the fight plays with damage. A position that casts no Ultimate keeps no Energy.", "elation-attack-energy", "Energy");
         if (punchline === undefined) say(text, "not-played", NO_STAR, undefined, "Punchline");
         else say(text, "partial", "The listed " + punchline + " Punchline is gained after each attack of the character's own. ASSUMED: an attack is the turn move, or an Ultimate the fight plays with damage.", "elation-attack-punchline", "Punchline");

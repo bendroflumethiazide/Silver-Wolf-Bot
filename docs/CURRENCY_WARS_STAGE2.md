@@ -1994,3 +1994,50 @@ Run on 2026-12-19 on the final files: `tsc --noEmit` clean, `eslint src` clean, 
 - **A page with several Follow-Up ATKs after an Ultimate** is not on the snapshot: the reading of rows, limits and points for them is tested on invented pages only.
 - **The 110 changed views** were compared by profile, card lines and unread list, not fight by fight. No clear-rate cohort was run again.
 - **The three generated documents** were not regenerated. The dated archive in `CURRENCY_WARS_MISSING_AND_ASSUMED.txt` still lists `stackedExtra`. **The character card** was not looked at in a browser. End-to-end tests were not run.
+
+### Fifth version, after the fourth review
+
+The fourth review confirmed the five earlier points and that the 60 seeded fights replay, and made one blocking point. It was right, and it is fixed. The same reader lost the same kind of sentence on three more pages; those are fixed with it. (Tests and code comments call this version's changes "fifth review", as the earlier versions numbered theirs.)
+
+| Review point | What was wrong | What changed |
+| --- | --- | --- |
+| Jade's Basic ATK gives the generic Energy | `moves.ts` searched a row once for the Energy of the Skill or the Basic ATK and kept the find only when "Skill" or "Basic" stood in the row's types or in the first 60 characters of its text. Jade's page states her Follow-Up ATK's Energy and then her Basic ATK's in her Ultimate's row, and the word "Basic" ends past the 60th character. Since the fourth version her turn is her Basic ATK, so each turn gave the generic 30 (ASSUMED) where the page states 20, and her first Ultimate in a flat fight came at 250 Action Value. | `moveEnergyOf(sentence, types)` reads one sentence by itself, wherever it stands and whatever its row. Jade's turn gives 20 and her Follow-Up ATK 30. Her first Ultimate in the same flat fight is at 312.5. |
+
+**The reader.** A page's gain for a move of the character's own turn is read in the four wordings the snapshot has: the Skill or the Basic ATK "regenerates N Energy", the same in the plural ("Basic ATKs regenerate"), the amount first ("Regenerates N Energy after using Basic ATK"), and "this ability regenerates N Energy" in a row typed Skill or Basic ATK. A Follow-Up ATK's Energy stays with `fight/damageAbilities.ts`. A Memosprite, Elation, Assist or Enhanced version's gain and a list by star are not read (no page has one). The move set keeps what was stated per move (`energyStated`), which move the page's amounts make the turn move (`turnKind`: the Skill, or the Basic ATK of a page that lists no Skill amounts) and whose gain the turn gives (`energyMove`).
+
+- The turn gives the gain stated for the turn move. A gain stated for the other move is not given and is NOT PLAYED, with that reason. No page of the snapshot is in this case.
+- A page that gives no amounts for a turn move has not said which move the turn is. Its stated gain is given with every turn, the Skill's first. That is ASSUMED, it is what stage 1 did, and the record now says so for the five pages it applies to (Robin • Summeretto, Sunday, Aventurine, Huohuo, Tribbie; each states the Skill's gain alone).
+- No number was chosen. The generic 30 per action is as it was (ASSUMED, `fight/energy.ts`) and is used only where the page states nothing for the turn move.
+- An Elation page's claim for a fixed gain per attack names the move the other gain is stated for ("Basic ATK" where it said "Skill" for every page). No page of the snapshot has both a fixed gain per attack and a Basic ATK gain.
+
+**What changed on real pages.** The reading was compared on the snapshot before and after for every character in both positions. Four pages differ, in the Energy of the turn and in nothing else:
+
+- **Jade**: 20 Energy per turn, where the generic 30 was given. Beside a character who attacks every 50 Action Value her Ultimates are at 312.5 and 625 (the Follow-Up ATK at 400 gives its 30). Without the Basic ATK sentence they are at 250, 437.5 and 750, which is what was played before.
+- **Yao Guang**: 20 Energy per turn, where the generic 30 was given. Her page uses the plural, which was never read. Her first Ultimate in a flat fight is at 375. With the generic 30 it comes at 250 (worked out by hand; the old fight was not replayed).
+- **Natasha** and **Aventurine** (Off-Field): the 30 their pages state, which is what the generic gain happens to be. No fight of theirs changes. Natasha's wording puts the amount first and was never read. Aventurine's Skill sentence stands behind his Follow-Up ATK's, as Jade's does.
+
+**Coverage counts.** Offline unchanged: 3 / 27 / 18 / 0. Snapshot at one star: 10 / 439 / 622 / 112 before, 10 / 443 / 618 / 112 after. At four stars: 8 / 427 / 636 / 112 before, 8 / 431 / 632 / 112 after. Four sentences went from NOT PLAYED to partly played: the one that states the turn move's Energy on each of the four pages above. All 16 sentences with this claim have a new reason. It was "The listed gain applies per turn, without checking the actual move type." Eleven now say that the move named is the turn move the page gives amounts for and that its use on each turn is not checked. Five say that the page gives no amounts for a turn move and that the move named is ASSUMED to be the turn move. The claim stays partly played: for a kit without Elation abilities or a fixed gain per attack, the gain is given with every turn, also one on which the move was not used.
+
+**Tests.** No test was changed in what it expects, except the count of fixture pages with one sentence removed (87 became 96 with the new fixture page; the 124 typed sentences are as they were).
+
+- `cw-fight-sentences.test.ts`, seven new tests on the invented page `Appraiser`, whose Ultimate row has the two sentences in Jade's order and with the same lengths, so the 60th character falls inside "Basic" (asserted). Read in either order and from a row of their own: 15 for the turn, 12 for the Follow-Up ATK. In a flat fight from no Energy, beside an attacker twice as fast, the Ultimate is cast at 500 and 800 (12k + 15(k - 1) before her turn at 100 × k). Without the Basic ATK sentence it is cast at 400, 600 and 800, and without the Follow-Up ATK sentence at 800 alone. The record's claim and reason for each sentence. Every wording, and eight sentences that are not a turn move's gain. A gain for the move that is not the turn move, and a page with no turn move that states both. The Elation claim's wording.
+- `cw-fight-sentences.test.ts`, one new test with `CW_PACK`: Jade's row is found by a few words, the position of "Basic" around the 60th character is asserted, and the fights above are played on her page, on the page with the two sentences swapped, and on the page without either. Aventurine, Yao Guang and Natasha by reading, claim and (Yao Guang) the time of the first Ultimate. Every page that states such a gain states it for one move, and its turn gives it.
+- `cw-report-oracle.test.ts`, one new test and a reading of its own (`checkMoveEnergy`): the Ultimate's cost, the Energy at the start and the two gains are restated there, and the ledger is kept from the events alone. An Ultimate with less than its cost is refused, and so is a turn move with the cost in the ledger and no cast. It accepts the new fight (8 turns, 8 Follow-Up ATKs, Ultimates at 500 and 800) and refuses it read with 30 per turn, read with nothing for a Follow-Up ATK, and three altered copies (the first Ultimate left out, the first Ultimate a turn early, two Follow-Up ATKs taken out).
+
+With `moves.ts`, `coverage.ts`, `elation.ts` and `fight/elationAbilities.ts` put back to the commit before, nine tests fail: six of the seven new ones (the seventh only compares the fixture page with the test's), the snapshot test, the seeded record, and the oracle's test, which refuses the old fight's Ultimate at 400 with 93 Energy.
+
+**Fixture sentences.** The invented page was held against the snapshot by the provenance test, which passes with it: its two Energy sentences state 12 and 15, which no page states for these moves.
+
+**`golden-stage2.json`** was rewritten with `CW_GOLDEN_UPDATE=1`: 60 fights became 61. The 60 are identical to the commit before, compared fight by fight. Added: `s2-damage-move-energy`, the invented Off-Field page `Appraiser` behind an attacker twice as fast, in a flat fight from no Energy against two enemies. Reason: the review's point had no seeded fight, and no fixture page stated a Basic ATK's Energy. `baseline-2.0.1.json`, `golden-fights.json` and `clear-rates-stage1.json` are untouched.
+
+### Verification of the fifth version
+
+Run on 2026-12-19 on the final files: `tsc --noEmit` clean, `eslint src` clean, 49 test files, 898 tests passed, 21 skipped (the ones that need the snapshot), none failed. With `CW_PACK` set to the local snapshot all 49 files passed: 920 passed, 1 skipped (the recorder).
+
+### Not checked, and open points of the fifth version
+
+- **The gain is still the turn's, not the move's**, for a kit without Elation abilities or a fixed gain per attack: a turn on which nobody is left to attack gives it too. This is the stage 1 behaviour the engine's comment names, and it was not changed here.
+- **Yao Guang's second Energy sentence** (a gain after "Aha Instant" ends) is NOT PLAYED, as before.
+- **Kit sizes** of the four pages were not compared before and after. No clear-rate cohort was run again. The seeded fights and the clear-rate records use the offline fixture, which has none of the four sentences, and are unchanged.
+- **The three generated documents** were not regenerated, as in the versions before. Their list of reasons still has the old sentence for this claim. A trial run of the generator on the snapshot added 377 lines and removed 222 across the three files, from every task since they were last written, and was put back.
+- **The character card** does not show the Energy a turn gives, before or after this version. It was not looked at in a browser. End-to-end tests were not run.

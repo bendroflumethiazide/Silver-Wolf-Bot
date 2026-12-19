@@ -242,7 +242,7 @@ export function elationPageOf(info: CwCharInfo | null | undefined, name: string,
   const energy = abilityCard(info, place, cost)?.energy;
   const mv = moveSet(info, stars, place, cost, name);
   const ultimate = energy !== 0 && (energyCostOf(energy) !== undefined || !!mv.ult);
-  const page = group ? readElationPage(group.list, stars, { ultimate, followUp: !!mv.followUp, ...(mv.energy && { skillEnergy: mv.energy }) }) : undefined;
+  const page = group ? readElationPage(group.list, stars, { ultimate, followUp: !!mv.followUp, ...(mv.energy && { skillEnergy: mv.energy, ...(mv.energyMove === "basic" && { energyMove: "Basic ATK" as const }) }) }) : undefined;
   byKey.set(key, page);
   return page;
 }

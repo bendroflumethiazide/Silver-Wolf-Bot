@@ -114,6 +114,13 @@ export const DAMAGE_PAGES: Record<string, CwCharInfo> = {
   // Added with the fourth review: two rows that each launch a Follow-Up ATK after an ally's Ultimate. Each is an
   // ability of its own, with its row's amount and its row's count per character. Only the first row has a sentence
   // that gives the count back with the owner's Ultimate (the points that sentence names are counted by nothing).
+  // Added with the fifth review: a page that states the Energy of its Follow-Up ATK and then the Energy of its Basic
+  // ATK, both in its Ultimate's row. Each gain is its own move's, wherever its sentence stands in the row.
+  Appraiser: dpage("off", [
+    drow("Tally", "Basic ATK", "Use during action. Deals Quantum DMG equal to 90%/115%/165% of Appraiser's ATK to one designated enemy."),
+    drow("Foreclosure", "Ultimate", "Use at max Energy. Follow-Up ATK regenerates 12 Energy. Basic ATK regenerates 15 Energy. Deals Quantum DMG equal to 210%/260%/380% of Appraiser's ATK to all enemies."),
+    drow("Seizure", "Talent", "Whenever another member of the squad attacks an enemy, Appraiser launches Follow-Up ATK, dealing Quantum DMG equal to 35%/45%/65% of Appraiser's ATK to all enemies. Seizure is launched no more than 1 time(s) per turn."),
+  ]),
   Bombardier: dpage("off", [
     drow("Overture", "Ultimate", "Use at max Energy. Deals Fire DMG equal to 180%/225%/324% of Bombardier's ATK to all enemies."),
     drow("Salvo", "Talent", 'After on-field ally characters use Ultimate, Bombardier launches Follow-Up ATK, dealing Fire DMG equal to 12.0%/16.0%/24.0% of Bombardier\'s Max HP to all enemies. This effect triggers up to 2 time(s) per character. After Bombardier uses Ultimate, resets the trigger count for on-field ally characters and gains 2/3/4 "Shells."'),
@@ -352,6 +359,11 @@ export const STAGE2_CASES: Stage2Case[] = [
   { name: "s2-damage-two-ultimate-follow-ups", seed: "cw3:s2:damage-two-ultimate-follow-ups",
     about: "an invented Off-Field page with two rows that each launch a Follow-Up ATK after an On-Field character's Ultimate, behind a character who casts four Ultimates, in a flat fight: each row's Follow-Up ATK is an attack of its own through its own effect, for its own row's amount at every enemy; the first row's is launched twice per character and again after its owner's own Ultimate, as its row says; the second row's three times per character and never again, because no sentence of its row gives the count back",
     input: fight([own("Caster", 100, { ult: { cost: 100, aoe: false } }, { maxHp: 1e9, brk: -1, energy: 350 }), clause("Bombardier", 1, 100, { maxHp: 1e9, brk: -1 })], [fe("Big", 1e9, { atk: 1, spd: 10 }), fe("Small", 9e8, { atk: 1, spd: 10 })], { flat: true, limit: 450 }) },
+  // ---- Added with the fifth review of task 8: the Energy a page states for its Basic ATK is the turn's, wherever
+  // its sentence stands in its row. A flat fight, with its Energy worked out again by the oracle.
+  { name: "s2-damage-move-energy", seed: "cw3:s2:damage-move-energy",
+    about: "an invented Off-Field page that states the Energy of its Follow-Up ATK and then the Energy of its Basic ATK, both in its Ultimate's row, behind an attacker twice as fast, in a flat fight from no Energy: each Basic ATK gives its owner the 15 Energy the page states and each Follow-Up ATK the 12, and the Ultimate is cast on the turns those fill its cost of 100 (at 500 and at 800), not on the turns the generic gain per action would (400, 600 and 800)",
+    input: fight([fa("Striker", 100, 1, { maxHp: 1e9, brk: -1 }), clause("Appraiser", 1, 100, { maxHp: 1e9, brk: -1, energy: -50 })], [fe("Wall", 1e9, { atk: 1, spd: 10 }), fe("Post", 9e8, { atk: 1, spd: 10 })], { flat: true, limit: 820 }) },
 ];
 
 /** Whether CW_GOLDEN_UPDATE asks for the record to be written: only the documented value "1" does. */

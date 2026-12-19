@@ -9,7 +9,7 @@ import { elationClaimFor } from "./fight/elationAbilities";
 import { heightOnly, KIT_ASSUMED, kitEffect, teamReading, type KitLine } from "./kits";
 import type { Profile } from "./engine";
 import { profileOf, shapeDropped, shapePlayed, typicalKitReason, typicalMoves } from "./profiles";
-import { BONDMATE_STAT, COUNTER_FALLBACK, counterRuleAt, moveSet, readHits, limitOfUses, unplayableHit, type MoveSet } from "./moves";
+import { BONDMATE_STAT, COUNTER_FALLBACK, counterRuleAt, moveEnergyOf, moveSet, readHits, limitOfUses, unplayableHit, type MoveSet } from "./moves";
 import { fieldOf, type CwAbility } from "./parse";
 import { effectCoverage, type EffectCoverage } from "./run";
 import { RULE_INFO } from "./rules";
@@ -231,8 +231,18 @@ function assess(c: Context): Assessment {
   const refused = unplayableHit(clause);
   if (refused && !readHits(clause, stars).some(r => r.hits.length)) return absent(refused);
   if (/^Use (?:at|during|when)\b/i.test(text)) return { status: "description", reason: "Usage note for the following ability." };
-  if (moves.energy !== undefined && text.includes("regenerates " + moves.energy + " Energy"))
-    return partial("The listed gain applies per turn, without checking the actual move type.", "energy-action");
+  // The Energy the page states for the Skill or the Basic ATK (moves.ts moveEnergyOf): the turn's gain when that move
+  // is the turn move, and nothing when the page's amounts make the other move the turn move.
+  const gain = moveEnergyOf(text, types);
+  if (gain && moves.energyStated?.[gain.move] === gain.amount) {
+    const said = gain.move === "skill" ? "Skill" : "Basic ATK";
+    const other = gain.move === "skill" ? "Basic ATK" : "Skill";
+    if (moves.energyMove !== gain.move)
+      return absent("The page states this gain for the " + said + ". " + (moves.turnKind ? "The turn move the fight plays from the page's amounts is the " + other + ", so the gain is not given."
+        : "The page gives no amounts for a turn move and states a gain for the " + other + " as well: that one is given with every turn, and this one is not."));
+    if (moves.turnKind) return partial("The listed gain is given with every turn. The " + said + " it names is the turn move the page gives amounts for. Whether the move was used on that turn is not checked.", "energy-action");
+    return partial("The listed gain is given with every turn. The page gives no amounts for a turn move, so the " + said + " it names is ASSUMED to be the turn move.", "energy-action");
+  }
   if (moves.spdMult && /(?:acts|takes action) at [\d%./]+ SPD/i.test(clause))
     return partial("The turn interval uses this speed with the ASSUMED base SPD.", "turn-speed");
 

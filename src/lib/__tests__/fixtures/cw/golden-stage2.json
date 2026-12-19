@@ -61,7 +61,8 @@
   "s2-damage-two-follow-ups | lost | cleared 0% | end 450 of 450 | kills 0 | falls 0 | events 60 | a0:turn ×9 = 900, a1:turn ×9 = 900, a2:follow-up ×14 = 700, a2:follow-up:2 ×5 = 200, a2:turn ×4 = 360",
   "s2-damage-shutdown-ultimate | lost | cleared 0% | end 650 of 650 | kills 0 | falls 0 | events 40 | a0:turn ×6 = 600, a1:turn ×6 = 1200, a1:ultimate ×2 = 606",
   "s2-damage-zone-dot-page | lost | cleared 5.1% | end 650 of 650 | kills 0 | falls 0 | events 68 | a0:break ×1 = 174, a0:dot ×6 = 2532, a0:turn ×6 = 1956, a1:break ×2 = 273, a1:dot ×8 = 1104, a1:turn ×6 = 1855, a1:ultimate ×2 = 1281",
-  "s2-damage-two-ultimate-follow-ups | lost | cleared 0% | end 450 of 450 | kills 0 | falls 0 | events 32 | a0:turn ×4 = 400, a0:ultimate ×4 = 1200, a1:follow-up ×3 = 158, a1:follow-up:2 ×3 = 79, a1:turn ×4 = 400, a1:ultimate ×1 = 360"
+  "s2-damage-two-ultimate-follow-ups | lost | cleared 0% | end 450 of 450 | kills 0 | falls 0 | events 32 | a0:turn ×4 = 400, a0:ultimate ×4 = 1200, a1:follow-up ×3 = 158, a1:follow-up:2 ×3 = 79, a1:turn ×4 = 400, a1:ultimate ×1 = 360",
+  "s2-damage-move-energy | lost | cleared 0% | end 820 of 820 | kills 0 | falls 0 | events 49 | a0:turn ×16 = 1600, a1:follow-up ×8 = 560, a1:turn ×8 = 720, a1:ultimate ×2 = 840"
  ],
  "fights": [
   {
@@ -10864,6 +10865,147 @@
    ],
    "name": "s2-damage-two-ultimate-follow-ups",
    "seed": "cw3:s2:damage-two-ultimate-follow-ups"
+  },
+  {
+   "about": "an invented Off-Field page that states the Energy of its Follow-Up ATK and then the Energy of its Basic ATK, both in its Ultimate's row, behind an attacker twice as fast, in a flat fight from no Energy: each Basic ATK gives its owner the 15 Energy the page states and each Follow-Up ATK the 12, and the Ultimate is cast on the turns those fill its cost of 100 (at 500 and at 800), not on the turns the generic gain per action would (400, 600 and 800)",
+   "fight": {
+    "avLeft": 0,
+    "breaks": 0,
+    "cleared": 0.0000019578947368421052,
+    "dealt": [
+     1600,
+     2120
+    ],
+    "effects": [
+     {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
+     {"id":"a0:break","owner":"a0","path":"break","source":"Weakness Break"},
+     {"id":"a0:overkill","owner":"a0","path":"overkill","source":"overkill carried to the next enemy"},
+     {"id":"a1:turn","owner":"a1","path":"turn","source":"turn move"},
+     {"id":"a1:ultimate","owner":"a1","path":"ultimate","source":"Ultimate"},
+     {"id":"a1:follow-up","owner":"a1","path":"follow-up","source":"Follow-Up ATK"},
+     {"id":"a1:break","owner":"a1","path":"break","source":"Weakness Break"},
+     {"id":"a1:overkill","owner":"a1","path":"overkill","source":"overkill carried to the next enemy"},
+     {"id":"e0:enemy","owner":"e0","path":"enemy","source":"attack"},
+     {"id":"e1:enemy","owner":"e1","path":"enemy","source":"attack"}
+    ],
+    "end": 820,
+    "events": [
+     {"amount":100,"attack":1,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":0,"t":50,"to":"e1"},
+     {"amount":35,"attack":2,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":1,"t":50,"text":"Appraiser: Follow-Up ATK","to":"e0"},
+     {"amount":35,"attack":2,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":2,"t":50,"to":"e1"},
+     {"amount":100,"attack":3,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":3,"t":100,"to":"e1"},
+     {"amount":90,"attack":4,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":4,"t":100,"to":"e1"},
+     {"amount":100,"attack":5,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":5,"t":150,"to":"e1"},
+     {"amount":35,"attack":6,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":6,"t":150,"text":"Appraiser: Follow-Up ATK","to":"e0"},
+     {"amount":35,"attack":6,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":7,"t":150,"to":"e1"},
+     {"amount":100,"attack":7,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":8,"t":200,"to":"e1"},
+     {"amount":90,"attack":8,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":9,"t":200,"to":"e1"},
+     {"amount":100,"attack":9,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":10,"t":250,"to":"e1"},
+     {"amount":35,"attack":10,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":11,"t":250,"text":"Appraiser: Follow-Up ATK","to":"e0"},
+     {"amount":35,"attack":10,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":12,"t":250,"to":"e1"},
+     {"amount":100,"attack":11,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":13,"t":300,"to":"e1"},
+     {"amount":90,"attack":12,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":14,"t":300,"to":"e1"},
+     {"amount":100,"attack":13,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":15,"t":350,"to":"e1"},
+     {"amount":35,"attack":14,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":16,"t":350,"text":"Appraiser: Follow-Up ATK","to":"e0"},
+     {"amount":35,"attack":14,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":17,"t":350,"to":"e1"},
+     {"amount":100,"attack":15,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":18,"t":400,"to":"e1"},
+     {"amount":90,"attack":16,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":19,"t":400,"to":"e1"},
+     {"amount":100,"attack":17,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":20,"t":450,"to":"e1"},
+     {"amount":35,"attack":18,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":21,"t":450,"text":"Appraiser: Follow-Up ATK","to":"e0"},
+     {"amount":35,"attack":18,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":22,"t":450,"to":"e1"},
+     {"amount":100,"attack":19,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":23,"t":500,"to":"e1"},
+     {"from":"a1","kind":"ultimate","seq":24,"t":500,"text":"Appraiser: Ultimate"},
+     {"amount":210,"attack":20,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":25,"t":500,"to":"e0"},
+     {"amount":210,"attack":20,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":26,"t":500,"to":"e1"},
+     {"amount":90,"attack":21,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":27,"t":500,"to":"e1"},
+     {"amount":1,"attack":22,"effect":"e0:enemy","from":"e0","kind":"hit","seq":28,"t":500,"to":"a0"},
+     {"amount":1,"attack":23,"effect":"e1:enemy","from":"e1","kind":"hit","seq":29,"t":500,"to":"a0"},
+     {"amount":100,"attack":24,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":30,"t":550,"to":"e1"},
+     {"amount":35,"attack":25,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":31,"t":550,"text":"Appraiser: Follow-Up ATK","to":"e0"},
+     {"amount":35,"attack":25,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":32,"t":550,"to":"e1"},
+     {"amount":100,"attack":26,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":33,"t":600,"to":"e1"},
+     {"amount":90,"attack":27,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":34,"t":600,"to":"e1"},
+     {"amount":100,"attack":28,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":35,"t":650,"to":"e1"},
+     {"amount":35,"attack":29,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":36,"t":650,"text":"Appraiser: Follow-Up ATK","to":"e0"},
+     {"amount":35,"attack":29,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":37,"t":650,"to":"e1"},
+     {"amount":100,"attack":30,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":38,"t":700,"to":"e1"},
+     {"amount":90,"attack":31,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":39,"t":700,"to":"e1"},
+     {"amount":100,"attack":32,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":40,"t":750,"to":"e1"},
+     {"amount":35,"attack":33,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":41,"t":750,"text":"Appraiser: Follow-Up ATK","to":"e0"},
+     {"amount":35,"attack":33,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":42,"t":750,"to":"e1"},
+     {"amount":100,"attack":34,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":43,"t":800,"to":"e1"},
+     {"from":"a1","kind":"ultimate","seq":44,"t":800,"text":"Appraiser: Ultimate"},
+     {"amount":210,"attack":35,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":45,"t":800,"to":"e0"},
+     {"amount":210,"attack":35,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":46,"t":800,"to":"e1"},
+     {"amount":90,"attack":36,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":47,"t":800,"to":"e1"},
+     {"kind":"end","seq":48,"t":820,"text":"Out of Action Value"}
+    ],
+    "falls": 0,
+    "kills": 0,
+    "limit": 820,
+    "penalties": [],
+    "penalty": 0,
+    "squadHpHits": 0,
+    "turns": [
+     {"id":"a0","t":50},
+     {"id":"a0","t":100},
+     {"id":"a1","t":100},
+     {"id":"a0","t":150},
+     {"id":"a0","t":200},
+     {"id":"a1","t":200},
+     {"id":"a0","t":250},
+     {"id":"a0","t":300},
+     {"id":"a1","t":300},
+     {"id":"a0","t":350},
+     {"id":"a0","t":400},
+     {"id":"a1","t":400},
+     {"id":"a0","t":450},
+     {"id":"a0","t":500},
+     {"id":"a1","t":500},
+     {"id":"e0","t":500},
+     {"id":"e1","t":500},
+     {"id":"a0","t":550},
+     {"id":"a0","t":600},
+     {"id":"a1","t":600},
+     {"id":"a0","t":650},
+     {"id":"a0","t":700},
+     {"id":"a1","t":700},
+     {"id":"a0","t":750},
+     {"id":"a0","t":800},
+     {"id":"a1","t":800}
+    ],
+    "ultimates": 2,
+    "units": [
+     {"cost":3,"id":"a0","idle":false,"maxHp":1000000000,"name":"Striker","place":"on","side":"ally","stars":2},
+     {"cost":2,"id":"a1","idle":false,"maxHp":1000000000,"name":"Appraiser","place":"off","side":"ally","stars":1},
+     {"id":"e0","maxHp":1000000000,"name":"Wall","side":"enemy","wave":1},
+     {"id":"e1","maxHp":900000000,"name":"Post","side":"enemy","wave":1}
+    ],
+    "won": false
+   },
+   "input": {
+    "allies": [
+     {"brk":-1,"cost":3,"hit":100,"lucky":0,"luckyDmg":0,"maxHp":1000000000,"mit":0,"name":"Striker","place":"on","spd":1,"stars":2},
+     {"brk":-1,"cost":2,"energy":-50,"hit":100,"lucky":0,"luckyDmg":0,"maxHp":1000000000,"mit":0,"name":"Appraiser","place":"off","profile":{"energyPerAction":15,"moves":{"followUp":{"cap":1,"energy":12,"every":1,"hits":[{"count":1,"mult":0.35,"raw":0.35,"stat":"ATK","target":"all"}],"ownTurn":false},"turn":[{"count":1,"mult":0.9,"raw":0.9,"stat":"ATK","target":"one"}],"ult":[{"count":1,"mult":2.1,"raw":2.1,"stat":"ATK","target":"all"}]},"ult":{"aoe":true,"cost":100}},"spd":0,"stars":1}
+    ],
+    "boss": false,
+    "enemies": [
+     {"atk":1,"hp":1000000000,"name":"Wall","spd":10,"wave":1},
+     {"atk":1,"hp":900000000,"name":"Post","spd":10,"wave":1}
+    ],
+    "flat": true,
+    "limit": 820,
+    "reviveCost": 15
+   },
+   "kits": [
+    {
+     "name": "Appraiser",
+     "place": "off",
+     "summary": ["each turn: 90% to one enemy","Ultimate at 100 Energy: 210% to all enemies","Follow-Up ATK (up to 1 between own turns): 35% to all enemies, then 12 Energy for its owner"]
+    }
+   ],
+   "name": "s2-damage-move-energy",
+   "seed": "cw3:s2:damage-move-energy"
   }
  ]
 }

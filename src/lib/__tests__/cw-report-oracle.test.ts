@@ -1419,6 +1419,45 @@ function checkClauses(label: string, input: Stage2Record["input"], tl: Timeline)
   return out;
 }
 
+/**
+ * The Energy a page states for its holder's own moves, from the events alone (task 8, fifth review). The facts are
+ * restated here from the invented page and the fight's input, not read from the profile: the Ultimate's cost, the
+ * Energy at the start, what one turn move gives and what one Follow-Up ATK gives. The holder is Off-Field and no
+ * enemy acts in the fight, so nothing else gives Energy.
+ * - Each attack through the holder's turn effect gives the turn move's gain, and each attack through a Follow-Up ATK
+ *   effect of theirs the Follow-Up ATK's, once per attack whatever the number of enemies hit.
+ * - The Ultimate is cast at the start of the first turn on which the ledger has reached its cost, and on no other: a
+ *   cast with less is refused, and so is a turn move with the cost in the ledger and no cast at its time.
+ */
+interface MoveEnergyFacts { holder: string; cost: number; start: number; turn: number; followUp: number }
+const MOVE_ENERGY: Record<string, MoveEnergyFacts> = {
+  // The page: "Basic ATK regenerates 15 Energy", "Follow-Up ATK regenerates 12 Energy", an Ultimate at 100 Energy.
+  // The input takes the half of the cost a character starts with away again (energy: -50).
+  "s2-damage-move-energy": { holder: "Appraiser", cost: 100, start: 0, turn: 15, followUp: 12 },
+};
+function checkMoveEnergy(label: string, tl: Timeline, f: MoveEnergyFacts) {
+  const id = tl.units.find((u) => u.name === f.holder)!.id;
+  const out = { turns: 0, followUps: 0, ultimates: [] as number[] };
+  const seen = new Set<number>();
+  let energy = f.start, castAt: number | null = null;
+  for (const e of tl.events) {
+    if (e.from !== id) continue;
+    if (e.kind === "ultimate") {
+      expect(energy, `${label}: ${f.holder} casts with ${energy} Energy of ${f.cost} at ${e.t}`).toBeGreaterThanOrEqual(f.cost);
+      energy -= f.cost; castAt = e.t; out.ultimates.push(e.t);
+      continue;
+    }
+    if (e.kind !== "hit" || e.attack === undefined || seen.has(e.attack)) continue;
+    seen.add(e.attack);
+    if (e.effect === `${id}:turn`) {
+      if (energy >= f.cost && castAt !== e.t) expect.fail(`${label}: ${f.holder} has ${energy} Energy of ${f.cost} at ${e.t} and casts no Ultimate`);
+      energy += f.turn; out.turns++;
+    } else if (e.effect?.startsWith(`${id}:follow-up`)) { energy += f.followUp; out.followUps++; }
+    else if (e.effect !== `${id}:ultimate`) expect.fail(`${label}: ${f.holder} attacks through "${e.effect}" at seq ${e.seq}: not covered by this reading`);
+  }
+  return out;
+}
+
 describe("Counters against an independent reading of the events (stage 2)", () => {
   const fights = buildStage2();
   const copy = (name: string) => structuredClone(fights.find((r) => r.name === name)!.fight) as Timeline;
@@ -1831,6 +1870,39 @@ describe("Counters against an independent reading of the events (stage 2)", () =
       "s2-damage-two-ultimate-follow-ups": { ...none, afterUltimate: 6 },
     });
     expect(seen).toEqual({ marks: 12, charged: 3, afterUltimate: 11, rockets: 12, zone: 9, bursts: 8, trueDmg: 8, tallies: 12, stacks: 7, counters: 14, rowCounters: 21, rowFollowUps: 19, cut: 6 });
+  });
+
+  it("the Energy a page states for its Basic ATK and for its Follow-Up ATK is what fills its Ultimate, and nothing else does (task 8, fifth review)", () => {
+    const name = "s2-damage-move-energy", facts = MOVE_ENERGY[name];
+    // Every seeded fight with such facts is read; this is the one.
+    expect(Object.keys(MOVE_ENERGY).filter((k) => fights.some((r) => r.name === k))).toEqual([name]);
+    // Eight turns of her own (100 to 800), a Follow-Up ATK between each two of them and one before the first (50 to
+    // 750). Before her turn at 100 × k: 12k + 15(k - 1), which is 93 at 400 and 120 at 500. Then 20 + 3 × 27 at 800.
+    expect(checkMoveEnergy(name, whole(name).fight, facts)).toEqual({ turns: 8, followUps: 8, ultimates: [500, 800] });
+    // The record is not the fight of the generic 30 Energy per action, which the page's Basic ATK gave until the
+    // review (its sentence stands behind the Follow-Up ATK's in the Ultimate's row): 138 before her turn at 400.
+    expect(() => checkMoveEnergy(name, whole(name).fight, { ...facts, turn: 30 })).toThrow(/Appraiser has 138 Energy of 100 at 400 and casts no Ultimate/);
+    // Nor the fight of a Follow-Up ATK that gives nothing: four turns of 15 before the cast at 500.
+    expect(() => checkMoveEnergy(name, whole(name).fight, { ...facts, followUp: 0 })).toThrow(/Appraiser casts with 60 Energy of 100 at 500/);
+    // An altered record: the first Ultimate left out (its cast and its hits).
+    const none = whole(name);
+    none.fight.events = none.fight.events.filter((e) => !(e.t === 500 && e.from === "a1" && (e.kind === "ultimate" || e.effect === "a1:ultimate")));
+    expect(() => checkMoveEnergy(name, none.fight, facts)).toThrow(/Appraiser has 120 Energy of 100 at 500 and casts no Ultimate/);
+    // An altered record: the first Ultimate a turn early, before her turn move at 400.
+    const early = whole(name);
+    const isCast = (e: Timeline["events"][number]) => e.t === 500 && e.from === "a1" && (e.kind === "ultimate" || e.effect === "a1:ultimate");
+    const moved = early.fight.events.filter(isCast).map((e) => ({ ...e, t: 400 }));
+    expect(moved.map((e) => e.kind)).toEqual(["ultimate", "hit", "hit"]);
+    const rest = early.fight.events.filter((e) => !isCast(e));
+    const at = rest.findIndex((e) => e.t === 400 && e.effect === "a1:turn");
+    early.fight.events = [...rest.slice(0, at), ...moved, ...rest.slice(at)];
+    expect(() => checkMoveEnergy(name, early.fight, facts)).toThrow(/Appraiser casts with 93 Energy of 100 at 400/);
+    // An altered record: a Follow-Up ATK of hers taken out before the first Ultimate, twice. 120 - 24 is 96.
+    const fewer = whole(name);
+    const gone = new Set(fewer.fight.events.filter((e) => e.effect === "a1:follow-up" && e.t < 200).map((e) => e.attack));
+    expect(gone.size).toBe(2);
+    fewer.fight.events = fewer.fight.events.filter((e) => !gone.has(e.attack));
+    expect(() => checkMoveEnergy(name, fewer.fight, facts)).toThrow(/Appraiser casts with 96 Energy of 100 at 500/);
   });
 
   it("refuses a record whose mark, points, Follow-Up ATK, Zone hit, DoT, True DMG, tally or stack is not what the events before it give (task 8)", () => {
