@@ -1,0 +1,432 @@
+/**
+ * Damage clauses of a character page that the move reader (moves.ts) cannot place: a hit sized from another hit's
+ * multiplier, a multiplier by the equipment worn, DoTs that deal damage at once, a Follow-Up ATK with a trigger of its
+ * own (an ally's Ultimate, an attack on a marked enemy), points that are counted and spent, a Zone's Additional DMG,
+ * and damage from a tally the fight keeps (HP lost, DMG recorded).
+ *
+ * Each is read from whole sentences of one position at one star, in the wording the 4.7 pages use, and becomes plain
+ * data: abilities for the fight's dispatcher (fight/abilityTypes.ts), effects added to the turn move or the Ultimate,
+ * a mark, a multiplier or a record for the profile. Nothing here names a character: a page with the same sentences
+ * gets the same abilities. A form whose parts are not all on the page gives nothing and says why.
+ *
+ * VERIFIED (HSR Wiki, Version 4.7 character pages): every amount, count, cap and condition read here.
+ * ASSUMED: the readings in DAMAGE_ASSUMED, each named in the claim of the sentence it is used for.
+ * NOT PLAYED: what the sentences ask for beyond that; `claims` says so per sentence, for the coverage record.
+ */
+import type { AbilityDef, AbilityEffect } from "./abilityTypes";
+import type { Hit, MoveSet, Stat } from "../moves";
+
+export const DAMAGE_ASSUMED = {
+  /**
+   * "…additionally deals 1 instance of Additional DMG equal to 120% of the Skill's DMG multiplier to the enemy
+   * target": the Skill it stands in names no single target (all enemies, then random ones). The instance goes to the
+   * move's main target, which for every move in this simulator is the weakest enemy when the move is used.
+   */
+  skillExtraTarget: "the move's main target: the weakest enemy when the Skill is used",
+  /**
+   * "When other allies in the squad are equipped with 1/2/3 or more pieces of equipment, they deal DMG equal to
+   * 105%/110%/120% of the original DMG": every instance of DMG of every other character, DoT included, by the pieces
+   * that character wears. A summon or helper wears nothing and is not multiplied.
+   */
+  gear: "every instance of DMG of every other character, DoT included; summons and helpers wear nothing",
+  /**
+   * "If the enemy target is in a DoT state, all the DoTs they currently take will instantly deal DMG equal to 150% of
+   * the original DMG": "the original DMG" is one tick of that DoT. The DoTs are the ones the fight keeps (one per
+   * attack that applied one), on every enemy standing after the Ultimate's hits, the one this Ultimate's own attack
+   * applies included (the page lists the burst after the damage). Each deals as its own owner's DoT under the attack
+   * that applied it, and keeps its turns.
+   */
+  dotBurst: "one tick of each DoT the fight keeps on each enemy standing after the Ultimate's hits, as its own owner's DoT; turns unchanged",
+  /**
+   * "After … attacks" / "is attacked by …": an attack is a character's turn move, or an Ultimate that deals damage
+   * (fight/abilities.ts, the "ally-attack" trigger). Follow-Up ATKs, Counters, DoT and the attacks of summons and
+   * helpers are not counted, as for every Follow-Up ATK the fight plays.
+   */
+  attack: "a character's turn move or damaging Ultimate; Follow-Up ATKs, Counters, DoT and summons' attacks are not counted",
+  /** A mark no enemy has goes to the first enemy of the wave's line-up among those tied for the lowest HP or the highest Max HP. */
+  markTie: "the first in the wave's line-up",
+  /**
+   * "While the Zone lasts": the page gives the Zone no duration in this position. It lasts from the Ultimate that
+   * activates it to the end of the fight (the same reading as a state without a duration, TEAM_ASSUMED.noDuration).
+   * "The target that has the highest HP among the hit targets": current HP, among the enemies the attack reached that
+   * still stand, chosen again for each instance. The Ultimate that activates the Zone counts as an attack itself.
+   */
+  zone: "from the Ultimate that activates it to the end of the fight; the highest current HP among the hit enemies still standing, per instance",
+  /** "Consumes HP equal to 20% of Max HP": that amount, and never the last point of HP (the page does not say what happens with less). */
+  hpCost: "never the last point of HP",
+  /**
+   * "The tally of X's HP loss in the current battle": the HP enemy attacks, strike-backs and burns take from the
+   * character after Shields, and the HP their own abilities consume; never more than they had. A revive is not a loss.
+   */
+  hpLoss: "HP taken by enemies after Shields and HP consumed by own abilities, never more than was left",
+  /**
+   * "Will record …% of the non-True DMG dealt by ally squad": every instance of DMG an ally, a summon or a helper
+   * deals, as applied (so nothing past the enemy's HP: "Overflow DMG will not be recorded"). True DMG, and carried
+   * overkill, are amounts the fight deals as they are, and are not recorded.
+   */
+  record: "every instance of DMG by an ally, a summon or a helper, as applied; True DMG and carried overkill are not recorded",
+  /** "Up to 1 time(s) per turn … resets at the start of X's turn": the uses come back with the owner's own turn (fight/abilities.ts). */
+  perTurn: "the owner's own turn gives the use back",
+} as const;
+
+/** "X% of Max HP" as a multiple of the same % of ATK: moves.ts MOVES_ASSUMED.statRatio, kept in step by a test. */
+export const DAMAGE_STAT_RATIO: Record<Stat, number> = { ATK: 1, HP: 2.2, DEF: 1.2 };
+
+export interface DamageClaim { status: "partial" | "not-played"; reason: string; claimId?: string }
+export interface DamagePage {
+  /** Abilities of their own (a Follow-Up ATK with its page's trigger, points gained, a Zone's Additional DMG). */
+  abilities: AbilityDef[];
+  /** Added to the turn move after its hits. */
+  turnAfter?: AbilityEffect[];
+  /** Around the Ultimate's hits, in the page's order; `ultPlay` stands in for the hits themselves. */
+  ultBefore?: AbilityEffect[]; ultPlay?: AbilityEffect[]; ultAfter?: AbilityEffect[];
+  marks?: Record<string, "lowest-hp" | "highest-max-hp">;
+  gear?: { others?: number[]; own?: number[] };
+  record?: { mark: string; marked: number; others: number };
+  /** The page's Follow-Up ATK is played by `abilities`, with the trigger the page states: the move reader's selected one is not compiled. */
+  ownsFollowUp?: boolean;
+  /** What is played, in words, for the character card. */
+  notes: string[];
+  /** Per sentence of the page (as abilities.ts sentencesOf splits them): what is played of it, or why nothing is. */
+  claims: Record<string, DamageClaim>;
+}
+export interface DamageRow { name: string; types: string[]; effect: string }
+
+const NUM = String.raw`(\d[\d,.]*%(?:\s*\/+\s*\d[\d,.]*%)*)`;
+const COUNT = String.raw`(\d+(?:\/\d+)*)`;
+const STAT = String.raw`(ATK|Max HP|DEF)`;
+const Q = String.raw`"([^"]+?)[.,]?"`;
+const rx = (src: string) => new RegExp(src);
+const sentencesOf = (effect: string): string[] => effect.split(/(?<=[.!])\s+|(?<=[.!]["”])\s+(?=[A-Z"“])|\n/).map((x) => x.trim()).filter(Boolean);
+/** The value of a list by star ("18/24/30", "9.0%/11.2%/16.2%"); a star past the list keeps its last value. */
+const at = (list: string, stars: number) => { const v = list.replace(/,/g, "").split(/\/+/).map((x) => parseFloat(x)).filter((x) => Number.isFinite(x)); return v[Math.min(stars, v.length) - 1] ?? 0; };
+const pct = (list: string, stars: number) => at(list, stars) / 100;
+const statOf = (word: string): Stat => (/HP/.test(word) ? "HP" : /DEF/.test(word) ? "DEF" : "ATK");
+const hit = (raw: number, stat: Stat, target: Hit["target"], count = 1): Hit => ({ mult: raw * DAMAGE_STAT_RATIO[stat], target, count, stat, raw });
+const kindOf = (types: string[]) => { const t = types.join(" "); return /Ultimate/i.test(t) ? "ultimate" : /Skill/i.test(t) ? "skill" : /Basic ATK/i.test(t) ? "basic" : "other"; };
+const pctText = (x: number) => `${Math.round(x * 1000) / 10}%`;
+
+const F = {
+  skillExtra: rx(String.raw`^When using Skill, additionally deals (\d+) instance(?:\(s\)|s)? of Additional DMG equal to (\d[\d.]*)% of the Skill's DMG multiplier to the enemy target\.$`),
+  gearOwn: rx(String.raw`^When equipped with 1\/2\/3 or more pieces of equipment, [^.]*?Follow-Up ATK deals DMG equal to ${NUM} of the original DMG\.$`),
+  gearOthers: rx(String.raw`^When other allies in the squad are equipped with 1\/2\/3 or more pieces of equipment, they deal DMG equal to ${NUM} of the original DMG\.$`),
+  dotBurst: rx(String.raw`^If the enemy target is in a DoT state, all the DoTs they currently take will instantly deal DMG equal to ${NUM} of the original DMG\.$`),
+  // An ally's Ultimate launches a Follow-Up ATK, a number of times per character; points gained, kept and spent on it.
+  ultFollowUp: rx(String.raw`^After (other )?on-field ally characters use Ultimate, [^,.]+ launches Follow-Up ATK, dealing \w+ DMG equal to ${NUM} of [^.]*?${STAT} to all enemies\.$`),
+  perCharacter: rx(String.raw`^This effect triggers up to (\d+) time(?:\(s\)|s)? per character\.$`),
+  ultResets: rx(String.raw`^After [^,.]+ uses Ultimate, resets the trigger count for (?:other )?on-field ally characters and gains ${COUNT} ${Q}$`),
+  deferred: /^If the target is defeated before the Follow-Up ATK is launched, then launches the Follow-Up ATK against new enemy targets entering the battlefield\.$/,
+  pointPerAttack: rx(String.raw`^After any target in the ally squad attacks, [^,.]+ gains (\d+) ${Q},? up to a max of ${COUNT}\.$`),
+  pointsAtEntry: rx(String.raw`^When entering combat, [^,.]+ gains ${COUNT} ${Q}$`),
+  spendsAll: rx(String.raw`^When using the Talent's Follow-Up ATK, consumes all ${Q}$`),
+  perPoints: rx(String.raw`^For every (\d+) ${Q} consumed, fires (\d+) extra Rocket, dealing \w+ DMG equal to ${NUM} of [^.]*?${STAT} to one random enemy\.$`),
+  zoneOn: /^Activates a Zone and deals\b/,
+  zoneHits: rx(String.raw`^After the enemy is hit by an ally squad member's attack, for every 1 target hit, deals 1 instance of \w+ Additional DMG equal to ${NUM} of [^.]*?${STAT} to the target that has the highest HP among the hit targets\.$`),
+  followUpEnergy: /^(?:The Talent's )?Follow-Up ATK (?:regenerates|gains) (\d+) Energy\.$/,
+  // A mark one enemy has, a Charge spent on a Follow-Up ATK at it, and an enhanced one after the Ultimate.
+  markBySkill: rx(String.raw`^Makes one designated enemy become the ${Q} and deals\b`),
+  markLowest: rx(String.raw`^When there is no ${Q} on the field, [^,.]+ immediately makes the enemy target with the lowest HP on the field become the ${Q}$`),
+  markLatest: rx(String.raw`^The ${Q} state only takes effect on the most recent(?:ly applied)? target\.$`),
+  markExtra: rx(String.raw`^If the target is already the ${Q},? additionally deals \w+ DMG equal to ${NUM} of [^.]*?${STAT} to it\.$`),
+  stackExtra: rx(String.raw`^Whenever ${Q} reaches \d+ stack\(s\) or more, consumes \d+ stack\(s\) of "[^"]+" to additionally deal 1 instance of \w+ DMG equal to ${NUM} of [^.]*?${STAT} to all enemy targets, until\b`),
+  charge: /^[^,.]+ starts with (\d+) Charge, up to a max of (\d+)\.$/,
+  markFollowUp: rx(String.raw`^After ${Q} is attacked by an on-field ally target, [^,.]+ regenerates a fixed amount of (\d+) Energy, then consumes (\d+) Charge to launch a Follow-Up ATK against ${Q},? dealing \w+ DMG equal to ${NUM} of [^.]*?${STAT}\.$`),
+  enhanced: rx(String.raw`^If this Follow-Up ATK is enhanced, it does not consume Charge, deals \w+ DMG equal to ${NUM} of [^.]*?${STAT} to all enemy targets, and additionally deals (\d+) instance of \w+ DMG equal to ${NUM} of [^.]*?${STAT} to all enemies at the end\.$`),
+  ultEnhanced: /^Then, immediately launches 1 instance of enhanced Talent's Follow-Up ATK against them, and [^,.]+ gains (\d+) Charge\.$/,
+  // Damage from the tally of the character's own HP loss.
+  lossMain: rx(String.raw`^(?:Consumes HP equal to (\d+)% of Max HP, d|D)eals \w+ DMG to one enemy equal to ${NUM} of [^.]*?Max HP plus ${NUM} of the tally of [^.]*?HP loss in the current battle\.$`),
+  lossAdjacent: rx(String.raw`^At the same time, deals \w+ DMG to adjacent targets equal to ${NUM} of [^.]*?Max HP plus ${NUM} of the tally of [^.]*?HP loss in the current battle\.$`),
+  lossCap: rx(String.raw`^The tally of [^.]*?HP loss in the current battle is capped at ${NUM} of [^.]*?Max HP\.$`),
+  lossReset: /^This value will be reset and re-accumulated after (?:his|her|their) Ultimate has been used\.$/,
+  lowHpUse: /^Use when HP is below 1% of Max HP\.$/,
+  // A mark by Max HP, a Follow-Up ATK when it is attacked, a record of the squad's damage and True DMG from it.
+  markHighest: rx(String.raw`^When [^,.]+ uses Skill or when there are no enemy targets in the ${Q} state on the field, [^,.]+ immediately causes one enemy target with the highest Max HP on the field to become the ${Q}$`),
+  markByUlt: rx(String.raw`^When [^,.]+ uses (?:her|his|their) Ultimate, (?:she|he|they) causes? the primary target of (?:her|his|their) Ultimate to become ${Q}$`),
+  patronFollowUp: rx(String.raw`^After the ${Q} gets attacked by other members of the ally squad, [^,.]+ immediately launches Follow-Up ATK against all enemies, dealing \w+ DMG equal to ${NUM} of [^.]*?${STAT}\.$`),
+  perTurn: /^This effect can trigger up to (\d+) time(?:\(s\)|s)? per turn, and this trigger count resets at the start of [^.]*?turn\.$/,
+  records: rx(String.raw`^[^,.]+ will record ${NUM} of the non-True DMG dealt by ally squad to the ${Q},? and ${NUM} of the non-True DMG dealt by ally squad to enemy targets other than the ${Q}$`),
+  noOverflow: /^Overflow DMG will not be recorded\.$/,
+  recordReset: /^After using Ultimate, resets the recorded value to 0\.$/,
+  ultMain: rx(String.raw`^Deals \w+ DMG equal to ${NUM} of [^.]*?${STAT} to one designated enemy\.$`),
+  tallyMain: /^Then, deals True DMG equal to (\d[\d.]*)% of the current tally kept by Talent to the one designated enemy\.$/,
+  tallyAll: rx(String.raw`^Moreover, deals \w+ DMG equal to ${NUM} of [^.]*?${STAT} alongside True DMG equal to (\d[\d.]*)% of the current tally kept by Talent to all enemies\.$`),
+  tallyEven: /^And this True DMG is distributed evenly among all targets of this ability\.$/,
+} as const;
+
+interface Found { row: DamageRow; text: string; m: RegExpExecArray }
+/**
+ * The damage clauses of one position's rows at one star. `moves` is the move reader's result for the same rows: it is
+ * changed in place where a clause replaces what the reader made of a sentence (a hit added to the Skill, an Ultimate
+ * read here, the Follow-Up ATK this file plays with its own trigger). `hasUlt`: the position's card lists an Energy
+ * cost, so an Ultimate is cast.
+ */
+export function readDamagePage(rows: readonly DamageRow[], stars: number, moves: MoveSet, hasUlt: boolean): DamagePage | undefined {
+  const all = rows.filter((r) => !/^Summon\b/i.test(r.types.join(" ")) && !/^Takes effect only when the "Summon" Bond is active/i.test(r.effect.trim()))
+    .flatMap((row) => sentencesOf(row.effect).map((text) => ({ row, text })));
+  const find = (form: RegExp, row?: DamageRow): Found | undefined => { for (const s of all) { if (row && s.row !== row) continue; const m = form.exec(s.text); if (m) return { ...s, m }; } return undefined; };
+  const out: DamagePage = { abilities: [], notes: [], claims: {} };
+  // A sentence with a claim is no longer one "no move uses": played, it leaves the reader's list; not played, the
+  // list gives this reader's reason for it.
+  const claim = (f: { text: string } | undefined | null, status: DamageClaim["status"], reason: string, claimId?: string) => {
+    if (!f) return;
+    out.claims[f.text] = { status, reason, ...(claimId && { claimId }) };
+    moves.unread = status === "partial" ? moves.unread.filter((u) => u.text !== f.text) : moves.unread.map((u) => (u.text === f.text ? { ...u, why: reason } : u));
+  };
+  const read = (...texts: (Found | undefined | null)[]) => { const gone = new Set(texts.map((f) => f?.text)); moves.unread = moves.unread.filter((u) => !gone.has(u.text)); };
+  const skillTurn = (row: DamageRow) => moves.from.turn && moves.moves.filter((x) => x.kind === "skill").length === 1 && moves.moves.some((x) => x.kind === "skill" && x.name === row.name);
+  const ultRow = (row: DamageRow) => kindOf(row.types) === "ultimate";
+  const energyOf = () => { const f = find(F.followUpEnergy); return f ? { f, effect: { kind: "energy" as const, amount: Number(f.m[1]), to: "self" as const } } : undefined; };
+
+  // ---- "When using Skill, additionally deals 1 instance of Additional DMG equal to 120% of the Skill's DMG multiplier".
+  const extra = find(F.skillExtra);
+  if (extra) {
+    const skill = moves.moves.find((x) => x.kind === "skill" && x.name === extra.row.name);
+    const one = skill && skill.hits.length > 0 && skill.hits.every((h) => h.raw === skill.hits[0].raw && h.stat === skill.hits[0].stat) ? skill.hits[0] : undefined;
+    if (one && skillTurn(extra.row) && moves.turn) {
+      const share = Number(extra.m[2]) / 100;
+      moves.turn = [...moves.turn, hit(one.raw * share, one.stat, "one", Number(extra.m[1]))];
+      read(extra);
+      claim(extra, "partial", `After the Skill's hits, ${extra.m[1]} instance of ${extra.m[2]}% of the multiplier the Skill lists for this star (${pctText(one.raw)}), in the Skill's own attack. ASSUMED target (the Skill names none): ${DAMAGE_ASSUMED.skillExtraTarget}.`, "skill-multiplier-extra");
+    } else claim(extra, "not-played", !skill || !skillTurn(extra.row) ? "The Skill it adds to is not the move this position is played with." : "The Skill lists more than one multiplier, and the page does not say which one this is a share of.");
+  }
+
+  // ---- "When (other allies are) equipped with 1/2/3 or more pieces of equipment…".
+  const others = find(F.gearOthers), own = find(F.gearOwn);
+  if (others) {
+    const list = others.m[1].replace(/,/g, "").split(/\/+/).map((x) => parseFloat(x) / 100);
+    if (list.length === 3 && list.every((x) => x > 0)) {
+      const words = list.map((x) => Math.round(x * 100) + "%").join(" / ");
+      out.gear = { ...out.gear, others: list };
+      out.notes.push(`other characters deal ${words} of their DMG with 1 / 2 / 3 or more pieces of equipment`);
+      claim(others, "partial", `Every other character deals ${words} of their DMG while they wear 1 / 2 / 3 or more pieces of equipment, read from the equipment each wears in the fight. The three values are the three thresholds, at every star. ASSUMED: ${DAMAGE_ASSUMED.gear}.`, "gear-threshold");
+    } else claim(others, "not-played", "The sentence does not list one value for each of the three thresholds.");
+  }
+  if (own) {
+    const list = own.m[1].replace(/,/g, "").split(/\/+/).map((x) => parseFloat(x) / 100);
+    if (list.length === 3 && list.every((x) => x > 0)) {
+      const words = list.map((x) => Math.round(x * 100) + "%").join(" / ");
+      out.gear = { ...out.gear, own: list };
+      out.notes.push(`own Follow-Up ATK deals ${words} with 1 / 2 / 3 or more pieces of equipment`);
+      claim(own, "partial", `Every Follow-Up ATK the fight launches for the owner deals ${words} of its DMG while the owner wears 1 / 2 / 3 or more pieces of equipment. The three values are the three thresholds, at every star.`
+        + (moves.from.followUp ? "" : " ASSUMED: the page lists no amounts for a Follow-Up ATK, so the one that is multiplied is the kit reader's generic Follow-Up ATK (an ASSUMED share after an ASSUMED number of ally attacks). NOT PLAYED for the Counters the page lists: no Currency Wars source says that a Counter is a Follow-Up ATK."), "gear-threshold");
+    } else claim(own, "not-played", "The sentence does not list one value for each of the three thresholds.");
+  }
+
+  // ---- "…all the DoTs they currently take will instantly deal DMG equal to 150% of the original DMG."
+  const burst = find(F.dotBurst);
+  if (burst) {
+    if (ultRow(burst.row) && hasUlt) {
+      const share = pct(burst.m[1], stars);
+      out.ultAfter = [...(out.ultAfter ?? []), { kind: "dot-burst", share }];
+      out.notes.push(`after the Ultimate's hits: every DoT on every enemy deals ${pctText(share)} of a tick at once`);
+      read(burst);
+      claim(burst, "partial", `After the Ultimate's hits, every DoT on every enemy standing deals ${pctText(share)} of one of its ticks at once, as the DoT of the character who applied it and under the attack that applied it; its remaining turns are unchanged. ASSUMED: ${DAMAGE_ASSUMED.dotBurst}.`, "dot-burst");
+    } else claim(burst, "not-played", "It belongs to an Ultimate, and this position casts none with an Energy cost.");
+  }
+
+  // ---- A Follow-Up ATK after an ally's Ultimate, with points ("Rocket Components") gained, kept and spent on it.
+  const fu = find(F.ultFollowUp);
+  if (fu) {
+    const per = find(F.perCharacter, fu.row), resets = find(F.ultResets, fu.row), late = find(F.deferred, fu.row);
+    const gain = find(F.pointPerAttack), start = find(F.pointsAtEntry), spends = find(F.spendsAll), rockets = find(F.perPoints);
+    const stat = statOf(fu.m[3]);
+    const hits: Hit[] = [hit(pct(fu.m[2], stars), stat, "all")];
+    const name = gain?.m[2] ?? start?.m[2] ?? spends?.m[1];
+    const counted = !!name && !!spends && spends.m[1] === name && !!rockets && rockets.m[2] === name;
+    if (counted) hits.push({ ...hit(pct(rockets!.m[4], stars), statOf(rockets!.m[5]), "random"), per: { resource: name!, every: Number(rockets!.m[1]), mode: "spent", each: Number(rockets!.m[3]), separate: true } });
+    const energy = energyOf();
+    const max = gain ? at(gain.m[3], stars) : undefined;
+    out.abilities.push({
+      id: "follow-up", source: "Follow-Up ATK", path: "follow-up", trigger: { on: "ally-ultimate", scope: "others", count: 1 }, conditions: [{ kind: "actor-place", place: "on" }],
+      target: { main: "weakest", fallback: "weakest" }, ...(per && { caps: { perActor: Number(per.m[1]) } }), ...(counted && { spends: name }),
+      effects: [{ kind: "hits", hits }, ...(energy ? [energy.effect] : [])],
+    });
+    if (name && start) out.abilities.push({ id: "points:entry", source: `"${name}" when entering combat`, trigger: { on: "entry", scope: "self", count: 1 }, once: true, effects: [{ kind: "resource", name, amount: at(start.m[1], stars), ...(max !== undefined && { max }) }] });
+    if (name && gain) out.abilities.push({ id: "points:attack", source: `"${name}" after the squad's attacks`, trigger: { on: "ally-attack", scope: "squad", count: 1 }, effects: [{ kind: "resource", name, amount: Number(gain.m[1]), max }] });
+    if (name && resets && resets.m[2] === name) out.ultAfter = [...(out.ultAfter ?? []), { kind: "resource", name, amount: at(resets.m[1], stars), ...(max !== undefined && { max }) }];
+    out.ownsFollowUp = true;
+    const who = fu.m[1] ? "another On-Field character" : "an On-Field character";
+    out.notes.push(`Follow-Up ATK after ${who}'s Ultimate${per ? ` (${per.m[1]} per character until their own Ultimate)` : ""}: ${pctText(hits[0].raw)} ${stat === "HP" ? "Max HP " : ""}to all enemies${counted ? `, then one ${pctText(hits[1].raw)} hit on a random enemy per ${rockets!.m[1]} "${name}" used up` : ""}`);
+    read(fu, rockets, spends);
+    claim(fu, "partial", `Launched after each Ultimate ${who} casts (a character, in that position), with or without damage, at every enemy for the listed amount. ASSUMED: a Max HP amount is sized like every Max HP hit of this simulator (moves.ts MOVES_ASSUMED.statRatio).`, "ultimate-follow-up");
+    claim(per, "partial", `Each character's Ultimates launch it at most ${per?.m[1]} time(s); the count is kept per character and comes back only with the owner's own Ultimate.`, "ultimate-follow-up-limit");
+    if (resets) claim(resets, "partial", name && resets.m[2] === name
+      ? `After each Ultimate of the owner the counts per character start again and the listed ${at(resets.m[1], stars)} "${name}" are gained${max !== undefined ? `, never more than the ${max} the page allows` : ""}.`
+      : "After each Ultimate of the owner the counts per character start again. The points the sentence gives are NOT PLAYED: the page's other sentences do not count them.", "ultimate-follow-up-reset");
+    claim(late, "not-played", "A Follow-Up ATK that finds no enemy standing is not launched and is not kept for the next wave: the fight has no launch that waits for a target.");
+    if (gain) claim(gain, "partial", `After each attack by the squad the owner gains the listed ${gain.m[1]} "${name}", never more than the ${max} listed for this star. ASSUMED: ${DAMAGE_ASSUMED.attack}.`, "points-attack");
+    if (start) claim(start, "partial", `Gained once when the fight starts: the listed ${at(start.m[1], stars)} "${name}"${max !== undefined ? `, never more than ${max}` : ""}.`, "points-entry");
+    if (spends) claim(spends, counted ? "partial" : "not-played", counted ? `Every "${name}" held is used up when the Follow-Up ATK is launched.` : "The page's other sentences do not say what the points are spent on.", counted ? "points-spend" : undefined);
+    if (rockets) claim(rockets, counted ? "partial" : "not-played", counted
+      ? `For every ${rockets.m[1]} "${name}" the Follow-Up ATK uses up, ${rockets.m[3]} more hit of the listed amount lands on a random enemy, each chosen on its own, in the same attack after the hit on all enemies. A point left over is used up without a hit.`
+      : "The points it counts are not ones the page's other sentences give and spend.", counted ? "points-hits" : undefined);
+    if (energy) claim(energy.f, "partial", `Each Follow-Up ATK this page launches gives its owner the listed ${energy.f.m[1]} Energy.`, "follow-up-energy");
+  }
+
+  // ---- A Zone's Additional DMG after the squad's attacks.
+  const zone = find(F.zoneHits);
+  if (zone) {
+    const on = find(F.zoneOn, zone.row);
+    if (on && ultRow(zone.row) && hasUlt) {
+      const raw = pct(zone.m[1], stars), stat = statOf(zone.m[2]);
+      // The move reader put the instance in the Ultimate's own hits: it is the Zone's, after attacks, and not a hit of the cast.
+      if (moves.ult) moves.ult = moves.ult.filter((h) => !(h.raw === raw && h.stat === stat && h.target !== "all"));
+      out.ultBefore = [...(out.ultBefore ?? []), { kind: "resource", name: "Zone", amount: 1, max: 1 }];
+      out.abilities.push({
+        id: "zone", source: "Zone Additional DMG", path: "additional", trigger: { on: "ally-attack", scope: "squad", count: 1 }, conditions: [{ kind: "resource", name: "Zone", min: 1 }],
+        effects: [{ kind: "struck-hits", hit: hit(raw, stat, "one") }],
+      });
+      out.notes.push(`Zone (from the first Ultimate on): after each attack by the squad, one ${pctText(raw)} ${stat === "HP" ? "Max HP " : ""}hit per enemy it reached, on the one with the most HP among them`);
+      read(zone);
+      claim(zone, "partial", `Once the Ultimate has activated the Zone: after each attack by the squad, one instance of the listed amount per enemy that attack reached, each on the enemy with the most HP among them, as Additional DMG of its own (no Follow-Up ATK). ASSUMED: ${DAMAGE_ASSUMED.zone}. ASSUMED: ${DAMAGE_ASSUMED.attack}.`, "zone-additional");
+    } else claim(zone, "not-played", "The Zone is activated by an Ultimate, and this position casts none with an Energy cost.");
+  }
+
+  // ---- A mark ("Bait"), a Charge spent on a Follow-Up ATK at it, an enhanced one after the Ultimate.
+  const baitFu = find(F.markFollowUp);
+  if (baitFu && baitFu.m[1] === baitFu.m[4]) {
+    const mark = baitFu.m[1];
+    const bySkill = find(F.markBySkill), lowest = find(F.markLowest), latest = find(F.markLatest), charge = find(F.charge, baitFu.row);
+    const enhanced = find(F.enhanced, baitFu.row), ultEnh = find(F.ultEnhanced);
+    const already = find(F.markExtra), stacks = find(F.stackExtra);
+    // "If the target is already the "Bait," additionally deals…": the Skill's second hit, when its target had the mark
+    // before this Skill. The move reader played it for an ASSUMED share of the Skills (MOVES_ASSUMED.conditional).
+    if (already && already.m[1] === mark && lowest && skillTurn(already.row) && moves.turn) {
+      const raw = pct(already.m[2], stars), st = statOf(already.m[3]);
+      const k = moves.turn.findIndex((h, i) => i > 0 && h.raw === raw && h.stat === st && h.target === "one");
+      if (k > 0) {
+        moves.turn = moves.turn.map((h, i) => (i === k ? { ...hit(raw, st, "one"), ifMark: mark } : h));
+        claim(already, "partial", `The Skill's further hit of the listed amount, dealt when the enemy the Skill attacks had the "${mark}" before this Skill, and not otherwise. ASSUMED: the Skill's target is the weakest enemy, as for every move of this simulator.`, "mark-extra");
+      }
+    }
+    // 'Whenever "Gluttony" reaches 4 stack(s) or more, consumes 4 stack(s) … to additionally deal 1 instance…': stacks
+    // the fight does not count. The move reader had put the instance in every Ultimate.
+    if (stacks && ultRow(stacks.row)) {
+      const raw = pct(stacks.m[2], stars), st = statOf(stacks.m[3]);
+      if (moves.ult) moves.ult = moves.ult.filter((h, i) => !(i > 0 && h.raw === raw && h.stat === st && h.target === "all"));
+      claim(stacks, "not-played", `"${stacks.m[1]}" is not counted: the fight keeps no such stacks, so the instances they pay for are never dealt.`);
+    }
+    const energy = energyOf();
+    const stat = statOf(baitFu.m[6]);
+    const cost = Number(baitFu.m[3]);
+    const cond: AbilityDef["conditions"] = [{ kind: "actor-place", place: "on" }, { kind: "struck", mark }];
+    if (lowest && lowest.m[1] === mark) out.marks = { ...out.marks, [mark]: "lowest-hp" };
+    if (bySkill && bySkill.m[1] === mark && skillTurn(bySkill.row)) out.turnAfter = [...(out.turnAfter ?? []), { kind: "mark", name: mark, on: "aimed" }];
+    if (charge) out.abilities.push({ id: "charge:start", source: "Charge at the start", trigger: { on: "fight-start", scope: "self", count: 1 }, once: true, effects: [{ kind: "resource", name: "Charge", amount: Number(charge.m[1]), max: Number(charge.m[2]) }] });
+    out.abilities.push({ id: "mark:energy", source: `Energy when the "${mark}" is attacked`, trigger: { on: "ally-attack", scope: "squad", count: 1 }, conditions: cond, effects: [{ kind: "energy", amount: Number(baitFu.m[2]), to: "self" }] });
+    if (charge) out.abilities.push({
+      id: "follow-up", source: "Follow-Up ATK", path: "follow-up", trigger: { on: "ally-attack", scope: "squad", count: 1 }, conditions: cond, spend: { name: "Charge", amount: cost },
+      target: { main: "mark", fallback: "none", mark }, effects: [{ kind: "hits", hits: [hit(pct(baitFu.m[5], stars), stat, "one")] }, ...(energy ? [energy.effect] : [])],
+    });
+    const viaUlt = !!enhanced && !!ultEnh && hasUlt && ultRow(ultEnh.row);
+    if (viaUlt) {
+      const hits = [hit(pct(enhanced!.m[1], stars), statOf(enhanced!.m[2]), "all"), hit(pct(enhanced!.m[4], stars), statOf(enhanced!.m[5]), "all", Number(enhanced!.m[3]))];
+      out.abilities.push({ id: "follow-up:enhanced", source: "enhanced Follow-Up ATK", path: "follow-up", trigger: { on: "ally-ultimate", scope: "self", count: 1 }, target: { main: "weakest", fallback: "weakest" }, effects: [{ kind: "hits", hits }, ...(energy ? [energy.effect] : [])] });
+      if (charge) out.ultAfter = [...(out.ultAfter ?? []), { kind: "resource", name: "Charge", amount: Number(ultEnh!.m[1]), max: Number(charge.m[2]) }];
+    }
+    out.ownsFollowUp = true;
+    out.notes.push(`Follow-Up ATK at the "${mark}" after an On-Field character's attack reaches it, for ${cost} Charge${charge ? ` (starts with ${charge.m[1]}, at most ${charge.m[2]})` : ""}: ${pctText(pct(baitFu.m[5], stars))} to that enemy${viaUlt ? "; after each Ultimate an enhanced one on all enemies, twice, for no Charge" : ""}`);
+    read(baitFu, enhanced);
+    claim(baitFu, charge ? "partial" : "not-played", charge
+      ? `After an On-Field character's attack reaches the enemy that has the "${mark}": the owner gains the listed ${baitFu.m[2]} Energy, then uses ${cost} Charge, if they have it, to launch a Follow-Up ATK of the listed amount at the enemy that has the "${mark}" then. ASSUMED: ${DAMAGE_ASSUMED.attack}.`
+      : "The page gives no sentence on the Charge this Follow-Up ATK starts with, so it is never launched.", charge ? "mark-follow-up" : undefined);
+    if (charge) claim(charge, "partial", `The owner starts each fight with the listed ${charge.m[1]} Charge and never holds more than ${charge.m[2]}.`, "charge");
+    if (lowest) claim(lowest, "partial", `Whenever no enemy on the field has the "${mark}" (at the start, when its holder is defeated, when a wave arrives) the enemy with the lowest HP gets it at once. ASSUMED tie: ${DAMAGE_ASSUMED.markTie}.`, "mark");
+    if (latest) claim(latest, "partial", `One enemy has the "${mark}" at a time: giving it to another takes it from the one before.`, "mark");
+    if (enhanced) claim(enhanced, viaUlt ? "partial" : "not-played", viaUlt
+      ? "Played as the enhanced Follow-Up ATK the Ultimate launches: the first listed amount to every enemy, then the listed further instance to every enemy, for no Charge. NOT PLAYED: any other way a Follow-Up ATK becomes enhanced."
+      : "Nothing the fight plays makes a Follow-Up ATK enhanced in this position.", viaUlt ? "enhanced-follow-up" : undefined);
+    if (ultEnh) claim(ultEnh, viaUlt ? "partial" : "not-played", viaUlt
+      ? `After the Ultimate's own hits: the listed ${ultEnh.m[1]} Charge${charge ? ` (never more than ${charge.m[2]} held)` : ""}, then one enhanced Follow-Up ATK as an attack of its own. ASSUMED order: the Charge is given with the Ultimate, before the Follow-Up ATK, which uses none.`
+      : "This position casts no Ultimate with an Energy cost.", viaUlt ? "enhanced-follow-up" : undefined);
+    if (energy) claim(energy.f, "partial", `Each Follow-Up ATK this page launches gives its owner the listed ${energy.f.m[1]} Energy.`, "follow-up-energy");
+  }
+
+  // ---- An Ultimate sized from Max HP plus the tally of the character's own HP loss.
+  const lossMain = find(F.lossMain);
+  if (lossMain) {
+    const adj = find(F.lossAdjacent, lossMain.row), cap = find(F.lossCap, lossMain.row), reset = find(F.lossReset, lossMain.row);
+    const needs = find(F.lowHpUse, lossMain.row);
+    if (ultRow(lossMain.row) && hasUlt && cap && reset && !needs) {
+      const top = pct(cap.m[1], stars), R = DAMAGE_STAT_RATIO.HP;
+      const hits: Hit[] = [{ ...hit(pct(lossMain.m[2], stars), "HP", "one"), plus: { tally: "hp-loss", mult: pct(lossMain.m[3], stars) * R, raw: pct(lossMain.m[3], stars), cap: top } }];
+      if (adj) hits.push({ ...hit(pct(adj.m[1], stars), "HP", "adjacent"), plus: { tally: "hp-loss", mult: pct(adj.m[2], stars) * R, raw: pct(adj.m[2], stars), cap: top } });
+      moves.ult = hits; moves.from.ult = true;
+      if (lossMain.m[1]) out.ultBefore = [...(out.ultBefore ?? []), { kind: "hp-cost", share: Number(lossMain.m[1]) / 100, of: "max" }];
+      out.ultAfter = [...(out.ultAfter ?? []), { kind: "reset", tally: "hp-loss" }];
+      out.notes.push(`the Ultimate adds a share of the HP lost since the last one (counted up to ${pctText(top)} of Max HP)${lossMain.m[1] ? ` and costs ${lossMain.m[1]}% of Max HP` : ""}`);
+      read(lossMain, adj, cap, reset);
+      const how = `ASSUMED tally: ${DAMAGE_ASSUMED.hpLoss}.`;
+      claim(lossMain, "partial", `${lossMain.m[1] ? `The Ultimate first consumes the listed ${lossMain.m[1]}% of Max HP (ASSUMED: ${DAMAGE_ASSUMED.hpCost}), which counts toward the tally. ` : ""}It then deals the listed share of Max HP plus the listed share of the HP lost since the last Ultimate to its main target. ${how} ASSUMED: a Max HP amount is sized like every Max HP hit of this simulator, and the main target is the weakest enemy.`, "hp-loss-tally");
+      if (adj) claim(adj, "partial", `The enemies beside the main target take the listed share of Max HP plus the listed share of the same tally, in the same attack. ${how}`, "hp-loss-tally");
+      claim(cap, "partial", `The tally counts for no more than the listed ${pctText(top)} of Max HP when the Ultimate is sized.`, "hp-loss-tally");
+      claim(reset, "partial", "The tally starts again from zero once the Ultimate's hits have been dealt.", "hp-loss-tally");
+    } else {
+      const why = needs || !hasUlt ? "This position's Ultimate has no Energy cost: the page uses it when HP falls below 1% of Max HP, a moment the fight does not have (a killing blow revives the character at full HP). The Ultimate is not cast, so its damage from the HP-loss tally is not dealt."
+        : "The page does not give both the tally's cap and its reset, so the tally cannot be played as stated.";
+      for (const f of [lossMain, adj, cap, reset]) claim(f, "not-played", why);
+    }
+  }
+
+  // ---- A mark by Max HP ("Patron"), a Follow-Up ATK when it is attacked, a record of the squad's damage and True DMG from it.
+  const records = find(F.records);
+  if (records && records.m[2] === records.m[4]) {
+    const mark = records.m[2];
+    const highest = find(F.markHighest), byUlt = find(F.markByUlt), latest = find(F.markLatest);
+    const pfu = find(F.patronFollowUp), perTurn = pfu && find(F.perTurn, pfu.row);
+    const noOver = find(F.noOverflow, records.row), recReset = find(F.recordReset, records.row);
+    const tallyMain = find(F.tallyMain), tallyAll = find(F.tallyAll), even = tallyAll && find(F.tallyEven, tallyAll.row);
+    const ultMain = tallyMain && find(F.ultMain, tallyMain.row);
+    const energy = energyOf();
+    const marked = !!highest && highest.m[1] === mark;
+    if (marked) {
+      out.marks = { ...out.marks, [mark]: "highest-max-hp" };
+      // "When X uses Skill … immediately causes one enemy target with the highest Max HP on the field to become the Patron."
+      if (moves.from.turn && moves.moves.some((x) => x.kind === "skill")) out.turnAfter = [...(out.turnAfter ?? []), { kind: "mark", name: mark, on: "highest-max-hp" }];
+      claim(highest, "partial", `Whenever no enemy on the field has the "${mark}", and after each Skill of the owner, the enemy with the highest Max HP gets it. ASSUMED tie: ${DAMAGE_ASSUMED.markTie}.`, "mark");
+      if (latest) claim(latest, "partial", `One enemy has the "${mark}" at a time: giving it to another takes it from the one before.`, "mark");
+    }
+    const playsUlt = marked && hasUlt && !!tallyMain && !!tallyAll && !!even && !!ultMain && !!recReset && ultRow(tallyMain.row) && tallyAll.row === tallyMain.row;
+    const idle = "Nothing the fight plays for this position deals damage from the record.";
+    if (playsUlt) {
+      const rec = { mark, marked: pct(records.m[1], stars), others: pct(records.m[3], stars) };
+      out.record = rec;
+      const first = hit(pct(ultMain!.m[1], stars), statOf(ultMain!.m[2]), "one"), wide = hit(pct(tallyAll!.m[1], stars), statOf(tallyAll!.m[2]), "all");
+      moves.ult = [first, wide]; moves.from.ult = true;
+      out.ultPlay = [{ kind: "hits", hits: [first] }, { kind: "tally", tally: "recorded", share: Number(tallyMain!.m[1]) / 100, clear: 0, to: "aimed" },
+        { kind: "hits", hits: [wide] }, { kind: "tally", tally: "recorded", share: Number(tallyAll!.m[3]) / 100, clear: 0, to: "split" }];
+      out.ultAfter = [...(out.ultAfter ?? []), { kind: "reset", tally: "recorded" }, ...(byUlt && byUlt.m[1] === mark ? [{ kind: "mark" as const, name: mark, on: "aimed" as const }] : [])];
+      out.notes.push(`records ${pctText(rec.marked)} of the squad's DMG to the "${mark}" and ${pctText(rec.others)} of its DMG to other enemies; the Ultimate deals ${tallyMain!.m[1]}% of the record to its target and ${tallyAll!.m[3]}% shared among all enemies as True DMG, then the record starts again`);
+      read(tallyMain, tallyAll, even);
+      claim(records, "partial", `The owner records the listed share of every instance of DMG the squad deals: ${pctText(rec.marked)} of what the enemy with the "${mark}" takes and ${pctText(rec.others)} of what any other enemy takes. ASSUMED: ${DAMAGE_ASSUMED.record}. NOT PLAYED: anything that changes the shares during a run.`, "damage-record");
+      claim(noOver, "partial", "What is recorded is the DMG applied: nothing past the HP the enemy had left.", "damage-record");
+      claim(tallyMain, "partial", `After the Ultimate's hit on its main target: True DMG of the listed ${tallyMain!.m[1]}% of the DMG recorded so far, to that enemy if it still stands, as it is (no modifier is applied to True DMG).`, "damage-record");
+      claim(tallyAll, "partial", `Then the listed amount to every enemy, and True DMG of the listed ${tallyAll!.m[3]}% of the DMG recorded, shared evenly among the enemies standing.`, "damage-record");
+      claim(even, "partial", "The True DMG of this part is one amount, divided evenly among the enemies standing when it is dealt.", "damage-record");
+      claim(recReset, "partial", "The record starts again from zero once the Ultimate has been played.", "damage-record");
+      if (byUlt && byUlt.m[1] === mark) claim(byUlt, "partial", `After the Ultimate, the enemy it was aimed at has the "${mark}", if it still stands. ASSUMED: the mark is given once the Ultimate's damage is dealt, where the page says "when … uses"; the record is reset by the same Ultimate, so nothing recorded depends on the order.`, "mark");
+    } else {
+      for (const f of [records, noOver]) claim(f, "not-played", idle);
+      for (const f of [tallyMain, tallyAll, even, recReset]) claim(f, "not-played", "The page does not give every part of the record and of the Ultimate that releases it for a position that casts an Ultimate, so none of it is played.");
+    }
+    if (marked && pfu && pfu.m[1] === mark) {
+      const uses = perTurn ? Number(perTurn.m[1]) : undefined;
+      out.abilities.push({
+        id: "follow-up", source: "Follow-Up ATK", path: "follow-up", trigger: { on: "ally-attack", scope: "others", count: 1 }, conditions: [{ kind: "struck", mark }], ...(uses !== undefined && { caps: { betweenOwnTurns: uses } }),
+        target: { main: "weakest", fallback: "weakest" }, effects: [{ kind: "hits", hits: [hit(pct(pfu.m[2], stars), statOf(pfu.m[3]), "all")] }, ...(energy ? [energy.effect] : [])],
+      });
+      out.ownsFollowUp = true;
+      out.notes.push(`Follow-Up ATK on all enemies after another squad member's attack reaches the "${mark}"${uses !== undefined ? ` (${uses} between own turns)` : ""}: ${pctText(pct(pfu.m[2], stars))}`);
+      read(pfu);
+      claim(pfu, "partial", `Launched at every enemy for the listed amount after an attack by another squad member reaches the enemy that has the "${mark}". ASSUMED: ${DAMAGE_ASSUMED.attack}.`, "mark-follow-up");
+      if (perTurn) claim(perTurn, "partial", `At most ${uses} time(s) between two turns of the owner. ASSUMED: ${DAMAGE_ASSUMED.perTurn}.`, "mark-follow-up");
+      if (energy) claim(energy.f, "partial", `Each Follow-Up ATK this page launches gives its owner the listed ${energy.f.m[1]} Energy.`, "follow-up-energy");
+    }
+  }
+
+  if (out.ownsFollowUp) { delete moves.followUp; moves.from.followUp = true; }
+  return out.abilities.length || out.turnAfter || out.ultBefore || out.ultPlay || out.ultAfter || out.marks || out.gear || out.record || Object.keys(out.claims).length ? out : undefined;
+}
+
+/** The claim for one sentence of the page, or undefined when no damage clause was read from it. */
+export const damageClaimFor = (page: DamagePage | undefined, text: string): DamageClaim | undefined => page?.claims[text];

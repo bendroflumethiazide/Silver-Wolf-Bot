@@ -26,7 +26,7 @@ import { GRADES, offerGrades, shiftGrade, startingRefreshes, type Grade, type Gr
 import { advantageStats } from "./advantage";
 import { AHA, type AhaState } from "./elation";
 import { addStats, itemEffect, zeroStats, type Stats } from "./combat";
-import { COMPONENT_BOND, MEAL_NAMES, specialItem } from "./specialItems";
+import { COMPONENT_BOND, MEAL_NAMES, specialItem, UNNAMED_ASSUMED } from "./specialItems";
 import { afterCombat, nodeTp, storeStats, syncTsrLevel, TSR_BOND, tsrOf, type TsrState } from "./trailblazeStore";
 import {
   addBasics, afterFight, checkAssignments, chooseTea, enemyMods, enterSpecial, ESCAPADE_ASSUMED, onEnterNode, robotFor, specialNode, startEscapade,
@@ -588,6 +588,9 @@ export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => n
       if (/^Chimera Energy$/i.test(name)) { state = { ...state, chimeraEnergy: (state.chimeraEnergy ?? 0) + n }; applied.push(`+${n} Chimera Energy`); return; }
       if (/^Trailblaze Power$/i.test(name)) { const t = tsrOf(state); state = { ...state, tsr: { ...t, tp: t.tp + n, earned: t.earned + n } }; applied.push(`+${n} Trailblaze Power`); return; }
       if (/^Unknown/i.test(name)) {
+        // A plan whose unnamed item has a supplied identification (ASSUMED, specialItems.ts): that item, and the log says so.
+        const named = UNNAMED_ASSUMED[source];
+        if (named && isItem(named.item)) { for (let i = 0; i < n; i++) addItem(named.item); applied.push(`${n > 1 ? `${n} × ` : ""}${named.item} (ASSUMED name for the item the text leaves unnamed)`); return; }
         if (sourceEmblem && !unknownUsed && eq?.emblems?.some((e) => e.name === sourceEmblem)) { unknownUsed = true; for (let i = 0; i < n; i++) addItem(sourceEmblem); applied.push(sourceEmblem); return; }
         skipped.push("an item the wiki hasn't named"); return;
       }
@@ -1009,6 +1012,14 @@ function ruleOnNode(s0: RunState, pack: CwPack, kind: NodeKind, rng: () => numbe
   if (ruleN(s, "longterm") > 0) { const g = ruleN(s, "longtermGold"); s = setRule({ ...s, gold: s.gold + g }, "longterm", ruleN(s, "longterm") - 1); say(`Longtermism: +${g} gold.`); }
   if (ruleN(s, "hyperIn") > 0) { s = setRule(s, "hyperIn", ruleN(s, "hyperIn") - 1); if (!ruleN(s, "hyperIn")) { s = { ...s, gold: s.gold + ruleN(s, "hyper") }; say(`Hyperinflation: +${ruleN(s, "hyper")} gold.`); } }
   if (ruleN(s, "bare") > 0) { s = setRule(s, "bare", ruleN(s, "bare") - 1); if (!ruleN(s, "bare")) { s = { ...s, gold: s.gold + 20 }; say("Bare Minimum: the Store opens again, +20 gold."); } }
+  // Intern Development Plan: 'After entering 4 new node(s), obtain another 2 "…"': once, at the fourth node entered
+  // after it was picked. The item is the one its first sentence names, or the supplied name for an unnamed one.
+  const intern = s.strategies.find((x) => x.name === "Intern Development Plan");
+  if (intern && ruleSince(s, "Intern Development Plan") === 4) {
+    const m = /After entering 4 new node\(s\), obtain another (\d+) "([^"]+?)[.,]?"/i.exec(intern.effect);
+    const item = m && (/^Unknown/i.test(m[2]) ? UNNAMED_ASSUMED["Intern Development Plan"]?.item : m[2]);
+    if (m && item && specialItem(item)) { s = { ...s, bag: [...s.bag, ...Array(Number(m[1])).fill(item)] }; say(`Intern Development Plan: +${m[1]} ${item} (4 nodes entered since it was picked).`); }
+  }
   if (owns(s, "Good Fortune Token: Prismatic") && ruleSince(s, "Good Fortune Token: Prismatic") > 0 && ruleSince(s, "Good Fortune Token: Prismatic") % 4 === 0) { s = { ...s, bag: [...s.bag, "Good Fortune Token"] }; say("Good Fortune Token: Prismatic: +1 Good Fortune Token."); }
   for (const n of ["Complete Chaos", "Complete Chaos +"]) if (owns(s, n)) {
     let k = 0;

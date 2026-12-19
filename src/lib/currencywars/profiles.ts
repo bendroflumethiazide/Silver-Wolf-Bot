@@ -7,7 +7,7 @@
  * text in kits.ts. How strong each piece is uses KIT_ACTIONS (assumed) and is then normalised by
  * engine.profileFactor, so the character's total DMG stays their wiki Strength.
  */
-import { abilityCard } from "./abilities";
+import { abilityCard, groupFor } from "./abilities";
 import { elationPageOf } from "./elation";
 import { elationAttackEnergy } from "./fight/elationAbilities";
 import { ENERGY_ASSUMED, energyCostOf } from "./fight/energy";
@@ -99,6 +99,20 @@ export function profileOf(info: CwCharInfo | null | undefined, name: string, sta
     if (notes.length) p.moves.notes = notes;
     if (typ && p.ult && !mv.ult) { p.ult = { ...p.ult, mult: typ.ult[k] ?? typ.ult[2] }; p.moves.assumed = [...(p.moves.assumed ?? []), "ult"]; }
   }
+  // The page's damage clauses with a typed handler (fight/damageAbilities.ts): abilities of their own, what they put
+  // around the turn move and the Ultimate, and what the fight keeps for them (a mark, a multiplier, a record). The
+  // moves above already have what such a clause changed in them (moves.ts reads the page once, for everyone).
+  const dmg = mv.damage;
+  if (dmg) {
+    if (dmg.abilities.length) p.abilities = [...(p.abilities ?? []), ...dmg.abilities];
+    const around = { ...(dmg.turnAfter && { turnAfter: dmg.turnAfter }), ...(p.ult && dmg.ultBefore && { ultBefore: dmg.ultBefore }), ...(p.ult && p.moves?.ult && dmg.ultPlay && { ultPlay: dmg.ultPlay }), ...(p.ult && dmg.ultAfter && { ultAfter: dmg.ultAfter }) };
+    if (Object.keys(around).length || dmg.notes.length) p.moves = { ...p.moves, ...around, ...(dmg.notes.length && { notes: [...(p.moves?.notes ?? []), ...dmg.notes] }) };
+    if (dmg.marks) p.marks = dmg.marks;
+    if (dmg.gear) p.gear = dmg.gear;
+    if (dmg.record) p.record = dmg.record;
+    // The page's Follow-Up ATK is one of those abilities: the kit reader's generic one does not stand beside it.
+    if (dmg.ownsFollowUp) delete p.followUp;
+  }
   return p;
 }
 
@@ -189,6 +203,29 @@ export function kitScale(pack: PackLike, name: string, stars: number, place: "on
   // would otherwise look as if stars added nothing).
   const growth = Math.max(ks / k1, typGrowth);
   return { wiki: true, rel, relRaw, floored, growth, scale: rel * growth, power: ks };
+}
+
+/**
+ * Why a character fights with the typical kit in a position, for the character card and the coverage record; undefined
+ * when the page gives numbers the fight plays. Two cases, told apart by the page's own wording:
+ * - "changes": the page only changes the character's normal kit. It names abilities of that kit that are not rows of
+ *   the page ('When X uses "A" and "B" to deal DMG…') or one of its Traces, says what changes about them, and lists no
+ *   amount for them. The normal kit's amounts are the main game's and are not Currency Wars data, so nothing is taken
+ *   from there (Acheron's page in 4.7).
+ * - "missing": the page has no damage amount in a form the reader plays (a healer, a buffer).
+ */
+export const TYPICAL_KIT = {
+  changes: "Typical kit. The Currency Wars page modifies the normal kit without giving its damage amounts: it names abilities of that kit and says what changes about them, and the normal kit's own amounts are not Currency Wars data, so none is used. The turn move and the Ultimate are the typical ones (the median of the pages that list amounts), sized by this page's Strength.",
+  missing: "Typical kit for missing ordinary damage amounts.",
+} as const;
+export function typicalKitReason(info: CwCharInfo | null | undefined, name: string, stars: number, place: "on" | "off", cost?: number): { kind: keyof typeof TYPICAL_KIT; text: string } | undefined {
+  if (!info || hasNumbers(moveSet(info, stars, place, cost, name))) return undefined;
+  const rows = groupFor(info, place, cost)?.list ?? [];
+  const own = new Set(rows.map((r) => r.name));
+  const text = rows.map((r) => r.effect).join("\n");
+  const named = [...text.matchAll(/\buses "([^"]+)"(?: and "([^"]+)")? to deal DMG/g)].some((m) => !own.has(m[1]) || (!!m[2] && !own.has(m[2])));
+  const kind = named || /\bthe Trace "[^"]+"/.test(text) || /\bbase (?:On|Off)-Field Strength is increased\.(?!\d)/.test(text) ? "changes" : "missing";
+  return { kind, text: TYPICAL_KIT[kind] };
 }
 
 /** A profile in words, for the character card and the roster audit. */

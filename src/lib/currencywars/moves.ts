@@ -19,7 +19,9 @@
  * NOT PLAYED: every damage sentence no move uses is kept in `unread` with the reason (the "Summon" Bond, Height, Super
  * Break, the enemy's HP, an Ultimate's own state), so the Data check and the audit can list it.
  */
-import { groupFor } from "./abilities";
+import { abilityCard, groupFor } from "./abilities";
+import { readDamagePage, type DamagePage } from "./fight/damageAbilities";
+import { energyCostOf } from "./fight/energy";
 import { readSummons, summonRows, type SummonMoves, type SummonSkill } from "./fight/summons";
 import { reach, TARGET_WORDS, targetOf, type Target } from "./fight/targets";
 import type { CwCharInfo } from "./parse";
@@ -98,7 +100,17 @@ export interface Hit {
    * whose fight counts the points (fight/summons.ts): the hit then lands for the points really held or taken, and
    * `count` is not read. A character's own hits keep the stage 1 average in `count` and carry no `per`.
    */
-  per?: { resource: string; every: number; mode: "held" | "spent"; each: number };
+  per?: { resource: string; every: number; mode: "held" | "spent"; each: number;
+    /** One hit per point counted, each with its own target ("fires 1 extra Rocket … to one random enemy"), where a summon's counted hit is one hit of that many times the amount. */
+    separate?: boolean };
+  /**
+   * "…plus 120% of the tally of X's HP loss in the current battle" (fight/damageAbilities.ts): added to `mult` when
+   * the hit is dealt, `mult` per Max HP of tally (the stat ratio is in it), the tally counted up to `cap` of Max HP.
+   * `raw` is the page's share of the tally.
+   */
+  plus?: { tally: "hp-loss"; mult: number; raw: number; cap: number };
+  /** 'If the target is already the "Bait," additionally deals…': dealt only when the move's main target has the owner's mark of this name as the hit comes. */
+  ifMark?: string;
   /**
    * "…and DMG equal to 50% of the DMG dealt to the primary target to adjacent targets": 0.5. Every landing of this hit
    * also deals this share of its amount to the enemies beside the one it lands on (MOVES_ASSUMED.splash).
@@ -190,6 +202,12 @@ export interface MoveSet {
    * theirs alone: none of it is in `turn`, `followUp`, `counter` or `entry` above (defect 2).
    */
   summons?: SummonMoves[];
+  /**
+   * The page's damage clauses the move reader cannot place, as typed abilities and their claims
+   * (fight/damageAbilities.ts). Where one replaces what the reader made of a sentence, the parts above are already
+   * changed: a hit added to `turn`, `ult` read there, `followUp` removed for a Follow-Up ATK with its page's trigger.
+   */
+  damage?: DamagePage;
   /** Damage sentences on the page that no move uses, with the reason. */
   unread: { text: string; why: string }[];
   /** Every move read from the wiki, for the audit. */
@@ -595,6 +613,10 @@ function compile(info: CwCharInfo, stars: number, place: "on" | "off", cost?: nu
     skipped.set(m.text, m.ultOnly ? "belongs to the Ultimate's hits or state; how often it applies is not stated" : m.kind === "followUp" ? "only the strongest Follow-Up ATK on the page is played" : m.kind === "counter" ? "only the first Counter on the page is played" : summons.flatMap((x) => x.unplayed).find((u) => u.text === m.text)?.why ?? whyUnread(m.text, "Memosprite"));
   }
   for (const [text, why] of skipped) if (!used.has(text)) out.unread.push({ text, why });
+  // Clauses with a typed handler (fight/damageAbilities.ts): read last, from the whole position, so that each can see
+  // what the reader made of its row. An Ultimate is cast where the position's card lists an Energy cost.
+  const damage = readDamagePage(group.list, stars, out, energyCostOf(abilityCard(info, place, cost)?.energy) !== undefined);
+  if (damage) out.damage = damage;
   return out;
 }
 
@@ -608,12 +630,12 @@ export const usesNumbers = (m: MoveSet) => hasNumbers(m) || !!m.share?.squad;
 /** Hits in words ("240% to one enemy · 120% to adjacent enemies · 640% over 7 hits to one enemy"). */
 export function describeHits(hits: Hit[] | undefined): string {
   return (hits ?? []).map((h) => {
-    const amount = `${Math.round(h.raw * 100)}%${h.brk ? ` + ${h.brk} × Break Effect` : ""}${h.stat !== "ATK" ? ` ${h.stat === "HP" ? "Max HP" : "DEF"}` : ""}`;
+    const amount = `${Math.round(h.raw * 100)}%${h.brk ? ` + ${h.brk} × Break Effect` : ""}${h.stat !== "ATK" ? ` ${h.stat === "HP" ? "Max HP" : "DEF"}` : ""}${h.plus ? ` + ${Math.round(h.plus.raw * 100)}% of the HP-loss tally` : ""}`;
     // A listed total shared over the hits is said as such; a per-hit amount keeps "N × amount".
     const lead = h.total && h.count > 1 ? `${amount} over ${h.count} hits${h.from ? ` (from hit ${h.from})` : ""}` : `${h.count > 1 && !h.per ? `${h.count} × ` : ""}${amount}`;
     // A hit counted from a resource the fight keeps: "10% Max HP to one enemy per 4 "Memoria" held".
     const per = h.per ? ` per ${h.per.every > 1 ? `${h.per.every} ` : ""}"${h.per.resource}" ${h.per.mode === "held" ? "held" : "used up"}${h.per.each > 1 ? ` (${h.per.each} hits each)` : ""}` : "";
-    return `${lead} to ${TARGET_WORDS[h.target]}${per}${h.splash ? ` (and ${Math.round(h.splash * 100)}% of it to the enemies beside the one hit)` : ""}`;
+    return `${lead} to ${TARGET_WORDS[h.target]}${h.ifMark ? ` that already has the "${h.ifMark}"` : ""}${per}${h.splash ? ` (and ${Math.round(h.splash * 100)}% of it to the enemies beside the one hit)` : ""}`;
   }).join(" · ");
 }
 

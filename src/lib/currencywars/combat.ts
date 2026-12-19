@@ -426,6 +426,19 @@ export function bondEffect(pack: CwPack, b: BondState, ctx: BondCtx): BondEffect
       break;
     }
     case "Astropolis Merchant Guild": {
+      // VERIFIED (HSR Wiki, Version 4.7): each Guild character gives the Bond's members 2% Lucky Strike Rate and
+      // Lucky Strike DMG, more with their star rating, and level 3 raises the star rating's share by 100%.
+      // ASSUMED: the page gives no amounts for 2 and 3 stars, so each star counts 2%, and level 3 doubles all of it.
+      // The generic reader above has already added the summary's Lucky Strike Rate once as a flat 2%. It is this
+      // case's own number, so it is taken out: until stage 2 it was paid twice (Lucky Strike Rate stood 2 points above
+      // Lucky Strike DMG).
+      // NOT PLAYED, and kept as gaps: the page activates one level per 3-STAR Guild character deployed, and here the
+      // level is the number of Guild characters, as for every Bond; level 1 (1 Experience per paid Store refresh),
+      // level 2 (a free refresh per node), level 3's Guild character in the Store, level 4 (the Astropolis Treasury),
+      // level 6 (Store characters upgraded to 2/3/4 stars at the 1-star price: no source gives the odds of each star,
+      // so no split is invented) and the appearance rate that does not fall with the Store level. Store odds and
+      // merging are as they were. The level 5 card is granted in run.ts (itemGrants).
+      if (sm.lucky) out.members.lucky = (out.members.lucky ?? 0) - sm.lucky;
       const stars = mine.reduce((n, u) => n + u.stars, 0);
       addTo(out.members, { lucky: 0.02 * stars * (lvl >= 3 ? 2 : 1), luckyDmg: 0.02 * stars * (lvl >= 3 ? 2 : 1) });
       break;

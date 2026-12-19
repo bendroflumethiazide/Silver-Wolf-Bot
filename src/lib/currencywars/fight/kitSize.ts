@@ -56,6 +56,9 @@ export function createKitSizeCache(play: typeof simulateFight) {
     // Sized without its team effects (see `measure`): a profile that holds nothing else is a plain attacker.
     const profile: Profile = { ...whole };
     delete profile.effects;
+    // A record of the squad's damage (fight/damageAbilities.ts) is not sized from the kit's own hit: measured with it,
+    // the three plain attackers' damage would count as the subject's. Without it the True DMG it feeds deals nothing here.
+    delete profile.record;
     if (!Object.keys(profile).length) return 1;
     // ASSUMED existing defaults for a missing countdown, enemy SPD and extra Energy.
     // Even a fractional change can cross a turn or Ultimate boundary. Key exactly what we play.

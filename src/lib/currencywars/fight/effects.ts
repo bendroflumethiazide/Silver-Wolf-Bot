@@ -17,7 +17,9 @@ export const enemyId = (i: number): ActorId => `e${i}`;
 /** Every way damage is dealt in a fight. */
 export type DamagePath =
   | "turn" | "ultimate" | "follow-up" | "counter" | "entry" | "dot" | "break" | "overkill"
-  | "helper" | "enemy" | "burn" | "self-cost" | "elation" | "express";
+  | "helper" | "enemy" | "burn" | "self-cost" | "elation" | "express"
+  /** Additional DMG a state of the kit deals after the squad's attacks (a Zone): no Follow-Up ATK and no move of its owner's. */
+  | "additional";
 
 export interface Effect {
   id: string;

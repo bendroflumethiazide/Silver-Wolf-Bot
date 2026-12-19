@@ -4,11 +4,12 @@
 import { clausesOf, groupFor, sentencesOf } from "./abilities";
 import { TWIN_CALL, twinDragon } from "./combat";
 import { ELATION_KITS, elationTableClaim } from "./elation";
+import { damageClaimFor } from "./fight/damageAbilities";
 import { elationClaimFor } from "./fight/elationAbilities";
 import { heightOnly, KIT_ASSUMED, kitEffect, teamReading, type KitLine } from "./kits";
 import type { Profile } from "./engine";
-import { profileOf, shapeDropped, shapePlayed, typicalMoves } from "./profiles";
-import { BONDMATE_STAT, COUNTER_FALLBACK, counterRuleAt, hasNumbers, moveSet, readHits, limitOfUses, type MoveSet } from "./moves";
+import { profileOf, shapeDropped, shapePlayed, typicalKitReason, typicalMoves } from "./profiles";
+import { BONDMATE_STAT, COUNTER_FALLBACK, counterRuleAt, moveSet, readHits, limitOfUses, type MoveSet } from "./moves";
 import { fieldOf, type CwAbility } from "./parse";
 import { effectCoverage, type EffectCoverage } from "./run";
 import { RULE_INFO } from "./rules";
@@ -160,6 +161,12 @@ function assess(c: Context): Assessment {
   // The claim is the reader's, clause by clause. No Elation word and no membership makes one (defect 5).
   const typed = elationClaimFor(c.profile.elation, text, clause);
   if (typed) return typed.status === "partial" ? partial(typed.reason, typed.claimId) : absent(typed.reason);
+  // A damage clause with a typed handler (fight/damageAbilities.ts): the reader's own claim for the sentence it was
+  // read from, with what is played of it and each ASSUMED reading, or why nothing is. It comes before every rule
+  // below: the move reader and the kit reader know these sentences only as wording they cannot place, or as a generic
+  // shape ("fights as: DoT"), and neither is what the fight does with them.
+  const clauseOf = damageClaimFor(moves.damage, text);
+  if (clauseOf) return clauseOf.status === "partial" ? partial(clauseOf.reason, clauseOf.claimId) : absent(clauseOf.reason);
   // A team buff or enemy debuff the fight plays with its own timing and recipients (fight/teamEffects.ts): the claim
   // is the effect's own status and reason, for every sentence it was read from (its amount, what applies it, its
   // stacks and its duration). It comes before the Height rule: a sentence with a stated amount "+ 6% × Height" is
@@ -448,9 +455,9 @@ function viewOf(pack: CwPack, owner: string, place: Position, cost: number, star
       sentences.push({ id: sid, owner, place, cost, stars, ability: row.name, text, effects, status: sentenceStatus(effects) });
     });
   }
-  const typical = hasNumbers(moves) ? undefined : owner === "Acheron"
-    ? "Typical kit. The Currency Wars page modifies her normal kit without giving its damage amounts."
-    : "Typical kit for missing ordinary damage amounts.";
+  // Why the typical kit, from the page's own wording and for anyone (profiles.ts): until stage 2's damage clauses this
+  // asked for one character by name, and the character card said nothing of it.
+  const typical = typicalKitReason(info, owner, stars, place, cost)?.text;
   // `memoHits`: the character's own moves carry a memosprite's hits. With a summon beside them that was defect 2
   // (`inventory.memoAndHelper`); since stage 2 a memosprite's skill belongs to the memosprite, so it is false.
   return { id, owner, place, cost, stars, sentences, typical, summons: kit.summons.map(s => s.name), memoHits: moves.moves.some(m => m.kind === "memo" && !m.by) && !!moves.turn };

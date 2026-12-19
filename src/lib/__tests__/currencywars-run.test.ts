@@ -24,7 +24,7 @@ import { chooseProtagonist, eligible, refreshPlot, refreshPrice, changeProtagoni
 import { buyTsr, refreshTsr, tsrIncome, tsrOf, priceOf, tsrGood, TSR_GOODS } from "../currencywars/trailblazeStore";
 import { COMPANIONS } from "../currencywars/voyageCompanions";
 import { afterFight, boxOptions, openBox, shiftEarlier, SINGULARITY } from "../currencywars/escapade";
-import { COMPONENTS, elationCartridge, EMBLEM_PASSIVE, itemEffect, levelStats, powerMult, zeroStats } from "../currencywars/combat";
+import { bondEffect, COMPONENTS, elationCartridge, EMBLEM_PASSIVE, itemEffect, levelStats, powerMult, zeroStats } from "../currencywars/combat";
 import { HACKING_LEVELS, MEAL_NAMES, specialItem } from "../currencywars/specialItems";
 import { offerGrades, shiftGrade } from "../currencywars/strategyGrades";
 import { abilityCard } from "../currencywars/abilities";
@@ -36,6 +36,7 @@ import { ahaSpeed, elationPrep, PUNCHLINE } from "../currencywars/elation";
 import { bondVariants, CW_PACK_SCHEMA, downloadCwPack, withVariants, type CwPack } from "../currencywars/sim";
 import { advise, adviceEffect, outlook, outlookScore, teamLab } from "../currencywars/advisor";
 import { createRng } from "../warp/simulator";
+import { readPack } from "../../../scripts/cw-coverage-input";
 // Shared fixtures (moved to fixtures/cw/packs.ts unchanged, so other test files can use them).
 import { at47, autoplay, ENV, EQUIP, fa, fe, OPP, P47, PACK, playFull47, STR, STRAT, u47, waves5 } from "./fixtures/cw/packs";
 import { SCENARIOS, SP } from "./fixtures/cw/scenarios";
@@ -682,9 +683,16 @@ describe("Investment grants (items, characters, Peppy, later and repeated grants
     expect(units(s).map((u) => u.name)).toContain("Kafka");
     expect(applied).toContain("Heal Emblem");
     expect(applied.join(" ")).not.toMatch(/Unknown/);
+    // Corrected in stage 2: this recorded Intern Development Plan's unnamed item as lost. The stage 2 research names
+    // it (the Intern Projector; ASSUMED, the source is not the wiki), so the plan grants that item and says so.
     const [s2, applied2] = run('Obtain 1 "Unknown."', "Intern Development Plan");
-    expect(s2.bag).toEqual([]);
-    expect(applied2.join(" ")).toMatch(/not simulated: an item the wiki hasn't named/);
+    expect(s2.bag).toEqual(["Intern Projector"]);
+    expect(applied2).toContain("Intern Projector (ASSUMED name for the item the text leaves unnamed)");
+    expect(applied2.join(" ")).not.toMatch(/not simulated/);
+    // A plan with no supplied name keeps its unnamed item unnamed: nothing is invented for it.
+    const [s4, applied4] = run('Obtain 1 "Unknown."', "Some Other Plan");
+    expect(s4.bag).toEqual([]);
+    expect(applied4.join(" ")).toMatch(/not simulated: an item the wiki hasn't named/);
     // Only the first "Unknown" of an Emblem Set is the Emblem; a later one is an unnamed item.
     const [s3, applied3] = run('Obtains 1 "Unknown," 1 "Kafka," and 1 "Unknown."', "Heal Emblem Set");
     expect(s3.bag).toEqual(["Heal Emblem"]);
@@ -811,7 +819,9 @@ describe("Equipment Tracking", () => {
   it("fills in \"Unknown\" in plan text: the X Emblem first, an unnamed item after", () => {
     expect(fillUnknown("Elation Emblem", 'Obtains 1 "Unknown" and 1 "Sparxie."')).toBe('Obtains 1 "Elation Emblem" and 1 "Sparxie."');
     expect(fillUnknown("DoT Emblem Set", 'Obtains 1 "Unknown," 1 "Guinaifen," and 1 "Unknown."')).toBe('Obtains 1 "DoT Emblem," 1 "Guinaifen," and 1 "an item the wiki hasn\'t named."');
-    expect(fillUnknown("Intern Development Plan", 'Obtain 1 "Unknown{{verify}}."')).toBe('Obtain 1 "an item the wiki hasn\'t named."');
+    // Corrected in stage 2: the plan's unnamed item is shown under its supplied name, marked ASSUMED.
+    expect(fillUnknown("Intern Development Plan", 'Obtain 1 "Unknown{{verify}}."')).toBe('Obtain 1 "Intern Projector." (name ASSUMED)');
+    expect(fillUnknown("Some Other Plan", 'Obtain 1 "Unknown{{verify}}."')).toBe('Obtain 1 "an item the wiki hasn\'t named."');
   });
 });
 
@@ -2384,8 +2394,13 @@ describe("Bug sweep (1.13.1): fixes found by checking every character, item, pla
     expect(gft.bag).toEqual(["Good Fortune Token"]);
     // An item the wiki hasn't named is reported, never invented.
     const idp = effectCoverage(P49, "Intern Development Plan", 'Obtain 1 "Unknown." After entering 4 new node(s), obtain another 2 "Unknown." On/Off-Field Strength of ally 1-Cost characters increase by 8%.');
-    expect(idp.status).toBe("partial");
-    expect(idp.missing).toEqual(["an item the wiki hasn't named"]);
+    // Corrected in stage 2: the unnamed item is the Intern Projector (ASSUMED name), so nothing of the plan is missing.
+    expect(idp.status).toBe("full");
+    expect(idp.missing).toEqual([]);
+    expect(idp.applied).toContain("Intern Projector (ASSUMED name for the item the text leaves unnamed)");
+    // Unrelated unnamed items are still reported, never invented.
+    const other = effectCoverage(P49, "Some Other Plan", 'Obtain 1 "Unknown."');
+    expect([other.status, other.missing]).toEqual(["none", ["an item the wiki hasn't named"]]);
   });
 
   it("moving a character to a slot that doesn't exist does nothing (rows keep 4 / 6 / 9 slots)", () => {
@@ -3054,9 +3069,18 @@ describe("2.0.1: damage forms the move reader used to skip (moves.ts)", () => {
     const m = moveSet(info, 1, "on");
     expect(m.extras).toBeUndefined();
     expect(m.turn).toBeUndefined();
-    expect(raw(m.followUp!.hits)).toEqual([[0.18, "all", 1]]);
-    expect(m.unread.map((u) => u.why)).toEqual(["only the strongest Follow-Up ATK on the page is played"]);
-    expect(m.unread[0].text).toMatch(/^For every 2 "Rocket Components" consumed/);
+    // Corrected in stage 2 (damage clauses): this test recorded the extra hits as NOT PLAYED ("only the strongest
+    // Follow-Up ATK on the page is played") and the Follow-Up ATK as the reader's generic one, counted from the squad's
+    // attacks. The page's own trigger is an ally's Ultimate, and the extra hits are part of that Follow-Up ATK: both
+    // are one typed ability now (fight/damageAbilities.ts), so the reader selects no Follow-Up ATK of its own.
+    expect(m.followUp).toBeUndefined();
+    expect(m.from.followUp).toBe(true);
+    expect(m.unread).toEqual([]);
+    const fu = m.damage!.abilities.find((a) => a.id === "follow-up")!;
+    expect(fu).toMatchObject({ path: "follow-up", trigger: { on: "ally-ultimate", scope: "others", count: 1 }, spends: "Rocket Components" });
+    const hits = fu.effects.flatMap((x) => (x.kind === "hits" ? x.hits : []));
+    expect(raw(hits)).toEqual([[0.18, "all", 1], [0.09, "random", 1]]);
+    expect(hits[1].per).toEqual({ resource: "Rocket Components", every: 2, mode: "spent", each: 1, separate: true });
   });
 
   it("the data check says why a character fights with the typical kit, and counts the sentences nobody plays", () => {
@@ -3072,5 +3096,91 @@ describe("2.0.1: damage forms the move reader used to skip (moves.ts)", () => {
     expect(text).toContain(`1 character has no damage numbers on their page (healers, buffers, or a kit the page doesn't repeat) and fights with the typical kit: ${n1}.`);
     expect(text).toContain(`${n2}: the page has damage sentences, but none in a form the reader plays`);
     expect(text).toContain("1 damage sentence on 1 character page isn't played (it needs");
+  });
+});
+
+// ---- Stage 2: an Investment Strategy's unnamed item, and the Astropolis Merchant Guild's bonuses and card.
+describe("stage 2: Intern Development Plan and Astropolis Merchant Guild", () => {
+  const offering = (effect: string): RunState => ({
+    ...at49([u49(1, "Welt")]), phase: "strategy",
+    offers: { strategies: [{ name: "Intern Development Plan", rarity: "Silver", planes: [1], effect }], strategyMeta: { grades: ["Silver"], why: ["rolled"], refreshes: 0, refreshable: true, kind: "node" } },
+  });
+  const projectors = (s: RunState) => s.bag.filter((i) => i === "Intern Projector").length;
+  /** The number of Intern Projectors held after each of the next `n` nodes entered. */
+  const over = (s0: RunState, n: number) => { let s = s0; return Array.from({ length: n }, () => { s = enterNode({ ...s, phase: "prep", layout: undefined }, P49); return projectors(s); }); };
+
+  it("Intern Development Plan: 1 Intern Projector when picked, 2 more at the fourth node entered after it, and no more", () => {
+    const picked = pickStrategy(offering('Obtain 1 "Unknown." After entering 4 new node(s), obtain another 2 "Unknown." On/Off-Field Strength of ally 1-Cost characters increase by 8%.'), P49, 0);
+    expect(picked.strategies.map((x) => x.name)).toEqual(["Intern Development Plan"]);
+    expect(projectors(picked)).toBe(1);
+    expect(picked.log.join("\n")).toContain("Intern Projector (ASSUMED name for the item the text leaves unnamed)");
+    // Three nodes: nothing. The fourth: 2 more. Later nodes: nothing more.
+    expect(over(picked, 7)).toEqual([1, 1, 1, 3, 3, 3, 3]);
+    let s = picked;
+    for (let i = 0; i < 4; i++) s = enterNode({ ...s, phase: "prep", layout: undefined }, P49);
+    expect(s.log.filter((l) => /^Intern Development Plan: \+2 Intern Projector \(4 nodes entered since it was picked\)\.$/.test(l.replace(/^.*?: (?=Intern Development Plan)/, "")))).toHaveLength(1);
+    // The same run and seed give the same bag.
+    expect(over(picked, 7)).toEqual(over(JSON.parse(JSON.stringify(picked)), 7));
+  });
+
+  it("Intern Development Plan: the number is the plan's own, a named item is used as named, and an unnamed item of any other plan stays unnamed", () => {
+    const three = pickStrategy(offering('Obtain 1 "Unknown." After entering 4 new node(s), obtain another 3 "Unknown."'), P49, 0);
+    expect(over(three, 5)).toEqual([1, 1, 1, 4, 4]);
+    const named = pickStrategy(offering('Obtain 1 "Folding Knife." After entering 4 new node(s), obtain another 5 "Intern Projector."'), P49, 0);
+    expect(named.bag).toContain("Folding Knife");
+    expect(over(named, 5)).toEqual([0, 0, 0, 5, 5]);
+    expect(named.log.join("\n")).not.toContain("ASSUMED name for the item the text leaves unnamed");
+    // Without the plan nothing is granted at any node.
+    expect(over(at49([u49(1, "Welt")]), 5)).toEqual([0, 0, 0, 0, 0]);
+    const [other, applied] = applyEffect(at49([u49(1, "Welt")]), P49, 'Obtain 1 "Unknown."', createRng("o"), "Some Other Plan");
+    expect(other.bag).toEqual([]);
+    expect(applied.join(" | ")).not.toMatch(/Intern Projector/);
+  });
+
+  it.skipIf(!process.env.CW_PACK)("Intern Development Plan on the wiki snapshot: whatever name the page gives, 1 Intern Projector now and 2 at the fourth node", () => {
+    const real = readPack(process.env.CW_PACK!).strategies!.find((x) => x.name === "Intern Development Plan")!;
+    const picked = pickStrategy(offering(real.effect), P49, 0);
+    expect(projectors(picked)).toBe(1);
+    expect(over(picked, 6)).toEqual([1, 1, 1, 3, 3, 3]);
+    expect(effectCoverage(P49, real.name, real.effect)).toMatchObject({ status: "full", missing: [] });
+  });
+
+  // An invented page in the Guild's form (the real one is read from the snapshot in cw-fight-sentences.test.ts).
+  const GUILD = ["Topaz & Numby", "Pearl", "Yao Guang", "Aventurine • Waveflair", "Jade"];
+  const guild = { name: "Astropolis Merchant Guild", category: "Faction", members: GUILD, summary: "Every Guild character on the board gives members of the Bond 2% Lucky Strike Rate and Lucky Strike DMG, growing with their stars.", levels: [lv(1), lv(2), lv(3), lv(4), lv(5)] };
+  const PM: CwPack = { ...P49, bonds: [...P49.bonds, guild] };
+  const fx = (stars: number[]) => bondEffect(PM, { bond: guild, count: stars.length, active: guild.levels[stars.length - 1], next: null, tier: "bronze" },
+    { placed: stars.map((n, i) => ({ uid: i + 1, name: GUILD[i], cost: 2, stars: n, items: [], place: "on" as const, base: 100 })), nodes: 1, isBasic: () => false, boss: false, storeLevel: 3 });
+
+  it("Astropolis Merchant Guild: members gain 2% Lucky Strike Rate and Lucky Strike DMG per star of its characters, doubled from level 3", () => {
+    // Regression (stage 2): the summary's 2% was also read as a flat stat, so Lucky Strike Rate was 2 points too high.
+    expect(levelStats(guild.summary)[0]).toEqual({ lucky: 0.02 });
+    const near = (got: Partial<Record<string, number>>, n: number) => { expect(got.lucky).toBeCloseTo(n, 9); expect(got.luckyDmg).toBeCloseTo(n, 9); expect(Object.keys(got).sort()).toEqual(["lucky", "luckyDmg"]); };
+    near(fx([1]).members, 0.02);
+    near(fx([2, 1]).members, 0.06);
+    near(fx([3, 1, 1]).members, 0.2);
+    near(fx([3, 3, 2, 1, 1]).members, 0.4);
+    expect(fx([3, 1, 1]).squad).toEqual({});
+    // In a run: the members gain it and nobody else does.
+    // (A state of its own for each pack: a run's team is worked out once per state.)
+    const stat = (pack: CwPack, name: string) => teamPower(at49([u49(1, "Topaz & Numby", 2), u49(2, "Yao Guang"), u49(3, "Welt")]), pack).per.find((x) => x.name === name)!.stats;
+    for (const name of ["Topaz & Numby", "Yao Guang"]) for (const k of ["lucky", "luckyDmg"] as const) expect(stat(PM, name)[k] - stat(P49, name)[k], `${name} ${k}`).toBeCloseTo(0.06, 9);
+    for (const k of ["lucky", "luckyDmg"] as const) expect(stat(PM, "Welt")[k] - stat(P49, "Welt")[k]).toBeCloseTo(0, 9);
+  });
+
+  it("Astropolis Merchant Guild: five of its characters deployed give the Astropolis Privilege Card, once", () => {
+    const card = (s: RunState) => s.bag.filter((i) => i === "Astropolis Privilege Card").length;
+    const board = (n: number) => at49(GUILD.slice(0, n).map((name, i) => u49(i + 1, name)));
+    expect(card(settle(board(4), PM))).toBe(0);
+    const five = settle(board(5), PM);
+    expect(card(five)).toBe(1);
+    expect(five.log.filter((l) => /Astropolis Merchant Guild \(5\): Astropolis Privilege Card\./.test(l))).toHaveLength(1);
+    expect(cardUses(five)).toBe(1);
+    // Settling again, or dropping to four and coming back, gives no second card.
+    expect(card(settle(JSON.parse(JSON.stringify(five)), PM))).toBe(1);
+    const back = settle({ ...settle({ ...five, on: [...five.on.slice(0, 3), null] }, PM), on: five.on }, PM);
+    expect(card(back)).toBe(1);
+    // Without the Bond in the pack nothing is granted.
+    expect(card(settle(board(5), P49))).toBe(0);
   });
 });

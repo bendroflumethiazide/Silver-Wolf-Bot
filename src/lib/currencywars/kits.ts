@@ -297,7 +297,9 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
       // ATK) does not make the character's attacks hit everyone: a fight has no
       // Skill Points (NOT PLAYED), and until stage 2 the wording alone gave the kit attacks on all enemies.
       if (dealsToAll && !summonOwn && !/Skill Points?\b/i.test(sen)) { if (/Ultimate/i.test(types)) { out.ultAoe = true; fights("Ultimate hits all enemies", "ultAoe"); } else if (/Skill|Basic ATK|Talent|Follow-Up/i.test(types)) { P.aoe = true; fights("hits all enemies", "aoe"); } }
-      if (!summonOwn && /\bDoT\b|Wind Shear|\bShock\b|\bBurn\b|\bBleed\b|Arcana/.test(sen) && /(deal|take|inflict|at the start of each turn|trigger)/i.test(sen)) { P.dot = { ...KIT_ACTIONS.dot }; fights("DoT", "dot"); }
+      // Not a sentence that only makes the DoTs already on an enemy deal damage at once: it applies none, and the fight
+      // plays it as what it says (fight/damageAbilities.ts). Until stage 2's damage clauses it gave its owner a generic DoT.
+      if (!summonOwn && !/all the DoTs they currently take will instantly deal/i.test(sen) && /\bDoT\b|Wind Shear|\bShock\b|\bBurn\b|\bBleed\b|Arcana/.test(sen) && /(deal|take|inflict|at the start of each turn|trigger)/i.test(sen)) { P.dot = { ...KIT_ACTIONS.dot }; fights("DoT", "dot"); }
       // A Follow-Up ATK or Counter the sentence gives to the summon by name is the summon's one action path (its listed
       // damage, or the single ASSUMED share when the page lists none): the owner does not get a generic one as well.
       const summonActs = summonOwn || namesSummon(sen, fielded);
@@ -308,7 +310,9 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
       if (!summonActs && ((/Counter(?! King)/.test(counterText) && /(launch|deal|use|trigger)/i.test(counterText)) || /after being attacked[^.]*deals?/i.test(sen))) { P.counter = { ...KIT_ACTIONS.counter, rule: counterRuleAt(counterRuleOf(sen, a.effect), place) }; fights("Counter", "counter"); }
       if (!summonOwn && /stack/i.test(sen) && /(each stack|per stack|for (?:each|every) stack|stack(?:s|ing|able)? up to|stacks? (?:of|increases))/i.test(sen) && /(DMG|multiplier|ATK|CRIT|Strength)/i.test(sen) && !SQUAD.test(sen)) { P.ramp = { ...KIT_ACTIONS.ramp }; fights("stacks build up", "ramp"); }
       if (!summonOwn && (/Toughness|Weakness Break|Super Break|Break DMG/i.test(sen) && !/ignores Weakness Types and reduces/i.test(sen) || /ignores Weakness Types/i.test(sen))) { P.breaker = KIT_ACTIONS.breaker; fights("breaks Toughness faster", "breaker"); }
-      if (!summonOwn && /consumes? (?:HP|[\d.%/]+ of (?:their|his|her|its|this unit's)?\s*(?:current |Max )?HP)|consumes HP equal/i.test(sen) && !/allies?' HP|on-field ally teammates/i.test(sen)) { P.hpCost = KIT_ACTIONS.hpCost; fights("spends own HP for DMG", "hpCost"); }
+      // Not the cost of an Ultimate the fight plays with its own cost and its HP-loss tally (fight/damageAbilities.ts):
+      // that sentence says what the Ultimate costs, not that every turn spends HP.
+      if (!summonOwn && !/plus [\d.,%/]+ of the tally of [^.]*HP loss/i.test(sen) && /consumes? (?:HP|[\d.%/]+ of (?:their|his|her|its|this unit's)?\s*(?:current |Max )?HP)|consumes HP equal/i.test(sen) && !/allies?' HP|on-field ally teammates/i.test(sen)) { P.hpCost = KIT_ACTIONS.hpCost; fights("spends own HP for DMG", "hpCost"); }
       if (!summonOwn && /"?Execut/i.test(sen)) { P.execute = KIT_ACTIONS.execute; fights("executes weak enemies", "execute"); }
       if (!summonOwn && /Taunt|more likely to be attacked|chance of being attacked/i.test(sen) && !/enem(?:y|ies) (?:is|are) Taunt/i.test(sen)) { P.taunt = true; fights("draws attacks", "taunt"); }
       // "True DMG equal to X% of the original DMG" on the squad's hits is applied below from the move reader.

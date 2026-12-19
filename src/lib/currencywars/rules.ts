@@ -110,6 +110,12 @@ export interface RuleCombat {
    * it is in no stat here, so an estimate made outside a fight does not include it.
    */
   strengthInNumbers?: { over: number; strength: number };
+  /**
+   * Strength Through Setbacks: +`per` Counter DMG multiplier for each attack the "Counter King" receives in a fight,
+   * up to `cap` times. The fight counts the attacks and the assembler names the Counter King (engine.ts
+   * FightIn.setbacks, fight/assemble.ts); it is in no stat here.
+   */
+  setbacks?: { per: number; cap: number };
   squad: Partial<Stats>;
   per: Map<number, Partial<Stats>>;
   /** Enemy strength multiplier (executes, Heavy Strike, base DMG hits). */
@@ -183,7 +189,11 @@ export function combatRules(names: readonly string[], c: CombatCtx, starUp: Rule
   if (has.has("Overflowing Luck")) { squad({ lucky: 0.12 }); for (const u of c.units) unit(u.uid, { luckyDmg: 3 * Math.max(0, u.lucky + 0.12 - 1) }); }
   if (has.has("Lucky Spray")) squad({ luckyDmg: 0.25 });
   if (has.has("Faster, Luckier") && c.units.length) {
-    // ASSUMED until stage 2: no spreading trigger or mid-fight SPD rescheduling. One more holder every 20 AV: average share of the squad holding it over the fight.
+    // ASSUMED, and kept in stage 2: one more holder every 20 AV, played as the average share of the squad holding it
+    // over the fight. The spreading itself is NOT PLAYED, for two reasons. The fight gives each actor one interval
+    // between turns, worked out once when the fight starts (and a summon's, Aha's and the Express's SPD are worked
+    // out from the squad's at that moment too), so an SPD Amplification gained in the middle of a fight cannot move
+    // the holder's and their memosprite's later turns correctly. And the page does not say which character is next.
     let t = 0, sum = 0; for (; t < c.av; t += 1) sum += Math.min(c.units.length, 1 + Math.floor(t / 20)) / c.units.length;
     const share = sum / Math.max(1, c.av);
     squad({ spd: 0.08 * share, lucky: 0.12 * share });
@@ -209,6 +219,8 @@ export function combatRules(names: readonly string[], c: CombatCtx, starUp: Rule
   // stage 2 the 25% was given before the fight from every summon and helper of the squad, memosprite or not, arrived
   // or not.)
   if (has.has("Strength in Numbers")) { squad({ str: 0.15 }); out.strengthInNumbers = { over: 8, strength: 0.25 }; }
+  // Strength Through Setbacks (VERIFIED amounts: 5% per attack received, up to 99 times). Played by the fight.
+  if (has.has("Strength Through Setbacks")) out.setbacks = { per: 0.05, cap: 99 };
   if (has.has("Lone Wolf")) for (const u of c.units) if (!u.sharedBonds) unit(u.uid, { str: 1.2, mit: 0.36 });
   if (has.has("Early Push")) out.earlyPush = true;
   if (has.has("Triple Threes")) for (const u of c.units) { const k = Number(thirdTier(u)) + Number(u.cost === 3) + Number(u.items.length >= 3); if (k) unit(u.uid, { spd: 0.1 * k, str: 0.25 * k }); }
@@ -244,6 +256,32 @@ export function combatRules(names: readonly string[], c: CombatCtx, starUp: Rule
   for (const [uid, promotion] of starUp) if (promotion.stars === 4) unit(uid, { str: 0.05 });
   return out;
 }
+
+/**
+ * Strength Through Setbacks, as the fight plays it. VERIFIED (HSR Wiki, Version 4.7): the text ('For every 1 attack
+ * received by "Counter King," Counter DMG multiplier increases by 5%, lasting until the end of combat. Stackable up to
+ * 99 time(s).') and who the Counter King is (the Counter Bond: "The on-field "Counter" character with the most
+ * equipment becomes the "Counter King""). ASSUMED, because neither text settles it:
+ */
+export const SETBACKS_ASSUMED = {
+  /** What the 99 counts: stacks, one per attack received, so at most +495%. (The other reading, a cap on the multiplier itself, has no unit in the text.) */
+  cap: "99 stacks, one per attack received",
+  /**
+   * What the 5% is added to. The Counter Bond's own "Counter DMG" (500%/800%/1,200% "Base Counter DMG") is not in the
+   * fight: no source gives "Base Counter DMG" a size. So each stack makes the Counter the fight does play for the
+   * Counter King (their page's Counter) deal 5% more of its own listed DMG. A Counter King whose kit plays no Counter
+   * collects the stacks and nothing is multiplied.
+   */
+  growth: "each stack adds 5% of the listed DMG of the Counter the fight plays for the Counter King",
+  /** An attack is one enemy attack that reaches the Counter King (an area attack reaches them once), absorbed by a Shield or not. A strike back and a burn are not attacks received. */
+  attack: "one enemy attack that reaches the Counter King, absorbed by a Shield or not",
+  /** The stack is counted when the attack lands, before the Counter that answers it. */
+  order: "counted before the Counter that answers the attack",
+  /** Several On-Field Counter characters wear the most equipment: the first of them in board order. */
+  tie: "the first in board order",
+  /** The Counter King exists only while the Counter Bond is active (the sentence that names one is the Bond's). */
+  bond: "only while the Counter Bond is active",
+} as const;
 
 /**
  * What each named rule models. `handled` sentences are taken out of the general parser (so they aren't
@@ -292,7 +330,10 @@ export const RULE_INFO: Record<string, RuleInfo> = {
   "Trauma Team": { label: "+15% DMG, −30% Max HP; killing-blow penalty −20 AV", handled: ALL },
   "Tongue Twister": { label: "leftmost on/off-field characters share 30% of each other's strength", handled: ALL },
   "Elite Talent Investment": { label: "5-cost +15% strength and DMG; +2 XP each node", handled: ALL },
-  "Intern Development Plan": { label: "1-cost +8% strength", handled: [/On\/Off-Field Strength of ally 1-Cost/i] },
+  "Intern Development Plan": { label: "1-cost +8% strength; 2 more of its item 4 nodes later", handled: [/On\/Off-Field Strength of ally 1-Cost/i, /^After entering 4 new node\(s\), obtain another/i],
+    approx: 'where the text leaves the item unnamed ("Unknown") it is taken to be the Intern Projector (ASSUMED name, hsr.nanoka.cc)' },
+  "Strength Through Setbacks": { label: "Counter King's Counter +5% per attack received in the fight (up to 99)", handled: ALL,
+    approx: "ASSUMED: +5% of the Counter the fight plays for the Counter King per stack; 99 is the number of stacks; nothing is added outside a fight" },
   "Eidolon Ascension": { label: "on-field characters Eidolon +1", handled: ALL, approx: `counted as +${RULE_ASSUMED.eidolonStr * 100}% On-Field Strength` },
   "Tactical Eyepiece": { label: "Energy on defeating enemies", handled: ALL, approx: "as squad Energy" },
   "Tactical Eyepiece+": { label: "Energy on defeating enemies", handled: [/When ally squad defeats/i], approx: "as squad Energy" },
