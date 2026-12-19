@@ -1212,7 +1212,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
   }
   // "When entering combat…" happens once, before anyone acts. Every character's entry state is on before the first
   // entry attack is dealt, whatever the board order (TEAM_ASSUMED.entry): until this was two passes, an entry attack
-  // of a character listed before the owner of an entry buff ("When entering combat, gains the Skill's … effect") was
+  // of a character listed before the owner of an entry buff (a state its owner gains when entering combat) was
   // dealt without it, and the same squad dealt different opening damage when the two swapped places.
   for (const a of fighters) if (!a.f.summon) fireTeam(a, { on: "entry" });
   for (const a of fighters) if (!a.f.summon) ab.emit({ on: "entry", actor: a.id });

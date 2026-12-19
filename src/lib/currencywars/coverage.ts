@@ -315,7 +315,7 @@ function assess(c: Context): Assessment {
     return partial("Damage is compiled, but the condition, timing or target has no complete behavioral check.", "compiled-damage");
   }
   // The clause that launches the Follow-Up ATK the fight plays, in a sentence the clause split parts from its amounts
-  // ("After X's teammate uses an attack…, X immediately launches Follow-Up ATK" | "deals … DMG equal to …"). It states
+  // ("…, X launches Follow-Up ATK" | "deals … DMG equal to …"). It states
   // no amount, so the rule above does not see it, and all the kit line knows of it is the generic Follow-Up ATK, which
   // is dropped beside a numbered one. But it is this clause that makes the sentence's hits a Follow-Up ATK set off by
   // the squad's attacks: taken out of the page, nothing is launched. The fourth review found Kafka's and The Dahlia's
@@ -324,7 +324,7 @@ function assess(c: Context): Assessment {
   const launched = selectedFollowUp(moves);
   if (launched && launched.name === row.name && launched.text === text && !hits.length && /Follow-?[Uu]p ATK/.test(clause) && /\b(?:launch(?:es|ing)?|uses?|using)\b/i.test(clause))
     return partial(followUpTrigger(moves.followUp!, text, limitOfUses(row.effect, stars)), "follow-up-trigger");
-  // The sentence of the same row that limits its uses ("This effect can trigger up to 1/2/2 time(s) per turn"). The
+  // The sentence of the same row that limits its uses ("… N time(s) per turn", with N listed by star or not). The
   // move reader takes the limit from the row (moves.ts limitOfUses) and gives it to the Follow-Up ATK it selects, so the
   // sentence is played wherever that Follow-Up ATK is one that answers the squad's attacks. Until the fourth review
   // it read NOT PLAYED while the fight counted the uses by it.

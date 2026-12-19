@@ -41,7 +41,7 @@
   "s2-team-stacks-on-hit | lost | cleared 2.1% | end 400 of 400 | kills 0 | falls 0 | events 39 | a0:break ×2 = 366, a0:turn ×4 = 1262, a1:dot ×3 = 928, a1:turn ×4 = 1239",
   "s2-team-debuffs-add-up | lost | cleared 5% | end 400 of 400 | kills 0 | falls 0 | events 54 | a0:break ×2 = 833, a0:turn ×6 = 4619, a1:turn ×4 = 1485, a2:turn ×6 = 2277, a3:break ×2 = 405, a3:turn ×6 = 2287",
   "s2-team-base-chance | lost | cleared 1.4% | end 400 of 400 | kills 0 | falls 0 | events 36 | a0:turn ×4 = 1544, a1:break ×2 = 258, a1:turn ×6 = 1544",
-  "s2-team-hp-loss-stacks | lost | cleared 2.8% | end 400 of 400 | kills 0 | falls 0 | events 51 | a0:turn ×4 = 1205, a1:break ×3 = 692, a1:turn ×8 = 3081",
+  "s2-team-hp-loss-stacks | lost | cleared 2.9% | end 400 of 400 | kills 0 | falls 0 | events 51 | a0:turn ×4 = 1205, a1:break ×3 = 735, a1:turn ×8 = 3310",
   "s2-team-ultimate-state | lost | cleared 2.9% | end 400 of 400 | kills 0 | falls 0 | events 30 | a0:turn ×4 = 1554, a0:ultimate ×2 = 1915, a1:break ×2 = 360, a1:turn ×4 = 1344",
   "s2-team-state-for-fight | lost | cleared 8% | end 400 of 400 | kills 0 | falls 0 | events 70 | a0:turn ×4 = 1543, a1:break ×1 = 229, a1:turn ×4 = 1626, a2:break ×1 = 124, a2:helper:Dew ×7 = 8535, a2:helper:Rain ×8 = 2383"
  ],
@@ -5988,7 +5988,7 @@
    "seed": "cw3:s2:team-slot-1"
   },
   {
-   "about": "an invented On-Field page beside a character with a DoT: a stack on each enemy its owner hits (after the hit), the stated amount for further stacks up to the stated cap, the additional part for DoT, and two turns of the enemy from the last stack",
+   "about": "an invented On-Field page beside a character with a DoT: a stack on each enemy its owner hits (after the hit, at a 150% base chance, so with no draw), the stated amount for further stacks up to the stated cap, the additional part for DoT, and two turns of the enemy from the last stack",
    "fight": {
     "avLeft": 0,
     "breaks": 2,
@@ -6094,7 +6094,7 @@
    },
    "input": {
     "allies": [
-     {"cost":3,"hit":300,"lucky":0,"luckyDmg":0,"maxHp":6000,"mit":0,"name":"Ember Cook","place":"on","profile":{"effects":[{"assumed":["standIn","resistance","countdown","stackRefresh","stacking"],"chance":1,"changes":[{"amount":0.14,"perStack":0.06,"stat":"dmg-taken","who":"holder"},{"amount":0.14,"damage":"dot","perStack":0.06,"stat":"dmg-taken","who":"holder"}],"holder":"enemy-hit","id":"Slow Fire:Scald","name":"Scald","reason":"An enemy its owner's turn attack or Ultimate hits gets 1 stack of \"Scald\": it takes 14% more DMG, and DoT a further 14%; each further stack adds 6% and 6%, up to the stated 4 stacks, for 2 of the enemy's turns. ASSUMED: the page lists none of the moves that inflict it: the turn attack and the Ultimate the fight gives the character stand for them, one stack per enemy a use hits; enemies have no Effect RES: an effect lands with its base chance as written, and a base chance of 100% or more always lands; a duration counts down at the start of the turn of the unit that has the state; an enemy takes the DoT of that turn start first; a new stack starts the duration again for all stacks; at the cap a new one only does that; increases to the same thing from different effects add up; the same effect applied again starts its duration again and does not add, unless the page gives it stacks.","sentences":["At 1 stack, increases DMG received by the enemy by 10.0%/14.0%/18.0% and DoT received by an additional 10.0%/14.0%/18.0%.","When Cook hits an enemy with Basic ATK, Skill or Ultimate, there is a 100% base chance to inflict 1 stack of \"Scald\" on them.","Then, each subsequent stack increases DMG received by 5.0%/6.0%/7.0% and DoT received by an additional 5.0%/6.0%/7.0%.","\"Scald\" is capped at 4 stack(s) and lasts for 2 turn(s)."],"source":"Slow Fire","stacks":4,"status":"partial","triggers":[{"on":"hit"}],"turns":2}]},"spd":0,"stars":2},
+     {"cost":3,"hit":300,"lucky":0,"luckyDmg":0,"maxHp":6000,"mit":0,"name":"Ember Cook","place":"on","profile":{"effects":[{"assumed":["standIn","resistance","countdown","stackRefresh","stacking"],"chance":1.5,"changes":[{"amount":0.14,"perStack":0.06,"stat":"dmg-taken","who":"holder"},{"amount":0.14,"damage":"dot","perStack":0.06,"stat":"dmg-taken","who":"holder"}],"holder":"enemy-hit","id":"Slow Fire:Scald","name":"Scald","reason":"An enemy its owner's turn attack or Ultimate hits gets 1 stack of \"Scald\": it takes 14% more DMG, and DoT a further 14%; each further stack adds 6% and 6%, up to the stated 4 stacks, for 2 of the enemy's turns. ASSUMED: the page lists none of the moves that inflict it: the turn attack and the Ultimate the fight gives the character stand for them, one stack per enemy a use hits; enemies have no Effect RES: an effect lands with its base chance as written, and a base chance of 100% or more always lands; a duration counts down at the start of the turn of the unit that has the state; an enemy takes the DoT of that turn start first; a new stack starts the duration again for all stacks; at the cap a new one only does that; increases to the same thing from different effects add up; the same effect applied again starts its duration again and does not add, unless the page gives it stacks.","sentences":["At 1 stack, increases DMG received by the enemy by 10.0%/14.0%/18.0% and DoT received by an additional 10.0%/14.0%/18.0%.","When Cook hits an enemy with Basic ATK, Skill or Ultimate, there is a 150% base chance to inflict 1 stack of \"Scald\" on them.","Then, each subsequent stack increases DMG received by 5.0%/6.0%/7.0% and DoT received by an additional 5.0%/6.0%/7.0%.","\"Scald\" is capped at 4 stack(s) and lasts for 2 turn(s)."],"source":"Slow Fire","stacks":4,"status":"partial","triggers":[{"on":"hit"}],"turns":2}]},"spd":0,"stars":2},
      {"cost":3,"hit":260,"lucky":0,"luckyDmg":0,"maxHp":6000,"mit":0,"name":"Burner","place":"on","profile":{"moves":{"dot":{"mult":0.4,"turns":2},"turn":[{"count":1,"mult":1,"raw":1,"stat":"ATK","target":"one"}]}},"spd":0,"stars":2}
     ],
     "boss": false,
@@ -6110,7 +6110,7 @@
     {
      "name": "Ember Cook",
      "place": "on",
-     "summary": ["Scald (on hit, 100% base chance, up to 4 stacks, 2 turns): each enemy hit: 14% (+6% per further stack) more DMG received · each enemy hit: 14% (+6% per further stack) more DoT received"]
+     "summary": ["Scald (on hit, 150% base chance, up to 4 stacks, 2 turns): each enemy hit: 14% (+6% per further stack) more DMG received · each enemy hit: 14% (+6% per further stack) more DoT received"]
     },
     {
      "name": "Burner",
@@ -6430,14 +6430,14 @@
    "seed": "cw3:s2:team-chance"
   },
   {
-   "about": "an invented Off-Field page whose DMG dealt goes up by a stack for each HP loss of an On-Field ally, three stacks at most, for three of its owner's turns: the attacked ally's own DMG is not changed",
+   "about": "an invented Off-Field page whose DMG dealt goes up by a stack for each HP loss of an On-Field ally, four stacks at most, for two of its owner's turns: the attacked ally's own DMG is not changed",
    "fight": {
     "avLeft": 0,
     "breaks": 3,
-    "cleared": 0.02765142974071807,
+    "cleared": 0.02917019401784192,
     "dealt": [
      1204.8033165573142,
-     3772.4540367719374
+     4045.831606654231
     ],
     "effects": [
      {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
@@ -6454,54 +6454,54 @@
     "events": [
      {"amount":258.0032998137176,"attack":1,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":0,"t":49.288933613861445,"to":"e0"},
      {"amount":125.0747746769339,"attack":2,"effect":"e2:enemy","from":"e2","kind":"hit","seq":1,"t":64.10134308971465,"to":"a0"},
-     {"from":"a1","kind":"boon","seq":2,"stacks":1,"t":64.10134308971465,"text":"Griever Vale: Palms ×1 (3 turns)","to":"a1"},
+     {"from":"a1","kind":"boon","seq":2,"stacks":1,"t":64.10134308971465,"text":"Griever Vale: Palms ×1 (2 turns)","to":"a1"},
      {"amount":125.17139003053308,"attack":3,"effect":"e1:enemy","from":"e1","kind":"hit","seq":3,"t":71.18849870748818,"to":"a0"},
-     {"from":"a1","kind":"boon","seq":4,"stacks":2,"t":71.18849870748818,"text":"Griever Vale: Palms ×2 (3 turns)","to":"a1"},
+     {"from":"a1","kind":"boon","seq":4,"stacks":2,"t":71.18849870748818,"text":"Griever Vale: Palms ×2 (2 turns)","to":"a1"},
      {"amount":118.63698945567012,"attack":4,"effect":"e0:enemy","from":"e0","kind":"hit","seq":5,"t":71.51135589927435,"to":"a0"},
-     {"from":"a1","kind":"boon","seq":6,"stacks":3,"t":71.51135589927435,"text":"Griever Vale: Palms ×3 (3 turns)","to":"a1"},
+     {"from":"a1","kind":"boon","seq":6,"stacks":3,"t":71.51135589927435,"text":"Griever Vale: Palms ×3 (2 turns)","to":"a1"},
      {"amount":305.0963299255818,"attack":5,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":7,"t":98.90158244944178,"to":"e0"},
      {"amount":412.227875022825,"attack":6,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":8,"t":99.28893361386145,"to":"e0"},
      {"attack":6,"from":"a1","kind":"break","seq":9,"t":99.28893361386145,"text":"Griever Vale breaks Foe 1.1's Weakness","to":"e0"},
      {"amount":231.7583781713114,"attack":6,"effect":"a1:break","from":"a1","kind":"hit","lucky":false,"seq":10,"t":99.28893361386145,"to":"e0"},
      {"amount":108.43825233355165,"attack":7,"effect":"e2:enemy","from":"e2","kind":"hit","seq":11,"t":130.76800975638133,"to":"a0"},
-     {"from":"a1","kind":"boon","seq":12,"stacks":3,"t":130.76800975638133,"text":"Griever Vale: Palms ×3 (3 turns)","to":"a1"},
+     {"from":"a1","kind":"boon","seq":12,"stacks":4,"t":130.76800975638133,"text":"Griever Vale: Palms ×4 (2 turns)","to":"a1"},
      {"amount":112.77891472354531,"attack":8,"effect":"e1:enemy","from":"e1","kind":"hit","seq":13,"t":137.85516537415486,"to":"a0"},
-     {"from":"a1","kind":"boon","seq":14,"stacks":3,"t":137.85516537415486,"text":"Griever Vale: Palms ×3 (3 turns)","to":"a1"},
-     {"amount":425.64209663614884,"attack":9,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":15,"t":149.28893361386145,"to":"e0"},
+     {"from":"a1","kind":"boon","seq":14,"stacks":4,"t":137.85516537415486,"text":"Griever Vale: Palms ×4 (2 turns)","to":"a1"},
+     {"amount":466.1794391729249,"attack":9,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":15,"t":149.28893361386145,"to":"e0"},
      {"amount":120.03452440537514,"attack":10,"effect":"e0:enemy","from":"e0","kind":"hit","seq":16,"t":154.8446892326077,"to":"a0"},
-     {"from":"a1","kind":"boon","seq":17,"stacks":3,"t":154.8446892326077,"text":"Griever Vale: Palms ×3 (3 turns)","to":"a1"},
+     {"from":"a1","kind":"boon","seq":17,"stacks":4,"t":154.8446892326077,"text":"Griever Vale: Palms ×4 (2 turns)","to":"a1"},
      {"amount":124.33917484804988,"attack":11,"effect":"e2:enemy","from":"e2","kind":"hit","seq":18,"t":197.43467642304802,"to":"a0"},
-     {"from":"a1","kind":"boon","seq":19,"stacks":3,"t":197.43467642304802,"text":"Griever Vale: Palms ×3 (3 turns)","to":"a1"},
+     {"from":"a1","kind":"boon","seq":19,"stacks":4,"t":197.43467642304802,"text":"Griever Vale: Palms ×4 (2 turns)","to":"a1"},
      {"amount":293.3705424517393,"attack":12,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":20,"t":198.90158244944178,"to":"e0"},
-     {"amount":378.1269002080207,"attack":13,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":21,"t":199.28893361386145,"to":"e0"},
+     {"amount":414.1389859421179,"attack":13,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":21,"t":199.28893361386145,"to":"e0"},
      {"amount":109.25837015546858,"attack":14,"effect":"e1:enemy","from":"e1","kind":"hit","seq":22,"t":204.52183204082155,"to":"a0"},
-     {"from":"a1","kind":"boon","seq":23,"stacks":3,"t":204.52183204082155,"text":"Griever Vale: Palms ×3 (3 turns)","to":"a1"},
+     {"from":"a1","kind":"boon","seq":23,"stacks":4,"t":204.52183204082155,"text":"Griever Vale: Palms ×4 (2 turns)","to":"a1"},
      {"amount":115.70488869957626,"attack":15,"effect":"e0:enemy","from":"e0","kind":"hit","seq":24,"t":221.51135589927435,"to":"a0"},
-     {"from":"a1","kind":"boon","seq":25,"stacks":3,"t":221.51135589927435,"text":"Griever Vale: Palms ×3 (3 turns)","to":"a1"},
-     {"amount":406.36507415475893,"attack":16,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":26,"t":249.28893361386145,"to":"e0"},
+     {"from":"a1","kind":"boon","seq":25,"stacks":4,"t":221.51135589927435,"text":"Griever Vale: Palms ×4 (2 turns)","to":"a1"},
+     {"amount":445.0665097885455,"attack":16,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":26,"t":249.28893361386145,"to":"e0"},
      {"attack":16,"from":"a1","kind":"break","seq":27,"t":249.28893361386145,"text":"Griever Vale breaks Foe 1.1's Weakness","to":"e0"},
-     {"amount":227.25711756245155,"attack":16,"effect":"a1:break","from":"a1","kind":"hit","lucky":false,"seq":28,"t":249.28893361386145,"to":"e0"},
+     {"amount":248.90065256839932,"attack":16,"effect":"a1:break","from":"a1","kind":"hit","lucky":false,"seq":28,"t":249.28893361386145,"to":"e0"},
      {"amount":129.20225233957171,"attack":17,"effect":"e2:enemy","from":"e2","kind":"hit","seq":29,"t":264.1013430897147,"to":"a0"},
-     {"from":"a1","kind":"boon","seq":30,"stacks":3,"t":264.1013430897147,"text":"Griever Vale: Palms ×3 (3 turns)","to":"a1"},
+     {"from":"a1","kind":"boon","seq":30,"stacks":4,"t":264.1013430897147,"text":"Griever Vale: Palms ×4 (2 turns)","to":"a1"},
      {"amount":116.44278030842543,"attack":18,"effect":"e1:enemy","from":"e1","kind":"hit","seq":31,"t":271.18849870748824,"to":"a0"},
-     {"from":"a1","kind":"boon","seq":32,"stacks":3,"t":271.18849870748824,"text":"Griever Vale: Palms ×3 (3 turns)","to":"a1"},
+     {"from":"a1","kind":"boon","seq":32,"stacks":4,"t":271.18849870748824,"text":"Griever Vale: Palms ×4 (2 turns)","to":"a1"},
      {"amount":334.5741384909488,"attack":19,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":33,"t":298.9015824494418,"to":"e0"},
-     {"amount":402.9668749615996,"attack":20,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":34,"t":299.28893361386145,"to":"e0"},
+     {"amount":441.3446725769901,"attack":20,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":34,"t":299.28893361386145,"to":"e0"},
      {"amount":125.00329290144145,"attack":21,"effect":"e0:enemy","from":"e0","kind":"hit","seq":35,"t":304.8446892326077,"to":"a0"},
-     {"from":"a1","kind":"boon","seq":36,"stacks":3,"t":304.8446892326077,"text":"Griever Vale: Palms ×3 (3 turns)","to":"a1"},
+     {"from":"a1","kind":"boon","seq":36,"stacks":4,"t":304.8446892326077,"text":"Griever Vale: Palms ×4 (2 turns)","to":"a1"},
      {"amount":123.68591389618814,"attack":22,"effect":"e2:enemy","from":"e2","kind":"hit","seq":37,"t":330.7680097563814,"to":"a0"},
-     {"from":"a1","kind":"boon","seq":38,"stacks":3,"t":330.7680097563814,"text":"Griever Vale: Palms ×3 (3 turns)","to":"a1"},
+     {"from":"a1","kind":"boon","seq":38,"stacks":4,"t":330.7680097563814,"text":"Griever Vale: Palms ×4 (2 turns)","to":"a1"},
      {"amount":108.46770715713501,"attack":23,"effect":"e1:enemy","from":"e1","kind":"hit","seq":39,"t":337.8551653741549,"to":"a0"},
-     {"from":"a1","kind":"boon","seq":40,"stacks":3,"t":337.8551653741549,"text":"Griever Vale: Palms ×3 (3 turns)","to":"a1"},
-     {"amount":422.1749157359338,"attack":24,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":41,"t":349.28893361386145,"to":"e0"},
+     {"from":"a1","kind":"boon","seq":40,"stacks":4,"t":337.8551653741549,"text":"Griever Vale: Palms ×4 (2 turns)","to":"a1"},
+     {"amount":462.38205056792754,"attack":24,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":41,"t":349.28893361386145,"to":"e0"},
      {"amount":131.95376531593502,"attack":25,"effect":"e0:enemy","from":"e0","kind":"hit","seq":42,"t":371.5113558992744,"to":"a0"},
-     {"from":"a1","kind":"boon","seq":43,"stacks":3,"t":371.5113558992744,"text":"Griever Vale: Palms ×3 (3 turns)","to":"a1"},
+     {"from":"a1","kind":"boon","seq":43,"stacks":4,"t":371.5113558992744,"text":"Griever Vale: Palms ×4 (2 turns)","to":"a1"},
      {"amount":116.19777663052082,"attack":26,"effect":"e2:enemy","from":"e2","kind":"hit","seq":44,"t":397.4346764230481,"to":"a0"},
-     {"from":"a1","kind":"boon","seq":45,"stacks":3,"t":397.4346764230481,"text":"Griever Vale: Palms ×3 (3 turns)","to":"a1"},
+     {"from":"a1","kind":"boon","seq":45,"stacks":4,"t":397.4346764230481,"text":"Griever Vale: Palms ×4 (2 turns)","to":"a1"},
      {"amount":271.7623056890443,"attack":27,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":46,"t":398.9015824494418,"to":"e0"},
-     {"amount":375.3123652248684,"attack":28,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":47,"t":399.28893361386145,"to":"e0"},
+     {"amount":411.05640000818926,"attack":28,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":47,"t":399.28893361386145,"to":"e0"},
      {"attack":28,"from":"a1","kind":"break","seq":48,"t":399.28893361386145,"text":"Griever Vale breaks Foe 1.1's Weakness","to":"e0"},
-     {"amount":232.61913928030182,"attack":28,"effect":"a1:break","from":"a1","kind":"hit","lucky":false,"seq":49,"t":399.28893361386145,"to":"e0"},
+     {"amount":254.77334302128298,"attack":28,"effect":"a1:break","from":"a1","kind":"hit","lucky":false,"seq":49,"t":399.28893361386145,"to":"e0"},
      {"kind":"end","seq":50,"t":400,"text":"Out of Action Value"}
     ],
     "falls": 0,
@@ -6553,7 +6553,7 @@
    "input": {
     "allies": [
      {"cost":3,"hit":300,"lucky":0,"luckyDmg":0,"maxHp":9000,"mit":0,"name":"Front","place":"on","spd":0,"stars":2},
-     {"cost":3,"hit":260,"lucky":0,"luckyDmg":0,"maxHp":1500,"mit":0,"name":"Griever Vale","place":"off","profile":{"effects":[{"assumed":["hpLoss","amplification","countdown","stackRefresh"],"changes":[{"amount":0.2,"perStack":0.2,"stat":"dmg-dealt","who":"holder"}],"holder":"owner","id":"Palms:Palms","name":"Palms","reason":"Each time an On-Field ally loses HP, Griever deals 20% more DMG, up to the stated 3 stacks, for 3 of Griever's turns; what Wyrm deals follows its owner's. ASSUMED: an ally loses HP when an enemy's hit takes HP after the Shield, when a burn takes HP and when the HP cost of a move is paid; each is one stack; an ally's \"DMG dealt\" or \"DMG Amplification\" increase is added to the DMG Amplification they start the fight with and converted like it (the soft cap of combat.ts), not multiplied on top; a duration counts down at the start of the turn of the unit that has the state; an enemy takes the DoT of that turn start first; a new stack starts the duration again for all stacks; at the cap a new one only does that.","sentences":["When an on-field ally target suffers HP loss, DMG dealt by Griever and Wyrm increases by 10%/20%/30%.","This effect can stack up to 3 time(s), lasting for 3 turn(s)."],"source":"Palms","stacks":3,"status":"partial","triggers":[{"on":"hp-loss","onField":true}],"turns":3}],"moves":{"turn":[{"count":1,"mult":1,"raw":1,"stat":"ATK","target":"one"}]},"spdMult":2},"spd":0,"stars":2}
+     {"cost":3,"hit":260,"lucky":0,"luckyDmg":0,"maxHp":1500,"mit":0,"name":"Griever Vale","place":"off","profile":{"effects":[{"assumed":["hpLoss","amplification","countdown","stackRefresh"],"changes":[{"amount":0.2,"perStack":0.2,"stat":"dmg-dealt","who":"holder"}],"holder":"owner","id":"Palms:Palms","name":"Palms","reason":"Each time an On-Field ally loses HP, Griever deals 20% more DMG, up to the stated 4 stacks, for 2 of Griever's turns; what Wyrm deals follows its owner's. ASSUMED: an ally loses HP when an enemy's hit takes HP after the Shield, when a burn takes HP and when the HP cost of a move is paid; each is one stack; an ally's \"DMG dealt\" or \"DMG Amplification\" increase is added to the DMG Amplification they start the fight with and converted like it (the soft cap of combat.ts), not multiplied on top; a duration counts down at the start of the turn of the unit that has the state; an enemy takes the DoT of that turn start first; a new stack starts the duration again for all stacks; at the cap a new one only does that.","sentences":["When an on-field ally target suffers HP loss, DMG dealt by Griever and Wyrm increases by 10%/20%/30%.","This effect can stack up to 4 time(s), lasting for 2 turn(s)."],"source":"Palms","stacks":4,"status":"partial","triggers":[{"on":"hp-loss","onField":true}],"turns":2}],"moves":{"turn":[{"count":1,"mult":1,"raw":1,"stat":"ATK","target":"one"}]},"spdMult":2},"spd":0,"stars":2}
     ],
     "boss": false,
     "enemies": [
@@ -6568,7 +6568,7 @@
     {
      "name": "Griever Vale",
      "place": "off",
-     "summary": ["acts at 200% SPD","each turn: 100% to one enemy","Palms (when an On-Field ally loses HP, up to 3 stacks, 3 turns): its owner: 20% (+20% per further stack) more DMG dealt"]
+     "summary": ["acts at 200% SPD","each turn: 100% to one enemy","Palms (when an On-Field ally loses HP, up to 4 stacks, 2 turns): its owner: 20% (+20% per further stack) more DMG dealt"]
     }
    ],
    "name": "s2-team-hp-loss-stacks",

@@ -104,7 +104,7 @@ export interface TeamEffectDef {
   /** Who has the state, and so whose turns count it down: the owner, every enemy standing when it is applied, or each enemy hit. */
   holder: "owner" | "enemies" | "enemy-hit";
   changes: TeamChange[];
-  /** The most stacks ("capped at 5 stack(s)"). Absent: it does not stack. */
+  /** The most stacks ("capped at N stack(s)"). Absent: it does not stack. */
   stacks?: number;
   /** Turns it lasts. Absent: no duration on the page (TEAM_ASSUMED.noDuration), or "throughout this combat". */
   turns?: number;
@@ -268,7 +268,7 @@ export function readTeamEffects(rows: readonly Row[], stars: number, owner: stri
         const onField = SHAPES.hpLossOff.test(sen);
         const more = onField ? list.map((s) => SHAPES.hpLossOffStacks.exec(s)).find(Boolean) : null;
         const stacks = onField ? Number(more?.[1] ?? 0) : Number(m[4]), turns = onField ? Number(more?.[2] ?? 0) : Number(m[5]);
-        // "DMG dealt by Castorice and Netherwing": the owner, named first, and a summon of theirs.
+        // "DMG dealt by <owner> and <summon>": the owner, named first, and a summon of theirs.
         if (m[1] !== owner && !owner.startsWith(m[1])) { unplayed.set(sen, `The sentence names ${m[1]}, who is not this page's character.`); continue; }
         const amount = teamAmount(m[3], stars);
         push({ name: row.name, source: row.name, sentences: [sen, ...(more ? [more[0]] : [])], triggers: [{ on: "hp-loss", onField }], holder: "owner",

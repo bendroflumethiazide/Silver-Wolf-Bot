@@ -825,10 +825,13 @@ describe("Counters against an independent reading of the events (stage 2)", () =
     // and a base chance that left some enemies out.
     // 100 uses on a unit, 5 of them feed lines of a base chance that left some enemy out. 9 ends: 7 on the fast enemy
     // of s2-team-three-turns, the entry state of s2-team-entry-state, and one stack of s2-team-stacks-on-hit on an
-    // enemy its owner stopped hitting. 40 uses were still counting when their holder was defeated or the fight was
+    // enemy its owner stopped hitting. 37 uses were still counting when their holder was defeated or the fight was
     // over, and every other one was followed by a new use before its holder's last counted turn.
     // (The pages of these fights are invented: fixtures/cw/roster-stage2.ts, STAGE2_SYNTHETIC.)
-    expect(seen).toEqual({ put: 100, ended: 9, open: 40, draws: 5 });
+    // 37 was 40 while the invented HP-loss stacks of s2-team-hp-loss-stacks lasted three of their owner's turns. They
+    // last two now (the fixture's numbers were changed to be its own), so three uses near the end of that fight have
+    // their second turn inside it, each after a newer use; the 16 uses, and no end, are as before.
+    expect(seen).toEqual({ put: 100, ended: 9, open: 37, draws: 5 });
     // Three turns of each enemy. The fast enemy outruns the Skill, so it ends on it between two uses, each time at
     // the third turn the enemy takes after the use; the slow ones are covered again before their third turn.
     const hys = copy("s2-team-three-turns");

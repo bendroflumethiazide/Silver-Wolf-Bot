@@ -12,6 +12,7 @@
  * by damageFactor(a + d) / damageFactor(a).
  */
 import { describe, expect, it } from "vitest";
+import { sentencesOf } from "../currencywars/abilities";
 import { damageFactor } from "../currencywars/combat";
 import { coverageOf } from "../currencywars/coverage";
 import { profileFactor, simulateFight, type FightIn, type FightOut, type FighterIn, type Profile } from "../currencywars/engine";
@@ -95,7 +96,7 @@ describe("the reader: an effect needs the page's own trigger", () => {
     expect(encore[0].reason).toContain('the page does not say when Hall Diva uses the Skill again, so no later "Encore" is played');
     expect(madeReading("Pit King", 3).effects).toMatchObject([{ triggers: [{ on: "always" }], changes: [{ stat: "dmg-dealt", who: "slot-1", amount: 0.5 }], unless: { bond: "Counter" } }]);
     const scald = madeReading("Ember Cook", 2).effects;
-    expect(scald).toMatchObject([{ name: "Scald", triggers: [{ on: "hit" }], chance: 1, holder: "enemy-hit", stacks: 4, turns: 2,
+    expect(scald).toMatchObject([{ name: "Scald", triggers: [{ on: "hit" }], chance: 1.5, holder: "enemy-hit", stacks: 4, turns: 2,
       changes: [{ stat: "dmg-taken", who: "holder", amount: 0.14, perStack: 0.06 }, { stat: "dmg-taken", who: "holder", amount: 0.14, perStack: 0.06, damage: "dot" }] }]);
     expect(scald[0].sentences).toHaveLength(4);
     // A star the list does not reach keeps its last value; a card line says what is played.
@@ -109,12 +110,12 @@ describe("the reader: an effect needs the page's own trigger", () => {
     // Until the review the Slot 1 increase read "always" although the squad leaves it out while the "Counter" Bond is
     // active, and an effect only an On-Field ally's HP loss applies read "when an ally loses HP".
     expect(describeTeamEffect(madeReading("Pit King", 1).effects[0])).toBe('Crown (always, except while the "Counter" Bond is active): On-Field Slot 1: 20% more DMG dealt');
-    expect(describeTeamEffect(madeReading("Griever Vale", 1).effects[0])).toBe("Palms (when an On-Field ally loses HP, up to 3 stacks, 3 turns): its owner: 10% (+10% per further stack) more DMG dealt");
+    expect(describeTeamEffect(madeReading("Griever Vale", 1).effects[0])).toBe("Palms (when an On-Field ally loses HP, up to 4 stacks, 2 turns): its owner: 10% (+10% per further stack) more DMG dealt");
     // The one-sentence row of the offline roster has no "instead" sentence: no exception to name. The other wording of
     // the HP loss ("When allies lose HP") is anybody's.
     expect(describeTeamEffect(teamReading(STAGE2_PACK.info!.Mydei, "Mydei", 1, "off", 2).effects[0])).toBe("Master is King (always): On-Field Slot 1: 15% more DMG dealt");
-    const any = readTeamEffects([row("Palms", "Talent", "When allies lose HP, the DMG dealt by Griever and Wyrm increases by 10%/20%/30%, stacking up to 3 time(s) and lasting for 3 turn(s).")], 1, "Griever").effects[0];
-    expect(describeTeamEffect(any)).toBe("Palms (when an ally loses HP, up to 3 stacks, 3 turns): its owner: 10% (+10% per further stack) more DMG dealt");
+    const any = readTeamEffects([row("Palms", "Talent", "When allies lose HP, the DMG dealt by Griever and Wyrm increases by 5%/15%/25%, stacking up to 5 time(s) and lasting for 2 turn(s).")], 1, "Griever").effects[0];
+    expect(describeTeamEffect(any)).toBe("Palms (when an ally loses HP, up to 5 stacks, 2 turns): its owner: 5% (+5% per further stack) more DMG dealt");
     expect(profileSummary(profileOf(STAGE2_SYNTHETIC["Pit King"], "Pit King", 1, "off", 2)).join("\n")).toContain('except while the "Counter" Bond is active');
   });
 
@@ -683,8 +684,8 @@ describe("the squad and the assembler: places, initial stats, the Counter Bond",
 });
 
 describe("a stack on each enemy hit: one stack and the stacks the page states", () => {
-  // Ember Cook (invented), 1★: "Scald", 10% DMG received and a further 10% for DoT at one stack; each further stack 5%
-  // and 5%; four at most; 2 turns. Her turns are at 100, 200, 300…; her page lists no move, so her turn attack is the
+  // Ember Cook (invented), 1★: "Scald" at a 150% base chance (certain, so nothing is drawn), 10% DMG received and a
+  // further 10% for DoT at one stack; each further stack 5% and 5%; four at most; 2 turns. Her turns are at 100, 200, 300…; her page lists no move, so her turn attack is the
   // fight's own (100 here).
   const cook = (extra: Partial<FighterIn> = {}) => made("Ember Cook", 1, 100, extra);
   const rowOf = (...keep: RegExp[]) => { const r = STAGE2_SYNTHETIC["Ember Cook"].abilities![0].list[0]; return page("on", [{ ...r, effect: r.effect.split(/(?<=[.!])\s+|\n/).filter((x) => keep.some((k) => k.test(x))).join(" ") }], 3); };
@@ -846,19 +847,21 @@ describe("HP-loss stacks, a state from the Ultimate, a state for the rest of the
   const jester = page("on", [STAGE2_SYNTHETIC["Jester Mask"].abilities![0].list.find((r) => r.name === "Faces")!]);
   const maiden = page("off", STAGE2_SYNTHETIC["Maiden Night"].abilities![0].list.map((r) => (r.name === "With Me" ? { ...r, effect: r.effect.replace("160%/200%/240% of", "200% of") } : r)), 1);
 
-  it("a stack for each HP loss of an On-Field ally, three at most, for three of its owner's turns", () => {
-    expect(teamReading(griever, "Griever", 2, "off", 3).effects).toMatchObject([{ triggers: [{ on: "hp-loss", onField: true }], holder: "owner", stacks: 3, turns: 3, changes: [{ stat: "dmg-dealt", who: "holder", amount: 0.2, perStack: 0.2 }] }]);
-    // Griever (1★, 10% a stack) has a turn every 100. The enemy hits the Front every 40: at 40, 80, 120, 160.
-    const out = play(flat([plain("Front", 100, 0, { maxHp: 1e9 }), paged("Griever", griever, 1, 100, { initial: { strength: 1, dmg: 0.4 } })], [fe("Main", 1e6, { atk: 10, spd: 250 })], 170));
-    // At 100: two stacks (40, 80) → +20% on the 40% she has: damageFactor(0.6) / damageFactor(0.4).
-    expect(hits(out, "a1", "e0")).toEqual([[100, r6(100 * damageFactor(0.6) / damageFactor(0.4))]]);
-    expect(r6(100 * damageFactor(0.6) / damageFactor(0.4))).toBe(111.594203);
+  it("a stack for each HP loss of an On-Field ally, four at most, for two of its owner's turns", () => {
+    expect(teamReading(griever, "Griever", 2, "off", 3).effects).toMatchObject([{ triggers: [{ on: "hp-loss", onField: true }], holder: "owner", stacks: 4, turns: 2, changes: [{ stat: "dmg-dealt", who: "holder", amount: 0.2, perStack: 0.2 }] }]);
+    // Griever (1★, 10% a stack) has a turn every 100. The enemy hits the Front every 40: at 40, 80, 120, 160, 200, 240.
+    const out = play(flat([plain("Front", 100, 0, { maxHp: 1e9 }), paged("Griever", griever, 1, 100, { initial: { strength: 1, dmg: 0.4 } })], [fe("Main", 1e6, { atk: 10, spd: 250 })], 250));
+    // At 100: two stacks (40, 80) → +20% on the 40% she has: damageFactor(0.6) / damageFactor(0.4). At 200: the cap of
+    // four (120, 160, and no fifth from the loss at 200) → +40%: damageFactor(0.8) / damageFactor(0.4).
+    expect(hits(out, "a1", "e0")).toEqual([[100, r6(100 * damageFactor(0.6) / damageFactor(0.4))], [200, r6(100 * damageFactor(0.8) / damageFactor(0.4))]]);
+    expect([r6(100 * damageFactor(0.6) / damageFactor(0.4)), r6(100 * damageFactor(0.8) / damageFactor(0.4))]).toEqual([111.594203, 122.222222]); // (1 + 0.6 / 1.15) / (1 + 0.4 / 1.1) and (1 + 0.8 / 1.2) / (1 + 0.4 / 1.1)
     // The Front, who loses the HP, deals what they always deal.
-    expect(hits(out, "a0", "e0")).toEqual([[100, 100]]);
-    expect(feed(out, /Palms/)).toEqual(["40 Griever: Palms ×1 (3 turns)", "80 Griever: Palms ×2 (3 turns)", "120 Griever: Palms ×3 (3 turns)", "160 Griever: Palms ×3 (3 turns)"]);
+    expect(hits(out, "a0", "e0")).toEqual([[100, 100], [200, 100]]);
+    // Each loss starts the two turns again, so her turns at 100 and 200 never end it; the fifth and sixth loss add no stack.
+    expect(feed(out, /Palms/)).toEqual(["40 Griever: Palms ×1 (2 turns)", "80 Griever: Palms ×2 (2 turns)", "120 Griever: Palms ×3 (2 turns)", "160 Griever: Palms ×4 (2 turns)", "200 Griever: Palms ×4 (2 turns)", "240 Griever: Palms ×4 (2 turns)"]);
     const quiet = play(flat([plain("Front", 100, 0, { maxHp: 1e9, profile: { hpCost: 0.5 } }), paged("Griever", griever, 1, 100)], [dummy("Main")], 100));
     // An HP cost paid by an On-Field ally is a loss too: the Front pays at 100, before Griever's turn at the same moment.
-    expect(feed(quiet, /Palms/)).toEqual(["100 Griever: Palms ×1 (3 turns)"]);
+    expect(feed(quiet, /Palms/)).toEqual(["100 Griever: Palms ×1 (2 turns)"]);
     expect(hits(quiet, "a1", "e0")).toEqual([[100, r6(100 * damageFactor(0.1))]]);
     // An Off-Field ally's HP cost is no loss of "an on-field ally target": no stack.
     const rear = play(flat([plain("Front", 100, 0, { maxHp: 1e9 }), plain("Rear", 100, 0, { place: "off", maxHp: 1e9, profile: { hpCost: 0.5 } }), paged("Griever", griever, 1, 100)], [dummy("Main")], 100));
@@ -866,13 +869,13 @@ describe("HP-loss stacks, a state from the Ultimate, a state for the rest of the
     expect(hits(rear, "a2", "e0")).toEqual([[100, 100]]);
   });
 
-  it("the stacks end after three of its owner's turns without a new loss", () => {
+  it("the stacks end after two of its owner's turns without a new loss", () => {
     // One enemy attack at 50 (SPD 200), then the enemy is defeated by the Front's big hit at 100; a second wave never attacks.
     const out = play(flat([plain("Front", 500, 0, { maxHp: 1e9 }), paged("Griever", griever, 1, 100)], [fe("Biter", 500, { atk: 10, spd: 200 }), dummy("Wall", 1e9, 2)], 430));
-    // Stack at 50. Her turns at 100, 200 and 300 count it down: on for her hits at 100 and 200, off from 300.
+    // Stack at 50. Her turns at 100 and 200 count it down: on for her hit at 100, off from 200.
     // damageFactor(0.1) = 1 + 0.1 / 1.025 = 1.097560…
-    expect(hits(out, "a1", "e1")).toEqual([[100, 109.756098], [200, 109.756098], [300, 100], [400, 100]]);
-    expect(feed(out, /Palms/)).toEqual(["50 Griever: Palms ×1 (3 turns)", "300 Griever: Palms ends"]);
+    expect(hits(out, "a1", "e1")).toEqual([[100, 109.756098], [200, 100], [300, 100], [400, 100]]);
+    expect(feed(out, /Palms/)).toEqual(["50 Griever: Palms ×1 (2 turns)", "200 Griever: Palms ends"]);
   });
 
   it("a state with each Ultimate for three of its owner's turns, at the stated amount without Height", () => {
@@ -1114,8 +1117,8 @@ describe("a generic fallback the page's own numbered move replaces is in no figh
   // in the profile or not: a sentence about a point gained after an ally's Follow-Up ATK, and one about whom a
   // Follow-Up ATK is aimed at next, read partly played beside a numbered Follow-Up ATK, though removing either changed
   // no fight. All pages here are invented, in the sentence forms the readers know.
-  const POINT = 'After an on-field ally with "Marker" launches a Follow-Up ATK, Gambler gains 1 point of "Ante."';
-  const AIM = "If the target is defeated before the Follow-Up ATK is launched, the Follow-Up ATK is launched against a new enemy target.";
+  const POINT = 'Each time an on-field ally holding "Marker" launches a Follow-Up ATK, Gambler gains 2 point(s) of "Ante."';
+  const AIM = "Should its target fall first, the Follow-Up ATK is launched at another enemy instead.";
   const NUMBERED = "After an on-field ally attacks, Gambler launches a Follow-Up ATK, dealing Ice DMG equal to 80%/100%/120% of Gambler's ATK to one random enemy.";
   const TICK = "Each time the Zone's Wind DoT is triggered, Venom regenerates 1 Energy.";
   const pages: Record<string, CwCharInfo> = {
@@ -1253,16 +1256,19 @@ describe("a generic fallback the page's own numbered move replaces is in no figh
   // it states no amount, and the clause with the amounts does not say what launches it. The fallback rule above read
   // the first as a dropped generic Follow-Up ATK and marked it NOT PLAYED, although it is that clause that makes the
   // hits a Follow-Up ATK answering the squad's attacks. Invented pages, in the two sentence forms the review named.
-  const LAUNCH = "After Lurker's teammate uses an attack on an enemy target, Lurker immediately launches Follow-Up ATK and deals";
-  const REGAIN = "This effect can trigger up to 2 time(s), 1 of which can be regained at the end of Lurker's turn.";
-  const WALTZ = 'After an enemy target gets attacked by other "Partners," Dancer launches Follow-Up ATK and deals';
-  const PER_TURN = "This effect can trigger up to 1/2/2 time(s) per turn.";
+  // The wording and every number are this file's own: no sentence here is a wiki page's with the names changed (the
+  // fifth review found two that were). What the readers need is kept and nothing else: a clause that launches a
+  // Follow-Up ATK joined to its amounts by "and deals", and a limit said as "N of which is regained" or "N time(s) per turn".
+  const LAUNCH = "Whenever another member of the squad attacks an enemy, Lurker at once launches Follow-Up ATK and deals";
+  const REGAIN = "It can be launched up to 3 time(s), 1 of which is regained each time Lurker's turn ends.";
+  const WALTZ = 'Each time another "Partner" attacks an enemy, Dancer launches Follow-Up ATK and deals';
+  const PER_TURN = "Dancer can launch it 1/2/3 time(s) per turn.";
   const chasers: Record<string, CwCharInfo> = {
-    Lurker: page("on", [row("Ambush", "Talent", `${LAUNCH} Ice DMG equal to 300%/375%/450% of Lurker's ATK to all enemies. ${REGAIN}`)], 5),
+    Lurker: page("on", [row("Ambush", "Talent", `${LAUNCH} Ice DMG equal to 220%/280%/340% of Lurker's ATK to all enemies. ${REGAIN}`)], 5),
     // A second, weaker Follow-Up ATK in another row: the fight plays one, and a clause of the other launches nothing.
     Dancer: page("on", [
-      row("Last Waltz", "Talent", `${WALTZ} 5 instance(s) of DMG, each dealing Fire DMG equal to 30% of Dancer's ATK to one random enemy. ${PER_TURN}`),
-      row("Aside", "Talent", "After Dancer's teammate uses an attack on an enemy target, Dancer launches Follow-Up ATK and deals Fire DMG equal to 10% of Dancer's ATK to one random enemy."),
+      row("Last Waltz", "Talent", `${WALTZ} 4 instance(s) of DMG, each dealing Fire DMG equal to 45% of Dancer's ATK to one random enemy. ${PER_TURN}`),
+      row("Aside", "Talent", "Whenever another member of the squad attacks an enemy, Dancer launches Follow-Up ATK and deals Fire DMG equal to 15% of Dancer's ATK to one random enemy."),
     ], 5),
   };
   const TRIGGER = (uses: string) => `Launches the Follow-Up ATK the fight plays for this page: after each attack by another squad member (their turn move, or an Ultimate that deals damage), at most ${uses} between two of its owner's turns (the limit is the row's own sentence on it). ASSUMED: every such attack counts. Who the page says must attack or be attacked (a named state, a chosen target) is not checked, and attacks by summons, Follow-Up ATKs and Counters are not counted.`;
@@ -1280,19 +1286,21 @@ describe("a generic fallback the page's own numbered move replaces is in no figh
     // The kit line knows the generic pieces only, and the finished profile has neither: the claim is not theirs.
     const profile = profileOf(info, "Lurker", 1, "on", 5, typ);
     expect(kitEffect(info, "Lurker", 1, "on", 5).lines[0].parts?.map((p) => [p.shape, shapePlayed(profile, p.shape!)])).toEqual([["aoe", false], ["followUp", false]]);
-    expect(profile.moves?.followUp).toMatchObject({ every: 1, cap: 1, ownTurn: false, hits: [{ raw: 3, target: "all", count: 1 }] });
+    expect(profile.moves?.followUp).toMatchObject({ every: 1, cap: 1, ownTurn: false, hits: [{ raw: 2.2, target: "all", count: 1 }] });
     // Clause by clause: what launches it, then its amounts; and the sentence that limits it.
     expect(claims(pack, "Lurker")).toEqual([
       ["partial", [["partial", "follow-up-trigger", TRIGGER("1 time")], ["partial", "follow-up", SELECTED]]],
       ["partial", [["partial", "follow-up-limit", LIMIT("1 time") + REGAINED]]],
     ]);
     const first = coverageOf(pack).sentences.find((x) => x.owner === "Lurker")!;
-    expect(first.effects.map((e) => e.clause)).toEqual(["After Lurker's teammate uses an attack on an enemy target, Lurker immediately launches Follow-Up ATK", "deals Ice DMG equal to 300%/375%/450% of Lurker's ATK to all enemies."]);
+    expect(first.effects.map((e) => e.clause)).toEqual(["Whenever another member of the squad attacks an enemy, Lurker at once launches Follow-Up ATK", "deals Ice DMG equal to 220%/280%/340% of Lurker's ATK to all enemies."]);
     // The fight. Striker attacks at 50, 100, 150, 200 and 250, Lurker has a turn at 100 and 200, and at the same moment
-    // Striker is first. 300% of 100 to both enemies after the attack at 50; the one use is spent, so the attack at 100
-    // launches nothing; Lurker's turn at 100 gives it back for 150, and the turn at 200 for 250.
+    // Striker is first. 220% of 100 to both enemies after the attack at 50; the one use is spent, so the attack at 100
+    // launches nothing; Lurker's turn at 100 gives it back for 150, and the turn at 200 for 250. The 3 uses the page
+    // starts with are NOT PLAYED: with them the attack at 100 would be answered too.
     const two = [dummy("Left"), dummy("Right")];
-    expect(chased("Lurker", info, 1, typ, two)).toEqual([[50, 300], [50, 300], [150, 300], [150, 300], [250, 300], [250, 300]]);
+    expect(chased("Lurker", info, 1, typ, two)).toEqual([[50, 220], [50, 220], [150, 220], [150, 220], [250, 220], [250, 220]]);
+    expect(chased("Lurker", info, 2, typ, two).map(([, n]) => n)).toEqual(Array(6).fill(280));
     // Without the clause the page has no Follow-Up ATK at all, numbered or generic, and nothing answers Striker.
     const cut = unlaunched(info, LAUNCH);
     expect(JSON.stringify(cut)).not.toBe(JSON.stringify(info));
@@ -1302,15 +1310,17 @@ describe("a generic fallback the page's own numbered move replaces is in no figh
     // Without the limit: no uses are counted, and the reader waits for its ASSUMED number of attacks (100 and 200).
     const free = without(info, REGAIN);
     expect(profileOf(free, "Lurker", 1, "on", 5, typ).moves?.followUp).toMatchObject({ every: MOVES_ASSUMED.followUpEvery, cap: undefined });
-    expect(chased("Lurker", free, 1, typ, [dummy("Main")])).toEqual([[100, 300], [200, 300]]);
+    expect(chased("Lurker", free, 1, typ, [dummy("Main")])).toEqual([[100, 220], [200, 220]]);
   });
 
   it("a limit listed by star is the owner's star's, and a Follow-Up ATK the fight does not select launches nothing", () => {
     const pack = packOf(chasers), typ = typicalMoves(pack), info = chasers.Dancer;
-    // Until the review "1/2/2 time(s) per turn" was read as its last number at every star.
-    expect([1, 2, 3, 4].map((stars) => [limitOfUses(PER_TURN, stars)?.uses, profileOf(info, "Dancer", stars, "on", 5, typ).moves?.followUp?.cap])).toEqual([[1, 1], [2, 2], [2, 2], [2, 2]]);
-    expect([limitOfUses(REGAIN, 1), limitOfUses("This effect can only trigger once per turn.", 3), limitOfUses("Deals DMG 3 time(s).", 1)]).toEqual([
-      { uses: 1, said: "1 of which can be regained", regained: true }, { uses: 1, said: "only trigger once", regained: false }, null]);
+    // Until the review a limit listed by star was read as its last number at every star (3 here, at one star too). A
+    // star past the list keeps its last value.
+    expect([1, 2, 3, 4].map((stars) => [limitOfUses(PER_TURN, stars)?.uses, profileOf(info, "Dancer", stars, "on", 5, typ).moves?.followUp?.cap])).toEqual([[1, 1], [2, 2], [3, 3], [3, 3]]);
+    expect([limitOfUses(REGAIN, 1), limitOfUses("Up to 4 time(s), 2 of which can be regained.", 1), limitOfUses("Dancer answers once per turn.", 3), limitOfUses("It can only be triggered once.", 3), limitOfUses("Deals DMG 3 time(s).", 1)]).toEqual([
+      { uses: 1, said: "1 of which is regained", regained: true }, { uses: 2, said: "2 of which can be regained", regained: true },
+      { uses: 1, said: "once per turn", regained: false }, { uses: 1, said: "only be triggered once", regained: false }, null]);
     const OTHER = "only the strongest Follow-Up ATK on the page is played";
     expect(claims(pack, "Dancer")).toEqual([
       ["partial", [["partial", "follow-up-trigger", TRIGGER("1 time")], ["partial", "follow-up", SELECTED]]],
@@ -1319,15 +1329,15 @@ describe("a generic fallback the page's own numbered move replaces is in no figh
       ["not-played", [["not-played", undefined, OTHER], ["not-played", undefined, OTHER]]],
     ]);
     expect(coverageOf(pack, 2).sentences.filter((x) => x.owner === "Dancer").slice(0, 2).map((x) => x.effects.map((e) => e.reason))).toEqual([[TRIGGER("2 times"), SELECTED], [LIMIT("2 times")]]);
-    // One star: five hits of 30% of 100 after the attack at 50, none at 100 (the use is spent), again at 150 and 250.
-    const five = (t: number) => [0, 1, 2, 3, 4].map(() => [t, 30]);
-    expect(chased("Dancer", info, 1, typ, [dummy("Main")])).toEqual([...five(50), ...five(150), ...five(250)]);
+    // One star: four hits of 45% of 100 after the attack at 50, none at 100 (the use is spent), again at 150 and 250.
+    const four = (t: number) => [0, 1, 2, 3].map(() => [t, 45]);
+    expect(chased("Dancer", info, 1, typ, [dummy("Main")])).toEqual([...four(50), ...four(150), ...four(250)]);
     // Two stars: two uses between her turns, so every attack of Striker's is answered.
-    expect(chased("Dancer", info, 2, typ, [dummy("Main")])).toEqual([50, 100, 150, 200, 250].flatMap(five));
+    expect(chased("Dancer", info, 2, typ, [dummy("Main")])).toEqual([50, 100, 150, 200, 250].flatMap(four));
     // Without the launching clause of the selected one, the weaker row is all the page has, at its ASSUMED count.
     const cut = unlaunched(info, WALTZ);
-    expect(profileOf(cut, "Dancer", 1, "on", 5, typ).moves?.followUp).toMatchObject({ every: MOVES_ASSUMED.followUpEvery, cap: undefined, hits: [{ raw: 0.1 }] });
-    expect(chased("Dancer", cut, 1, typ, [dummy("Main")])).toEqual([[100, 10], [200, 10]]);
+    expect(profileOf(cut, "Dancer", 1, "on", 5, typ).moves?.followUp).toMatchObject({ every: MOVES_ASSUMED.followUpEvery, cap: undefined, hits: [{ raw: 0.15 }] });
+    expect(chased("Dancer", cut, 1, typ, [dummy("Main")])).toEqual([[100, 15], [200, 15]]);
   });
 
   it.skipIf(!process.env.CW_PACK)("on the wiki snapshot: Kafka's and The Dahlia's launching clauses, and the five limit sentences", () => {
@@ -1394,6 +1404,49 @@ describe("a generic fallback the page's own numbered move replaces is in no figh
     // The roster: at every star, a sentence claimed as a kit approximation changes what the fight is assembled from.
     const counts = [1, 2, 3, 4].map((stars) => { const r = claimedForNothing(pack, stars); expect(r.bad, `${stars} stars`).toEqual([]); return r.checked; });
     expect(counts).toEqual([144, 144, 144, 144]);
+  });
+
+  // The fifth review. Two invented pages of this file were a wiki page's sentences with the names changed and the
+  // page's own amounts, and one sentence of the roster's team pages was a page's word for word. An invented sentence
+  // has to be the fixture's own: held against the snapshot, it differs from every sentence of every page in a stated
+  // number, or in its wording beyond the names. Sentences the roster had before this task (the offline roster and the
+  // invented pages above the team pages) are not judged here, in their own words or under another invented name.
+  // No sentence of a page is written out: the two expected below are the fixture's, and the reason is beside them.
+  it.skipIf(!process.env.CW_PACK)("on the wiki snapshot: no invented sentence is a page's sentence under other names", () => {
+    const pack = readPack(process.env.CW_PACK!);
+    const TEAM = ["Brine Singer", "Odds Reader", "Coin Thief", "Hall Diva", "Pit King", "Ember Cook", "Griever Vale", "Jester Mask", "Maiden Night", "Spire Seer", "Tempo Keeper"];
+    const of = (info: Record<string, CwCharInfo>) => Object.values(info).flatMap((c) => (c.abilities ?? []).flatMap((g) => g.list.flatMap((r) => sentencesOf(r.effect))));
+    const numbers = (s: string) => (s.match(/\d[\d.,/%]*/g) ?? []).map((n) => n.replace(/[.,]+$/, "")).join(" ");
+    const words = (s: string) => (s.toLowerCase().match(/\d[\d.,/%]*|[a-z]+/g) ?? []).map((w) => (/^\d/.test(w) ? "#" : w));
+    /** The words two sentences share in order, as a share of both (2 × longest common subsequence / their lengths). */
+    const alike = (a: string[], b: string[]) => {
+      let row = new Array<number>(b.length + 1).fill(0);
+      for (const x of a) { const next = [0]; b.forEach((y, j) => next.push(x === y ? row[j] + 1 : Math.max(row[j + 1], next[j]))); row = next; }
+      return (2 * row[b.length]) / (a.length + b.length);
+    };
+    /** The same sentence under other names: every stated number the same, and four words in five shared in order. */
+    const same = (a: string, b: string) => numbers(a) === numbers(b) && alike(words(a), words(b)) >= 0.8;
+    const real = of(pack.info!);
+    const had = [...of(STAGE2_PACK.info!), ...of(Object.fromEntries(Object.entries(STAGE2_SYNTHETIC).filter(([name]) => !TEAM.includes(name))))];
+    const mine = [...new Set([...of(Object.fromEntries(TEAM.map((name) => [name, STAGE2_SYNTHETIC[name]]))), ...of(pages), ...of(chasers)])].filter((s) => s.split(" ").length >= 5);
+    expect(mine.length).toBeGreaterThan(40);
+    expect(mine.filter((s) => !had.some((h) => same(s, h)) && real.some((r) => same(s, r)))).toEqual([
+      // The two the reader leaves no room in: fight/teamEffects.ts reads each as a whole sentence, neither states an
+      // amount, and the owner and the state are invented. Kept for the offline entry and countdown tests.
+      "This duration decreases by 1 at the start of Diva's every turn.",
+      'When entering combat, gains the Skill\'s "Encore" effect.',
+    ]);
+    // The check finds what the review found: a page's own sentences under an invented name are the same sentence,
+    // and with one number changed they are not.
+    for (const owner of ["Kafka", "The Dahlia", "Castorice"]) {
+      const named = of({ [owner]: pack.info![owner] }).filter((s) => s.includes(owner) && /\d/.test(s) && s.split(" ").length >= 8);
+      expect(named.length, owner).toBeGreaterThan(2);
+      for (const s of named) {
+        const renamed = s.split(owner).join("Somebody");
+        expect(real.some((r) => same(renamed, r)), owner).toBe(true);
+        expect(same(renamed.replace(/\d+/, (n) => String(Number(n) + 1)), s), owner).toBe(false);
+      }
+    }
   });
 });
 

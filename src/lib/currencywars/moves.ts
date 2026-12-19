@@ -217,10 +217,10 @@ const FORMULA = /(?:DMG|damage) equal to [^.;(]*?ATK \((\d[\d.]*) × Break Effec
 
 /**
  * How often a row lets its Follow-Up ATK or Counter be used between two of its owner's turns, and the words that say
- * so: "up to 2 time(s), 1 of which can be regained at the end of X's turn" (the uses that come back are the limit that
- * is played; the larger number it starts with is not), "N time(s) per turn", or "once per turn". A limit listed by
- * star ("up to 1/2/2 time(s) per turn") is the owner's star's, and a star past the list keeps its last value. Until
- * stage 2's fourth review only the last number of such a list was read, so that limit was 2 at one star.
+ * so: "M time(s), N of which can be regained…" (the N uses that come back are the limit that is played; the larger
+ * number it starts with is not), "N time(s) per turn", or "once per turn". A limit listed by star ("a/b/c time(s) per
+ * turn") is the owner's star's, and a star past the list keeps its last value. Until stage 2's fourth review only the
+ * last number of such a list was read, so the one page that lists its limit by star had its highest limit at one star.
  */
 export function limitOfUses(text: string, stars: number): { uses: number; said: string; regained: boolean } | null {
   const regain = /(\d+) of which (?:can be|is) regained/i.exec(text);
