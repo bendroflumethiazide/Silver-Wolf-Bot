@@ -1,3 +1,114 @@
+<!-- CW GENERATED BEGIN -->
+Currency Wars 4.7 · Honkai: Star Rail Wiki (Fandom) · 2026-12-18T15:11:38.790Z · 1★ · 60 characters
+
+# Currency Wars roster audit
+
+Count each sentence once per available position and cost variant at the selected star. Mixed effects count once as partly played. Conditions that change play count even without an amount. Descriptions and missing pages are separate.
+The 2026-12-03 roster counted 1,119 lines. The gaps list counted 1,106 because it excluded the 13 lines in Dan Heng • Imbibitor Lunae’s unavailable off-field table. Neither total measures behavioral coverage.
+
+7 played, 361 partly played, 691 NOT PLAYED and 113 descriptions.
+
+| Character · position · cost | Played | Partly | NOT PLAYED | Description | Data or kit note |
+|---|---:|---:|---:|---:|---|
+| Anaxa · On · 1-cost | 0 | 1 | 3 | 0 |  |
+| Black Swan · Off · 1-cost | 0 | 8 | 8 | 1 |  |
+| Boothill · On · 1-cost | 0 | 3 | 2 | 0 |  |
+| Cerydra · Off · 1-cost | 0 | 2 | 14 | 3 |  |
+| Evernight · On · 1-cost | 0 | 0 | 3 | 0 | Typical kit for missing ordinary damage amounts. |
+| Evernight · Off · 1-cost | 0 | 4 | 9 | 1 |  |
+| Fugue · On · 1-cost | 0 | 9 | 5 | 1 | Typical kit for missing ordinary damage amounts. |
+| Fugue · Off · 1-cost | 1 | 10 | 3 | 2 |  |
+| Guinaifen · On · 1-cost | 1 | 3 | 1 | 0 |  |
+| Guinaifen · Off · 1-cost | 1 | 5 | 2 | 1 |  |
+| Jing Yuan · On · 1-cost | 0 | 1 | 11 | 1 |  |
+| Jing Yuan · Off · 1-cost | 0 | 4 | 11 | 2 |  |
+| Lingsha · On · 1-cost | 0 | 7 | 2 | 1 |  |
+| Lingsha · Off · 1-cost | 0 | 11 | 3 | 3 |  |
+| March 7th (The Hunt) · Off · 1-cost | 0 | 4 | 9 | 2 |  |
+| Pearl · Off · 1-cost | 0 | 3 | 21 | 4 |  |
+| Sparxie · On · 1-cost | 0 | 1 | 2 | 0 | Typical kit for missing ordinary damage amounts. |
+| Sparxie · Off · 1-cost | 1 | 2 | 18 | 6 |  |
+| Topaz & Numby · On · 1-cost | 0 | 4 | 7 | 1 |  |
+| Topaz & Numby · Off · 1-cost | 0 | 6 | 5 | 2 |  |
+| Welt · On · 1-cost | 0 | 3 | 8 | 0 |  |
+| Welt · Off · 1-cost | 0 | 6 | 10 | 2 |  |
+| Bailu · Off · 2-cost | 0 | 5 | 7 | 1 | Typical kit for missing ordinary damage amounts. |
+| Evanescia · On · 2-cost | 0 | 1 | 19 | 2 |  |
+| Evanescia · Off · 2-cost | 1 | 5 | 27 | 4 |  |
+| Firefly · On · 2-cost | 0 | 2 | 2 | 1 |  |
+| Hysilens · On · 2-cost | 0 | 3 | 2 | 1 |  |
+| Hysilens · Off · 2-cost | 0 | 7 | 10 | 3 |  |
+| Mydei · On · 2-cost | 0 | 0 | 4 | 0 | Typical kit for missing ordinary damage amounts. |
+| Mydei · Off · 2-cost | 0 | 5 | 11 | 1 |  |
+| Natasha · Off · 2-cost | 1 | 5 | 6 | 2 |  |
+| Robin · On · 2-cost | 0 | 4 | 7 | 1 |  |
+| Robin • Summeretto · On · 2-cost | 0 | 2 | 10 | 0 | Typical kit for missing ordinary damage amounts. |
+| Robin • Summeretto · Off · 2-cost | 0 | 6 | 25 | 3 |  |
+| Sparkle · On · 2-cost | 0 | 2 | 5 | 0 | Typical kit for missing ordinary damage amounts. |
+| Sunday · On · 2-cost | 0 | 0 | 5 | 1 | Typical kit for missing ordinary damage amounts. |
+| Sunday · Off · 2-cost | 0 | 4 | 8 | 3 | Typical kit for missing ordinary damage amounts. |
+| The Herta · On · 2-cost | 0 | 1 | 7 | 0 | Typical kit for missing ordinary damage amounts. |
+| Yunli · On · 2-cost | 0 | 6 | 4 | 0 |  |
+| Yunli · Off · 2-cost | 0 | 5 | 7 | 1 |  |
+| Castorice · On · 3-cost | 0 | 2 | 13 | 0 |  |
+| Castorice · Off · 3-cost | 0 | 4 | 14 | 1 |  |
+| Cipher · Off · 3-cost | 0 | 6 | 13 | 4 |  |
+| Feixiao · On · 3-cost | 0 | 5 | 17 | 0 |  |
+| Fu Xuan · Off · 3-cost | 0 | 4 | 4 | 2 |  |
+| Jiaoqiu · On · 3-cost | 0 | 3 | 5 | 0 |  |
+| Jingliu · On · 3-cost | 0 | 3 | 12 | 0 |  |
+| Jingliu · Off · 3-cost | 0 | 4 | 13 | 1 |  |
+| Luocha · On · 3-cost | 0 | 3 | 6 | 0 |  |
+| Luocha · Off · 3-cost | 0 | 6 | 1 | 1 | Typical kit for missing ordinary damage amounts. |
+| Rappa · Off · 3-cost | 0 | 7 | 9 | 2 |  |
+| Silver Wolf LV.999 · On · 3-cost | 0 | 0 | 9 | 0 | Typical kit for missing ordinary damage amounts. |
+| The Dahlia · On · 3-cost | 0 | 4 | 3 | 0 |  |
+| The Dahlia · Off · 3-cost | 0 | 8 | 8 | 4 |  |
+| Trailblazer (Elation) · On · 3-cost | 0 | 0 | 8 | 1 | Typical kit for missing ordinary damage amounts. |
+| Trailblazer (Elation) · Off · 3-cost | 0 | 2 | 20 | 3 |  |
+| Yao Guang · Off · 3-cost | 1 | 5 | 19 | 3 |  |
+| Acheron · On · 4-cost | 0 | 0 | 3 | 0 | Typical kit. The Currency Wars page modifies her normal kit without giving its damage amounts. |
+| Aventurine · On · 4-cost | 0 | 6 | 4 | 0 |  |
+| Aventurine · Off · 4-cost | 0 | 10 | 13 | 3 |  |
+| Aventurine • Waveflair · On · 4-cost | 0 | 1 | 8 | 1 | Typical kit for missing ordinary damage amounts. |
+| Blade · On · 4-cost | 0 | 4 | 10 | 0 |  |
+| Blade · Off · 4-cost | 0 | 8 | 9 | 2 |  |
+| Cyrene · On · 4-cost | 0 | 2 | 8 | 0 |  |
+| Hanya · Off · 4-cost | 0 | 5 | 3 | 2 |  |
+| Himeko • Nova · On · 4-cost | 0 | 4 | 6 | 1 | Typical kit for missing ordinary damage amounts. |
+| Huohuo · Off · 4-cost | 0 | 9 | 9 | 2 | Typical kit for missing ordinary damage amounts. |
+| Hyacine · On · 4-cost | 0 | 2 | 4 | 0 | Typical kit for missing ordinary damage amounts. |
+| Hyacine · Off · 4-cost | 0 | 8 | 16 | 2 | Typical kit for missing ordinary damage amounts. |
+| Mortenax Blade · On · 4-cost | 0 | 0 | 1 | 0 | Typical kit for missing ordinary damage amounts. |
+| Mortenax Blade · Off · 4-cost | 0 | 5 | 6 | 6 |  |
+| Serval · On · 4-cost | 0 | 5 | 4 | 0 |  |
+| Tribbie · On · 4-cost | 0 | 1 | 10 | 0 |  |
+| Tribbie · Off · 4-cost | 0 | 8 | 11 | 2 |  |
+| Aglaea · On · 5-cost | 0 | 1 | 8 | 0 |  |
+| Ashveil · Off · 5-cost | 0 | 12 | 7 | 3 |  |
+| Clara · On · 5-cost | 0 | 3 | 2 | 0 |  |
+| Clara · Off · 5-cost | 0 | 7 | 3 | 2 |  |
+| Dan Heng • Imbibitor Lunae · On · 5-cost | 0 | 7 | 6 | 0 |  |
+| Jade · Off · 5-cost | 0 | 6 | 7 | 4 |  |
+| Kafka · On · 5-cost | 0 | 4 | 4 | 0 |  |
+| King Pom-Pom · Off · 5-cost | 0 | 5 | 1 | 3 |  |
+| Phainon · On · 5-cost | 0 | 0 | 3 | 0 | Typical kit for missing ordinary damage amounts. |
+| Phainon · Off · 5-cost | 0 | 3 | 3 | 1 |  |
+| Xueyi · On · 5-cost | 0 | 9 | 10 | 0 |  |
+| Aeon ★ Aha · On · 4-cost | 0 | 0 | 5 | 0 | Typical kit for missing ordinary damage amounts. |
+| Aeon ★ Aha · On · 5-cost | 0 | 0 | 5 | 0 | Typical kit for missing ordinary damage amounts. |
+| Aeon ★ Aha · On · 7-cost | 0 | 0 | 5 | 0 | Typical kit for missing ordinary damage amounts. |
+
+Open Roster audit in the app for source sentences, component effects and reasons. The gaps report indexes the same sentences by position.
+
+Run cw-docs.test.ts with CW_PACK set to the local snapshot path and CW_DOCS_UPDATE=1 to regenerate all three reports. The normal test run uses offline fixtures.
+<!-- CW GENERATED END -->
+
+<!-- CW PRESERVED BEGIN -->
+## Historical record
+
+The material below preserves the earlier audit and stage notes. Its old status labels and totals are historical.
+
 # Currency Wars roster audit (Version 4.7)
 
 Generated from the HSR Wiki's "Currency Wars: Voyage Into the Canvas" character pages by the app's own code (`abilities.ts`, `kits.ts`, `elation.ts`), so it shows exactly what the simulator does with each character. Regenerate with the same data when the wiki changes.
@@ -235,3 +346,4 @@ Each is on the character's page and deals damage, but no move uses it, for the r
 | Tribbie | Off | wording the reader does not recognise | After the enemy is hit by an ally squad member's attack, for every 1 target hit, deals 1 instance of Quantum Additional DMG equal to 12.0%/15.0%/21.6%% of Tribbie's Max HP to the target that has the highest HP among the hit targets. |
 | Tribbie | Off | only the strongest Follow-Up ATK on the page is played | For every 2 "Rocket Components" consumed, fires 1 extra Rocket, dealing Quantum DMG equal to 18.0%/22.5%/32.4% of Tribbie's Max HP to one random enemy. |
 | Ashveil | Off | only the strongest Follow-Up ATK on the page is played | After "Bait" is attacked by an on-field ally target, Ashveil regenerates a fixed amount of 8 Energy, then consumes 1 Charge to launch a Follow-Up ATK against "Bait," dealing Lightning DMG equal to 300%/375%/3,000% of Ashveil's ATK. |
+<!-- CW PRESERVED END -->

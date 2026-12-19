@@ -4,6 +4,7 @@
  */
 import { combinations, madeFrom } from "./items";
 import type { CwPack } from "./sim";
+import { UNNAMED_ASSUMED } from "./specialItems";
 
 /** Every item recommended for a character in their position (or every group when unplaced). */
 export function recommendedFor(pack: CwPack, name: string, place?: "on" | "off" | "bench"): string[] {
@@ -59,11 +60,16 @@ export function craftableNow(pack: CwPack, item: string, have: string[]): { part
   return combinations(pack, item).filter((c) => have.includes(c.partner));
 }
 
-/** Wiki text with "Unknown" items filled in: an "X Emblem (Set)" plan's first one is the X Emblem. */
+/**
+ * Wiki text with "Unknown" items filled in: an "X Emblem (Set)" plan's first one is the X Emblem, and a plan whose
+ * unnamed item has a supplied identification (specialItems.ts UNNAMED_ASSUMED) shows that name, marked ASSUMED.
+ */
 export function fillUnknown(source: string, effect: string): string {
   const emblem = /^(.+? Emblem)(?: Set)?$/.exec(source.trim())?.[1];
+  const named = UNNAMED_ASSUMED[source.trim()];
   let first = true;
   return effect.replace(/"Unknown(?:\{\{verify\}\})?([,.]?)"/gi, (_m, punct: string) => {
+    if (named) return `"${named.item}${punct}" (name ASSUMED)`;
     if (emblem && first) { first = false; return `"${emblem}${punct}"`; }
     first = false;
     return `"an item the wiki hasn't named${punct}"`;

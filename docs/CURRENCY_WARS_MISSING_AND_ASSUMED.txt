@@ -1,3 +1,202 @@
+--- CW GENERATED BEGIN ---
+Currency Wars 4.7 · Honkai: Star Rail Wiki (Fandom) · 2026-12-18T15:11:38.790Z · 1★ · 60 characters
+
+CURRENCY WARS · EFFECTS AND GAPS
+
+Count each sentence once per available position and cost variant at the selected star. Mixed effects count once as partly played. Conditions that change play count even without an amount. Descriptions and missing pages are separate.
+The 2026-12-03 roster counted 1,119 lines. The gaps list counted 1,106 because it excluded the 13 lines in Dan Heng • Imbibitor Lunae’s unavailable off-field table. Neither total measures behavioral coverage.
+7 played, 361 partly played, 691 NOT PLAYED and 113 descriptions.
+
+VERIFIED identifies HSR Wiki evidence. ASSUMED identifies a simulator reading or another source.
+MISSING means unavailable data. NOT PLAYED means the effect has no demonstrated execution.
+A VERIFIED value can be NOT PLAYED. Stage 1 assumptions remain open unless explicitly resolved.
+
+Stage 2 countdown reading
+The node table gives the whole countdown. The last 100 Action Value form cycle 0. Any excess is cycle 1.
+The supplied 4.7 recording (youtube.com/watch?v=g2SUML849uw) shows Plane 1 Boss starting at 1 and 80 (14:07),
+Plane 1 Encounter at 1 and 50 (10:15), and Plane 2 Encounter at 1 and 25 (25:49). The marker moves from
+1 and 5 to 0 and 96 (16:12 to 16:38). The old doubling interpretation in the archive is superseded.
+ASSUMED for Plane 2 and 3 bosses, starts at or below 100 and above 200, including legacy saves. The 50 floor is ASSUMED.
+
+Stage 2 base stats and Energy
+Base Healing Strength, Shield Strength and DMG Amplification are NOT PLAYED, even when VERIFIED.
+Generic healing and shielding use ASSUMED shares of recipient Max HP (12% and 18%). Equipment support still scales both.
+Earlier-season lead only (wiki.biligame.com/sr/货币战争/伤害乘区, edited 2 February 2026). Unconfirmed for 4.7.
+It gives raw healing × Healing Strength / 100 and raw shield × Shield Strength / 100 with a node base HP cap,
+Strength as base Strength × its increases, and DMG Amplification as (1 + amplification) × (1 + independent amplification).
+These formulas are NOT PLAYED.
+ASSUMED starting Energy · Half the Ultimate cost. The only stated basis was a historical code comment comparing it with the main game.
+ASSUMED 30 Energy per action · No stated source for the gain per action.
+ASSUMED 10 Energy per hit taken · No stated source for the gain per hit taken.
+A listed gain of zero overrides the generic gain. A listed cost of zero has no confirmed casting rule.
+Absent character data uses ASSUMED same-cost median Strengths or the built-in table if the cost has no pages.
+On a readable page a missing ordinary Strength field counts as zero. Older packs lack download history.
+
+Index by character and position, in page order. In 3.2 P4, sentence 3, component 2 is partly played for reason 4. N means NOT PLAYED.
+Anaxa · On · 1-cost · 1.1 N1, 2.1 P2, 3.1 N1, 4.1 N1
+Black Swan · Off · 1-cost · 2.1 N1, 3.1 P2, 4.1 N3, 5.1 N1, 6.1 P4, 7.1 P5, 8.1 P5, 9.1 N1, 10.1 P2, 11.1 P6, 12.1 P7, 13.1 N3, 14.1 P2, 15.1 N1, 16.1 N1, 17.1 N1
+Boothill · On · 1-cost · 1.1 N1, 2.1 P8, 3.1 P8, 4.1 P8, 5.1 N1
+Cerydra · Off · 1-cost · 2.1 P9, 3.1 N1, 3.2 N1, 4.1 N1, 5.1 N1, 6.1 N1, 6.2 N1, 8.1 N1, 9.1 N1, 10.1 N10, 11.1 N1, 12.1 N1, 13.1 P2, 15.1 N1, 16.1 N1, 17.1 N1, 18.1 N1, 19.1 N1
+Evernight · On · 1-cost · 1.1 N1, 2.1 N11, 3.1 N11
+Evernight · Off · 1-cost · 1.1 P12, 2.1 N1, 2.2 N1, 3.1 N1, 4.1 N1, 4.2 N1, 5.1 N1, 7.1 P13, 8.1 P13, 9.1 N1, 10.1 P13, 10.2 P13, 11.1 N1, 12.1 N1, 13.1 N11, 14.1 N11
+Fugue · On · 1-cost · 1.1 N1, 2.1 N1, 3.1 N1, 5.1 P8, 6.1 P8, 7.1 N1, 8.1 N3, 9.1 P8, 10.1 P8, 11.1 P8, 12.1 P8, 13.1 P8, 14.1 P8, 15.1 P14
+Fugue · Off · 1-cost · 2.1 N1, 3.1 N1, 4.1 P8, 5.1 P8, 6.1 N3, 8.1 P9, 10.1 P8, 11.1 P8, 12.1 P8, 13.1 P8, 14.1 P8, 15.1 P8, 16.1 P14
+Guinaifen · On · 1-cost · 2.1 P2, 2.2 P2, 3.1 N1, 4.1 P2, 5.1 P15
+Guinaifen · Off · 1-cost · 2.1 P9, 4.1 P2, 4.2 P2, 5.1 N1, 6.1 P6, 7.1 N1, 8.1 P2, 9.1 P15
+Jing Yuan · On · 1-cost · 1.1 N1, 2.1 N1, 3.1 P4, 3.2 P16, 4.1 N1, 5.1 N1, 6.1 N1, 7.1 N1, 8.1 N1, 10.1 N1, 11.1 N17, 12.1 N11, 13.1 N11
+Jing Yuan · Off · 1-cost · 1.1 N1, 2.1 N1, 3.1 P4, 3.2 P16, 4.1 N1, 5.1 N1, 6.1 N1, 7.1 N1, 8.1 N17, 10.1 P9, 11.1 P2, 11.2 N1, 12.1 N1, 14.1 N1, 15.1 P2, 15.2 N1, 16.1 N11, 17.1 N11
+Lingsha · On · 1-cost · 2.1 N1, 3.1 P2, 4.1 P16, 5.1 P12, 6.1 P4, 7.1 P2, 8.1 N1, 8.2 P18, 9.1 P16, 10.1 N1
+Lingsha · Off · 1-cost · 2.1 P9, 3.1 P2, 4.1 P19, 6.1 P20, 7.1 N1, 9.1 N1, 10.1 P2, 11.1 P16, 12.1 P12, 13.1 P4, 14.1 P2, 15.1 N1, 15.2 P18, 16.1 P16, 17.1 N1
+March 7th (The Hunt) · Off · 1-cost · 2.1 N1, 3.1 N1, 4.1 P2, 5.1 N1, 6.1 P8, 7.1 N1, 8.1 N1, 9.1 N1, 11.1 P9, 12.1 N1, 13.1 P2, 14.1 N1, 15.1 N1
+Pearl · Off · 1-cost · 2.1 P9, 3.1 P21, 3.2 N1, 4.1 P22, 6.1 N1, 7.1 N23, 9.1 N23, 10.1 N23, 11.1 N23, 12.1 N23, 13.1 N23, 14.1 N23, 15.1 N1, 16.1 N23, 17.1 N23, 19.1 N1, 20.1 N23, 21.1 N1, 22.1 N23, 23.1 N23, 24.1 N1, 25.1 N1, 26.1 N23, 27.1 N23, 28.1 N23
+Sparxie · On · 1-cost · 1.1 N23, 2.1 N23, 3.1 P24
+Sparxie · Off · 1-cost · 1.1 N23, 2.1 N23, 3.1 N23, 4.1 P24, 5.1 N3, 6.1 N1, 8.1 P9, 9.1 N17, 11.1 N17, 12.1 N1, 13.1 N1, 16.1 N1, 17.1 N1, 18.1 N17, 19.1 N23, 23.1 N17, 24.1 N23, 24.2 N23, 25.1 N23, 26.1 N23, 27.1 N23
+Topaz & Numby · On · 1-cost · 2.1 N1, 3.1 N25, 4.1 N1, 5.1 N1, 6.1 P12, 7.1 N1, 8.1 P4, 9.1 P19, 10.1 N1, 11.1 N1, 12.1 P26
+Topaz & Numby · Off · 1-cost · 2.1 P9, 3.1 N1, 5.1 N1, 6.1 P2, 6.2 P2, 7.1 N1, 8.1 P12, 9.1 N1, 10.1 P4, 10.2 P4, 11.1 P19, 12.1 N1, 13.1 P26
+Welt · On · 1-cost · 1.1 P2, 1.2 P2, 2.1 N1, 3.1 P2, 4.1 N1, 5.1 N1, 6.1 N1, 7.1 N1, 8.1 N1, 9.1 N1, 10.1 N3, 11.1 P2
+Welt · Off · 1-cost · 2.1 P9, 3.1 P2, 3.2 P2, 4.1 N27, 5.1 N1, 7.1 P20, 8.1 P2, 9.1 N1, 10.1 N1, 11.1 N1, 12.1 N1, 13.1 N1, 14.1 N1, 15.1 N3, 16.1 P2, 17.1 P28, 18.1 N1
+Bailu · Off · 2-cost · 2.1 P9, 3.1 P29, 4.1 P29, 5.1 N1, 6.1 N1, 7.1 N1, 8.1 N1, 9.1 N1, 10.1 P29, 11.1 N1, 12.1 N1, 13.1 P28
+Evanescia · On · 2-cost · 1.1 N30, 2.1 N30, 3.1 N30, 4.1 N30, 5.1 N1, 6.1 P4, 7.1 N1, 8.1 N30, 9.1 N30, 10.1 N30, 10.2 N30, 11.1 N30, 12.1 N30, 13.1 N30, 14.1 N30, 15.1 N1, 16.1 N1, 17.1 N1, 18.1 N1, 20.1 N1, 22.1 N1
+Evanescia · Off · 2-cost · 2.1 P9, 4.1 N30, 6.1 P20, 7.1 P2, 7.2 P2, 8.1 N30, 9.1 N30, 10.1 N30, 11.1 N30, 12.1 P4, 13.1 N1, 14.1 N30, 15.1 N30, 16.1 N30, 16.2 N30, 17.1 N30, 18.1 N30, 19.1 N30, 20.1 N30, 21.1 N30, 21.2 N30, 22.1 N30, 23.1 P26, 24.1 N1, 25.1 N1, 26.1 N1, 27.1 N1, 29.1 N1, 31.1 N1, 32.1 N30, 33.1 N1, 34.1 N30, 35.1 N3, 36.1 N30, 37.1 N1
+Firefly · On · 2-cost · 1.1 N1, 2.1 P2, 4.1 P8, 5.1 N1
+Hysilens · On · 2-cost · 1.1 N1, 3.1 P2, 4.1 P2, 5.1 N1, 6.1 P5
+Hysilens · Off · 2-cost · 2.1 P9, 3.1 N1, 4.1 P2, 6.1 N1, 7.1 N3, 7.2 P2, 8.1 N27, 9.1 N17, 10.1 P2, 11.1 N1, 12.1 N1, 13.1 N1, 14.1 N1, 16.1 P2, 17.1 P2, 18.1 N1, 19.1 N1, 20.1 P5
+Mydei · On · 2-cost · 1.1 N1, 2.1 N1, 3.1 N1, 4.1 N1
+Mydei · Off · 2-cost · 2.1 N1, 3.1 P31, 4.1 P2, 4.2 P2, 5.1 N1, 6.1 N1, 7.1 P2, 7.2 P2, 7.3 N1, 8.1 N1, 9.1 N1, 10.1 P19, 11.1 P29, 12.1 N1, 13.1 N1, 14.1 N1, 15.1 N1, 16.1 N1, 17.1 N1
+Natasha · Off · 2-cost · 2.1 P9, 4.1 N1, 5.1 P2, 6.1 N1, 7.1 N1, 9.1 P18, 9.2 P18, 10.1 P29, 11.1 P29, 12.1 N1, 13.1 N1, 14.1 N1
+Robin · On · 2-cost · 1.1 N1, 2.1 N1, 3.1 P32, 4.1 P15, 5.1 P2, 6.1 N1, 8.1 N1, 9.1 N1, 10.1 P33, 11.1 N1, 12.1 N1
+Robin • Summeretto · On · 2-cost · 1.1 N1, 2.1 P34, 3.1 N1, 4.1 N1, 5.1 N3, 6.1 N1, 7.1 N1, 8.1 P35, 9.1 N1, 10.1 N1, 11.1 N1, 12.1 N11
+Robin • Summeretto · Off · 2-cost · 2.1 P9, 3.1 N1, 4.1 N1, 4.2 N1, 6.1 P20, 7.1 N1, 8.1 N1, 9.1 N1, 10.1 N1, 11.1 N1, 12.1 P34, 13.1 N1, 14.1 N1, 15.1 N3, 16.1 N1, 17.1 N1, 18.1 N1, 19.1 N1, 20.1 N1, 21.1 N1, 23.1 N1, 24.1 P13, 25.1 N1, 26.1 N1, 27.1 N1, 28.1 N1, 29.1 N1, 30.1 N1, 31.1 P26, 32.1 N1, 33.1 P36, 34.1 N11
+Sparkle · On · 2-cost · 1.1 N17, 2.1 N17, 3.1 N17, 4.1 N1, 5.1 P6, 6.1 N10, 7.1 P37
+Sunday · On · 2-cost · 1.1 N1, 2.1 N1, 3.1 N1, 5.1 N1, 6.1 N1
+Sunday · Off · 2-cost · 2.1 P9, 3.1 N1, 3.2 N1, 4.1 N1, 5.1 N1, 7.1 P20, 8.1 P33, 9.1 N1, 10.1 N1, 11.1 P35, 12.1 N1, 14.1 N1, 15.1 N1
+The Herta · On · 2-cost · 1.1 N1, 2.1 N1, 3.1 P6, 4.1 N1, 5.1 N1, 6.1 N1, 7.1 N1, 8.1 N1
+Yunli · On · 2-cost · 1.1 N27, 2.1 N1, 3.1 N1, 4.1 P38, 5.1 P38, 6.1 P38, 7.1 P2, 7.2 P2, 8.1 P2, 8.2 P2, 9.1 P2, 10.1 N1
+Yunli · Off · 2-cost · 1.1 N27, 2.1 N27, 3.1 P39, 3.2 P39, 4.1 P39, 5.1 N1, 6.1 N1, 7.1 N1, 9.1 N1, 10.2 P2, 10.3 P2, 11.1 P2, 12.1 P39, 13.1 N1
+Castorice · On · 3-cost · 1.1 N1, 2.1 P2, 2.2 P2, 3.1 N1, 4.1 N1, 5.1 N1, 6.1 N40, 7.1 N1, 8.1 N1, 9.1 N1, 10.1 P6, 11.1 N1, 12.1 N1, 13.1 N1, 14.1 N1, 15.1 N11
+Castorice · Off · 3-cost · 1.1 P12, 2.1 N1, 3.1 N1, 4.1 N1, 5.1 N1, 6.1 N1, 7.1 N1, 8.1 N1, 10.1 P9, 11.1 N1, 12.1 P2, 12.2 P2, 13.1 N1, 14.1 N1, 15.1 N1, 16.1 N1, 17.1 N41, 17.2 N41, 18.1 P29, 19.1 N11
+Cipher · Off · 3-cost · 2.1 P9, 3.1 N1, 3.2 N1, 4.1 N1, 4.2 P2, 6.1 N1, 7.1 N1, 8.1 P2, 9.1 N40, 10.1 P2, 12.1 P26, 13.1 N1, 14.1 N1, 16.1 P4, 17.1 N1, 18.1 N1, 19.1 N1, 20.1 N1, 21.1 N1, 22.1 N1, 23.1 N1
+Feixiao · On · 3-cost · 1.1 N1, 2.1 N25, 3.1 N1, 4.1 N25, 5.1 N1, 6.1 N1, 7.1 P2, 8.1 P8, 9.1 N1, 10.1 N1, 11.1 N1, 12.1 N1, 13.1 N1, 14.1 N1, 15.1 P4, 16.1 N1, 17.1 N1, 18.1 N1, 19.1 P2, 20.1 N1, 21.1 P2, 22.1 N1
+Fu Xuan · Off · 3-cost · 2.1 P42, 3.1 N10, 4.1 N1, 5.1 N1, 6.1 P29, 6.2 N1, 7.1 N1, 9.1 P43, 10.1 P2, 10.2 P44
+Jiaoqiu · On · 3-cost · 1.1 P6, 2.1 N1, 2.2 N1, 3.1 N1, 3.2 N1, 4.1 N1, 5.1 P2, 6.1 N1, 7.1 P5, 8.1 N1
+Jingliu · On · 3-cost · 1.1 P2, 1.2 P2, 2.1 N1, 3.1 N1, 3.2 N1, 4.1 N1, 5.1 N1, 6.1 P19, 7.1 N1, 8.1 N1, 9.1 N1, 10.1 N1, 11.1 N1, 12.1 N1, 13.1 N1, 14.1 N1, 14.2 N1, 15.1 P29
+Jingliu · Off · 3-cost · 2.1 P9, 3.1 P2, 3.2 P2, 4.1 N1, 5.1 N1, 6.1 P2, 7.1 N1, 8.1 P19, 9.1 N1, 10.1 N1, 11.1 N1, 12.1 N1, 13.1 N1, 14.1 N1, 15.1 N3, 16.1 N1, 17.1 N1, 17.2 N1, 18.1 N1
+Luocha · On · 3-cost · 1.1 N1, 2.1 N1, 3.1 N1, 4.1 N17, 5.1 N1, 6.1 P29, 7.1 P28, 8.1 N1, 8.2 P2, 9.1 N1
+Luocha · Off · 3-cost · 2.1 P9, 3.1 P18, 3.2 N1, 4.1 N1, 5.1 P29, 6.1 P28, 7.1 P29, 8.1 P29
+Rappa · Off · 3-cost · 2.1 P9, 4.1 P2, 4.2 P2, 5.1 N17, 6.1 P8, 7.1 N1, 8.1 N1, 9.1 N1, 9.2 N1, 10.1 N1, 11.1 N40, 12.1 P8, 13.1 P8, 14.1 N1, 15.1 N1, 16.1 N1, 17.1 P8, 18.1 P8
+Silver Wolf LV.999 · On · 3-cost · 1.1 N1, 2.1 N1, 3.1 N1, 4.1 N1, 5.1 N1, 6.1 N1, 7.1 N1, 8.1 N23, 9.1 N23
+The Dahlia · On · 3-cost · 1.1 N1, 2.1 N1, 3.1 P8, 4.1 P16, 4.2 P4, 5.1 P8, 6.1 N1, 7.1 P16
+The Dahlia · Off · 3-cost · 3.1 P2, 4.1 N1, 5.1 P8, 7.1 N1, 8.1 N1, 9.1 P2, 10.1 N3, 12.1 N1, 13.1 P16, 14.1 N1, 15.1 N1, 16.1 P8, 17.1 P4, 18.1 P8, 19.1 N1, 20.1 P16
+Trailblazer (Elation) · On · 3-cost · 1.1 N1, 1.2 N30, 2.1 N30, 3.1 N30, 4.1 N30, 4.2 N1, 5.1 N1, 7.1 N1, 8.1 N1, 9.1 N30
+Trailblazer (Elation) · Off · 3-cost · 2.1 N1, 3.1 P2, 3.2 N30, 5.1 P20, 6.1 N30, 7.1 N1, 7.2 N1, 8.1 N30, 8.2 N30, 9.1 N30, 10.1 N30, 11.1 N1, 11.2 N30, 12.1 N30, 13.1 N30, 14.1 N30, 14.2 N1, 15.1 N30, 16.1 N30, 17.1 N1, 19.1 N1, 20.1 N1, 21.1 N30, 22.1 N30, 23.1 N30, 24.1 N30, 25.1 N30
+Yao Guang · Off · 3-cost · 2.1 P9, 4.1 N1, 6.1 N23, 7.1 P24, 9.1 N1, 10.1 N23, 11.1 N23, 12.1 P45, 13.1 N23, 14.1 N23, 14.2 N1, 15.1 N23, 16.1 N23, 17.1 N23, 18.1 N1, 19.1 N23, 20.1 N23, 21.1 N23, 22.1 N17, 23.1 N23, 24.1 P46, 25.1 P47, 26.1 N23, 27.1 N23, 28.1 N1, 28.2 N1
+Acheron · On · 4-cost · 1.1 N48, 2.1 N1, 3.1 N1
+Aventurine · On · 4-cost · 1.1 N1, 2.1 N1, 3.1 N1, 3.2 P2, 4.1 P49, 5.1 P50, 6.1 P51, 7.1 P16, 8.1 P2, 9.1 N1, 10.1 N1
+Aventurine · Off · 4-cost · 2.1 P9, 3.1 P50, 4.1 P51, 5.1 P50, 6.1 N1, 8.1 N1, 9.1 N1, 10.1 N1, 11.1 N1, 12.1 P4, 13.1 P2, 13.2 N1, 14.1 N1, 15.1 N1, 16.1 N1, 18.1 N1, 19.1 N1, 20.1 N1, 21.1 N1, 21.2 P2, 22.1 P49, 23.1 P16, 24.1 P2, 25.1 N1, 26.1 N1
+Aventurine • Waveflair · On · 4-cost · 1.1 N1, 2.1 N1, 3.1 N23, 3.2 N23, 4.1 N23, 4.2 N1, 5.1 P52, 6.1 N23, 7.1 N23, 9.1 N23, 10.1 N23
+Blade · On · 4-cost · 1.1 N1, 2.1 N1, 3.1 P16, 4.1 N1, 5.1 N1, 5.2 N1, 6.1 P6, 7.1 N1, 8.1 P4, 9.1 P53, 10.1 N40, 11.1 N40, 12.1 N1, 13.1 N1, 14.1 N1
+Blade · Off · 4-cost · 1.1 P31, 2.1 N1, 3.1 P4, 4.1 P53, 5.1 P16, 6.1 P31, 7.1 N1, 8.1 N1, 8.2 N1, 9.1 N1, 11.1 P9, 12.1 P31, 12.2 P2, 13.1 P2, 14.1 N1, 16.1 N40, 17.1 N40, 18.1 N1, 19.1 N1
+Cyrene · On · 4-cost · 1.1 N1, 2.1 P54, 3.1 N1, 4.1 N1, 5.1 N1, 5.2 P2, 5.3 P2, 6.1 N11, 7.1 N11, 8.1 N11, 9.1 N11, 10.1 N11
+Hanya · Off · 4-cost · 2.1 P9, 3.1 P2, 3.2 N1, 4.1 N17, 4.2 N40, 6.1 P20, 7.1 N1, 7.2 N1, 8.1 P15, 9.1 P28, 10.1 N1
+Himeko • Nova · On · 4-cost · 1.1 P12, 1.2 N1, 2.1 N1, 4.1 N1, 5.1 P8, 6.1 N1, 7.1 P33, 7.2 N1, 8.1 P35, 8.2 P35, 9.1 N1, 10.1 N1, 11.1 N1
+Huohuo · Off · 4-cost · 2.1 P9, 3.1 N1, 4.1 P6, 5.1 N10, 6.1 P54, 7.1 N10, 8.1 N1, 10.1 P20, 11.1 P43, 12.1 P33, 13.1 N1, 14.1 N1, 15.1 N1, 16.1 P29, 17.1 P29, 18.1 P18, 19.1 N1, 20.1 N1
+Hyacine · On · 4-cost · 1.1 N1, 2.1 N1, 3.1 P29, 3.2 P29, 4.1 P55, 5.1 N11, 6.1 N11
+Hyacine · Off · 4-cost · 1.1 N1, 2.1 N1, 3.1 P29, 3.2 P29, 4.1 P56, 5.1 N1, 6.1 N41, 6.2 N41, 7.1 N1, 8.1 P29, 9.1 N1, 10.1 P29, 11.1 N1, 13.1 P9, 14.1 P12, 15.1 P29, 15.2 P29, 16.1 N1, 18.1 N1, 19.1 N1, 20.1 P29, 20.2 P29, 21.1 N1, 22.1 N1, 23.1 N1, 24.1 N1, 25.1 N11, 26.1 N11
+Mortenax Blade · On · 4-cost · 1.1 N40
+Mortenax Blade · Off · 4-cost · 2.1 P9, 3.1 P2, 3.2 P2, 6.1 N3, 8.1 N1, 9.1 N1, 9.2 N1, 11.1 P20, 12.1 P2, 13.1 N1, 13.2 N1, 14.1 N1, 16.1 P28, 17.1 N40
+Serval · On · 4-cost · 1.1 P2, 2.1 P2, 3.1 N17, 4.1 P2, 5.1 P2, 6.1 N1, 7.1 N1, 8.1 N1, 9.1 P2
+Tribbie · On · 4-cost · 1.1 N1, 2.1 N1, 3.1 N10, 4.1 P4, 5.1 N1, 6.1 N1, 6.2 N1, 7.1 N1, 8.1 N1, 9.1 N1, 10.1 N1, 11.1 N57
+Tribbie · Off · 4-cost · 2.1 N1, 3.1 N10, 5.1 P20, 6.1 N1, 7.1 P43, 8.1 P33, 9.2 P2, 10.1 P49, 11.1 P2, 12.1 P4, 13.1 N1, 14.1 N1, 14.2 N1, 15.1 N1, 16.1 P16, 17.1 N1, 18.1 N1, 19.1 N1, 20.1 N1, 21.1 N57
+Aglaea · On · 5-cost · 1.1 N1, 2.1 N1, 3.1 N1, 4.1 N1, 5.1 N1, 6.1 N1, 6.2 N1, 7.1 N1, 8.1 P6, 9.1 N1
+Ashveil · Off · 5-cost · 2.1 P9, 3.1 N1, 3.2 P2, 4.1 P2, 5.1 N3, 6.1 N1, 9.1 P20, 10.1 N1, 11.1 P2, 12.1 P16, 13.1 P2, 14.1 P16, 15.1 N1, 16.1 N57, 16.2 N57, 17.1 P4, 17.2 P4, 18.1 P6, 19.1 N1, 20.1 N1, 21.1 P16, 21.2 P16, 22.1 P16
+Clara · On · 5-cost · 1.1 N1, 2.1 P2, 2.2 P2, 3.1 P38, 4.1 P12, 5.1 N1
+Clara · Off · 5-cost · 2.1 P9, 3.1 N1, 4.1 P39, 4.2 P39, 5.1 P39, 7.1 N1, 8.1 P39, 9.1 P39, 9.2 P39, 10.1 P39, 11.1 P12, 12.1 N1
+Dan Heng • Imbibitor Lunae · On · 5-cost · 1.1 P39, 1.2 P39, 2.1 P51, 3.1 N17, 4.1 P51, 5.1 P39, 6.1 P39, 7.1 N17, 7.2 N17, 8.1 N17, 9.1 N17, 10.1 P58, 11.1 N1, 12.1 N17, 13.1 P2
+Jade · Off · 5-cost · 2.1 P9, 3.1 P2, 3.2 P2, 6.1 N1, 6.2 N1, 7.1 P2, 7.2 N1, 8.1 N1, 10.1 N1, 11.1 N1, 12.1 P2, 13.1 N1, 14.1 N1, 15.1 N1, 16.1 P4, 17.1 P59
+Kafka · On · 5-cost · 1.1 N1, 2.1 P60, 3.1 P2, 4.1 N1, 5.1 P2, 6.1 N1, 7.1 P61, 7.2 P4, 8.1 N1
+King Pom-Pom · Off · 5-cost · 2.1 P9, 3.1 P2, 3.2 P62, 5.1 P20, 6.1 P2, 6.2 N1, 8.1 P63, 8.2 P63, 9.1 N1
+Phainon · On · 5-cost · 1.1 N1, 2.1 N1, 3.1 N1
+Phainon · Off · 5-cost · 1.1 N1, 2.1 N1, 4.1 P9, 5.1 N1, 5.2 N1, 6.1 P2, 7.1 P2
+Xueyi · On · 5-cost · 1.1 P2, 2.1 N1, 3.1 N1, 4.1 N1, 5.1 N1, 6.1 P8, 7.1 P8, 8.1 P8, 9.1 N1, 10.1 N1, 11.1 P4, 12.1 P2, 13.1 N1, 14.1 N1, 15.1 P8, 16.1 P8, 17.1 N1, 18.1 P8, 19.1 N1
+Aeon ★ Aha · On · 4-cost · 1.1 N23, 2.1 N23, 3.1 N23, 4.1 N23, 4.2 N23, 5.1 N23
+Aeon ★ Aha · On · 5-cost · 1.1 N23, 2.1 N23, 3.1 N23, 4.1 N23, 4.2 N23, 5.1 N23
+Aeon ★ Aha · On · 7-cost · 1.1 N23, 2.1 N23, 3.1 N23, 4.1 N23, 4.2 N23, 5.1 N23
+
+Reasons
+1. No demonstrated implementation of this clause. Strength alone is insufficient evidence.
+2. Damage is compiled, but the condition, timing or target has no complete behavioral check.
+3. Enemy DEF reduction is not simulated.
+4. Only the selected follow-up runs, with an estimated trigger unless explicitly specified.
+5. ASSUMED kit approximation · fights as: DoT
+6. ASSUMED kit approximation · fights as: stacks build up
+7. ASSUMED kit approximation · fights as: DoT; fights as: stacks build up
+8. ASSUMED kit approximation · fights as: breaks Toughness faster
+9. The turn interval uses this speed with the ASSUMED base SPD.
+10. Height is not tracked.
+11. The conditional Summon Bond row has no verified execution path.
+12. A named helper uses an ASSUMED damage share and speed.
+13. The owner carries memosprite damage. Timing, resources and a separate helper can distort the total.
+14. ASSUMED kit approximation · enemy vulnerability; fights as: stacks build up; fights as: breaks Toughness faster
+15. ASSUMED kit approximation · squad ATK
+16. ASSUMED kit approximation · Follow-Up ATK; fights as: Follow-Up ATK
+17. Fights have no Skill Point balance.
+18. ASSUMED kit approximation · fights as: heals the squad; dispels debuffs
+19. ASSUMED kit approximation · fights as: action advance for an ally
+20. The listed gain applies per turn, without checking the actual move type.
+21. Granted on the owner's turn move with a cap. Other grant conditions remain separate.
+22. Only the weakest enemy receives the extra hit.
+23. Participation alone does not establish this Elation effect.
+24. The listed Punchline gain runs after the turn move, even when the attack type is unspecified.
+25. belongs to the Ultimate's hits or state; how often it applies is not stated
+26. ASSUMED kit approximation · enemy vulnerability
+27. a share of another hit's DMG, in a form the reader does not place
+28. ASSUMED kit approximation · squad DMG
+29. ASSUMED kit approximation · fights as: heals the squad
+30. No Elation handler for this character and effect.
+31. ASSUMED kit approximation · fights as: spends own HP for DMG
+32. ASSUMED kit approximation · fights as: an ally acts sooner
+33. ASSUMED kit approximation · fights as: Energy for allies
+34. ASSUMED kit approximation · fights as: shields the squad; fights as: heals the squad
+35. ASSUMED kit approximation · squad CRIT DMG
+36. ASSUMED kit approximation · action advance
+37. The first Ultimate gives Punchline once. The field condition is not checked.
+38. ASSUMED kit approximation · fights as: Counter
+39. The Counter uses listed damage but loses the attack count, attacker and hit sequence.
+40. wording the reader does not recognise
+41. a memosprite passive
+42. ASSUMED kit approximation · squad DMG reduction
+43. ASSUMED kit approximation · fights as: Energy for the squad
+44. ASSUMED kit approximation · fights as: heals the squad; fights as: Ultimate hits all enemies
+45. The fixed Punchline turn runs on Ultimate. Casting time depends on ASSUMED Energy gains.
+46. Aha Instant uses the listed multiplier, but divides an estimated area total among living enemies.
+47. The Instant uses the listed hit multiplier but selects the weakest enemy.
+48. based on the enemy's HP
+49. ASSUMED kit approximation · more DMG on debuffed enemies
+50. ASSUMED kit approximation · fights as: shields the squad
+51. ASSUMED kit approximation · shields
+52. Only qualifying ally attack notifications grant the resource.
+53. ASSUMED kit approximation · fights as: Follow-Up ATK; fights as: spends own HP for DMG
+54. ASSUMED kit approximation · extra True DMG as a share of the hit
+55. ASSUMED kit approximation · squad SPD Amplification
+56. ASSUMED kit approximation · squad SPD Amplification; squad Max HP
+57. only the strongest Follow-Up ATK on the page is played
+58. ASSUMED kit approximation · fights as: an ally gets an extra turn
+59. ASSUMED kit approximation · Follow-Up ATK; fights as: Follow-Up ATK; fights as: stacks build up
+60. ASSUMED kit approximation · protects the squad / disables enemies
+61. ASSUMED kit approximation · Follow-Up ATK; fights as: hits all enemies; fights as: DoT; fights as: Follow-Up ATK
+62. ASSUMED kit approximation · enemy vulnerability; fights as: hits all enemies
+63. ASSUMED kit approximation · releases recorded squad DMG
+
+Inspect the local pack using the app for the underlying text. The following historical notes preserve the original assumptions.
+
+Run cw-docs.test.ts with CW_PACK set to the local snapshot path and CW_DOCS_UPDATE=1 to regenerate all three reports. The normal test run uses offline fixtures.
+--- CW GENERATED END ---
+
+--- CW PRESERVED BEGIN ---
+HISTORICAL RECORD
+
+The material below preserves the earlier audit and stage notes. Its old status labels and totals are historical.
+
 SILVER WOLF BOT · CURRENCY WARS SIMULATOR
 WHAT IS MISSING, WHAT ISN'T PLAYED, AND WHAT IS ASSUMED  (app version 2.0.1)
 
@@ -1936,3 +2135,4 @@ Currency Wars specifically, MISSING from the simulator:
 - The Claude chat was tested with a mocked service, not with a real key.
 
 End of file.
+--- CW PRESERVED END ---

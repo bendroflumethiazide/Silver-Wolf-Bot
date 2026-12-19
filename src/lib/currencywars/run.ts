@@ -13,6 +13,7 @@ import { simulateFight } from "./engine";
 import { ENEMY_ASSUMED, enemyBoost } from "./enemies";
 import { activeAffixes, AFFIX_ASSUMED, rollAffixes } from "./affixes";
 import { assembleFight } from "./fight/assemble";
+import { describeNode, encounterOrBossNode, type NodeContext } from "./fight/nodeContext";
 import { countdown, type NodeKind } from "./fight/opposition";
 import * as squad from "./fight/squad";
 import { kitScale } from "./profiles";
@@ -25,7 +26,7 @@ import { GRADES, offerGrades, shiftGrade, startingRefreshes, type Grade, type Gr
 import { advantageStats } from "./advantage";
 import { AHA, type AhaState } from "./elation";
 import { addStats, itemEffect, zeroStats, type Stats } from "./combat";
-import { COMPONENT_BOND, MEAL_NAMES, specialItem } from "./specialItems";
+import { COMPONENT_BOND, MEAL_NAMES, specialItem, UNNAMED_ASSUMED } from "./specialItems";
 import { afterCombat, nodeTp, storeStats, syncTsrLevel, TSR_BOND, tsrOf, type TsrState } from "./trailblazeStore";
 import {
   addBasics, afterFight, checkAssignments, chooseTea, enemyMods, enterSpecial, ESCAPADE_ASSUMED, onEnterNode, robotFor, specialNode, startEscapade,
@@ -38,6 +39,7 @@ import {
 } from "./plotArmor";
 
 export type { NodeKind } from "./fight/opposition";
+export type { NodeContext } from "./fight/nodeContext";
 export type { SummonPower } from "./fight/squad";
 
 export const RULES = {
@@ -64,14 +66,23 @@ export const RULES = {
   ] as NodeKind[][],
   /** Squad HP lost when a node isn't cleared in time, [combat, boss] per plane, before the clear-% part. */
   hpLoss: [[5, 10], [10, 15], [15, 20]],
-  /** Action Value per node in Voyage Into the Canvas, [combat/encounter, boss] per plane. Two cycles each. */
-  actionValue: [[150, 180], [125, 150], [100, 150]],
   /**
-   * "There are two cycles allotted for every combat and boss node" (wiki): the countdown is two cycles of the table's
-   * Action Value. The wiki also calls 100 Action Value "1 Cycle" (Ultimate Instant), so whether the second cycle is
-   * the table value or 100 isn't certain; Strategies that pay per 30 remaining Action Value (up to 4 times) fit this reading.
+   * Action Value per node in Voyage Into the Canvas, [combat/encounter, boss] per plane (wiki, VERIFIED).
+   *
+   * The number is the node's WHOLE countdown. "There are two cycles allotted for every combat and boss node" (wiki):
+   * the last 100 Action Value are the second cycle and whatever is above 100 is the first. Until stage 2 the simulator
+   * read it as two cycles of the table's value each, which made every fight twice as long (defect 10).
+   *
+   * Evidence: a recording of real 4.7 fights (youtube.com/watch?v=g2SUML849uw, published 17 November 2026). The marker
+   * in the action order shows the cycles left and the Action Value left in this cycle:
+   *   Plane 1 Boss (180) starts at "1" and 80 (14:07); Plane 1 Encounter (150) at "1" and 50 (10:15);
+   *   Plane 2 Encounter (125) at "1" and 25 (25:49); in the Plane 1 Boss fight it goes from "1" and 5 (16:12) to
+   *   "0" and 96 (16:38), so the last cycle is 100.
+   * ASSUMED to follow the same rule, because the recording does not show them readably: the Plane 2 and Plane 3 Boss
+   * fights (150), and Plane 3 nodes (100), whose countdown would then be a single cycle. Nothing in the table is above 200.
+   * How the marker is read from the Action Value left: cycleMark() in fight/clock.ts.
    */
-  cycles: 2,
+  actionValue: [[150, 180], [125, 150], [100, 150]],
   supplyOffers: 5,
   strategyOffers: 3,
   environmentOffers: 3,
@@ -577,6 +588,9 @@ export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => n
       if (/^Chimera Energy$/i.test(name)) { state = { ...state, chimeraEnergy: (state.chimeraEnergy ?? 0) + n }; applied.push(`+${n} Chimera Energy`); return; }
       if (/^Trailblaze Power$/i.test(name)) { const t = tsrOf(state); state = { ...state, tsr: { ...t, tp: t.tp + n, earned: t.earned + n } }; applied.push(`+${n} Trailblaze Power`); return; }
       if (/^Unknown/i.test(name)) {
+        // A plan whose unnamed item has a supplied identification (ASSUMED, specialItems.ts): that item, and the log says so.
+        const named = UNNAMED_ASSUMED[source];
+        if (named && isItem(named.item)) { for (let i = 0; i < n; i++) addItem(named.item); applied.push(`${n > 1 ? `${n} × ` : ""}${named.item} (ASSUMED name for the item the text leaves unnamed)`); return; }
         if (sourceEmblem && !unknownUsed && eq?.emblems?.some((e) => e.name === sourceEmblem)) { unknownUsed = true; for (let i = 0; i < n; i++) addItem(sourceEmblem); applied.push(sourceEmblem); return; }
         skipped.push("an item the wiki hasn't named"); return;
       }
@@ -998,6 +1012,14 @@ function ruleOnNode(s0: RunState, pack: CwPack, kind: NodeKind, rng: () => numbe
   if (ruleN(s, "longterm") > 0) { const g = ruleN(s, "longtermGold"); s = setRule({ ...s, gold: s.gold + g }, "longterm", ruleN(s, "longterm") - 1); say(`Longtermism: +${g} gold.`); }
   if (ruleN(s, "hyperIn") > 0) { s = setRule(s, "hyperIn", ruleN(s, "hyperIn") - 1); if (!ruleN(s, "hyperIn")) { s = { ...s, gold: s.gold + ruleN(s, "hyper") }; say(`Hyperinflation: +${ruleN(s, "hyper")} gold.`); } }
   if (ruleN(s, "bare") > 0) { s = setRule(s, "bare", ruleN(s, "bare") - 1); if (!ruleN(s, "bare")) { s = { ...s, gold: s.gold + 20 }; say("Bare Minimum: the Store opens again, +20 gold."); } }
+  // Intern Development Plan: 'After entering 4 new node(s), obtain another 2 "…"': once, at the fourth node entered
+  // after it was picked. The item is the one its first sentence names, or the supplied name for an unnamed one.
+  const intern = s.strategies.find((x) => x.name === "Intern Development Plan");
+  if (intern && ruleSince(s, "Intern Development Plan") === 4) {
+    const m = /After entering 4 new node\(s\), obtain another (\d+) "([^"]+?)[.,]?"/i.exec(intern.effect);
+    const item = m && (/^Unknown/i.test(m[2]) ? UNNAMED_ASSUMED["Intern Development Plan"]?.item : m[2]);
+    if (m && item && specialItem(item)) { s = { ...s, bag: [...s.bag, ...Array(Number(m[1])).fill(item)] }; say(`Intern Development Plan: +${m[1]} ${item} (4 nodes entered since it was picked).`); }
+  }
   if (owns(s, "Good Fortune Token: Prismatic") && ruleSince(s, "Good Fortune Token: Prismatic") > 0 && ruleSince(s, "Good Fortune Token: Prismatic") % 4 === 0) { s = { ...s, bag: [...s.bag, "Good Fortune Token"] }; say("Good Fortune Token: Prismatic: +1 Good Fortune Token."); }
   for (const n of ["Complete Chaos", "Complete Chaos +"]) if (owns(s, n)) {
     let k = 0;
@@ -1127,13 +1149,15 @@ function ruleAfterFight(s0: RunState, pack: CwPack, ctx: { kind: NodeKind; won: 
 }
 
 /** Combat context for rules.ts from the deployed squad. */
-function ruleCtx(s: RunState, pack: CwPack, units: CombatUnit[], av: number, boss: boolean, bonds: { bond: { category?: string } }[], summons: number): Parameters<typeof combatRules>[1] {
+function ruleCtx(s: RunState, pack: CwPack, units: CombatUnit[], av: number, node: NodeContext, bonds: { bond: { category?: string } }[], summons: number): Parameters<typeof combatRules>[1] {
   const g = globalIndex(s.plane, Math.min(s.node, RULES.planes[s.plane].length - 1));
   return {
-    units, av, boss, bonds: bonds.length, sharedBonds: bonds.filter((b) => b.bond.category === "Faction" || b.bond.category === "School").length, summons,
+    // Rules read the enemies (a Boss-class enemy, the number of waves), never the node's type (rules.ts CombatCtx).
+    units, av, boss: node.bossEnemy, waves: node.waves, bonds: bonds.length, sharedBonds: bonds.filter((b) => b.bond.category === "Faction" || b.bond.category === "School").length, summons,
     enemyStar: 1 + 0.9 * (g / (totalNodes - 1)), since: (n) => ruleSince(s, n),
     itemGain: (u, k) => {
-      const ctx = { place: u.place, stars: u.stars, boss };
+      // Equipment reads the node's type (combat.ts ItemCtx).
+      const ctx = { place: u.place, stars: u.stars, node: node.kind, boss: encounterOrBossNode(node.kind) };
       if (k === "privilege") { const it = u.items.find((x) => itemKind(pack, x) === "advanced" && !isPrivileged(x)); if (!it) return {}; const a = itemEffect(pack, it, ctx).self, b = itemEffect(pack, it, { ...ctx, privileged: true }).self; const d: Partial<Stats> = {}; for (const key of Object.keys(b) as (keyof Stats)[]) d[key] = (b[key] ?? 0) - (a[key] ?? 0); return d; }
       const rec = (pack.equipment?.advanced ?? []).find((a) => a.users.includes(u.name) && !u.items.includes(a.name));
       return rec ? itemEffect(pack, rec.name, ctx).self : {};
@@ -2186,11 +2210,11 @@ function singularityStats(charge?: number) {
   return { stats: SINGULARITY.stats, scale: (charge ?? SINGULARITY.base) / SINGULARITY.base };
 }
 
-export function unitItems(u: Unit, place: "on" | "off", pack: CwPack, ctx: { singularity?: number; boss?: boolean; rating?: number; meal4?: boolean; scripts?: number; bigBond?: boolean } = {}): { self: Stats; squad: Partial<Stats>[]; notes: string[] } {
+export function unitItems(u: Unit, place: "on" | "off", pack: CwPack, ctx: { singularity?: number; node?: NodeKind; boss?: boolean; rating?: number; meal4?: boolean; scripts?: number; bigBond?: boolean } = {}): { self: Stats; squad: Partial<Stats>[]; notes: string[] } {
   return squad.unitItems(u, place, pack, { ...ctx, singularity: singularityStats(ctx.singularity) });
 }
 
-export function unitPower(u: Unit, place: "on" | "off", pack: CwPack, ctx: { singularity?: number; boss?: boolean } = {}): number {
+export function unitPower(u: Unit, place: "on" | "off", pack: CwPack, ctx: { singularity?: number; node?: NodeKind; boss?: boolean } = {}): number {
   return squad.unitPower(u, place, pack, { ...ctx, singularity: singularityStats(ctx.singularity) });
 }
 
@@ -2198,7 +2222,8 @@ export function unitPower(u: Unit, place: "on" | "off", pack: CwPack, ctx: { sin
 export const runBonds = (s: Pick<RunState, "variants">, pack: CwPack) => withVariants(pack.bonds, s.variants);
 
 type Placed = { u: Unit; place: "on" | "off" };
-const placedOf = (s: RunState) => [...s.on.map((u) => ({ u, place: "on" as const })), ...s.off.map((u) => ({ u, place: "off" as const }))].filter((x): x is Placed => !!x.u);
+// `slot`: the On-Field place on the board, from 1, empty places counted ("the on-field Slot 1", fight/teamEffects.ts).
+const placedOf = (s: RunState): Placed[] => [...s.on.map((u, i) => (u ? [{ u, place: "on" as const, slot: i + 1 }] : [])), ...s.off.map((u) => (u ? [{ u, place: "off" as const }] : []))].flat();
 
 /** Bond states on the field: Emblems and Plot Armor Bonds add their holders as members. */
 export function placedBondStates(s: RunState, pack: CwPack) {
@@ -2227,12 +2252,17 @@ export function ahaStar(s: RunState, pack: CwPack): number {
   return Math.max(1, st.bond.levels.findIndex((l) => l.count === st.active!.count) + 1);
 }
 
-/** Aha's stats: base by star plus THEIR equipment's stats (offensive effects apply during Elation Skills). */
+/**
+ * Aha's stats: base by star plus THEIR equipment's stats (offensive effects apply during Elation Skills).
+ * THEIR equipment is read at the node the run stands on, like a character's: a piece that gives more "in Encounter and
+ * Boss Nodes" gives it to Aha there too (until stage 2 Aha was always read as standing at neither).
+ */
 export function ahaStats(s: RunState, pack: CwPack, star = ahaStar(s, pack)): AhaState | null {
   if (!star) return null;
   const i = Math.min(3, star - 1);
+  const node = nodeKind(s);
   let st = addStats(zeroStats(), { str: AHA.strength[i] / 100, dmg: AHA.dmg[i] / 100, lucky: AHA.lucky[i] / 100, luckyDmg: AHA.luckyDmg[i] / 100 });
-  for (const it of s.aha?.items ?? []) st = addStats(st, itemEffect(pack, it, { place: "on", stars: star, boss: false }).self);
+  for (const it of s.aha?.items ?? []) st = addStats(st, itemEffect(pack, it, { place: "on", stars: star, node, boss: encounterOrBossNode(node) }).self);
   // Aha is Amused: with the Elation Bond active (Aha is only here then), Aha gains 40% DMG Amplification.
   const amused = s.strategies.some((x) => x.name === "Aha is Amused") ? 0.4 : 0;
   return { star, strength: st.str + (st.on + st.off) / 2, dmg: st.dmg + amused, lucky: st.lucky, luckyDmg: st.luckyDmg, spdAmp: st.spd };
@@ -2266,10 +2296,24 @@ export function equipAha(s0: RunState, pack: CwPack, bagIndex: number): RunState
   return note(s0, "Aha takes basic or advanced equipment.");
 }
 
+/** The plane's last Combat node: the one whose second wave brings Elite enemies. */
+const isLastCombat = (s: RunState, kind: NodeKind) => kind === "Combat" && nodeKinds(s.plane, s).lastIndexOf("Combat") === s.node;
+
+/**
+ * The node the run stands on, described twice: its type, and the enemy classes its fight is built with
+ * (fight/nodeContext.ts). The squad is resolved against this and the fight is built from the same description, so a
+ * rule that names a node and a rule that names an enemy class each read their own half.
+ */
+export function nodeContextOf(s: RunState, kind: NodeKind = nodeKind(s)): NodeContext {
+  return describeNode({ kind, plane: s.plane, lastCombat: isLastCombat(s, kind) });
+}
+
 export function teamPower(s: RunState, pack: CwPack) {
   const placed = placedOf(s);
   const kind = nodeKind(s);
-  const boss = kind === "Boss" || kind === "Encounter";
+  // Until stage 2 this was `boss = kind === "Boss" || kind === "Encounter"`, handed to items, Bonds and rules alike:
+  // an Encounter counted as a Boss fight for all of them, though it is fought as ordinary waves (defect 3).
+  const node = nodeContextOf(s, kind);
   const av = countdownOf(s, kind);
   const touched = placedBondStates(s, pack);
   const aStar = ahaStar(s, pack);
@@ -2278,7 +2322,7 @@ export function teamPower(s: RunState, pack: CwPack) {
   const rollCall7 = !!rule && /Roll-Call/.test(rule) && phantasmoon >= PLOT_ARMOR_RULES.rollCall.boostAt;
   const ruleNames = [s.environment?.name, ...s.strategies.map((x) => x.name)].filter((n): n is string => !!n && !!RULE_INFO[n]);
   return squad.resolveSquad(pack, {
-    placed, touched, boss, av,
+    placed, touched, node, av,
     holders: new Set(plotOf(s).holders.filter((h) => !h.disabled).map((h) => h.uid)),
     promotions: (candidates) => combatPromotion(ruleNames, candidates),
     bondContext: {
@@ -2294,7 +2338,7 @@ export function teamPower(s: RunState, pack: CwPack) {
     plotBondCategory: PLOT_ARMOR_RULES.bondCategory, rollCall7,
     plotBonus: (member, all, share) => plotUnitBonus(s, pack, member, all, rollCall7, share),
     resolveRules: ruleNames.length
-      ? (units, bonds, summons, promotions) => combatRules(ruleNames, ruleCtx(s, pack, units, av ?? 150, boss, bonds, summons), promotions)
+      ? (units, bonds, summons, promotions) => combatRules(ruleNames, ruleCtx(s, pack, units, av ?? 150, node, bonds, summons), promotions)
       : undefined,
   });
 }
@@ -2342,13 +2386,15 @@ export const strategyDifficultyOf = (rank: string, rarity: StrategyRarity) => RU
 /** Enemy difficulty level at this node: the rank step's level plus what Strategies added (Easy Mode / Difficulty Modifier take some off). */
 export function enemyLevel(s: RunState, pack: CwPack, kind: NodeKind = nodeKind(s)): number {
   const step = pack.difficulty?.find((d) => d.id === s.rank);
-  const cut = (owns(s, "Easy Mode") ? 3 : 0) + ((kind === "Encounter" || kind === "Boss") && owns(s, "Difficulty Modifier") ? 4 : 0);
+  // Difficulty Modifier reads the node's type (Encounter and Boss nodes), whoever is fought there. The reading is
+  // 2.0.1's (RULE_INFO: "Encounter/Boss difficulty −4"); the wiki sentence was not in hand when stage 2 checked it.
+  const cut = (owns(s, "Easy Mode") ? 3 : 0) + (encounterOrBossNode(kind) && owns(s, "Difficulty Modifier") ? 4 : 0);
   return (step?.difficulty ?? 1) + Math.max(0, s.extraDifficulty - cut);
 }
 
 /** A node's countdown in its parts: its own Action Value, what the active affixes add or take, and the limit the fight gets. Null for Reward nodes. */
 export function countdownPartsOf(s: RunState, kind: NodeKind = nodeKind(s)) {
-  return countdown(kind, RULES.actionValue[s.plane], RULES.cycles, affixesOf(s).active);
+  return countdown(kind, RULES.actionValue[s.plane], affixesOf(s).active);
 }
 
 /** Countdown (Action Value) the fight at a node is given, or null for Reward nodes. */
@@ -2365,11 +2411,11 @@ export function buildFight(s: RunState, pack: CwPack, tp: ReturnType<typeof team
   const boost = enemyBoost(pack.difficulty, level, s.plane);
   const { active, siphoned } = affixesOf(s);
   const frenzied = isFrenzied(s);
-  const lastCombat = kind === "Combat" && nodeKinds(s.plane, s).lastIndexOf("Combat") === s.node;
+  const lastCombat = isLastCombat(s, kind);
   const companion = s.escapade?.variant === "bw-weaken" && lastCombat ? ESCAPADE_ASSUMED.weakenedMult : 1;
   const placed = placedOf(s).filter((x) => !x.u.npc);
   const oppData = pack.opponents?.find((o) => o.name === s.nodeOpponent);
-  const { input, enemyNames, weak } = assembleFight({
+  const { input, enemyNames, weak, node } = assembleFight({
     squad: tp,
     rank: rankNumber(s.rank), actionRecovery: !!s.advantage?.includes("action-recovery"),
     idleItems: s.bag.filter((i) => !specialItem(i) && !isOre(i)).length,
@@ -2380,7 +2426,7 @@ export function buildFight(s: RunState, pack: CwPack, tp: ReturnType<typeof team
       opponent: oppData, hardEncounter: s.encounter === "hard",
     },
   }, rng);
-  return { input, placed, enemyNames, level, boost, frenzied, weak };
+  return { input, placed, enemyNames, level, boost, frenzied, weak, node };
 }
 
 /** How this fight goes when replayed `n` times with different luck: the share won, and averages. */
@@ -2466,7 +2512,8 @@ export function battle(s0: RunState, pack: CwPack): RunState {
   const trotter = enemyMods(s, kind, false, trotterRng).trotter || (!!s.advantage?.includes("fauna") && kind !== "Boss" && kind !== "Reward" && trotterRng() < 0.15)
     || (!!virus && kind !== "Boss" && kind !== "Reward" && trotterRng() < (virus.endsWith("+") ? ITEM_ASSUMED.trotterVirusPlus : ITEM_ASSUMED.trotterVirus));
   const enemy = enemyPower(s, pack, kind) * (trotter ? ESCAPADE_ASSUMED.trotterMult : 1) * (tp.rules?.enemyMult ?? 1);
-  const boss = kind === "Boss";
+  // The node's type, for what a lost fight costs: both the Squad HP table and minimum progress name nodes.
+  const bossNode = kind === "Boss";
   // The fight itself decides the result (engine.ts). The chance shown is how often this fight is won when replayed.
   const chance = kind === "Reward" ? 1 : fightOdds(s, pack, 24, tp).win;
   const setup = buildFight(s, pack, tp, kind, rng, trotter);
@@ -2477,12 +2524,12 @@ export function battle(s0: RunState, pack: CwPack): RunState {
   // Woof Woof Dan: the first failed fight (per plane, or from a plane on) becomes a Perfect Clear.
   const saved = !won && woofSave(s);
   if (saved) { won = true; s = spendWoofSave(s); }
-  const base = RULES.hpLoss[s.plane][boss ? 1 : 0];
+  const base = RULES.hpLoss[s.plane][bossNode ? 1 : 0];
   const cleared = won ? 1 : combat.cleared;
   // ASSUMED existing loss bands apply only to the HP charge. Report actual progress.
   const band = Math.max(0.05, Math.min(0.95, cleared));
   // Minimum progress (Boss nodes from A3, Encounter nodes from A4): falling short costs more Squad HP.
-  const short = !won && band < AFFIX_ASSUMED.minProgress && ((boss && rankNumber(s.rank) >= 3) || (kind === "Encounter" && rankNumber(s.rank) >= 4)) ? AFFIX_ASSUMED.minProgressPenalty : 1;
+  const short = !won && band < AFFIX_ASSUMED.minProgress && ((bossNode && rankNumber(s.rank) >= 3) || (kind === "Encounter" && rankNumber(s.rank) >= 4)) ? AFFIX_ASSUMED.minProgressPenalty : 1;
   const loss = (won ? 0 : Math.round(short * (base + Math.round((1 - band) * base)) * (s.advantage?.includes("safety") ? 0.9 : 1) * (owns(s, "Cost of Expansion") ? 2 : 1) * (owns(s, "Resolution: Planet of Entertainment") ? 2 : 1)) + (owns(s, "Obstinate") ? 5 : 0));
   const direct = Math.min(s.hp, combat.squadHpHits);
   const hpLost = Math.min(s.hp, direct + loss);

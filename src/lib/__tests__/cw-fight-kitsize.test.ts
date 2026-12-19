@@ -88,23 +88,33 @@ describe("reference measurements (defect 13)", () => {
       const { input } = buildFight(state, SP, teamPower(state, SP), nodeKind(state), rng);
       return { hit: input.allies.find((a) => a.name === "Feixiao")!.hit, fight: simulateFight(input, rng) };
     };
-    const a = "main-combat-p1-elite", b = "main-affix-lead-by-example";
+    // Rebuilt in stage 2 (defect 10). On the doubled countdown (300) Feixiao's measurement differed between those two
+    // boards, which is what made a shared entry visible. On the real one (150) the enemy acts once at either SPD and
+    // her measurement is the same number on both, as it is for every character on every scenario board that differs
+    // in enemy SPD alone. Two things keep the check able to fail: the same squad at the First Plane Boss (180, one
+    // enemy), whose measurement still differs, played in every order with the other two; and a counter kit, which still
+    // tells the two SPDs apart at 150, asked in both orders.
+    const a = "main-combat-p1-elite", b = "main-affix-lead-by-example", c = "main-boss-p1";
+    const cold = new Map([a, b, c].map((name) => { resetKitSizeCache(); return [name, play(name)]; }));
+    expect(cold.get(a)!.hit).not.toBe(cold.get(c)!.hit);
+    expect(cold.get(b)!.hit).not.toBe(cold.get(c)!.hit);
+    const counter = (enemySpd: number) => profileFactor({ counter: { mult: 1 } }, { limit: 150, spd: 0, boss: false, enemySpd });
     resetKitSizeCache();
-    const coldA = play(a);
+    const low = counter(95.95), high = counter(100.7);
+    expect(low).not.toBe(high);
     resetKitSizeCache();
-    const coldB = play(b);
-    expect(coldA.hit).not.toBe(coldB.hit);
-    resetKitSizeCache();
-    expect([play(a), play(b)]).toStrictEqual([coldA, coldB]);
-    resetKitSizeCache();
-    expect([play(b), play(a)]).toStrictEqual([coldB, coldA]);
-    for (const order of [[a, b], [b, a]]) {
+    expect([counter(100.7), counter(95.95)]).toEqual([high, low]);
+    const orders = [[a, b, c], [c, b, a], [b, c, a]];
+    for (const order of orders) {
+      resetKitSizeCache();
+      expect(order.map(play)).toStrictEqual(order.map((name) => cold.get(name)));
+    }
+    for (const order of orders) {
       for (let i = 0; i < KIT_SIZE_CAPACITY; i++) profileFactor(caster, variation(i));
       expect(kitSizeCacheSize()).toBe(KIT_SIZE_CAPACITY);
       for (const name of order) {
-        const expected = name === a ? coldA : coldB;
-        expect(play(name)).toStrictEqual(expected);
-        expect(play(name)).toStrictEqual(expected);
+        expect(play(name)).toStrictEqual(cold.get(name));
+        expect(play(name)).toStrictEqual(cold.get(name));
         expect(kitSizeCacheSize()).toBe(KIT_SIZE_CAPACITY);
       }
     }

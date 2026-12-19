@@ -3,10 +3,12 @@
  * part is preparation information only (who takes part, Aha's SPD), and the fight plays Elation itself (elation.ts).
  */
 import { resolveExpress, type ExpressSetup } from "./express";
+import { describeNode, encounterOrBossNode, type NodeContext, type NodeKind } from "./nodeContext";
 import { addStats, bondEffect, HIDDEN_MMR_TIERS, itemEffect, offenseMult, powerMult, statLine, zeroStats, type BondCtx, type Stats, type Summon } from "../combat";
 import { ELATION_KITS, elationPrep, starOf, type AhaState, type MmrTier } from "../elation";
 import { ENGINE_ASSUMED, type CombatStar } from "../engine";
 import { baseItem, isPrivileged, itemKind } from "../items";
+import { SUMMONS_ASSUMED } from "./summons";
 import { kitEffect } from "../kits";
 import { fieldOf, type CwCharInfo } from "../parse";
 import { kitScale, profileOf, typicalMoves } from "../profiles";
@@ -21,12 +23,29 @@ export interface SquadUnit {
   /** Whatever Dice: basic equipment it put on this unit for the current node. */
   dice?: string[];
 }
-export interface Placed { u: SquadUnit; place: "on" | "off" }
+/**
+ * `slot`: the On-Field place the unit stands in, from 1, as the board has it (run.ts gives it, empty places counted).
+ * Without it an On-Field unit's place is its position among the On-Field entries of the list.
+ */
+export interface Placed { u: SquadUnit; place: "on" | "off"; slot?: number }
 type CombatUnitData = Omit<SquadUnit, "stars"> & { stars: CombatStar };
-export interface SummonPower extends Summon { power: number; fighter?: ResolvedFighter }
+/**
+ * A summon of the squad. `kit`: it is a summon of that character's own kit. The fight fields it from the character's
+ * profile (fight/summons.ts) and from nowhere else: this entry is the squad's record of it (name, SPD, and its
+ * strength for the display, which is 0 when its damage is already part of its owner's Strength).
+ */
+export interface SummonPower extends Summon { power: number; fighter?: ResolvedFighter; kit?: { uid: number; mult: number } }
+/** One summon under two names ("Super Svarog" on Clara's page, "Svarog" in her Bond). */
+const sameSummon = (a: string, b: string) => a === b || a.endsWith(` ${b}`) || b.endsWith(` ${a}`);
 
 export interface ItemContext {
   singularity?: { stats: readonly string[]; scale: number };
+  /** The node's type, for equipment whose text names nodes ("in Encounter and Boss Nodes"). */
+  node?: NodeKind;
+  /**
+   * The older way to say the same, kept for callers written before stage 2: true at an Encounter or a Boss node.
+   * It is a node-type flag and says nothing about a Boss enemy. Ignored when `node` is given.
+   */
   boss?: boolean;
   rating?: number;
   meal4?: boolean;
@@ -38,11 +57,30 @@ interface PlotMember {
   uid: number; name: string; cost: number; stars: number; place: "on" | "off"; bonds: string[];
 }
 
-export interface SquadContext {
+/**
+ * Where the squad fights. There are two ways to say it, and a caller must give one:
+ *
+ * - `node` (stage 2): the node's type and, separately, the enemy classes it is fought against (fight/nodeContext.ts).
+ *   This is the only form that can describe an Encounter, which is "an Encounter or Boss node" for equipment and has
+ *   no Boss enemy for Bonds and rules.
+ * - `boss` (the form every caller used until stage 2, kept so they keep working): one flag for both questions.
+ *   `true` is read as a Boss node fought against a Boss enemy, `false` as a Combat node fought against ordinary
+ *   waves. That is what the flag did for equipment, Bonds and Hidden MMR before; the node contexts it stands for are
+ *   built by `squadNode` below. (Stage 1's run also set it at Encounters, which was defect 3; the run now gives `node`.)
+ *
+ * `node` takes precedence: when it is given, `boss` is not read at all.
+ */
+export type SquadNodeInput = { node: NodeContext; boss?: boolean } | { node?: undefined; boss: boolean };
+
+/** The node context a squad input stands for: its `node`, or else the one its legacy `boss` flag means. */
+export function squadNode(input: SquadNodeInput): NodeContext {
+  return input.node ?? describeNode({ kind: input.boss ? "Boss" : "Combat", plane: 0, lastCombat: false });
+}
+
+export type SquadContext = SquadNodeInput & {
   placed: Placed[];
   touched: BondState[];
   bondContext: Omit<BondCtx, "placed" | "boss">;
-  boss: boolean;
   av: number | null;
   singularity?: ItemContext["singularity"];
   aha: AhaState | null;
@@ -60,7 +98,7 @@ export interface SquadContext {
   // Both callbacks use offensive contributions. Display estimates never enter combat rules.
   plotBonus?: (member: PlotMember, all: PlotMember[], share: (member: PlotMember) => number) => { strength: number; spd: number };
   resolveRules?: (units: CombatUnit[], bonds: BondState[], summons: number, promotions: RuleCombat["starUp"]) => RuleCombat;
-}
+};
 
 export const SQUAD_WEIGHTS = {
   /** Extra for an advanced item the wiki lists as good on that character. */
@@ -80,8 +118,23 @@ export function infoOf(pack: CwPack, name: string): CwCharInfo | undefined {
   const own = pack.info?.[name];
   if (own || name !== PERMANSOR) return own;
   const il = pack.info?.["Dan Heng • Imbibitor Lunae"];
-  return il ? { ...il, field: "off", onField: [100, 160, 200], offField: il.onField } : undefined;
+  if (!il) return undefined;
+  const hit = PERMANSOR_INFO.get(il);
+  if (hit) return hit;
+  // The page has one ability group per character. Permansor Terrae's kit is the group that carries his name (his
+  // Skill, his Bondmate and "Souldragon"), and his card is the page's second. Until stage 2 he was given the page as
+  // it stood, and the group reader fell back to the first group: he fought with Imbibitor Lunae's rows, his Counter
+  // included, and "Souldragon" was never read. A page without such a group gives him no rows of his own.
+  const groups = il.abilities?.filter((g) => g.group === PERMANSOR);
+  const info: CwCharInfo = {
+    ...il, field: "off", onField: [100, 160, 200], offField: il.onField,
+    ...(il.abilities && { abilities: groups ?? [] }),
+    ...(groups?.length && il.summaries && il.summaries.length >= 2 && { summaries: [il.summaries[1]] }),
+  };
+  PERMANSOR_INFO.set(il, info);
+  return info;
 }
+const PERMANSOR_INFO = new WeakMap<CwCharInfo, CwCharInfo>();
 
 interface CostEstimate { values: number[]; source: "cost median" | "built-in" }
 const medians = new WeakMap<CwPack, Map<number, CostEstimate>>();
@@ -156,7 +209,7 @@ export function unitItems(u: CombatUnitData, place: "on" | "off", pack: CwPack, 
       for (const line of ctx.singularity.stats) self = addStats(self, statLine(line), ctx.singularity.scale);
       continue;
     }
-    const fx = itemEffect(pack, it, { place, stars: u.stars, boss: !!ctx.boss, privileged: (evo && it === firstAdv) || isPrivileged(it), cost: u.cost, rating: ctx.rating, meal4: ctx.meal4, scripts: ctx.scripts, bigBond: ctx.bigBond });
+    const fx = itemEffect(pack, it, { place, stars: u.stars, node: ctx.node, boss: !!ctx.boss, privileged: (evo && it === firstAdv) || isPrivileged(it), cost: u.cost, rating: ctx.rating, meal4: ctx.meal4, scripts: ctx.scripts, bigBond: ctx.bigBond });
     self = addStats(self, fx.self);
     if (Object.keys(fx.squad).length) squad.push(fx.squad);
     if (fx.notes.length) notes.push(`${it}: ${fx.notes.join(", ")}`);
@@ -178,7 +231,7 @@ export function unitPower(u: SquadUnit, place: "on" | "off", pack: CwPack, ctx: 
  * other, so it goes through the same conversion as the rest of her offence; the fight applies it from the gain that
  * reaches the threshold, and not before (2.0.1 gave it for the whole fight when a forecast said she would get there).
  */
-function hiddenMmrTiers(pack: CwPack, x: Base, stats: Stats, boss: boolean): MmrTier[] | undefined {
+function hiddenMmrTiers(pack: CwPack, x: Base, stats: Stats, node: NodeKind): MmrTier[] | undefined {
   const kit = ELATION_KITS[x.u.name];
   if (!x.eligible || kit?.hiddenMmrStart === undefined) return undefined;
   const { u, place } = x;
@@ -186,7 +239,7 @@ function hiddenMmrTiers(pack: CwPack, x: Base, stats: Stats, boss: boolean): Mmr
   const before = offenseMult(stats, place);
   const out: MmrTier[] = [];
   for (const at of HIDDEN_MMR_TIERS) {
-    const up = starOf(kit.mmrDmgAt180, u.stars) / 100 + (itemEffect(pack, shades, { place, stars: u.stars, boss, mmr: at }).self.dmg ?? 0);
+    const up = starOf(kit.mmrDmgAt180, u.stars) / 100 + (itemEffect(pack, shades, { place, stars: u.stars, node, boss: encounterOrBossNode(node), mmr: at }).self.dmg ?? 0);
     const mult = before > 0 ? offenseMult(addStats(stats, { dmg: up }), place) / before : 1;
     if (mult !== (out[out.length - 1]?.mult ?? 1)) out.push({ at, mult });
   }
@@ -194,13 +247,15 @@ function hiddenMmrTiers(pack: CwPack, x: Base, stats: Stats, boss: boolean): Mmr
 }
 
 // One final combat record. Keep power and noBonds for the existing estimates and UI only.
-function resolveFighter(pack: CwPack, x: Base, beforeSpeed: Stats, plot: number, noBonds: number, input: SquadContext) {
+function resolveFighter(pack: CwPack, x: Base, beforeSpeed: Stats, plot: number, noBonds: number, input: SquadContext, node: NodeContext, slot?: number) {
   const { u, eligible, place, info } = x;
   // Preserve the reference context exactly, without reversing a floating-point SPD addition.
   const referenceSpd = x.spd + beforeSpeed.spd;
   const stats = eligible ? addStats(beforeSpeed, { spd: input.store.spd }) : beforeSpeed;
   return {
     uid: u.uid, name: u.name, cost: u.cost, permanentStar: x.permanentStar, combatStar: u.stars, place, eligible,
+    // The On-Field place, for "the on-field Slot 1" (fight/teamEffects.ts). None Off-Field, and none for a character a Bond summons.
+    ...(place === "on" && slot !== undefined && { slot }),
     ownStrength: x.ownStrength, sources: x.sources,
     offense: x.base * offenseMult(stats, place),
     defense: { hp: x.hp + stats.hp, mit: stats.mit },
@@ -209,11 +264,14 @@ function resolveFighter(pack: CwPack, x: Base, beforeSpeed: Stats, plot: number,
     // its own). Not clamped here: Lost Luck comes off first, in the fight. A unit that does not fight has none.
     referenceSpd, spd: x.spd + stats.spd, lucky: eligible ? BASE_LUCKY + stats.lucky : 0, luckyDmg: stats.luckyDmg,
     energy: stats.energy, brk: stats.brk, support: stats.support,
+    // The HP Amplification of the character's own page at this star, apart from what the squad adds (`defense.hp` is both).
+    ownHp: x.hp,
     healingStrength: x.healing, shieldStrength: x.shield,
     items: eligible ? u.items : [], plotArmor: input.holders.has(u.uid),
     profile: eligible ? profileOf(info, u.name, u.stars, place, u.cost, typicalMoves(pack)) : undefined,
     measurement: eligible ? kitScale(pack, u.name, u.stars, place, u.cost, info) : undefined,
-    hiddenMmr: hiddenMmrTiers(pack, x, stats, input.boss),
+    // Awesome Shades is read as equipment, so it gets the node's type like any other piece (none of its tiers names a node or an enemy).
+    hiddenMmr: hiddenMmrTiers(pack, x, stats, node.kind),
     stats, plot, noBonds, power: x.display * powerMult(stats, place),
   };
 }
@@ -221,7 +279,9 @@ function resolveFighter(pack: CwPack, x: Base, beforeSpeed: Stats, plot: number,
 export type ResolvedFighter = ReturnType<typeof resolveFighter>;
 
 export function resolveSquad(pack: CwPack, input: SquadContext) {
-  const { placed, boss, av, touched, store, rollCall7, robot } = input;
+  const { placed, av, touched, store, rollCall7, robot } = input;
+  // One description of the node from here on, whichever form the caller used (SquadNodeInput).
+  const node = squadNode(input);
   const characters = placed.filter((x) => !x.u.npc);
   const candidates = characters.filter(({ u, place }) => permits(infoOf(pack, u.name), place));
   const promotions = input.promotions?.(candidates.map((x) => x.u)) ?? new Map<number, { stars: 3 | 4 }>();
@@ -232,14 +292,15 @@ export function resolveSquad(pack: CwPack, input: SquadContext) {
   // Stellaron Hunter Cartridges with the squad's Script Equipment (1/2/3 pieces at Bond 2/3/5).
   const restaurant = touched.find((b) => b.bond.name === "The Grand Restaurant");
   const hunters = touched.find((b) => b.bond.name === "Stellaron Hunters")?.count ?? 0;
-  const ctx = { singularity: input.singularity, boss, rating: restaurant ? fighters.filter((x) => restaurant.bond.members.includes(x.u.name)).reduce((n, x) => n + x.u.stars, 0) : 0, meal4: (restaurant?.count ?? 0) >= 4,
+  // Equipment reads the node's type. `boss` repeats it in the older form (ItemContext.boss).
+  const ctx = { singularity: input.singularity, node: node.kind, boss: encounterOrBossNode(node.kind), rating: restaurant ? fighters.filter((x) => restaurant.bond.members.includes(x.u.name)).reduce((n, x) => n + x.u.stars, 0) : 0, meal4: (restaurant?.count ?? 0) >= 4,
     scripts: hunters >= 5 ? 3 : hunters >= 3 ? 2 : hunters >= 2 ? 1 : 0, bigBond: touched.some((b) => b.tier && b.count >= 4) };
   const items = new Map(fighters.map((x) => [x.u.uid, unitItems(x.u, x.place, pack, ctx)]));
   const raw = fighters.reduce((n, x) => n + x.display * powerMult(items.get(x.u.uid)!.self, x.place), 0);
   // Equipment passives that help the whole squad (Weapon Master, Meteor Wings, Sturdy Plate…).
   const aStar = input.aha?.star ?? 0;
   // Aha's Survival/Support equipment works for the squad all the time (Aha User Manual ⑥).
-  const ahaSquad = aStar ? input.ahaItems.map((it) => itemEffect(pack, it, { place: "on", stars: aStar, boss }).squad) : [];
+  const ahaSquad = aStar ? input.ahaItems.map((it) => itemEffect(pack, it, { place: "on", stars: aStar, node: node.kind, boss: encounterOrBossNode(node.kind) }).squad) : [];
   const squadItems = [...[...items.values()].flatMap((x) => x.squad), ...ahaSquad].reduce<Stats>((a, b) => addStats(a, b), zeroStats());
   const bonds = touched.filter((b) => b.tier);
   const teamBonds = bonds.filter((b) => b.bond.category !== input.plotBondCategory);
@@ -248,7 +309,8 @@ export function resolveSquad(pack: CwPack, input: SquadContext) {
       uid: u.uid, name: u.name, cost: u.cost, stars: u.stars, items: u.items, place,
       base: base * offenseMult(items.get(u.uid)!.self, place),
     })),
-    ...input.bondContext, boss,
+    // Bonds read the enemy's class (BondCtx.boss): the AoE ATK Bond's "DMG taken by Boss Enemies".
+    ...input.bondContext, boss: node.bossEnemy,
   };
   const effects = teamBonds.map((b) => bondEffect(pack, b, bctx));
   // Every character's kit for where they stand: team buffs, enemy debuffs, ally actions, shields, healing, named summons (kits.ts).
@@ -278,6 +340,16 @@ export function resolveSquad(pack: CwPack, input: SquadContext) {
     st = addStats(st, { str: plot.strength, spd: plot.spd });
     return { x, stats: st, plot: plot.strength, noBonds: x.display * powerMult(noBonds, x.place) };
   });
+  // Every summon of the squad is one instance (defect 2), and each is counted once:
+  // - a character's named kit summon stands in place of the Summon Bond's generic helper for that character;
+  // - a kit summon and a Bond helper that are the same summon under two names are one (which of the two acts is
+  //   settled below, once the profiles are known).
+  // 2.0.1 counted the Summon Bond's helper and the named summon that replaced it as two.
+  const kitNames = kits.flatMap(({ x, k }) => k.summons.map((s) => ({ owner: x.u.name, name: s.name })));
+  const kitOwners = new Set(kitNames.map((k) => k.owner));
+  const bondHelpers = effects.flatMap((e) => e.summons).filter((m) => !(m.bond === "Summon" && kitOwners.has(m.name.replace(/'s summon$/, ""))));
+  const twinOf = (m: Summon) => (m.character ? undefined : kitNames.find((k) => sameSummon(k.name, m.name)));
+  const summonCount = kitNames.length + bondHelpers.filter((m) => !twinOf(m)).length;
   // Named Environment/Strategy combat rules (rules.ts): squad and per-character stats, star-ups, enemy changes.
   const shared = (name: string) => teamBonds.filter((b) => (b.bond.category === "Faction" || b.bond.category === "School") && b.bond.members.includes(name)).length;
   const rules = input.resolveRules?.(
@@ -286,32 +358,71 @@ export function resolveSquad(pack: CwPack, input: SquadContext) {
       // Rules that read a character's Lucky Strike Rate (Lucky One, Overflowing Luck…) read the sheet's rate too.
       power: x.base * offenseMult(stats, x.place), lucky: BASE_LUCKY + stats.lucky, sharedBonds: shared(x.u.name),
     })),
-    // Summons on the field, for rules that count them. The Elation Bond's Aha is one of them (as in 2.0.1, ASSUMED).
-    teamBonds, kits.reduce((n, { k }) => n + k.summons.length, 0) + effects.reduce((n, e) => n + e.summons.length, 0) + (input.aha ? 1 : 0), promotions,
+    // The squad's summons, each instance once, the Elation Bond's Aha among them. No rule reads the number any more:
+    // Strength in Numbers counts On-Field characters and memosprites, in the fight, as the memosprites arrive
+    // (rules.ts, RuleCombat.strengthInNumbers). Until stage 2 it took this number, ordinary summons and helpers included.
+    teamBonds, summonCount + (input.aha ? 1 : 0), promotions,
   ) ?? null;
   if (rules) for (const p of active) {
     p.stats = addStats(addStats(p.stats, rules.squad), rules.per.get(p.x.u.uid) ?? {});
   }
+  // On-Field places in board order: the caller's, or the position among the On-Field entries (a unit that is no
+  // character holds its place too).
+  const slots = new Map<number, number>();
+  placed.filter((x) => x.place === "on").forEach((x, i) => slots.set(x.u.uid, x.slot ?? i + 1));
   const per = roster.map((x) => {
     const p = active.find((p) => p.x === x);
-    return resolveFighter(pack, x, p?.stats ?? zeroStats(), p?.plot ?? 0, p?.noBonds ?? 0, input);
+    return resolveFighter(pack, x, p?.stats ?? zeroStats(), p?.plot ?? 0, p?.noBonds ?? 0, input, node, slots.get(x.u.uid));
   });
+  // A team effect its page replaces while a Bond is active ('When the "Counter" Bond is active, instead…', Mydei's
+  // Slot 1 bonus) is left out of the fight while that Bond is. What the page gives instead is NOT PLAYED.
+  for (const p of per) {
+    const own = p.profile?.effects;
+    if (!own?.some((e) => e.unless && bonds.some((b) => b.bond.name === e.unless!.bond))) continue;
+    const kept = own.filter((e) => !(e.unless && bonds.some((b) => b.bond.name === e.unless!.bond)));
+    p.profile = { ...p.profile, effects: kept.length ? kept : undefined };
+  }
   // Elation before the fight: who takes part and how fast Aha is. Information only; the fight plays Elation itself.
   const elation = elationPrep(
-    per.filter((p) => p.eligible).map((p) => ({ name: p.name, stars: p.combatStar, spd: ENGINE_ASSUMED.baseSpd * Math.max(0.2, 1 + p.spd) * (p.profile?.spdMult ?? 1) })),
+    // `page`: the Elation abilities a character's page states for their position (profiles.ts), for one the table has no kit for.
+    per.filter((p) => p.eligible).map((p) => ({ name: p.name, stars: p.combatStar, spd: ENGINE_ASSUMED.baseSpd * Math.max(0.2, 1 + p.spd) * (p.profile?.spdMult ?? 1), ...(p.profile?.elation && { page: p.profile.elation }) })),
     input.aha, av ?? 150,
   );
   const units = per.reduce((n, x) => n + x.power, 0);
   const bonus = units / Math.max(1, per.reduce((n, x) => n + x.noBonds, 0)) - 1;
   // Bond summons fight too (Crimson Thorns, Starskiff, Quintet Joint, Soul, Aha, chimeras, Svarog, Dan Heng • Permansor Terrae…).
-  // Named summons from kits (Numby, Lightning-Lord, Little Ica…) replace the Summon Bond's generic ones and get its Summon Power.
+  // Named summons from kits (Numby, Lightning-Lord, Little Ica…) replace the Summon Bond's generic ones and get its
+  // Summon Power (ASSUMED, SUMMONS_ASSUMED.bondPower): a multiplier on what the kit's summons deal.
   const summonBond = effects.find((e) => e.bond === "Summon");
   const summonPowerLevel = summonBond ? Number(/Summon Power (\d)/.exec(summonBond.summons[0]?.note ?? "")?.[1] ?? 0) : 0;
-  const kitOwners = new Set(kits.filter(({ k }) => k.summons.length).map(({ x }) => x.u.name));
-  const kitSummons: Summon[] = kits.flatMap(({ x, k }) => k.summons.map((sm) => ({ name: sm.name, bond: `${x.u.name}'s kit`, emoji: "✨", spd: 110, share: 0,
-    power: (per.find((p) => p.uid === x.u.uid)?.offense ?? 0) * sm.share * (summonBond && summonBond.summons.some((g) => g.name === `${x.u.name}'s summon`) ? 1 + 0.25 * summonPowerLevel : 1), note: sm.note })));
-  const bondSummons = effects.flatMap((e) => e.summons).filter((m) => !(m.bond === "Summon" && kitOwners.has(m.name.replace(/'s summon$/, ""))));
+  // A kit summon and a Bond helper that are one summon: the kit's acts when the page lists damage for it (the Bond's
+  // generic strength is then not added); otherwise the Bond's helper acts and the kit's ASSUMED share is dropped, so
+  // that one ASSUMED share is never stacked on another.
+  const dropped = new Set<Summon>();
+  const kitSummons: SummonPower[] = [];
+  for (const p of per) {
+    const own = p.profile?.summons;
+    if (!p.eligible || !p.profile || !own?.length) continue;
+    const mult = summonBond?.summons.some((g) => g.name === `${p.name}'s summon`) ? 1 + SUMMONS_ASSUMED.bondPower * summonPowerLevel : 1;
+    const kept = own.filter((def) => {
+      const twin = bondHelpers.find((m) => !m.character && sameSummon(def.name, m.name));
+      if (!twin) return true;
+      if (def.share !== undefined) return false;
+      dropped.add(twin);
+      return true;
+    });
+    // The profile says what the fight fields. A summon the Bond's helper stands for is taken out of it here.
+    if (kept.length !== own.length) p.profile = { ...p.profile, summons: kept.length ? kept : undefined };
+    const ownSpd = ENGINE_ASSUMED.baseSpd * Math.max(0.2, 1 + p.spd) * (p.profile.spdMult ?? 1);
+    for (const def of kept) kitSummons.push({
+      name: def.name, bond: `${p.name}'s kit`, emoji: "✨", spd: Math.round("points" in def.spd ? def.spd.points : ownSpd * def.spd.share), share: 0,
+      // For the display only. A summon whose damage the page lists is part of its owner's Strength already.
+      power: def.share !== undefined ? p.offense * def.share * mult : 0, note: def.note, kit: { uid: p.uid, mult },
+    });
+  }
+  const bondSummons = bondHelpers.filter((m) => !dropped.has(m));
   const summons: SummonPower[] = [...bondSummons, ...kitSummons].map((m) => {
+    if ("kit" in m && m.kit) return m as SummonPower;
     if (m.character) {
       const c = m.character;
       const src = fighters.find((x) => x.u.uid === c.sourceUid)!;
@@ -320,7 +431,7 @@ export function resolveSquad(pack: CwPack, input: SquadContext) {
       const stats = x.eligible
         ? addStats(addStats(unitItems(x.u, x.place, pack, ctx).self, squadItems), { ...store, spd: 0 })
         : zeroStats();
-      const fighter = resolveFighter(pack, x, stats, 0, 0, input);
+      const fighter = resolveFighter(pack, x, stats, 0, 0, input, node);
       return { ...m, fighter, power: fighter.offense };
     }
     // ASSUMED Bond shares apply to individual offensive contributions, never display Strength.

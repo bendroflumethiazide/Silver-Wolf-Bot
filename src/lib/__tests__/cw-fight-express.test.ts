@@ -158,39 +158,58 @@ describe("Express settlement from the played timeline", () => {
     expect(times(early)).toEqual([10000 / 300, 20000 / 300]); // the old report claimed nine
     expect(after.last!.express).toEqual({ collisions: 2, fuel: 10, rail: 2 });
     const boss = board("express-forward2-boss");
-    // Welt has an Ultimate. Two stars leave the boss alive for the Whistle.
-    const on = boss.on.map((u, i) => u && { ...u, stars: 2 as const, items: i === 0 ? [EXPRESS_ITEM] : [] });
-    const off = boss.off.map((u) => u && { ...u, stars: 2 as const });
+    // Rebuilt in stage 2 (defect 10). The Second Plane Boss countdown is 150 Action Value, not the doubled 300, and a
+    // character at base SPD takes its first turn near 100: Welt (120 Energy, starting at 60) no longer reaches his
+    // Ultimate on Positive Energy alone, and the old board cast none, so it had no Whistle left to check. Tactical
+    // Eyepiece's Energy on a Boss node (45) lets him cast on that first turn. Two boards keep both cases the old one
+    // covered: two stars win right after the Whistle (three crashes, three Light Rail grants), one star lasts the whole
+    // countdown (five crashes, Light Rail stopped at its cap of four).
+    const energy = { strategies: [{ name: "Tactical Eyepiece", effect: "", rarity: "Silver" as const, planes: [1, 2, 3] }],
+      environment: { name: "Positive Energy", effect: "" } };
     let whistles = 0;
-    for (const fuel of [0, 1, 3]) for (const tick of [0, 1, 2]) {
-      const s = { ...boss, tick, on, off, environment: { name: "Positive Energy", effect: "" },
-        tsr: { ...boss.tsr!, enh: { ...boss.tsr!.enh, fuel } } };
-      const next = battle(s, SP);
-      const tl = next.last!.timeline! as FightOut;
-      const events = crashes(tl);
-      const attacks = new Set(hits(tl, "store:express").map((e) => e.attack));
-      expect(events.map((e) => e.attack)).toEqual([...attacks]);
-      for (const e of events.filter((c) => c.wearer)) {
-        whistles++;
-        expect(e.wearer).toBe("a0");
-        expect(tl.events.some((x) => x.kind === "ultimate" && x.from === e.wearer && x.t === e.t && x.seq! < e.seq!)).toBe(true);
+    for (const [stars, won, crashed, rail] of [[2, true, 3, [1, 2, 3]], [1, false, 5, [1, 2, 3, 4]]] as const) {
+      const on = boss.on.map((u, i) => u && { ...u, stars, items: i === 0 ? [EXPRESS_ITEM] : [] });
+      const off = boss.off.map((u) => u && { ...u, stars });
+      for (const fuel of [0, 1, 3]) for (const tick of [0, 1, 2]) {
+        const s = { ...boss, tick, on, off, ...energy, tsr: { ...boss.tsr!, enh: { ...boss.tsr!.enh, fuel } } };
+        const next = battle(s, SP);
+        const tl = next.last!.timeline! as FightOut;
+        expect([tl.limit, tl.won]).toEqual([150, won]);
+        const events = crashes(tl);
+        const attacks = new Set(hits(tl, "store:express").map((e) => e.attack));
+        expect(events.map((e) => e.attack)).toEqual([...attacks]);
+        expect(attacks.size).toBe(crashed);
+        const worn = events.filter((c) => c.wearer);
+        expect(worn).toHaveLength(1);
+        for (const e of worn) {
+          whistles++;
+          expect(e.wearer).toBe("a0");
+          expect(tl.events.some((x) => x.kind === "ultimate" && x.from === e.wearer && x.t === e.t && x.seq! < e.seq!)).toBe(true);
+        }
+        const expected = 5 * fuel * attacks.size;
+        const grants = tl.events.filter((e) => e.kind === "rail");
+        expect(grants.map((e) => e.stacks)).toEqual(rail);
+        expect(next.last!.express).toEqual({ collisions: attacks.size, rail: grants.length, fuel: expected });
+        // Four Trailblaze Silver Rail members give 45 TP after combat.
+        expect(next.tsr!.tp - s.tsr.tp).toBe(45 + expected);
+        expect(next.tsr!.earned - s.tsr.earned).toBe(45 + expected);
+        expect(next.tsr!.consumed).toBe(s.tsr.consumed);
       }
-      const expected = 5 * fuel * attacks.size;
-      const grants = tl.events.filter((e) => e.kind === "rail");
-      expect(grants.map((e) => e.stacks)).toEqual([1, 2, 3, 4]);
-      expect(next.last!.express).toEqual({ collisions: attacks.size, rail: grants.length, fuel: expected });
-      // Four Trailblaze Silver Rail members give 45 TP after combat.
-      expect(next.tsr!.tp - s.tsr.tp).toBe(45 + expected);
-      expect(next.tsr!.earned - s.tsr.earned).toBe(45 + expected);
-      expect(next.tsr!.consumed).toBe(s.tsr.consumed);
     }
-    expect(whistles).toBeGreaterThan(0);
+    expect(whistles).toBe(18);
   });
 
   it("a Whistle on a non-caster earns nothing, even when another ally casts", () => {
-    const next = battle(board("express-whistle-only"), SP);
+    // Rebuilt in stage 2 (defect 10): on the scenario's own node (150 Action Value) nobody casts any more, so the
+    // refusal had nothing to refuse. The same board at the First Plane Boss, with Energy, has Welt cast at about 95.
+    const s = { ...board("express-whistle-only"), node: 8, environment: { name: "Positive Energy", effect: "" },
+      strategies: [{ name: "Tactical Eyepiece", effect: "", rarity: "Silver" as const, planes: [1, 2, 3] }] };
+    expect(s.on.concat(s.off).filter((u) => u?.items.includes(EXPRESS_ITEM)).map((u) => u!.name)).toEqual(["Himeko • Nova"]);
+    const next = battle(s, SP);
     const tl = next.last!.timeline! as FightOut;
+    expect(tl.limit).toBe(180);
     expect(tl.events.some((e) => e.kind === "ultimate" && e.from === "a0")).toBe(true);
+    expect(tl.events.some((e) => e.kind === "ultimate" && e.from === "a1")).toBe(false);
     expect(times(tl)).toEqual([]);
     expect(next.last!.express).toEqual({ collisions: 0, fuel: 0, rail: 0 });
   });

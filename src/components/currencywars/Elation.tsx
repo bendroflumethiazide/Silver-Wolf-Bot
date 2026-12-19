@@ -1,7 +1,7 @@
 "use client";
 
 import { Sparkles } from "lucide-react";
-import { AHA, ELATION_ASSUMED, ELATION_KITS, PUNCHLINE, type ElationPrep } from "@/lib/currencywars/elation";
+import { AHA, ELATION_ASSUMED, ELATION_KITS, PUNCHLINE, UNKNOWN_PID, type ElationPrep } from "@/lib/currencywars/elation";
 import type { CwPack } from "@/lib/currencywars/sim";
 import { cx, Panel } from "../ui";
 import { CwImg, ItemIcon } from "./shared";
@@ -22,7 +22,9 @@ export function ElationPanel({ pack, prep: elation, star, items, ahaStats, onGiv
 }) {
   const simple = useSimple();
   if (!elation.active) return null;
-  const order = [...elation.participants.map((n) => ({ n, pid: ELATION_KITS[n]?.last ? 1000 : ELATION_KITS[n]?.pid ?? 0 })), ...(star ? [{ n: "Aha", pid: AHA.pid }] : [])].sort((a, b) => a.pid - b.pid).map((o) => o.n);
+  // A participant whose Participant ID no page gives stands first, as in the fight (ASSUMED), and is marked.
+  const unknown = new Set(elation.unknownId ?? []);
+  const order = [...elation.participants.map((n) => ({ n, pid: unknown.has(n) ? UNKNOWN_PID : ELATION_KITS[n]?.last ? 1000 : ELATION_KITS[n]?.pid ?? 0 })), ...(star ? [{ n: "Aha", pid: AHA.pid }] : [])].sort((a, b) => a.pid - b.pid).map((o) => o.n);
   return (
     <Panel title={<span className="flex items-center gap-2"><Sparkles size={15} className="text-[#e8735e]" /> Elation · Aha</span>}
       actions={<span className="flex items-center gap-1 text-xs text-muted"><CwImg kind="misc" name="Punchline" size={18} />Punchline at start <b className="text-text">{elation.punchlineStart}</b></span>}>
@@ -45,7 +47,7 @@ export function ElationPanel({ pack, prep: elation, star, items, ahaStats, onGiv
         )}
         <div>
           <p className="mb-1 text-muted">Aha Instant order (Participant ID):</p>
-          <ol className="flex flex-wrap gap-1">{order.map((n, i) => <li key={n} className={cx("rounded-full border px-2 py-0.5", n === "Aha" ? "border-[#e8735e]/60 text-[#ffb3a5]" : "border-white/20")}>{i + 1}. {n}</li>)}</ol>
+          <ol className="flex flex-wrap gap-1">{order.map((n, i) => <li key={n} title={unknown.has(n) ? "No page gives this character's Participant ID. Assumed: before the known IDs, in board order." : undefined} className={cx("rounded-full border px-2 py-0.5", n === "Aha" ? "border-[#e8735e]/60 text-[#ffb3a5]" : unknown.has(n) ? "border-dashed border-white/30" : "border-white/20")}>{i + 1}. {n}{unknown.has(n) ? " (ID unknown, place assumed)" : ""}</li>)}</ol>
         </div>
         {elation.hiddenMmrStart !== undefined && <p className="text-muted">Silver Wolf LV.999 starts each fight with <b className="text-text">{elation.hiddenMmrStart}</b> Hidden MMR. It rises with the Punchline the squad gains in the fight; her DMG Amplification starts when it reaches 180.</p>}
         <p className="text-faint">Before the fight. Punchline, Lucky Strikes and Elation DMG come from the fight itself: see the battle report.</p>

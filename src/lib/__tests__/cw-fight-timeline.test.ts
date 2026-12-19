@@ -330,7 +330,7 @@ describe("one forward-only clock in the fight (defect 4)", () => {
     // The sweep reaches all three ways a fight ends.
     expect(fights).toBe(SHAPES.length * sets.length * 12);
     expect(Math.min(spent, ranOut, won)).toBeGreaterThan(10);
-  });
+  }, 30_000); // Many seeded fights: about 2 s alone, up to 5 s when the whole suite runs in parallel (the default limit).
 
   it("stops at the current time when a penalty is larger than the time left", () => {
     // Two enemy attacks per 62.5 Action Value, each a killing blow costing 35 of a 120 countdown.
@@ -511,7 +511,8 @@ describe("nothing is played after the fight is won", () => {
       if (out.falls > 0 && out.events.find((e) => e.kind === "fall")!.t < 75) continue;
       checked++;
       // 2.0.1 and the first version of this task went on to hit Glass after the win: a fall, and 35 off a clock that had stopped.
-      expect(out.events.slice(-4).map((e) => [e.kind, e.from, e.to])).toEqual([["hit", "e0", "a0"], ["hit", "a0", "e0"], ["kill", undefined, "e0"], ["end", undefined, undefined]]);
+      // Since stage 2 a "counter" event opens the Counter: who answers which enemy.
+      expect(out.events.slice(-5).map((e) => [e.kind, e.from, e.to])).toEqual([["hit", "e0", "a0"], ["counter", "a0", "e0"], ["hit", "a0", "e0"], ["kill", undefined, "e0"], ["end", undefined, undefined]]);
       expect(out.events.some((e) => e.to === "a1" && e.t === 75), "Glass is never reached").toBe(false);
       expect([out.won, out.end, out.falls, out.penalty, out.avLeft]).toEqual([true, 75, 0, 0, 225]);
     }
@@ -645,15 +646,17 @@ describe("Ultimate Instant follows the clock, not the turn order", () => {
     const out = play(input, "instant counter");
     expectWellFormed(out, input, "Ultimate Instant before a Counter");
     // The first version of this task looked only before each scheduled action: the Counter dealt 100 and the fight was lost.
-    expect(out.events.map((e) => e.kind)).toEqual(["hit", "fall", "revive", "ultimate", "hit", "kill", "end"]);
+    // Since stage 2 a "counter" event opens the Counter (after Ultimate Instant, before its hit).
+    expect(out.events.map((e) => e.kind)).toEqual(["hit", "fall", "revive", "ultimate", "counter", "hit", "kill", "end"]);
     expect(out.events[3]).toMatchObject({ t: 50, text: expect.stringMatching(/Ultimate Instant/) });
-    expect(out.events[4]).toMatchObject({ t: 50, effect: "a0:counter", from: "a0", to: "e0", amount: 150 });
+    expect(out.events[4]).toMatchObject({ t: 50, effect: "a0:counter", from: "a0", to: "e0", answers: out.events[0].attack, stacks: 1 });
+    expect(out.events[5]).toMatchObject({ t: 50, effect: "a0:counter", from: "a0", to: "e0", amount: 150, attack: out.events[4].attack });
     expect(avLeftAt(out, 50)).toBe(75);
     expect([out.won, out.end, out.avLeft]).toEqual([true, 50, 75]);
     // With 15 for the fall, 95 is left: also under 100. With 5, 105 is left: the Counter deals 100 and the boss survives it.
     expect(play({ ...input, reviveCost: 15 }, "instant counter").won).toBe(true);
     const plain = play({ ...input, reviveCost: 5 }, "instant counter");
-    expect(plain.events.find((e) => e.effect === "a0:counter")).toMatchObject({ t: 50, amount: 100 });
+    expect(plain.events.find((e) => e.kind === "hit" && e.effect === "a0:counter")).toMatchObject({ t: 50, amount: 100 });
     expect(plain.events.filter((e) => /Ultimate Instant/.test(e.text ?? "")).every((e) => e.t > 50)).toBe(true);
     // A penalty that uses up the countdown ends the fight instead: no Ultimate Instant, no Counter.
     const gone = play({ ...input, reviveCost: 110 }, "instant counter");
@@ -701,7 +704,7 @@ describe("Ultimate Instant follows the clock, not the turn order", () => {
 
 describe("countdown affixes change only the clock (defect 14)", () => {
   const ctx = (kind: NodeKind, active: string[]): OppositionContext => ({
-    kind, plane: 0, countdown: countdown(kind, [150, 180], 2, active), boost: { atk: 0, hp: 0, spd: 0 },
+    kind, plane: 0, countdown: countdown(kind, [150, 180], active), boost: { atk: 0, hp: 0, spd: 0 },
     active, siphoned: 0, frenzied: false, companion: 1, weakened: 0, strength: 100, trotterMult: 1,
     opponent: { name: "Test", normals: ["A", "B"], elites: ["C"], bosses: ["D"] }, hardEncounter: false, lastCombat: kind === "Combat",
   });
@@ -722,7 +725,8 @@ describe("countdown affixes change only the clock (defect 14)", () => {
       expect(hpOf(plain).every((hp) => hp > 0)).toBe(true);
     }
     const both = ctx("Boss", ["Showdown Impending", "Satisfying Brawl"]);
-    expect(both.countdown).toEqual({ base: 360, affix: -10, limit: 350 });
+    // Corrected in stage 2 (defect 10): this expected the doubled base, 360 and 350. The Boss value 180 is the whole countdown.
+    expect(both.countdown).toEqual({ base: 180, affix: -10, limit: 170 });
     expect(hpOf(both)).toEqual(hpOf(ctx("Boss", [])));
   });
 

@@ -1,3 +1,65 @@
+<!-- CW GENERATED BEGIN -->
+Currency Wars 4.7 · Honkai: Star Rail Wiki (Fandom) · 2026-12-18T15:11:38.790Z · 1★ · 60 characters
+
+# Currency Wars investment coverage
+
+The run parser checks each plan. Recognition includes approximations and conditional grants. It does not establish that every effect fires as written.
+
+| Type | Plans | Full recognition | Partial | None |
+|---|---:|---:|---:|---:|
+| Environment | 72 | 72 | 0 | 0 |
+| Silver | 76 | 76 | 0 | 0 |
+| Gold | 113 | 109 | 0 | 4 |
+| Prismatic | 109 | 108 | 0 | 1 |
+
+## Unresolved plans and approximations
+
+See Data check for the source text and the individual omissions in your download.
+
+| Plan | Type | Parser result | Recognized parts | Unresolved parts | Approximation |
+|---|---|---|---:|---:|---|
+| Combat Power Level Up | Environment | full | 2 | 0 | +2% strength per node |
+| Combat Power Surge | Environment | full | 2 | 0 | +2% strength per node |
+| Economic Hyperheat | Environment | full | 1 | 0 | 2× Reward loot (the wiki says only "tons") |
+| Economic Overheat | Environment | full | 1 | 0 | 1.5× Reward loot (the wiki says only "more") |
+| Gift of Destiny | Environment | full | 2 | 0 | its contents aren't on the wiki |
+| Aha is Amused | Gold | full | 2 | 0 | 1 of 3 templates assumed |
+| Eidolon Ascension | Gold | full | 1 | 0 | counted as +10% On-Field Strength |
+| Market Chaos | Gold | full | 1 | 0 | the forced refreshes are free refreshes for that node |
+| Market Vitality | Gold | full | 1 | 0 | 2% per level above 2 |
+| Role Model: Gold | Gold | full | 1 | 0 | the top dealer is the strongest unit before the fight |
+| Strength Through Setbacks | Gold | none | 0 | 1 |  |
+| Talent Bundle | Gold | none | 0 | 1 |  |
+| Talent Bundle+ | Gold | none | 0 | 1 |  |
+| Talent Bundle++ | Gold | none | 0 | 1 |  |
+| Complete Disassembly | Prismatic | full | 2 | 0 | Solvent's extra hits as +20% DMG dealt |
+| Efficient Decision | Prismatic | full | 1 | 0 | 50 seconds = the rest of this node |
+| Equipment Liquidation | Prismatic | full | 3 | 0 | sale prices assumed |
+| Equipment Liquidation+ | Prismatic | full | 3 | 0 | sale prices assumed |
+| Faster, Luckier | Prismatic | full | 1 | 0 | averaged over the full countdown |
+| Faster-Than-Light Promotion | Prismatic | full | 1 | 0 | missing 4-star Strength = 3-star × 1.5 |
+| Holiday Giftbox | Prismatic | none | 0 | 1 |  |
+| Network Ascension | Prismatic | full | 2 | 0 | the rewards and the step aren't on the wiki |
+| Onboarding Package | Prismatic | full | 1 | 0 | the first recommended item they don't hold |
+| Rise Above All | Prismatic | full | 1 | 0 | their first advanced item |
+| Role Model: Prismatic | Prismatic | full | 1 | 0 | echo averaged over the fight |
+| Savage Growth | Prismatic | full | 1 | 0 | spread evenly over the position (random in the game) |
+| Tactical Eyepiece | Prismatic | full | 1 | 0 | as squad Energy |
+| Tactical Eyepiece+ | Prismatic | full | 2 | 0 | as squad Energy |
+| Tactical Eyepiece++ | Prismatic | full | 2 | 0 | as squad Energy |
+| Volley of Arrows | Prismatic | full | 1 | 0 | base DMG size assumed |
+| Perfect Start | Silver | full | 1 | 0 | counts for half of each fight |
+| Role Model: Silver | Silver | full | 1 | 0 | the top dealer is the strongest unit before the fight |
+| Sucker Punch | Silver | full | 1 | 0 | base DMG size assumed |
+
+Run cw-docs.test.ts with CW_PACK set to the local snapshot path and CW_DOCS_UPDATE=1 to regenerate all three reports. The normal test run uses offline fixtures.
+<!-- CW GENERATED END -->
+
+<!-- CW PRESERVED BEGIN -->
+## Historical record
+
+The material below preserves the earlier audit and stage notes. Its old status labels and totals are historical.
+
 # Currency Wars 4.7: Investment Environment and Strategy coverage
 
 Generated from the HSR Wiki data pack by running every text through the run simulator's own parser (`effectCoverage` in `src/lib/currencywars/run.ts`).
@@ -136,3 +198,4 @@ Named rules (`src/lib/currencywars/rules.ts`) handle wording the general parser 
   }
 }
 ```
+<!-- CW PRESERVED END -->

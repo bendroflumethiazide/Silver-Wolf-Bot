@@ -7,6 +7,7 @@
  * (summons' base SPD, the share of damage a summon deals) are stated assumptions (SUMMON_ASSUMED).
  */
 import { helperShare } from "./fight/express";
+import { encounterOrBossNode, type NodeKind } from "./fight/nodeContext";
 import { parseStatLine, type StatKey } from "./stats";
 import { baseItem, isPrivileged } from "./items";
 import { specialItem } from "./specialItems";
@@ -70,7 +71,18 @@ export function statLine(line: string, privileged = false): Partial<Stats> {
 }
 
 export interface ItemCtx {
-  place: "on" | "off"; stars: number; boss: boolean; privileged?: boolean;
+  place: "on" | "off"; stars: number;
+  /**
+   * The node's type, for equipment whose text names nodes. Today that is one sentence: "…and they gain an additional
+   * X in Encounter and Boss Nodes" (VERIFIED wording), which is about where the fight is, not about a Boss enemy.
+   */
+  node?: NodeKind;
+  /**
+   * The older way to say the same, kept for callers written before stage 2: true at an Encounter or a Boss node.
+   * A node-type flag despite its name; no item reads whether a Boss enemy is present. Ignored when `node` is given.
+   */
+  boss: boolean;
+  privileged?: boolean;
   /** The wearer's cost; "Restaurant Star Rating" (total stars of deployed The Grand Restaurant characters) and whether that Bond is at 4. */
   cost?: number; rating?: number; meal4?: boolean;
   /** Script Equipment pieces the squad has (Stellaron Hunters); Hidden MMR this fight; a Bond with 4+ characters is active. */
@@ -180,7 +192,11 @@ export function itemEffect(pack: CwPack, name: string, ctx: ItemCtx): ItemEffect
     const k = ctx.stars >= 3 ? 6 : ctx.stars >= 2 ? 3 : 1;
     add("self", { spd: v(m) * k, dmg: v(m, 3) * k }); hit(`×${k} at ${ctx.stars}★`);
   } else if ((m = new RegExp(`DMG Amplification increases by ${NUM}, and they gain an additional ${NUM} in Encounter and Boss Nodes`, "i").exec(t))) {
-    add("self", { dmg: v(m) + (ctx.boss ? v(m, 3) : 0) }); hit(ctx.boss ? "doubled here" : "doubles in Encounter/Boss nodes");
+    // The sentence names the node, so an Encounter counts even though it is fought as ordinary waves.
+    // The second amount is added to the first there; it is its own number on the page, not a doubling.
+    const here = ctx.node ? encounterOrBossNode(ctx.node) : ctx.boss;
+    const more = `+${Math.round(v(m, 3) * 100)}% more`;
+    add("self", { dmg: v(m) + (here ? v(m, 3) : 0) }); hit(here ? `${more} at this node` : `${more} in Encounter and Boss nodes`);
   } else if ((m = new RegExp(`for every 10 SPD the wearer has, they gain ${NUM} On-Field Strength and ${NUM} Off-Field Strength`, "i").exec(t))) {
     add("self", { on: v(m) * 11, off: v(m, 3) * 11 }); hit("about 110 SPD assumed");
   } else if ((m = new RegExp(`if the wearer is (on|off)-field, increases their Lucky Strike DMG by ${NUM}`, "i").exec(t))) {
@@ -238,12 +254,29 @@ export interface Summon {
   note: string;
 }
 
+/**
+ * Twin Dragons' Call: the character the Bond summons while its source fights. The wiki's character list leaves him out
+ * and he has no page of his own (fight/squad.ts infoOf gives him the group named after him on his source's page).
+ * The fight and the coverage record both take him from here, so that the record lists the character the fight fields.
+ */
+export const TWIN_CALL = { bond: "Twin Dragons' Call", source: "Dan Heng • Imbibitor Lunae", name: "Dan Heng • Permansor Terrae", place: "off" } as const;
+/** Who Twin Dragons' Call summons: his own roster entry where the pack has one, else his name at his source's cost. */
+export function twinDragon(pack: Pick<CwPack, "characters">, sourceCost: number | undefined): { name: string; cost: number } | undefined {
+  return pack.characters.find((c) => c.name === TWIN_CALL.name) ?? (sourceCost === undefined ? undefined : { name: TWIN_CALL.name, cost: sourceCost });
+}
+
 export const SUMMON_ASSUMED = {
   crimsonThornsSpd: 200, starskiffSpd: 100, svarogSpd: 90, chimeraSpd: 100, summonSpd: 110,
   maxChimeras: 5,
   /** A chimera's strength per star above 1 while the Beast Garden is below 7 (at 7 the wiki gives +150% multiplier and +40 SPD per star). */
   chimeraStarMult: 1.5,
 } as const;
+
+/**
+ * AoE ATK Bond, levels 4, 6 and 8: "Increases DMG taken by Boss Enemies by 50%" (VERIFIED number).
+ * How it is played is an ASSUMED approximation (squad DMG Amplification, see the Bond below).
+ */
+export const AOE_BOSS_DMG_TAKEN = 0.5;
 
 export interface BondCtx {
   /** Eligible characters. base is offensive Strength with equipment, before Bond bonuses. */
@@ -255,6 +288,10 @@ export interface BondCtx {
   /** Chimera Projectors used (more chimeras) and Trick Snacks used (stars above 1). */
   chimeraExtra?: number;
   chimeraStar?: number;
+  /**
+   * A Boss-class enemy fights at this node. An enemy-class flag, not a node type: it is false at an Encounter node,
+   * whose enemies are ordinary waves (until stage 2 it was true there). The AoE ATK Bond reads it.
+   */
   boss: boolean;
   storeLevel: number;
   /** Advanced-equipment check (Xianzhou Fleet). */
@@ -333,7 +370,16 @@ export function bondEffect(pack: CwPack, b: BondState, ctx: BondCtx): BondEffect
       break;
     }
     case "AoE ATK": {
-      if (ctx.boss) addTo(out.squad, { dmg: 0.5 * [4, 6, 8].filter((c) => lvl >= c).length });
+      // VERIFIED wording, the same sentence at levels 4, 6 and 8: "Increases DMG taken by Boss Enemies by 50%."
+      // It names the enemy's class, so it needs a Boss enemy and not a Boss node. A Bond plays its highest active
+      // level only, so the amount is 50% at each of them (until stage 2 this added 50% per level reached: 100% at 6
+      // and 150% at 8, which no level says).
+      // ASSUMED approximation, as before: played as DMG Amplification for the whole squad for the whole fight. It
+      // reaches the right hits while the Boss is the only enemy, which is the only way the simulator builds one
+      // (enemyPlan), but it is not the same amount as 50% more DMG taken: squad DMG Amplification goes through
+      // damageFactor's soft cap, so 0.5 on a fighter with no other amplification is about 44% more damage
+      // (0.5 / (1 + 0.5 / 4)), and less on one who already has some.
+      if (ctx.boss && lvl >= 4) addTo(out.squad, { dmg: AOE_BOSS_DMG_TAKEN });
       if (lvl >= 6) out.summons.push({ name: "Soul", bond: name, emoji: "👻", spd: 300, share: lvl >= 8 ? 0.2 : 0.12, note: "records DMG taken by the highest-HP enemy and releases it as True DMG" });
       break;
     }
@@ -347,12 +393,12 @@ export function bondEffect(pack: CwPack, b: BondState, ctx: BondCtx): BondEffect
       break;
     }
     case "Twin Dragons' Call": {
-      const dhil = mine.find((u) => u.name === "Dan Heng • Imbibitor Lunae");
+      const dhil = mine.find((u) => u.name === TWIN_CALL.source);
       // The wiki's character list doesn't include Dan Heng • Permansor Terrae (he has no page of his own): same cost as Imbibitor Lunae.
-      const pt = pack.characters.find((c) => c.name === "Dan Heng • Permansor Terrae") ?? (dhil ? { name: "Dan Heng • Permansor Terrae", cost: dhil.cost } : undefined);
+      const pt = twinDragon(pack, dhil?.cost);
       if (dhil && pt && !mine.some((u) => u.name === pt.name)) {
         const stars = dhil.stars as 1 | 2 | 3 | 4;
-        out.summons.push({ name: pt.name, bond: name, emoji: "🐉", spd: 100, share: 0, character: { sourceUid: dhil.uid, name: pt.name, cost: pt.cost, stars, place: "off" }, note: `copies ${stars} of Dan Heng • Imbibitor Lunae's equipment` });
+        out.summons.push({ name: pt.name, bond: name, emoji: "🐉", spd: 100, share: 0, character: { sourceUid: dhil.uid, name: pt.name, cost: pt.cost, stars, place: TWIN_CALL.place }, note: `copies ${stars} of Dan Heng • Imbibitor Lunae's equipment` });
       }
       break;
     }
@@ -380,6 +426,19 @@ export function bondEffect(pack: CwPack, b: BondState, ctx: BondCtx): BondEffect
       break;
     }
     case "Astropolis Merchant Guild": {
+      // VERIFIED (HSR Wiki, Version 4.7): each Guild character gives the Bond's members 2% Lucky Strike Rate and
+      // Lucky Strike DMG, more with their star rating, and level 3 raises the star rating's share by 100%.
+      // ASSUMED: the page gives no amounts for 2 and 3 stars, so each star counts 2%, and level 3 doubles all of it.
+      // The generic reader above has already added the summary's Lucky Strike Rate once as a flat 2%. It is this
+      // case's own number, so it is taken out: until stage 2 it was paid twice (Lucky Strike Rate stood 2 points above
+      // Lucky Strike DMG).
+      // NOT PLAYED, and kept as gaps: the page activates one level per 3-STAR Guild character deployed, and here the
+      // level is the number of Guild characters, as for every Bond; level 1 (1 Experience per paid Store refresh),
+      // level 2 (a free refresh per node), level 3's Guild character in the Store, level 4 (the Astropolis Treasury),
+      // level 6 (Store characters upgraded to 2/3/4 stars at the 1-star price: no source gives the odds of each star,
+      // so no split is invented) and the appearance rate that does not fall with the Store level. Store odds and
+      // merging are as they were. The level 5 card is granted in run.ts (itemGrants).
+      if (sm.lucky) out.members.lucky = (out.members.lucky ?? 0) - sm.lucky;
       const stars = mine.reduce((n, u) => n + u.stars, 0);
       addTo(out.members, { lucky: 0.02 * stars * (lvl >= 3 ? 2 : 1), luckyDmg: 0.02 * stars * (lvl >= 3 ? 2 : 1) });
       break;

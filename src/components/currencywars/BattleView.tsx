@@ -2,13 +2,14 @@
 
 import { FastForward, Hourglass, Pause, Play, SkipForward, Skull } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { cycleMark } from "@/lib/currencywars/fight/clock";
 import { avLeftAt, hpAt, penaltyAt, turnOrder, type Timeline, type TlUnit } from "@/lib/currencywars/timeline";
 import { Button, cx, Panel } from "../ui";
 import { CwImg, Portrait } from "./shared";
 import { Verbose } from "./simple";
 import { cwIcon } from "@/lib/currencywars/icons";
 
-/** Action Value played per real second at 1× (a 150 AV fight lasts about 12 seconds). */
+/** Action Value played per real second at 1× (a 150 AV fight lasts about 12 seconds). A viewer setting, not part of the simulation. */
 const AV_PER_SECOND = 12;
 const SPEEDS = [1, 2, 4] as const;
 
@@ -38,7 +39,7 @@ function UnitRow({ u, hp, hit, down }: { u: TlUnit; hp: number; hit: boolean; do
         <SummonFace u={u} size={28} />
         <div className="min-w-0 flex-1">
           <span className="block truncate text-[11px]">{u.name}</span>
-          <span className="block truncate text-[10px] text-muted">Summon · {u.summon.bond}{u.summon.spd ? ` · ${u.summon.spd} SPD` : ` · ${u.summon.note ?? "strikes at the start"}`}</span>
+          <span className="block truncate text-[10px] text-muted">{u.summon.kind === "memosprite" ? "Memosprite" : "Summon"} · {u.summon.bond}{u.summon.spd ? ` · ${u.summon.spd} SPD` : ` · ${u.summon.note ?? "strikes at the start"}`}</span>
         </div>
       </li>
     );
@@ -73,7 +74,8 @@ function TurnOrder({ tl, t, showAv }: { tl: Timeline; t: number; showAv: boolean
   const { current, next } = turnOrder(tl, t, 8);
   const unit = (id: string) => tl.units.find((u) => u.id === id);
   const rows = [...(current ? [{ ...current, av: 0, now: true }] : []), ...next.map((n) => ({ ...n, now: false }))];
-  const cycle = Math.floor(t / 100) + 1;
+  // The cycle is read from the Action Value left (elapsed time and penalties together), never from elapsed time alone.
+  const mark = cycleMark(avLeftAt(tl, t));
   return (
     <div className="min-w-0" aria-label="Turn order">
       <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted">Turn order</p>
@@ -93,7 +95,10 @@ function TurnOrder({ tl, t, showAv }: { tl: Timeline; t: number; showAv: boolean
           })}
         </ol>
       </div>
-      <p className="mt-1.5 flex items-center gap-1 text-[11px] text-muted"><Hourglass size={12} aria-hidden /> Cycle <b className="text-text">{cycle}</b></p>
+      <p className="mt-1.5 flex flex-wrap items-center gap-1 text-[11px] text-muted" title={mark ? "Cycles left after this one, and the Action Value left in this one. The last cycle is 100 Action Value." : "A Reward node has no countdown."}>
+        <Hourglass size={12} aria-hidden /> Cycle <b className="text-text">{mark ? mark.cycle : "–"}</b>
+        <span>{mark ? <>· <b className="font-mono text-text">{Math.floor(mark.av)}</b> AV left in it</> : "· no countdown"}</span>
+      </p>
     </div>
   );
 }
@@ -130,7 +135,9 @@ export function BattleView({ timeline, title, onDone }: { timeline: Timeline; ti
   const lastHit = useMemo(() => [...timeline.events].reverse().find((e) => e.kind === "hit" && e.t <= t), [timeline, t]);
   const wave = timeline.events.filter((e) => e.kind === "wave" && e.t <= t).length + 1;
   const allies = timeline.units.filter((u) => u.side === "ally" && !u.summon);
-  const summons = timeline.units.filter((u) => u.summon);
+  // A character's own summon is listed from the moment it arrives (its "summon" event); a Bond's helper is there from the start.
+  // It is listed until it disappears (its "dismiss" event: its owner was knocked down).
+  const summons = timeline.units.filter((u) => u.summon && (!u.summon.owner || (timeline.events.some((e) => e.kind === "summon" && e.to === u.id && e.t <= t) && !timeline.events.some((e) => e.kind === "dismiss" && e.to === u.id && e.t <= t))));
   const enemies = timeline.units.filter((u) => u.side === "enemy" && (u.wave ?? 1) <= wave);
   const waves = Math.max(1, ...timeline.units.map((u) => u.wave ?? 1));
   // Killing blows, Time Assassins and Caught in Recollection take Action Value off the countdown: the battle clock's own sum.
@@ -188,7 +195,7 @@ export function BattleView({ timeline, title, onDone }: { timeline: Timeline; ti
       </div>
       <div className="mt-3 min-h-[5.5rem] rounded-lg border border-line bg-black/20 p-2 text-[11px]" aria-live="polite">
         {lastHit && !done && <p className="text-muted">{lastHit.from && lastHit.from === lastHit.to ? <>{name(lastHit.to)} spends</> : <>{name(lastHit.from)} hits {name(lastHit.to)} for</>} <b className="text-text">{Math.round(lastHit.amount ?? 0).toLocaleString()}</b>{lastHit.from && lastHit.from === lastHit.to ? " HP" : ""}</p>}
-        {feed.map((e, i) => <p key={`${e.t}-${i}`} className={cx(e.kind === "end" ? (timeline.won ? "font-semibold text-ok" : "font-semibold text-bad") : e.kind === "fall" ? "text-rose-300" : e.kind === "phase" || e.kind === "ultimate" ? "text-fuchsia-300" : e.lucky ? "font-semibold text-yellow-300" : e.kind === "aha" || e.kind === "elation" ? "font-semibold text-[#ffb3a5]" : e.kind === "punchline" || e.kind === "banger" ? "text-[#f0a597]" : "text-faint")}>{e.text}</p>)}
+        {feed.map((e, i) => <p key={`${e.t}-${i}`} className={cx(e.kind === "end" ? (timeline.won ? "font-semibold text-ok" : "font-semibold text-bad") : e.kind === "fall" ? "text-rose-300" : e.kind === "phase" || e.kind === "ultimate" ? "text-fuchsia-300" : e.kind === "counter" ? "text-sky-300" : e.kind === "summon" || e.kind === "resource" || e.kind === "dismiss" ? "text-violet-300" : e.lucky ? "font-semibold text-yellow-300" : e.kind === "aha" || e.kind === "elation" ? "font-semibold text-[#ffb3a5]" : e.kind === "punchline" || e.kind === "banger" ? "text-[#f0a597]" : "text-faint")}>{e.text}</p>)}
       </div>
       <Verbose><p className="mt-2 text-[10px] text-faint">This is the simulator&apos;s own turn-by-turn fight (not the game&apos;s engine): everyone acts every 10000 / SPD Action Value, Energy fills toward each character&apos;s ability, a knock-down revives the character and takes Action Value off the countdown. Enemy base stats and hit sizes are assumptions; see the guide.</p></Verbose>
     </Panel>

@@ -1,6 +1,8 @@
 "use client";
 
 import { fieldOf } from "@/lib/currencywars/parse";
+import { characterNotes } from "@/lib/currencywars/catalog";
+import { KIT_ACTIONS } from "@/lib/currencywars/kits";
 import { AbilityTags } from "./CharacterCard";
 import { normalizeLabel } from "@/lib/currencywars/abilities";
 import { ThumbsUp, ChevronDown, Coins, Crown, Crosshair, Heart, Hexagon, PlusCircle, ShieldHalf, Sparkle, Sword, Wind, Zap, type LucideIcon } from "lucide-react";
@@ -51,7 +53,8 @@ export function CharacterSheet({ pack, name, stars: initialStars = 1, items = []
   const rows = characterStats(pack, name, stars, items);
   const quick: StatKey[] = ["onField", "offField", "dmgAmp", "mitigation", "luckyRate", "luckyDmg", "spdAmp", "healing"];
 
-  if (!info) return <p className="text-sm text-muted">No character page data for {name}. Press Update on the Currency Wars page to download it.</p>;
+  const notes = characterNotes(pack, name, cost).map(n => <p key={n.text} className="text-xs text-muted">{n.text}</p>);
+  if (!info) return <div className="space-y-2">{notes}</div>;
   return (
     <div className="space-y-4 text-sm [overflow-wrap:anywhere]">
       <div className="flex items-start gap-3">
@@ -68,6 +71,7 @@ export function CharacterSheet({ pack, name, stars: initialStars = 1, items = []
         </div>
       </div>
       {bond && <BondMembers pack={pack} bond={bond} />}
+      {notes}
 
       <div className="flex items-center gap-2 text-xs text-muted">
         Star level
@@ -103,13 +107,19 @@ export function CharacterSheet({ pack, name, stars: initialStars = 1, items = []
             return (
               <div key={r.key}>
                 <div className="flex items-center justify-between gap-2 border-b border-line/60 pb-1"><span className="flex items-center gap-1.5"><Icon size={14} className={tone} aria-hidden />{r.label}</span><span className="font-mono">{fmt(r.total, r.percent)}</span></div>
+                {r.unusedBase && (
+                  <p className="mt-1 pl-6 text-xs text-muted">
+                    {r.unusedBase.label} {r.unusedBase.value === null ? "—" : fmt(r.unusedBase.value, r.percent)} · {r.unusedBase.provenance} ({r.unusedBase.source}) · <b className="text-amber-300">NOT PLAYED</b>. {r.unusedBase.reason}
+                  </p>
+                )}
                 <ul className="mt-0.5 space-y-0.5 pl-6 text-xs text-muted">
-                  {r.parts.map((p) => <li key={p.label} className="flex justify-between gap-2"><span>{p.label}</span><span className={cx("font-mono", p.boost && "text-cyan")}>{fmt(p.value, p.percent, p.boost)}</span></li>)}
+                  {r.parts.filter(p => !r.unusedBase || p.boost).map((p) => <li key={p.label} className="flex justify-between gap-2"><span>{p.label}</span><span className={cx("font-mono", p.boost && "text-cyan")}>{fmt(p.value, p.percent, p.boost)}</span></li>)}
                 </ul>
               </div>
             );
           })}
-          <p className="text-[11px] text-faint">Hidden damage multipliers (wiki damage formula): base DMG Amplification {info.baseDmgAmp ?? 0}%, plus {info.eidolonAmp ?? 0}% per Eidolon level. Boosts here come from equipment only; Bond and Plot Armor effects aren&apos;t added. The game also uses your own build&apos;s SPD, which isn&apos;t on the wiki.</p>
+          <p className="text-xs text-muted">Generic healing and shields use ASSUMED shares of the recipient’s Max HP ({KIT_ACTIONS.heal * 100}% healing and {KIT_ACTIONS.shield * 100}% shielding). Equipment support still scales both. The DMG Amplification total above shows equipment only.</p>
+          <p className="text-[11px] text-faint">Eidolon amplification {info.eidolonAmp ?? 0}% per level. Bond and Plot Armor effects aren&apos;t included. The game also uses your own build&apos;s SPD, which isn&apos;t on the wiki.</p>
         </div>
       </details>
 
@@ -117,7 +127,7 @@ export function CharacterSheet({ pack, name, stars: initialStars = 1, items = []
         <div className="space-y-1.5">
           {info.summaries.map((a, i) => (
             <div key={i} className="rounded-lg border border-line bg-white/[0.02] p-2.5">
-              <div className="flex flex-wrap items-center gap-1.5"><b>{a.name === "Blezzed Brushwork" ? "Blessed Brushwork" : a.name}</b><AbilityTags size="sm" labels={[...new Set(a.types.map(normalizeLabel))]} />{a.energy && <span className="text-[11px] text-faint">{a.energy} Energy</span>}</div>
+              <div className="flex flex-wrap items-center gap-1.5"><b>{a.name === "Blezzed Brushwork" ? "Blessed Brushwork" : a.name}</b><AbilityTags size="sm" labels={[...new Set(a.types.map(normalizeLabel))]} />{a.energy !== undefined && <span className="text-[11px] text-faint">{a.energy} Energy{a.energy === 0 && " · NOT PLAYED (no confirmed casting rule)"}</span>}</div>
               <p className="mt-1 text-xs text-muted">{a.desc}</p>
             </div>
           ))}

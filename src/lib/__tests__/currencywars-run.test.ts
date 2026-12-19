@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { elationSummary, hpAt, turnOrder, turnsOf } from "../currencywars/timeline";
 import { profileFactor, simulateFight, type EnemyIn, type FighterIn, type FightIn, type FightOut } from "../currencywars/engine";
@@ -22,7 +24,7 @@ import { chooseProtagonist, eligible, refreshPlot, refreshPrice, changeProtagoni
 import { buyTsr, refreshTsr, tsrIncome, tsrOf, priceOf, tsrGood, TSR_GOODS } from "../currencywars/trailblazeStore";
 import { COMPANIONS } from "../currencywars/voyageCompanions";
 import { afterFight, boxOptions, openBox, shiftEarlier, SINGULARITY } from "../currencywars/escapade";
-import { COMPONENTS, elationCartridge, EMBLEM_PASSIVE, itemEffect, levelStats, powerMult, zeroStats } from "../currencywars/combat";
+import { bondEffect, COMPONENTS, elationCartridge, EMBLEM_PASSIVE, itemEffect, levelStats, powerMult, zeroStats } from "../currencywars/combat";
 import { HACKING_LEVELS, MEAL_NAMES, specialItem } from "../currencywars/specialItems";
 import { offerGrades, shiftGrade } from "../currencywars/strategyGrades";
 import { abilityCard } from "../currencywars/abilities";
@@ -34,6 +36,7 @@ import { ahaSpeed, elationPrep, PUNCHLINE } from "../currencywars/elation";
 import { bondVariants, CW_PACK_SCHEMA, downloadCwPack, withVariants, type CwPack } from "../currencywars/sim";
 import { advise, adviceEffect, outlook, outlookScore, teamLab } from "../currencywars/advisor";
 import { createRng } from "../warp/simulator";
+import { readPack } from "../../../scripts/cw-coverage-input";
 // Shared fixtures (moved to fixtures/cw/packs.ts unchanged, so other test files can use them).
 import { at47, autoplay, ENV, EQUIP, fa, fe, OPP, P47, PACK, playFull47, STR, STRAT, u47, waves5 } from "./fixtures/cw/packs";
 import { SCENARIOS, SP } from "./fixtures/cw/scenarios";
@@ -246,12 +249,36 @@ describe("Currency Wars run simulator", () => {
     expect(at("A0-2")).toBeGreaterThan(at("A0-1"));
   });
 
-  it("a sensible player usually clears A0 and a passive one doesn't; runs replay from their seed", () => {
+  it("on the wiki's countdown, untuned, a sensible player clears 12 of 40 A0 runs and a passive one none; the stage 1 cohort cleared more than half; runs replay from their seed", () => {
     const smart = Array.from({ length: 40 }, (_, i) => autoplay(`s${i}`));
     const idle = Array.from({ length: 40 }, (_, i) => autoplay(`s${i}`, "A0-1", false));
-    const rate = (xs: RunState[]) => xs.filter((x) => x.result === "cleared").length / xs.length;
-    expect(rate(smart)).toBeGreaterThan(0.5);
-    expect(rate(idle)).toBeLessThan(0.2);
+    const rate = (xs: { result: string | null }[]) => xs.filter((x) => x.result === "cleared").length / xs.length;
+    const clearedSeeds = (xs: RunState[]) => xs.flatMap((x, i) => (x.result === "cleared" ? [`s${i}`] : []));
+    // Changed in stage 2 (defect 10). This test asked for more than half of the sensible runs to clear and fewer than
+    // a fifth of the passive ones ("usually clears A0"). The stage 1 code met that only because its countdown was
+    // twice the wiki's. Stage 2 corrects the countdown and may not retune, so the two things are now checked apart.
+    //
+    // 1. The original thresholds, unchanged, against the cohort they were written for: the same 80 runs on the stage 1
+    //    code, frozen seed by seed in fixtures/cw/clear-rates-stage2-countdown.json ("before"). That file's content
+    //    hash is pinned by cw-stage2-measurements.test.ts. The rate is counted here from its runs, not read from it.
+    const frozen = JSON.parse(readFileSync(join(process.cwd(), "src/lib/__tests__/fixtures/cw/clear-rates-stage2-countdown.json"), "utf8")) as
+      Record<"before", { clearRates: Record<"smart" | "passive", { runs: { seed: string; result: string | null }[] }> }>;
+    const stage1 = frozen.before.clearRates;
+    expect(stage1.smart.runs.map((r) => r.seed)).toEqual(smart.map((_, i) => `s${i}`));
+    expect(stage1.passive.runs.map((r) => r.seed)).toEqual(idle.map((_, i) => `s${i}`));
+    expect(rate(stage1.smart.runs)).toBeGreaterThan(0.5);
+    expect(rate(stage1.passive.runs)).toBeLessThan(0.2);
+    // 2. Today's code, pinned exactly: which of the 40 sensible runs clear on the wiki's countdown with every balance
+    //    number as stage 1 left it. 12 of 40 is below the "more than half" target, and that is the measured cost of
+    //    the correction, not a target. STAGE 3 MUST RESTORE `rate(smart) > 0.5` on live runs when it rebalances.
+    //    Until then a task that moves these runs on purpose corrects the list and gives its reason in
+    //    docs/CURRENCY_WARS_STAGE2.md; a run that stops clearing by accident fails here by seed.
+    //    The list is written out here on purpose: it is not read from the frozen file (later code need not reproduce
+    //    that) nor from clear-rates-stage1.json (which CW_GOLDEN_UPDATE=1 rewrites).
+    const SMART_CLEARS = ["s2", "s5", "s10", "s11", "s22", "s25", "s27", "s28", "s29", "s31", "s32", "s36"];
+    expect(SMART_CLEARS).toHaveLength(12);
+    expect(clearedSeeds(smart)).toEqual(SMART_CLEARS);
+    expect(clearedSeeds(idle)).toEqual([]);
     expect(smart.every((x) => x.phase === "over")).toBe(true);
     expect(autoplay("s3")).toEqual(smart[3]);
     const goals = objectives(smart[0], PACK);
@@ -418,23 +445,26 @@ describe("battle engine: the fight decides the result", () => {
   });
   it("after a won fight, Surplus Value and Cost Control pay for the Action Value the clock shows, penalties included (defect 4)", () => {
     // A 1-star Welt alone in front of two 3-star healers at A3: he falls once (−35) and the fight is still won.
+    // Rebuilt in stage 2 (defect 10): on the Combat node this used (150 Action Value now, not 300) the same squad no
+    // longer falls and wins, so there was no penalty to count. At the First Plane Boss (180) under Boss Enhancement
+    // it does both. The two payments still differ from what 2.0.1 would have paid.
     const unit = (uid: number, name: string, stars: 1 | 2 | 3) => ({ uid, name, cost: SP.characters.find((c) => c.name === name)!.cost, stars, items: [] as string[] });
     const pad = <T,>(list: T[], n: number): (T | null)[] => [...list, ...Array<null>(n).fill(null)].slice(0, n);
     const rule = (name: string) => ({ name, effect: "", rarity: "Silver" as const, planes: [1, 2, 3] });
     const s: RunState = {
-      ...SCENARIOS.find((x) => x.name === "main-combat-p1")!.state(), seed: "settle:2", rank: "A3-1", plane: 0, node: 3, hp: 50, gold: 50,
+      ...SCENARIOS.find((x) => x.name === "main-combat-p1")!.state(), seed: "settle:0", rank: "A3-1", plane: 0, node: 8, hp: 50, gold: 50, affixes: ["Boss Enhancement"],
       on: pad([unit(1, "Welt", 1)], 4), off: pad([unit(2, "Natasha", 3), unit(3, "Luocha", 3)], 6), strategies: [rule("Surplus Value"), rule("Cost Control")],
     };
     const after = battle(s, SP);
     const report = after.last!, tl = report.timeline!;
     // Worked out from the event list alone.
     const penalty = tl.events.reduce((n, e) => n + (e.av ?? 0), 0);
-    expect([tl.won, tl.limit, penalty, tl.events.filter((e) => e.kind === "fall").length]).toEqual([true, 300, 35, 1]);
+    expect([tl.won, tl.limit, penalty, tl.events.filter((e) => e.kind === "fall").length]).toEqual([true, 180, 35, 1]);
     const left = tl.limit! - tl.end - penalty;
     const gold = Math.min(4, Math.floor(left / 30)), hp = Math.min(8, Math.floor(left / 10));
-    // 2.0.1 paid for limit − end, as if the killing blow had cost nothing: 3 gold and 8 HP here.
-    expect([gold, hp]).toEqual([2, 6]);
-    expect([Math.min(4, Math.floor((tl.limit! - tl.end) / 30)), Math.min(8, Math.floor((tl.limit! - tl.end) / 10))]).toEqual([3, 8]);
+    // 2.0.1 paid for limit − end, as if the killing blow had cost nothing: 2 gold and 8 HP here.
+    expect([gold, hp]).toEqual([1, 4]);
+    expect([Math.min(4, Math.floor((tl.limit! - tl.end) / 30)), Math.min(8, Math.floor((tl.limit! - tl.end) / 10))]).toEqual([2, 8]);
     const earned = report.gold.base + report.gold.streak + report.gold.interest + report.gold.drops;
     expect(after.gold).toBe(s.gold + earned + gold);
     expect(after.hp).toBe(s.hp - report.hpLost + hp);
@@ -653,9 +683,16 @@ describe("Investment grants (items, characters, Peppy, later and repeated grants
     expect(units(s).map((u) => u.name)).toContain("Kafka");
     expect(applied).toContain("Heal Emblem");
     expect(applied.join(" ")).not.toMatch(/Unknown/);
+    // Corrected in stage 2: this recorded Intern Development Plan's unnamed item as lost. The stage 2 research names
+    // it (the Intern Projector; ASSUMED, the source is not the wiki), so the plan grants that item and says so.
     const [s2, applied2] = run('Obtain 1 "Unknown."', "Intern Development Plan");
-    expect(s2.bag).toEqual([]);
-    expect(applied2.join(" ")).toMatch(/not simulated: an item the wiki hasn't named/);
+    expect(s2.bag).toEqual(["Intern Projector"]);
+    expect(applied2).toContain("Intern Projector (ASSUMED name for the item the text leaves unnamed)");
+    expect(applied2.join(" ")).not.toMatch(/not simulated/);
+    // A plan with no supplied name keeps its unnamed item unnamed: nothing is invented for it.
+    const [s4, applied4] = run('Obtain 1 "Unknown."', "Some Other Plan");
+    expect(s4.bag).toEqual([]);
+    expect(applied4.join(" ")).toMatch(/not simulated: an item the wiki hasn't named/);
     // Only the first "Unknown" of an Emblem Set is the Emblem; a later one is an unnamed item.
     const [s3, applied3] = run('Obtains 1 "Unknown," 1 "Kafka," and 1 "Unknown."', "Heal Emblem Set");
     expect(s3.bag).toEqual(["Heal Emblem"]);
@@ -782,7 +819,9 @@ describe("Equipment Tracking", () => {
   it("fills in \"Unknown\" in plan text: the X Emblem first, an unnamed item after", () => {
     expect(fillUnknown("Elation Emblem", 'Obtains 1 "Unknown" and 1 "Sparxie."')).toBe('Obtains 1 "Elation Emblem" and 1 "Sparxie."');
     expect(fillUnknown("DoT Emblem Set", 'Obtains 1 "Unknown," 1 "Guinaifen," and 1 "Unknown."')).toBe('Obtains 1 "DoT Emblem," 1 "Guinaifen," and 1 "an item the wiki hasn\'t named."');
-    expect(fillUnknown("Intern Development Plan", 'Obtain 1 "Unknown{{verify}}."')).toBe('Obtain 1 "an item the wiki hasn\'t named."');
+    // Corrected in stage 2: the plan's unnamed item is shown under its supplied name, marked ASSUMED.
+    expect(fillUnknown("Intern Development Plan", 'Obtain 1 "Unknown{{verify}}."')).toBe('Obtain 1 "Intern Projector." (name ASSUMED)');
+    expect(fillUnknown("Some Other Plan", 'Obtain 1 "Unknown{{verify}}."')).toBe('Obtain 1 "an item the wiki hasn\'t named."');
   });
 });
 
@@ -1936,8 +1975,11 @@ describe("Enemy difficulty levels and affixes", () => {
     const xp = buyXp({ ...s, level: 8, xp: 0, gold: 20 }, P47);
     expect(xp.gold).toBe(20 - s.xpCost - 1);
     const bossNode = RULES.planes[0].indexOf("Boss"), combatNode = RULES.planes[0].indexOf("Combat");
-    expect(countdownOf({ ...s, plane: 0, node: bossNode })).toBe(RULES.actionValue[0][1] * RULES.cycles - 30 + 20);
-    expect(countdownOf({ ...s, plane: 0, node: combatNode })).toBe(RULES.actionValue[0][0] * RULES.cycles - 30);
+    // Corrected in stage 2 (defect 10): these multiplied the table's value by RULES.cycles (2), which is gone. The
+    // table's value is the whole countdown; both affixes still apply to it once.
+    expect(countdownOf({ ...s, plane: 0, node: bossNode })).toBe(180 - 30 + 20);
+    expect(countdownOf({ ...s, plane: 0, node: combatNode })).toBe(150 - 30);
+    expect("cycles" in RULES).toBe(false);
     const s0 = { ...newRun(P47, "flank", "A2-1") };
     const env = chooseEnvironment({ ...s0, offers: { environments: [{ name: "Flank Destruction", effect: "Start with disabling one enemy's affixes that have already spawned." }] } }, P47, 0);
     expect(env.affixOff).toEqual(s0.affixes);
@@ -1958,7 +2000,10 @@ describe("Character kits as actions in the battle engine", () => {
     expect(luocha.heal).toBe(KIT_ACTIONS.heal);
     expect(luocha.ult).toBeUndefined(); // no Energy cost on the page: no card ability to cast
     const clara = profileOf(kit([["Because We're Family", "Talent (Change)", "After being attacked, Svarog deals a Counter to the attacker."]]), "Clara", 1, "on");
-    expect(clara.counter).toEqual(KIT_ACTIONS.counter);
+    // The typical Counter keeps its size and now carries the page's rule: "After being attacked" counts attacks on
+    // the character, every one of them (no number is given), and nothing replaces an attacker that is gone.
+    expect(clara.counter).toEqual({ ...KIT_ACTIONS.counter, rule: { every: 1, victim: "self", victimFrom: "page", fallback: "none" } });
+    expect(profileSummary(clara)).toContain("Counter (after each attack on this character, at the attacker)");
     expect(profileSummary(kafka)).toEqual(expect.arrayContaining(["DoT", "Follow-Up ATK", "each turn: 80% to all enemies"]));
     expect(profileOf(kit([["X", "Talent (Change)", "Something happens."]], 9), "X", 1, "on").ult).toBeUndefined(); // 9 is a charge count, not Energy
   });
@@ -2349,8 +2394,13 @@ describe("Bug sweep (1.13.1): fixes found by checking every character, item, pla
     expect(gft.bag).toEqual(["Good Fortune Token"]);
     // An item the wiki hasn't named is reported, never invented.
     const idp = effectCoverage(P49, "Intern Development Plan", 'Obtain 1 "Unknown." After entering 4 new node(s), obtain another 2 "Unknown." On/Off-Field Strength of ally 1-Cost characters increase by 8%.');
-    expect(idp.status).toBe("partial");
-    expect(idp.missing).toEqual(["an item the wiki hasn't named"]);
+    // Corrected in stage 2: the unnamed item is the Intern Projector (ASSUMED name), so nothing of the plan is missing.
+    expect(idp.status).toBe("full");
+    expect(idp.missing).toEqual([]);
+    expect(idp.applied).toContain("Intern Projector (ASSUMED name for the item the text leaves unnamed)");
+    // Unrelated unnamed items are still reported, never invented.
+    const other = effectCoverage(P49, "Some Other Plan", 'Obtain 1 "Unknown."');
+    expect([other.status, other.missing]).toEqual(["none", ["an item the wiki hasn't named"]]);
   });
 
   it("moving a character to a slot that doesn't exist does nothing (rows keep 4 / 6 / 9 slots)", () => {
@@ -2684,7 +2734,8 @@ describe("Data check: the downloaded pack read into a catalogue and cross-checke
     expect(has("problem", /Lost Emblem grants the Bond "Atlantis"/)).toBe(true);
     expect(has("problem", /Empty has no levels/)).toBe(true);
     expect(has("problem", /No rank table/)).toBe(true);
-    expect(has("note", /No wiki page yet for Nobody/)).toBe(true);
+    // Defect 7: an older pack has no evidence that the wiki page was missing.
+    expect(has("note", /Nobody .*Download history unknown.*ASSUMED fallback Strengths/)).toBe(true);
     expect(has("note", /Empty lists "Ghost"/)).toBe(true);
     expect(has("note", /recommended for "Stranger"/)).toBe(true);
   });
@@ -2772,32 +2823,66 @@ describe("2.0.1: damage forms the move reader used to skip (moves.ts)", () => {
   const A = MOVES_ASSUMED;
   const raw = (hits: { raw: number; target: string; count: number }[] | undefined) => (hits ?? []).map((h) => [h.raw, h.target, h.count]);
 
-  it("a memosprite's skill is its owner's turn move: its own Max HP share, its SPD, and resource counts from the page", () => {
+  // Corrected for defect 2. This test used to expect the memosprite's four hits in its owner's own turn move
+  // (`m.turn`), the memosprite's SPD as its owner's (`m.spdMult` 1.6, 2.4 at three stars) and, for a gated memosprite,
+  // the hits scaled to half. That is the owner-side half of the double count: kits.ts fielded the same memosprite as
+  // a helper as well. A memosprite's skill is now the memosprite's own move, recorded once, in `m.summons`.
+  it("a memosprite's skill is the memosprite's own move, not its owner's: its Max HP share, its SPD, and resource counts from the page", () => {
     const info = kitInfo([
       ["With Me", "Talent (Change)", 'When entering combat, summons memosprite Evey, who initially has 160%/200%/240% of Eve\'s SPD, and Max HP equal to 50% of Eve\'s. At the end of the memosprite Evey\'s turn, Eve is granted 8 "Memoria." When Eve has 24 or more "Memoria," immediately grants memosprite Evey an extra turn.'],
       ["Rain", "Memosprite Skill (Change)", 'Use when memosprite takes action.\nDeals Ice DMG equal to 50%/62%/90% of Evey\'s Max HP to one enemy target. For every 4 point(s) of "Memoria" Eve currently has, further deals Ice DMG equal to 10.0%/12.5%/18.0% of Evey\'s Max HP.'],
       ["Dew", "Memosprite Skill (Change)", 'Consumes all "Memoria" to launch an attack. For each point of "Memoria" consumed, deals Ice DMG equal to 12.0%/15.0%/21.6% of Evey\'s Max HP to the primary target, and Ice DMG equal to 6.0%/7.5%/10.8% of Evey\'s Max HP to other enemy targets.'],
     ], "off", "Off Field") as never;
     const m = moveSet(info, 1, "off");
-    // 24 points to spend, so 12 held on average: 3 extra hits per 4 points; 8 points gained a turn, spent point by point.
-    expect(raw(m.turn)).toEqual([[0.5, "one", 1], [0.1, "one", 3], [0.12, "one", 8], [0.06, "adjacent", 8]]);
-    expect(m.turn![0].mult).toBeCloseTo(0.5 * A.statRatio.HP * 0.5); // Evey's Max HP is half her owner's
-    expect(m.memo).toEqual({ hp: 0.5, spd: 1.6, gated: false });
-    expect(m.spdMult).toBe(1.6);
-    expect(m.from.turn && hasNumbers(m)).toBe(true);
-    expect(moveSet(info, 3, "off").spdMult).toBe(2.4);
-    expect(profileSummary(profileOf(info, "Eve", 1, "off", 1, { turn: [2, 3, 4], ult: [3, 4, 5] })).join(" · ")).toMatch(/played by the memosprite \(Max HP 50% of the owner's\)/);
-    // A memosprite that only acts in a state ("Fever"): its skill on a share of turns, at the owner's own "acts at" SPD.
+    // The owner: no move of their own on this page, and their own SPD (the 160% is Evey's).
+    expect(m.turn).toBeUndefined();
+    expect(m.spdMult).toBeUndefined();
+    expect(m.from.turn).toBe(false);
+    expect(hasNumbers(m)).toBe(true);
+    // The memosprite, once: who it is, the stated shares, and the resource its turns bring (this synthetic page keeps
+    // the wiki's own numbers: 160%/200%/240% SPD and an extra turn at 24, not the Evernight fixture's ASSUMED 200% and 16).
+    expect(m.summons).toHaveLength(1);
+    const evey = m.summons![0];
+    expect(evey).toMatchObject({ name: "Evey", kind: "memosprite", arrives: "start", hp: 0.5, hpOf: "Eve", spd: { share: 1.6 }, gated: false, acts: "clock", resource: { name: "Memoria", gain: 8, need: 24 } });
+    expect(moveSet(info, 3, "off").summons![0].spd).toEqual({ share: 2.4 });
+    // Its two skills. The counts shown are the stage 1 averages (24 points to spend, so 12 held: 3 extra hits per 4
+    // points; 8 points gained a turn); the fight counts the points actually held and used up (`per`).
+    // Defect 9: "other enemy targets" is every enemy but the primary target. Stage 1 read it as "adjacent".
+    const [rain, dew] = evey.skills;
+    expect([rain.name, rain.when, rain.spends]).toEqual(["Rain", "turn", undefined]);
+    expect([dew.name, dew.when, dew.spends]).toEqual(["Dew", "extra", "Memoria"]);
+    expect(raw(rain.hits)).toEqual([[0.5, "one", 1], [0.1, "one", 3]]);
+    expect(raw(dew.hits)).toEqual([[0.12, "one", 8], [0.06, "others", 8]]);
+    expect(rain.hits[0].mult).toBeCloseTo(0.5 * A.statRatio.HP * 0.5); // Evey's Max HP is half her owner's
+    expect(rain.hits[1].per).toEqual({ resource: "Memoria", every: 4, mode: "held", each: 1 });
+    expect(dew.hits.map((h) => h.per)).toEqual([{ resource: "Memoria", every: 1, mode: "spent", each: 1 }, { resource: "Memoria", every: 1, mode: "spent", each: 1 }]);
+    const eve = profileOf(info, "Eve", 1, "off", 1, { turn: [2, 3, 4], ult: [3, 4, 5] });
+    // With no move of her own on the page the owner plays the typical attack given here (200%), as any such page does.
+    expect(raw(eve.moves!.turn)).toEqual([[2, "one", 1]]);
+    expect(eve.summons!.map((s) => [s.name, s.kind, s.arrives, s.spd, s.hp, s.share])).toEqual([["Evey", "memosprite", "start", { share: 1.6 }, 0.5, undefined]]);
+    expect(profileSummary(eve).join(" · ")).toMatch(/Evey \(memosprite · 160% of its owner's SPD · Max HP 50% of its owner's\): each turn: 50% Max HP to one enemy/);
+    // A memosprite that only acts in a state ("Fever") which the fight does not keep: it is read with its stated
+    // values and its skill is NOT PLAYED. (2.0.1 halved every hit of it, and the first stage 2 version let it act on
+    // every second turn: both stood in for a state nothing had established.)
     const robin = kitInfo([
       ["Strums", "Skill (Change)", "Use during action. Robin acts at 160%/200%/240% SPD.\nSummons the memosprite \"Summer Songbirds\" Bessie."],
       ["Wings", "Talent (Change)", 'Memosprite "Summer Songbirds" has an initial Max HP equal to 70% of Robin\'s Max HP and an initial SPD equal to 180% of Robin\'s SPD. Robin will not enter her turn until the "Fever" state ends.'],
       ["Quartet", "Memosprite Skill (Change)", 'Use when memosprites take action. Regenerates 20 Energy.\nDeals Wind DMG equal to 200.0%/250.0%/360.0% of "Summer Songbirds\'" Max HP to all enemies.'],
     ], "off", "Off Field") as never;
     const r = moveSet(robin, 1, "off");
-    expect(raw(r.turn)).toEqual([[2, "all", 1]]);
-    expect(r.turn![0].mult).toBeCloseTo(2 * A.statRatio.HP * 0.7 * A.memospriteShare);
-    expect(r.memo).toEqual({ hp: 0.7, spd: 1.8, gated: true });
-    expect(r.spdMult).toBe(1.6);
+    expect(r.turn).toBeUndefined();
+    expect(r.spdMult).toBe(1.6); // the owner's own "acts at 160% SPD"
+    expect(r.summons![0]).toMatchObject({ name: "Summer Songbirds", kind: "memosprite", arrives: "owner-move", hp: 0.7, spd: { share: 1.8 }, gated: true, gate: "Fever", members: [{ name: "Bessie", arrives: "owner-move" }] });
+    expect(r.summons![0].skills).toEqual([]);
+    const quartet = `Deals Wind DMG equal to 200.0%/250.0%/360.0% of "Summer Songbirds'" Max HP to all enemies.`;
+    const why = `Summer Songbirds only acts in the "Fever" state, which the fight does not keep`;
+    expect(r.summons![0].unplayed).toEqual([{ name: "Quartet", text: quartet, why }]);
+    expect(r.unread).toContainEqual({ text: quartet, why });
+    expect(A).not.toHaveProperty("memospriteShare");
+    const songbirds = profileOf(robin, "Robin", 1, "off", 1, { turn: [2, 3, 4], ult: [3, 4, 5] }).summons![0];
+    expect(songbirds.abilities).toEqual([]);
+    expect(songbirds.waits).toBe(`it only acts in the "Fever" state, which the fight does not keep`);
+    expect(songbirds.share).toBeUndefined();
   });
 
   it('"ATK × (0.3 × Break Effect + 300%)" is a hit that grows with the attacker\'s Break Effect', () => {
@@ -2827,13 +2912,25 @@ describe("2.0.1: damage forms the move reader used to skip (moves.ts)", () => {
   });
 
   it("extras the page gives without the move they ride on go on the typical attack; the Ultimate's own extras don't", () => {
-    const anaxa = kitInfo([["Truth", "Talent (Change)", 'For every 2 time(s) Anaxa uses his Skill, permanently gains 1 stack of "Magic Trick." For every 5 stack(s), after Anaxa uses his Skill to attack, deals 1 instance of random Type Additional DMG equal to 70%/87%/126% of Anaxa\'s ATK to 1 random enemy target hit by this attack.']]) as never;
-    const m = moveSet(anaxa, 1, "on");
-    expect(raw(m.extras)).toEqual([[0.7, "random", A.stackedExtra]]);
+    // An extra hit with no condition of its own. (Until the fourth review of stage 2's damage clauses this test used a
+    // sentence that deals one instance "for every 5 stack(s)" of a state and expected it once with every attack, at
+    // MOVES_ASSUMED.stackedExtra: the fight counts no such stacks. That sentence is in no move now, below.)
+    const rider = kitInfo([["Truth", "Talent (Change)", "After using Skill, additionally deals 1 instance of random Type Additional DMG equal to 60%/75%/108% of Rider's ATK to 1 random enemy target hit by this attack."]]) as never;
+    const m = moveSet(rider, 1, "on");
+    expect(raw(m.extras)).toEqual([[0.6, "random", 1]]);
     expect(hasNumbers(m)).toBe(true);
-    const p = profileOf(anaxa, "Anaxa", 1, "on", 1, { turn: [2, 3, 4], ult: [3, 4, 5] });
-    expect(raw(p.moves!.turn as never)).toEqual([[2, "one", 1], [0.7, "random", 1]]);
-    expect(profileSummary(p).slice(0, 2)).toEqual(["each turn: a typical attack (200%; this move isn't on the wiki page)", "after each attack: 70% to a random enemy"]);
+    const p = profileOf(rider, "Rider", 1, "on", 1, { turn: [2, 3, 4], ult: [3, 4, 5] });
+    expect(raw(p.moves!.turn as never)).toEqual([[2, "one", 1], [0.6, "random", 1]]);
+    expect(profileSummary(p).slice(0, 2)).toEqual(["each turn: a typical attack (200%; this move isn't on the wiki page)", "after each attack: 60% to a random enemy"]);
+    // An amount for every 5 stacks the owner has gathered: stacks no fight counts. No extra, no move, and the reason.
+    const STACKED = "For every 5 stack(s), after Anaxa uses his Skill to attack, deals 1 instance of random Type Additional DMG equal to 70%/87%/126% of Anaxa's ATK to 1 random enemy target hit by this attack.";
+    const anaxa = kitInfo([["Truth", "Talent (Change)", `For every 2 time(s) Anaxa uses his Skill, permanently gains 1 stack of "Magic Trick." ${STACKED}`]]) as never;
+    const stacked = moveSet(anaxa, 1, "on");
+    expect(stacked.extras).toBeUndefined();
+    expect(stacked.moves).toEqual([]);
+    expect(hasNumbers(stacked)).toBe(false);
+    expect(stacked.unread).toEqual([{ text: STACKED, why: "It is dealt once for every so many stacks its owner has gathered. The fight does not count those stacks, so how many instances an attack adds, if any, is not known: the amount is in no move and nothing stands in for it." }]);
+    expect("stackedExtra" in A).toBe(false);
     const fei = kitInfo([
       ["Terrasplit", "Ultimate (Change)", "Deals Wind DMG equal to 700%/770%/840% of Fei's ATK to one designated enemy."],
       ["Claw", "Talent (New)", 'When Fei becomes an "Ensign," each hit of the Ultimate additionally deals Wind DMG equal to 60%/66%/72% of Fei\'s ATK to adjacent targets.'],
@@ -2864,7 +2961,17 @@ describe("2.0.1: damage forms the move reader used to skip (moves.ts)", () => {
       ["Chorus", "Talent (New)", '"Counter": After "Dan" is attacked for a total of 5 times, uses a 7-hit attack that deals Imaginary DMG equal to 640%/800%/6,400% of Dan\'s ATK to the attacker. Starting from the 4th hit, simultaneously deals Imaginary DMG equal to 240%/300%/2,400% of Dan\'s ATK to all other targets.'],
     ]) as never;
     const d = moveSet(dhil, 1, "on");
-    expect(raw(d.counter)).toEqual([[6.4, "one", 1], [2.4, "adjacent", 1]]); // "all other targets" isn't the attacker
+    // Defects 1 and 9. This line expected [[6.4, "one", 1], [2.4, "adjacent", 1]]: one hit, and "all other targets"
+    // as the two neighbours. The page says seven hits at the attacker and, from the fourth, every other target. The
+    // listed amounts stay the totals (ASSUMED, MOVES_ASSUMED.hitSequence): 640% over 7 hits, 240% over hits 4 to 7.
+    expect(raw(d.counter)).toEqual([[6.4, "one", 7], [2.4, "others", 4]]);
+    expect(d.counter!.map((h) => [h.total, h.from])).toEqual([[true, undefined], [true, 4]]);
+    expect(d.counter![0].mult * 7).toBeCloseTo(6.4, 12);
+    expect(d.counter![1].mult * 4).toBeCloseTo(2.4, 12);
+    expect(d.counterRule).toEqual({ every: 5, victim: "self", victimFrom: "page", fallback: "none" });
+    // Against three enemies the move is worth what it was (the kit's size does not move for that wave).
+    expect(hitsTotal(d.counter, 3)).toBeCloseTo(6.4 + 2 * 2.4, 12);
+    expect(describeHits(d.counter)).toBe("640% over 7 hits to one enemy · 240% over 4 hits (from hit 4) to all other enemies");
     expect(raw(d.turn)).toEqual([[2.5, "one", 1]]);
   });
 
@@ -2969,14 +3076,38 @@ describe("2.0.1: damage forms the move reader used to skip (moves.ts)", () => {
   it('extra hits "for every 2 consumed" when using the Follow-Up ATK belong to that Follow-Up ATK, not to every attack', () => {
     const info = kitInfo([
       ["Busy", "Talent (Change)", "After other on-field ally characters use Ultimate, Trib launches Follow-Up ATK, dealing Quantum DMG equal to 18.0%/22.5%/32.4% of Trib's Max HP to all enemies."],
+      ["Rockets", "Talent (New)", 'After any target in the ally squad attacks, Trib gains 1 "Rocket Components," up to a max of 10. When using the Talent\'s Follow-Up ATK, consumes all "Rocket Components." For every 2 "Rocket Components" consumed, fires 1 extra Rocket, dealing Quantum DMG equal to 9.0%/11.2%/16.2% of Trib\'s Max HP to one random enemy.'],
+    ]) as never;
+    // Corrected with the third review of stage 2's damage clauses: the row used to give the points with 'After an ally
+    // attacks, gains 1 "Rocket Components."', a wording no reader counts, so the Follow-Up ATK "spent" points nobody
+    // ever had and its extra hits could not land in any fight, while this test and the record called them played. The
+    // row above gives them in the wording that is counted (with an invented cap). The old row is checked below.
+    const uncounted = kitInfo([
+      ["Busy", "Talent (Change)", "After other on-field ally characters use Ultimate, Trib launches Follow-Up ATK, dealing Quantum DMG equal to 18.0%/22.5%/32.4% of Trib's Max HP to all enemies."],
       ["Rockets", "Talent (New)", 'After an ally attacks, gains 1 "Rocket Components." When using the Talent\'s Follow-Up ATK, consumes all "Rocket Components." For every 2 "Rocket Components" consumed, fires 1 extra Rocket, dealing Quantum DMG equal to 9.0%/11.2%/16.2% of Trib\'s Max HP to one random enemy.'],
     ]) as never;
+    const none = moveSet(uncounted, 1, "on");
+    expect([none.extras, none.turn, none.followUp]).toEqual([undefined, undefined, undefined]);
+    const bare = none.damage!.abilities.find((a) => a.id === "follow-up")!;
+    expect(bare.spends).toBeUndefined();
+    expect(raw(bare.effects.flatMap((x) => (x.kind === "hits" ? x.hits : [])))).toEqual([[0.18, "all", 1]]);
+    expect(none.damage!.abilities.map((a) => a.id)).toEqual(["follow-up"]);
+    expect(Object.entries(none.damage!.claims).filter(([text]) => text.startsWith("For every 2")).map(([, c]) => [c.status, c.reason])).toEqual([["not-played", 'No sentence of the page gives the owner any "Rocket Components" in this position, so none are counted and no hit is dealt for them. It is no hit of any other move either.']]);
     const m = moveSet(info, 1, "on");
     expect(m.extras).toBeUndefined();
     expect(m.turn).toBeUndefined();
-    expect(raw(m.followUp!.hits)).toEqual([[0.18, "all", 1]]);
-    expect(m.unread.map((u) => u.why)).toEqual(["only the strongest Follow-Up ATK on the page is played"]);
-    expect(m.unread[0].text).toMatch(/^For every 2 "Rocket Components" consumed/);
+    // Corrected in stage 2 (damage clauses): this test recorded the extra hits as NOT PLAYED ("only the strongest
+    // Follow-Up ATK on the page is played") and the Follow-Up ATK as the reader's generic one, counted from the squad's
+    // attacks. The page's own trigger is an ally's Ultimate, and the extra hits are part of that Follow-Up ATK: both
+    // are one typed ability now (fight/damageAbilities.ts), so the reader selects no Follow-Up ATK of its own.
+    expect(m.followUp).toBeUndefined();
+    expect(m.from.followUp).toBe(true);
+    expect(m.unread).toEqual([]);
+    const fu = m.damage!.abilities.find((a) => a.id === "follow-up")!;
+    expect(fu).toMatchObject({ path: "follow-up", trigger: { on: "ally-ultimate", scope: "others", count: 1 }, spends: "Rocket Components" });
+    const hits = fu.effects.flatMap((x) => (x.kind === "hits" ? x.hits : []));
+    expect(raw(hits)).toEqual([[0.18, "all", 1], [0.09, "random", 1]]);
+    expect(hits[1].per).toEqual({ resource: "Rocket Components", every: 2, mode: "spent", each: 1, separate: true });
   });
 
   it("the data check says why a character fights with the typical kit, and counts the sentences nobody plays", () => {
@@ -2992,5 +3123,91 @@ describe("2.0.1: damage forms the move reader used to skip (moves.ts)", () => {
     expect(text).toContain(`1 character has no damage numbers on their page (healers, buffers, or a kit the page doesn't repeat) and fights with the typical kit: ${n1}.`);
     expect(text).toContain(`${n2}: the page has damage sentences, but none in a form the reader plays`);
     expect(text).toContain("1 damage sentence on 1 character page isn't played (it needs");
+  });
+});
+
+// ---- Stage 2: an Investment Strategy's unnamed item, and the Astropolis Merchant Guild's bonuses and card.
+describe("stage 2: Intern Development Plan and Astropolis Merchant Guild", () => {
+  const offering = (effect: string): RunState => ({
+    ...at49([u49(1, "Welt")]), phase: "strategy",
+    offers: { strategies: [{ name: "Intern Development Plan", rarity: "Silver", planes: [1], effect }], strategyMeta: { grades: ["Silver"], why: ["rolled"], refreshes: 0, refreshable: true, kind: "node" } },
+  });
+  const projectors = (s: RunState) => s.bag.filter((i) => i === "Intern Projector").length;
+  /** The number of Intern Projectors held after each of the next `n` nodes entered. */
+  const over = (s0: RunState, n: number) => { let s = s0; return Array.from({ length: n }, () => { s = enterNode({ ...s, phase: "prep", layout: undefined }, P49); return projectors(s); }); };
+
+  it("Intern Development Plan: 1 Intern Projector when picked, 2 more at the fourth node entered after it, and no more", () => {
+    const picked = pickStrategy(offering('Obtain 1 "Unknown." After entering 4 new node(s), obtain another 2 "Unknown." On/Off-Field Strength of ally 1-Cost characters increase by 8%.'), P49, 0);
+    expect(picked.strategies.map((x) => x.name)).toEqual(["Intern Development Plan"]);
+    expect(projectors(picked)).toBe(1);
+    expect(picked.log.join("\n")).toContain("Intern Projector (ASSUMED name for the item the text leaves unnamed)");
+    // Three nodes: nothing. The fourth: 2 more. Later nodes: nothing more.
+    expect(over(picked, 7)).toEqual([1, 1, 1, 3, 3, 3, 3]);
+    let s = picked;
+    for (let i = 0; i < 4; i++) s = enterNode({ ...s, phase: "prep", layout: undefined }, P49);
+    expect(s.log.filter((l) => /^Intern Development Plan: \+2 Intern Projector \(4 nodes entered since it was picked\)\.$/.test(l.replace(/^.*?: (?=Intern Development Plan)/, "")))).toHaveLength(1);
+    // The same run and seed give the same bag.
+    expect(over(picked, 7)).toEqual(over(JSON.parse(JSON.stringify(picked)), 7));
+  });
+
+  it("Intern Development Plan: the number is the plan's own, a named item is used as named, and an unnamed item of any other plan stays unnamed", () => {
+    const three = pickStrategy(offering('Obtain 1 "Unknown." After entering 4 new node(s), obtain another 3 "Unknown."'), P49, 0);
+    expect(over(three, 5)).toEqual([1, 1, 1, 4, 4]);
+    const named = pickStrategy(offering('Obtain 1 "Folding Knife." After entering 4 new node(s), obtain another 5 "Intern Projector."'), P49, 0);
+    expect(named.bag).toContain("Folding Knife");
+    expect(over(named, 5)).toEqual([0, 0, 0, 5, 5]);
+    expect(named.log.join("\n")).not.toContain("ASSUMED name for the item the text leaves unnamed");
+    // Without the plan nothing is granted at any node.
+    expect(over(at49([u49(1, "Welt")]), 5)).toEqual([0, 0, 0, 0, 0]);
+    const [other, applied] = applyEffect(at49([u49(1, "Welt")]), P49, 'Obtain 1 "Unknown."', createRng("o"), "Some Other Plan");
+    expect(other.bag).toEqual([]);
+    expect(applied.join(" | ")).not.toMatch(/Intern Projector/);
+  });
+
+  it.skipIf(!process.env.CW_PACK)("Intern Development Plan on the wiki snapshot: whatever name the page gives, 1 Intern Projector now and 2 at the fourth node", () => {
+    const real = readPack(process.env.CW_PACK!).strategies!.find((x) => x.name === "Intern Development Plan")!;
+    const picked = pickStrategy(offering(real.effect), P49, 0);
+    expect(projectors(picked)).toBe(1);
+    expect(over(picked, 6)).toEqual([1, 1, 1, 3, 3, 3]);
+    expect(effectCoverage(P49, real.name, real.effect)).toMatchObject({ status: "full", missing: [] });
+  });
+
+  // An invented page in the Guild's form (the real one is read from the snapshot in cw-fight-sentences.test.ts).
+  const GUILD = ["Topaz & Numby", "Pearl", "Yao Guang", "Aventurine • Waveflair", "Jade"];
+  const guild = { name: "Astropolis Merchant Guild", category: "Faction", members: GUILD, summary: "Every Guild character on the board gives members of the Bond 2% Lucky Strike Rate and Lucky Strike DMG, growing with their stars.", levels: [lv(1), lv(2), lv(3), lv(4), lv(5)] };
+  const PM: CwPack = { ...P49, bonds: [...P49.bonds, guild] };
+  const fx = (stars: number[]) => bondEffect(PM, { bond: guild, count: stars.length, active: guild.levels[stars.length - 1], next: null, tier: "bronze" },
+    { placed: stars.map((n, i) => ({ uid: i + 1, name: GUILD[i], cost: 2, stars: n, items: [], place: "on" as const, base: 100 })), nodes: 1, isBasic: () => false, boss: false, storeLevel: 3 });
+
+  it("Astropolis Merchant Guild: members gain 2% Lucky Strike Rate and Lucky Strike DMG per star of its characters, doubled from level 3", () => {
+    // Regression (stage 2): the summary's 2% was also read as a flat stat, so Lucky Strike Rate was 2 points too high.
+    expect(levelStats(guild.summary)[0]).toEqual({ lucky: 0.02 });
+    const near = (got: Partial<Record<string, number>>, n: number) => { expect(got.lucky).toBeCloseTo(n, 9); expect(got.luckyDmg).toBeCloseTo(n, 9); expect(Object.keys(got).sort()).toEqual(["lucky", "luckyDmg"]); };
+    near(fx([1]).members, 0.02);
+    near(fx([2, 1]).members, 0.06);
+    near(fx([3, 1, 1]).members, 0.2);
+    near(fx([3, 3, 2, 1, 1]).members, 0.4);
+    expect(fx([3, 1, 1]).squad).toEqual({});
+    // In a run: the members gain it and nobody else does.
+    // (A state of its own for each pack: a run's team is worked out once per state.)
+    const stat = (pack: CwPack, name: string) => teamPower(at49([u49(1, "Topaz & Numby", 2), u49(2, "Yao Guang"), u49(3, "Welt")]), pack).per.find((x) => x.name === name)!.stats;
+    for (const name of ["Topaz & Numby", "Yao Guang"]) for (const k of ["lucky", "luckyDmg"] as const) expect(stat(PM, name)[k] - stat(P49, name)[k], `${name} ${k}`).toBeCloseTo(0.06, 9);
+    for (const k of ["lucky", "luckyDmg"] as const) expect(stat(PM, "Welt")[k] - stat(P49, "Welt")[k]).toBeCloseTo(0, 9);
+  });
+
+  it("Astropolis Merchant Guild: five of its characters deployed give the Astropolis Privilege Card, once", () => {
+    const card = (s: RunState) => s.bag.filter((i) => i === "Astropolis Privilege Card").length;
+    const board = (n: number) => at49(GUILD.slice(0, n).map((name, i) => u49(i + 1, name)));
+    expect(card(settle(board(4), PM))).toBe(0);
+    const five = settle(board(5), PM);
+    expect(card(five)).toBe(1);
+    expect(five.log.filter((l) => /Astropolis Merchant Guild \(5\): Astropolis Privilege Card\./.test(l))).toHaveLength(1);
+    expect(cardUses(five)).toBe(1);
+    // Settling again, or dropping to four and coming back, gives no second card.
+    expect(card(settle(JSON.parse(JSON.stringify(five)), PM))).toBe(1);
+    const back = settle({ ...settle({ ...five, on: [...five.on.slice(0, 3), null] }, PM), on: five.on }, PM);
+    expect(card(back)).toBe(1);
+    // Without the Bond in the pack nothing is granted.
+    expect(card(settle(board(5), P49))).toBe(0);
   });
 });

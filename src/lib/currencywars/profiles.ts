@@ -1,16 +1,22 @@
 /**
  * A character's combat profile for the battle engine (engine.ts), for the position they stand in.
  *
- * VERIFIED: each character's card ability has an Energy cost on their wiki page ("energy" in the infobox); the
+ * VERIFIED where listed on the HSR Wiki: card Energy costs ("energy" in the infobox). The
  * engine fills Energy as they act and casts it when full. What the kit does (hits all enemies, DoT, Follow-Up ATK,
  * Counter, stacks, Toughness, heals, shields, Energy, action advance, HP cost, Execute) is read from the ability
  * text in kits.ts. How strong each piece is uses KIT_ACTIONS (assumed) and is then normalised by
  * engine.profileFactor, so the character's total DMG stays their wiki Strength.
  */
-import { abilityCard } from "./abilities";
-import { profileFactor, type Profile } from "./engine";
-import { kitEffect } from "./kits";
-import { describeHits, hasNumbers, hitsTotal, moveSet, MOVES_ASSUMED, type Hit } from "./moves";
+import { abilityCard, groupFor } from "./abilities";
+import { elationPageOf } from "./elation";
+import { elationAttackEnergy } from "./fight/elationAbilities";
+import { ENERGY_ASSUMED, energyCostOf } from "./fight/energy";
+import { summonDefs } from "./fight/summons";
+import { describeTeamEffect } from "./fight/teamEffects";
+import { namesOthers } from "./fight/targets";
+import { ENGINE_ASSUMED, profileFactor, type Profile } from "./engine";
+import { kitEffect, type KitShape } from "./kits";
+import { describeCounter, describeHits, hasNumbers, hitsTotal, moveSet, MOVES_ASSUMED, type Hit } from "./moves";
 import { fieldOf, type CwCharInfo } from "./parse";
 
 /** The typical turn move and Ultimate (ATK multiples by star): what a kit uses for a part its page doesn't list. */
@@ -29,7 +35,7 @@ export function typicalMoves(pack: PackLike): TypicalMoves {
     const info = pack.info?.[c.name];
     if (!info) continue;
     for (const place of positions(info)) for (const s of [1, 2, 3]) {
-      const m = moveSet(info, s, place, c.cost);
+      const m = moveSet(info, s, place, c.cost, c.name);
       if (m.turn) turn[s - 1].push(hitsTotal(m.turn, 1));
       if (m.ult) ult[s - 1].push(hitsTotal(m.ult, 1));
     }
@@ -48,23 +54,38 @@ export function profileOf(info: CwCharInfo | null | undefined, name: string, sta
   const kit = kitEffect(info, name, stars, place, cost);
   const card = abilityCard(info, place, cost);
   const p: Profile = { ...kit.profile };
-  // The card ability: cast when Energy is full (numbers outside 40–400 on the wiki are charges, not Energy).
+  // The card ability: cast when Energy is full. Which card numbers are an Energy cost is fight/energy.ts's one rule
+  // (the others are charges, not Energy).
   const energy = card?.energy;
-  if (energy && energy >= 40 && energy <= 400) p.ult = { cost: energy, aoe: !!kit.ultAoe || /all enem|all targets/i.test(card?.desc ?? "") };
+  const listed = energyCostOf(energy);
+  if (energy === 0) p.zeroEnergyCost = true;
+  else if (listed !== undefined) p.ult = { cost: listed, aoe: !!kit.ultAoe || (/all enem|all targets/i.test(card?.desc ?? "") && !namesOthers(card?.desc ?? "")) };
+  // The Elation abilities the page states for this position, for a character elation.ts has no kit for (stage 2,
+  // defect 5): typed records the fight's Elation state plays. A fixed Energy gain per attack among them is the
+  // profile's, so that the reference fight a kit is sized in and the real fight give the same Energy.
+  const elation = elationPageOf(info, name, stars, place, cost);
+  if (elation) {
+    p.elation = elation;
+    const fixed = elationAttackEnergy(elation);
+    if (fixed !== undefined) p.energyPerAttack = fixed;
+  }
   // Blade: "When Blade is knocked down, action value is not deducted".
   if (/action value is not deducted/i.test(card?.desc ?? "")) p.noPenalty = true;
   // Moves with the wiki's own numbers replace the matching generic pieces.
-  const mv = moveSet(info, stars, place, cost);
+  const mv = moveSet(info, stars, place, cost, name);
+  // The kit's summons and memosprites: the one description the fight fields them from (fight/summons.ts).
+  const summons = summonDefs(mv.summons, stars);
+  if (summons.length) p.summons = summons;
   if (mv.spdMult && mv.spdMult > 0) p.spdMult = mv.spdMult;
-  if (mv.energy) p.energyPerAction = mv.energy;
+  if (mv.energy !== undefined) p.energyPerAction = mv.energy;
   if (hasNumbers(mv)) {
-    p.moves = { turn: mv.turn, ult: p.ult ? mv.ult : undefined, followUp: mv.followUp, counter: mv.counter, dot: mv.dot, entry: mv.entry, brokenHit: mv.brokenHit };
+    p.moves = { turn: mv.turn, ult: p.ult ? mv.ult : undefined, followUp: mv.followUp, ...(mv.followUps && { followUps: mv.followUps }), counter: mv.counter, ...(mv.counter && mv.counterRule && { counterRule: mv.counterRule }), ...(mv.counters && { counters: mv.counters }), dot: mv.dot, entry: mv.entry, ...(mv.entryRows && { entryRows: mv.entryRows }), brokenHit: mv.brokenHit };
     if (mv.turn) delete p.aoe;
     if (mv.followUp) delete p.followUp;
     if (mv.counter) delete p.counter;
     if (mv.dot) delete p.dot;
     // An Ultimate the page gives numbers for but no Energy cost: a typical cost, so it is used.
-    if (mv.ult && !p.ult) { p.ult = { cost: 120, aoe: false }; p.moves.ult = mv.ult; }
+    if (mv.ult && !p.ult && !p.zeroEnergyCost) { p.ult = { cost: ENERGY_ASSUMED.damageMoveCost, aoe: false }; p.moves.ult = mv.ult; }
     // Parts the page doesn't list (the main game's kit, which the Currency Wars pages don't repeat): the typical move.
     // ASSUMED: missing parts use the third-star median at four stars. Explicit moves retain their own fourth values.
     const k = Math.min(4, Math.max(1, stars)) - 1;
@@ -75,12 +96,43 @@ export function profileOf(info: CwCharInfo | null | undefined, name: string, sta
     // "True DMG equal to X% of the original DMG" after the character's own Joint ATK: one more hit of that share.
     if (mv.share?.self && p.moves.turn) { const m = hitsTotal(p.moves.turn, 1) * mv.share.self; p.moves.turn = [...p.moves.turn, { mult: m, target: "one", count: 1, stat: "ATK", raw: m }]; notes.push(mv.share.note); }
     if (mv.brokenHit) notes.push(`Break DMG on an already broken target: ${Math.round(mv.brokenHit * 100)}% of a normal Break`);
-    if (mv.memo) notes.push(`played by the memosprite${mv.memo.hp !== 1 ? ` (Max HP ${Math.round(mv.memo.hp * 100)}% of the owner's)` : ""}${mv.memo.gated ? `, which acts on ${Math.round(MOVES_ASSUMED.memospriteShare * 100)}% of turns` : ""}`);
     if (notes.length) p.moves.notes = notes;
     if (typ && p.ult && !mv.ult) { p.ult = { ...p.ult, mult: typ.ult[k] ?? typ.ult[2] }; p.moves.assumed = [...(p.moves.assumed ?? []), "ult"]; }
   }
+  // The page's damage clauses with a typed handler (fight/damageAbilities.ts): abilities of their own, what they put
+  // around the turn move and the Ultimate, and what the fight keeps for them (a mark, a multiplier, a record). The
+  // moves above already have what such a clause changed in them (moves.ts reads the page once, for everyone).
+  const dmg = mv.damage;
+  if (dmg) {
+    if (dmg.abilities.length) p.abilities = [...(p.abilities ?? []), ...dmg.abilities];
+    const around = { ...(dmg.turnAfter && { turnAfter: dmg.turnAfter }), ...(p.ult && dmg.ultBefore && { ultBefore: dmg.ultBefore }), ...(p.ult && p.moves?.ult && dmg.ultPlay && { ultPlay: dmg.ultPlay }), ...(p.ult && dmg.ultAfter && { ultAfter: dmg.ultAfter }) };
+    if (Object.keys(around).length || dmg.notes.length) p.moves = { ...p.moves, ...around, ...(dmg.notes.length && { notes: [...(p.moves?.notes ?? []), ...dmg.notes] }) };
+    if (dmg.marks) p.marks = dmg.marks;
+    if (dmg.gear) p.gear = dmg.gear;
+    if (dmg.record) p.record = dmg.record;
+    // The page's Follow-Up ATK is one of those abilities: the kit reader's generic one does not stand beside it.
+    if (dmg.ownsFollowUp) delete p.followUp;
+  }
   return p;
 }
+
+/**
+ * Whether the fight still reads a generic piece the kit reader set (kits.ts KitShape), on the finished profile.
+ * profileOf above drops the generic Follow-Up ATK, Counter, DoT and area attack when the page gives the move its own
+ * numbers (or, for the area attack, when the turn move is the typical one), and fight/abilities.ts plays an Ultimate
+ * with listed hits from those hits, not from `ult.aoe`. A dropped piece is in no fight: the coverage record must not
+ * claim the sentence it was read from (stage 2's third review: a sentence about a point gained after an ally's Follow-Up ATK was partly played
+ * for a generic Follow-Up ATK that the numbered one had replaced).
+ */
+export const shapePlayed = (p: Profile, shape: KitShape): boolean => shape === "ultAoe" ? !!p.ult?.aoe && !p.moves?.ult : p[shape] !== undefined;
+/** Why a dropped piece is not read, in the record's words. */
+export const shapeDropped = (p: Profile, shape: KitShape): string =>
+  shape === "ultAoe" ? (p.moves?.ult ? "the Ultimate is played from the hits its page lists, each with its own targets" : "no Ultimate with an Energy cost is played for this position")
+  : shape === "aoe" ? (p.moves?.assumed?.includes("turn") ? "the turn move is the typical attack on one target, because the page lists other damage and not this move" : "the turn move is played from the hits its page lists, each with its own targets")
+  : shape === "followUp" ? "the Follow-Up ATK the page gives numbers for is the one played, with its own trigger"
+  : shape === "counter" ? "the Counter the page gives numbers for is the one played, with its own rule"
+  : shape === "dot" ? "the DoT the page gives numbers for is the one played"
+  : "the finished profile does not have it";
 
 /** The reference fight every kit is measured in: one boss, the whole 300 Action Value, no SPD bonus. */
 const REF = { limit: 300, spd: 0, boss: true } as const;
@@ -100,7 +152,7 @@ function typicalOf(pack: PackLike): Typical {
     if (!info) continue;
     for (const place of positions(info)) {
       // Growth is taken from kits whose turn move is on the page (the bulk of a kit's DMG).
-      const m = moveSet(info, 1, place, c.cost);
+      const m = moveSet(info, 1, place, c.cost, c.name);
       if (!hasNumbers(m)) continue;
       const k1 = kitPower(pack, info, c.name, 1, place, c.cost);
       ones.push(k1);
@@ -140,17 +192,61 @@ export function kitScale(pack: PackLike, name: string, stars: number, place: "on
   const growthTable = typ.growth.get(`${baseCost}|${place}`) ?? typ.growth.get(`${baseCost}`) ?? typ.growth.get(`|${place}`) ?? typ.growth.get("") ?? MOVES_ASSUMED.defaultGrowth;
   // ASSUMED: use third-star typical growth when no fourth value exists. Measure actual moves at s.
   const typGrowth = growthTable[s - 1] ?? growthTable[2] ?? 1;
-  if (!info || !hasNumbers(moveSet(info, 1, place, cost))) return { wiki: false, rel: 1, relRaw: 1, growth: typGrowth, scale: typGrowth, power: 1 };
+  if (!info || !hasNumbers(moveSet(info, 1, place, cost, name))) return { wiki: false, rel: 1, relRaw: 1, growth: typGrowth, scale: typGrowth, power: 1 };
   const k1 = kitPower(pack, info, name, 1, place, cost), ks = kitPower(pack, info, name, s, place, cost);
   const relRaw = k1 / typ.one;
   // A page that leaves out the character's main attack (the main game's, filled with the typical one) can't show the
   // kit is smaller than typical: it counts as at least typical, and as more when the listed parts say so.
-  const floored = !moveSet(info, 1, place, cost).from.turn && relRaw < 1;
+  const floored = !moveSet(info, 1, place, cost, name).from.turn && relRaw < 1;
   const rel = floored ? 1 : Math.min(MOVES_ASSUMED.kitRange[1], Math.max(MOVES_ASSUMED.kitRange[0], relRaw));
   // A kit grows at least like the typical kit of its cost and position (pages that list only a small part of a kit
   // would otherwise look as if stars added nothing).
   const growth = Math.max(ks / k1, typGrowth);
   return { wiki: true, rel, relRaw, floored, growth, scale: rel * growth, power: ks };
+}
+
+/**
+ * Why a character fights with a kit of typical size in a position, and what that kit is, for the character card and
+ * the coverage record; undefined when the page gives numbers the fight plays. Two cases, told apart by the page's own
+ * wording:
+ * - "changes": the page only changes the character's normal kit. It names abilities of that kit that are not rows of
+ *   the page ('When X uses "A" and "B" to deal DMG…') or one of its Traces, says what changes about them, and lists no
+ *   amount for them. The normal kit's amounts are the main game's and are not Currency Wars data, so nothing is taken
+ *   from there (Acheron's page in 4.7).
+ * - "missing": the page has no damage amount in a form the reader plays (a healer, a buffer).
+ *
+ * What such a kit fights with is said from the finished profile, not from a rule of thumb. The first version of this
+ * text said the turn move and the Ultimate were "the typical ones (the median of the pages that list amounts)". They
+ * are not: the medians (typicalMoves) only fill a part that a page with other numbers leaves out. A page without any
+ * number has no listed move at all: the fight plays the generic attack each turn (fight/abilities.ts, `attack`), and an
+ * Ultimate only where the card lists an Energy cost. Typical is the kit's SIZE: kitScale counts it as the median kit
+ * and grows it by star like the kits of its cost.
+ */
+export const TYPICAL_KIT = {
+  changes: "Generic kit of typical size. The Currency Wars page modifies the normal kit without giving its damage amounts: it names abilities of that kit and says what changes about them, and the normal kit's own amounts are not Currency Wars data, so none is used.",
+  missing: "Generic kit of typical size. The page lists no damage amount in a form the simulator plays.",
+  /** How the kit is sized (kitScale): nothing of another page's moves is in it. */
+  sized: "ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used.",
+} as const;
+/** The moves a kit without listed amounts really has in a fight, from its finished profile and the number on its card. */
+export function genericMoves(p: Profile, energy: number | undefined): string {
+  const turn = p.moves?.turn ? "Each turn is the move the profile lists" : p.aoe ? "Each turn is the generic attack on every enemy, each for the area share of one ordinary hit" : "Each turn is one generic hit on the weakest enemy";
+  const { min, max } = ENERGY_ASSUMED.cost;
+  const ult = p.ult ? `An Ultimate is cast at the card's ${p.ult.cost} Energy: the generic one, worth ${ENGINE_ASSUMED.ultMult} ordinary hits (ASSUMED), ${p.ult.aoe ? "shared out over every enemy" : "on the weakest enemy"}`
+    : energy !== undefined && energy !== 0 ? `No Ultimate is cast: the card lists ${energy}, which is not an Energy cost (a cost is ${min} to ${max}; a smaller number is a count the fight does not keep), and nothing else on the page triggers one`
+    : `No Ultimate is cast: the card lists ${energy === 0 ? "0 Energy" : "no Energy cost"}, and nothing else on the page triggers one`;
+  return `${turn}. ${ult}.`;
+}
+export function typicalKitReason(info: CwCharInfo | null | undefined, name: string, stars: number, place: "on" | "off", cost?: number): { kind: "changes" | "missing"; text: string; why: string; moves: string } | undefined {
+  if (!info || hasNumbers(moveSet(info, stars, place, cost, name))) return undefined;
+  const rows = groupFor(info, place, cost)?.list ?? [];
+  const own = new Set(rows.map((r) => r.name));
+  const text = rows.map((r) => r.effect).join("\n");
+  const named = [...text.matchAll(/\buses "([^"]+)"(?: and "([^"]+)")? to deal DMG/g)].some((m) => !own.has(m[1]) || (!!m[2] && !own.has(m[2])));
+  const kind = named || /\bthe Trace "[^"]+"/.test(text) || /\bbase (?:On|Off)-Field Strength is increased\.(?!\d)/.test(text) ? "changes" : "missing";
+  // The profile the fight is assembled with: without numbers on the page no typical move is filled in (profileOf).
+  const moves = genericMoves(profileOf(info, name, stars, place, cost), abilityCard(info, place, cost)?.energy);
+  return { kind, why: TYPICAL_KIT[kind], moves, text: `${TYPICAL_KIT[kind]} ${TYPICAL_KIT.sized} ${moves}` };
 }
 
 /** A profile in words, for the character card and the roster audit. */
@@ -162,13 +258,20 @@ export function profileSummary(p: Profile): string[] {
   for (const n of mv?.notes ?? []) out.push(n);
   if (p.ult) out.push(mv?.ult ? `Ultimate at ${p.ult.cost} Energy: ${describeHits(mv.ult)}` : `ability at ${p.ult.cost} Energy${p.ult.aoe ? " (all enemies)" : ""}${mv?.assumed?.includes("ult") ? ` (typical ${Math.round((p.ult.mult ?? 3) * 100)}%)` : ""}`);
   if (p.aoe) out.push("attacks hit all enemies");
-  if (mv?.followUp) out.push(`Follow-Up ATK (${mv.followUp.ownEvery ? `every ${mv.followUp.ownEvery} turns of their own` : mv.followUp.ownTurn ? "with each action" : mv.followUp.cap ? `up to ${mv.followUp.cap} between own turns` : `every ${mv.followUp.every} ally attacks`}): ${describeHits(mv.followUp.hits)}`);
-  if (mv?.counter) out.push(`Counter: ${describeHits(mv.counter)}`);
+  // Each row of the page that lists a Follow-Up ATK or a Counter is an ability of its own: the further ones are named by their row.
+  const launch = (fu: NonNullable<NonNullable<Profile["moves"]>["followUp"]>) => (fu.ownEvery ? `every ${fu.ownEvery} turns of their own` : fu.ownTurn ? "with each action" : fu.cap ? `up to ${fu.cap} between own turns` : `every ${fu.every} ally attacks`);
+  // "Follow-Up ATK regenerates N Energy": said with each Follow-Up ATK that gives it.
+  const gives = (fu: { energy?: number }) => (fu.energy ? `, then ${fu.energy} Energy for its owner` : "");
+  if (mv?.followUp) out.push(`Follow-Up ATK (${launch(mv.followUp)}): ${describeHits(mv.followUp.hits)}${gives(mv.followUp)}`);
+  for (const fu of mv?.followUps ?? []) out.push(`Follow-Up ATK "${fu.name}" (${launch(fu)}): ${describeHits(fu.hits)}${gives(fu)}`);
+  if (mv?.counter) out.push(`Counter (${describeCounter(mv.counterRule)}): ${describeHits(mv.counter)}`);
+  for (const c of mv?.counters ?? []) out.push(`Counter "${c.name}" (${describeCounter(c.rule)}): ${describeHits(c.hits)}`);
   if (mv?.dot) out.push(`DoT ${Math.round(mv.dot.mult * 100)}% for ${mv.dot.turns} turns`);
-  if (mv?.entry) out.push(`entering combat: ${describeHits(mv.entry)}`);
+  if (mv?.entryRows && mv.entryRows.length > 1) for (const r of mv.entryRows) out.push(`entering combat (${r.name}): ${describeHits(r.hits)}`);
+  else if (mv?.entry) out.push(`entering combat: ${describeHits(mv.entry)}`);
   if (p.dot) out.push("DoT");
   if (p.followUp) out.push("Follow-Up ATK");
-  if (p.counter) out.push("Counter");
+  if (p.counter) out.push(`Counter (${describeCounter(p.counter.rule)})`);
   if (p.ramp) out.push("stacks build up");
   if (p.breaker) out.push("breaks Toughness faster");
   if (p.heal) out.push("heals");
@@ -179,5 +282,21 @@ export function profileSummary(p: Profile): string[] {
   if (p.execute) out.push("executes");
   if (p.taunt) out.push("draws attacks");
   if (p.noPenalty) out.push("knock-downs cost no Action Value");
+  // The kit's team buffs and enemy debuffs the fight plays with their own timing (fight/teamEffects.ts).
+  for (const e of p.effects ?? []) out.push(describeTeamEffect(e));
+  // The kit's summons and memosprites, each with what it does itself.
+  for (const s of p.summons ?? []) {
+    const parts = s.abilities.flatMap((a) => a.effects.flatMap((x) => {
+      const when = a.path === "counter" ? `Counter (${describeCounter(a.counter)})` : a.trigger.scope === "master" ? (a.trigger.on === "ultimate" ? "with each Ultimate of its owner" : "after each turn of its owner")
+        : a.conditions?.some((c) => c.kind === "turn" && c.extra) ? "extra turn" : a.conditions?.some((c) => c.kind === "own-action") ? `every ${a.conditions.find((c) => c.kind === "own-action")!.every === 2 ? "second" : "other"} turn` : "each turn";
+      if (x.kind === "hits") return [`${when}: ${describeHits(x.hits)}${a.spends ? ` (uses up all "${a.spends}")` : ""}`];
+      if (x.kind === "tally") return [`${when}: ${Math.round(x.share * 100)}% of the healing tally to all enemies, then ${Math.round(x.clear * 100)}% of the tally is cleared`];
+      if (x.kind === "resource") return [`+${x.amount} "${x.name}" at the end of its turn`];
+      if (x.kind === "advance" && x.to === "master") return [`after it attacks: its owner's action advances by ${Math.round(x.share * 100)}%`];
+      if (x.kind === "extra-turn") { const c = a.conditions?.find((y) => y.kind === "resource"); return [c && c.kind === "resource" ? `an extra turn at ${c.min} "${c.name}"` : "an extra turn"]; }
+      return [];
+    }));
+    out.push(`${s.name} (${s.note})${parts.length ? `: ${parts.join(" · ")}` : ""}`);
+  }
   return out;
 }

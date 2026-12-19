@@ -169,6 +169,30 @@ export const PACK: CwPack = {
   fetchedAt: "2026-11-26", source: "test", license: "test",
 };
 
+/** The buying policy: level up, buy what the store shows, deploy the bench, open ores and hand out equipment. */
+export function prepare(s: RunState, pack: CwPack): RunState {
+  while (s.level < 8 && s.gold >= s.xpCost + 6) { const n = buyXp(s); if (n === s) break; s = n; }
+  s.shop.forEach((slot, i) => { if (slot && s.gold - slot.cost >= 4) s = buy(s, pack, i); });
+  for (let i = 0; i < s.bench.length; i++) {
+    const u = s.bench[i];
+    if (!u || !pack.info![u.name]) continue;
+    const zone = pack.info![u.name].field === "off" ? "off" : "on";
+    const free = s[zone].findIndex((x) => !x);
+    if (free >= 0) s = moveUnit(s, { zone: "bench", index: i }, { zone, index: free });
+  }
+  for (let g = 0; g < 20; g++) { const i = s.bag.findIndex((x) => /Crystal Ore/.test(x)); if (i < 0) break; const n = openOre(s, pack, i); if (n.bag.length >= s.bag.length && n.gold === s.gold) break; s = n; }
+  for (let g = 0; g < 20; g++) {
+    const bi = s.bag.findIndex((x) => !/Crystal Ore/.test(x));
+    const target = deployed(s).find((u) => u.items.length < 3);
+    if (bi < 0 || !target) break;
+    const spot = (["on", "off"] as const).map((z) => ({ zone: z, index: s[z].findIndex((x) => x?.uid === target.uid) })).find((x) => x.index >= 0)!;
+    const n = equip(s, pack, bi, spot);
+    if (n.bag.length >= s.bag.length) break;
+    s = n;
+  }
+  return s;
+}
+
 /**
  * Plays a run with a simple, sensible policy; returns the final state.
  * `onBattle` (optional) sees the board before each fight and the state right after it.
@@ -187,27 +211,7 @@ export function autoplay(seed: string, rank = "A0-1", smart = true, onBattle?: (
     else if (s.phase === "encounter") s = { ...s, phase: "prep", encounter: "easy" };
     else if (s.phase === "result") s = advance(s, PACK);
     else {
-      if (smart) {
-        while (s.level < 8 && s.gold >= s.xpCost + 6) { const n = buyXp(s); if (n === s) break; s = n; }
-        s.shop.forEach((slot, i) => { if (slot && s.gold - slot.cost >= 4) s = buy(s, PACK, i); });
-        for (let i = 0; i < s.bench.length; i++) {
-          const u = s.bench[i];
-          if (!u || !PACK.info![u.name]) continue;
-          const zone = PACK.info![u.name].field === "off" ? "off" : "on";
-          const free = s[zone].findIndex((x) => !x);
-          if (free >= 0) s = moveUnit(s, { zone: "bench", index: i }, { zone, index: free });
-        }
-        for (let g = 0; g < 20; g++) { const i = s.bag.findIndex((x) => /Crystal Ore/.test(x)); if (i < 0) break; const n = openOre(s, PACK, i); if (n.bag.length >= s.bag.length && n.gold === s.gold) break; s = n; }
-        for (let g = 0; g < 20; g++) {
-          const bi = s.bag.findIndex((x) => !/Crystal Ore/.test(x));
-          const target = deployed(s).find((u) => u.items.length < 3);
-          if (bi < 0 || !target) break;
-          const spot = (["on", "off"] as const).map((z) => ({ zone: z, index: s[z].findIndex((x) => x?.uid === target.uid) })).find((x) => x.index >= 0)!;
-          const n = equip(s, PACK, bi, spot);
-          if (n.bag.length >= s.bag.length) break;
-          s = n;
-        }
-      }
+      if (smart) s = prepare(s, PACK);
       const before = s;
       s = battle(s, PACK);
       onBattle?.(s, before);
@@ -255,7 +259,15 @@ export function at47(names: string[], extra: Partial<RunState> = {}, opts: { com
  * `onBattle` (optional) sees the board before each fight and the state right after it.
  */
 export function playFull47(roundTrip: boolean, onBattle?: (after: RunState, before: RunState) => void): RunState {
-  let s = newRun(P47, "full47", "A0-1", { companion: "Pearliefin", variant: "pf-gifts" });
+  return play47("full47", false, onBattle, roundTrip);
+}
+
+/**
+ * The same walk through a 4.7 run for any seed. With `smart` the squad is prepared before every fight with the buying
+ * policy of autoplay(); playFull47() is this with seed "full47" and no buying.
+ */
+export function play47(seed: string, smart: boolean, onBattle?: (after: RunState, before: RunState) => void, roundTrip = false): RunState {
+  let s = newRun(P47, seed, "A0-1", { companion: "Pearliefin", variant: "pf-gifts" });
   for (let g = 0; g < 600 && s.phase !== "over"; g++) {
     if (roundTrip) s = JSON.parse(JSON.stringify(s));
     if (s.phase === "environment") s = chooseEnvironment(s, P47, 0);
@@ -266,7 +278,7 @@ export function playFull47(roundTrip: boolean, onBattle?: (after: RunState, befo
     else if (s.phase === "encounter") s = { ...s, phase: "prep", encounter: "easy" };
     else if (s.phase === "result") s = advance(s, P47);
     else {
-      const before = settle(s, P47);
+      const before = settle(smart ? prepare(s, P47) : s, P47);
       s = battle(before, P47);
       onBattle?.(s, before);
     }

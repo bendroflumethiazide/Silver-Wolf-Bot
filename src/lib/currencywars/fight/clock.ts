@@ -34,6 +34,42 @@ export function remainingAv(limit: number | null, elapsed: number, penalties: nu
   return limit === null ? null : Math.max(0, left(limit, elapsed, penalties));
 }
 
+/**
+ * The last cycle of a countdown, in Action Value. A 4.7 recording shows the marker go from "1 cycle left, 5" to
+ * "0 cycles left, 96" (youtube.com/watch?v=g2SUML849uw, 16:12 to 16:38), and the wiki calls 100 Action Value "1 Cycle"
+ * (Ultimate Instant). The length of 100 is read from those two; it is not a number this simulator chose.
+ */
+export const CYCLE_AV = 100;
+
+/** What the game's marker in the action order shows: the cycles left after this one, and the Action Value left in this one. */
+export interface CycleMark { cycle: number; av: number }
+
+/**
+ * The cycle marker for the Action Value left on a countdown, or null for a fight with none (Reward nodes).
+ *
+ * The wiki's Action Value for a node is its whole countdown. Its last 100 are the final cycle (shown as cycle 0) and
+ * whatever is above 100 is the first (shown as cycle 1): more than 100 left reads "1" and the excess, otherwise "0" and
+ * what is left. Seen in the recording: 180 starts at 1 and 80, 150 at 1 and 50, 125 at 1 and 25.
+ *
+ * ASSUMED, because the recording does not show them: a countdown that starts at 100 or less (Third Plane nodes, 100)
+ * is in cycle 0 from the start, and anything above 200 left (only a fight saved before stage 2, whose countdown was
+ * twice the table's) still reads cycle 1, with an excess above 100.
+ *
+ * It is read from the Action Value left, so penalties move it exactly as elapsed time does; it never looks at either
+ * on its own.
+ */
+export function cycleMark(remaining: number | null): CycleMark | null {
+  if (remaining === null) return null;
+  const left = Math.max(0, remaining);
+  return left > CYCLE_AV ? { cycle: 1, av: left - CYCLE_AV } : { cycle: 0, av: left };
+}
+
+/** A whole countdown's cycles in words, before the fight: "cycle 1: 80, then cycle 0: 100", or "cycle 0: 100" when there is only one. */
+export function cycleText(limit: number): string {
+  const mark = cycleMark(limit)!;
+  return mark.cycle ? `cycle ${mark.cycle}: ${mark.av}, then cycle 0: ${CYCLE_AV}` : `cycle 0: ${mark.av}`;
+}
+
 export interface Clock {
   readonly limit: number | null;
   /** Action Value elapsed. It never decreases. */
