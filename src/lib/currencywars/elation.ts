@@ -64,7 +64,7 @@
  * then Trailblazer (Elation) and Evanescia were reported as played by this engine and had no kit in it.
  */
 import { abilityCard, clausesOf, groupFor, sentencesOf } from "./abilities";
-import { ENERGY_ASSUMED } from "./fight/energy";
+import { energyCostOf } from "./fight/energy";
 import { elationConversionOf, elationSkillOf, playElationMoment, readElationPage, type ElationCore, type ElationHit, type ElationPage } from "./fight/elationAbilities";
 import { moveSet } from "./moves";
 import type { CwCharInfo } from "./parse";
@@ -229,7 +229,8 @@ const PAGES = new WeakMap<CwCharInfo, Map<string, ElationPage | undefined>>();
 /**
  * The Elation abilities a character's page states for a position at a star (fight/elationAbilities.ts), for a
  * character the table has no kit for. What the fight plays besides is read here once, the way profiles.ts decides it:
- * an Ultimate is cast when the card's Energy is a cost the fight reads, or the page lists an Ultimate with numbers.
+ * an Ultimate is cast when the card's Energy is a cost the fight reads (fight/energy.ts energyCostOf, the same rule
+ * as the profile's), or the page lists an Ultimate with numbers.
  */
 export function elationPageOf(info: CwCharInfo | null | undefined, name: string, stars: number, place: "on" | "off", cost?: number): ElationPage | undefined {
   if (!info || ELATION_KITS[name]) return undefined;
@@ -240,8 +241,8 @@ export function elationPageOf(info: CwCharInfo | null | undefined, name: string,
   const group = groupFor(info, place, cost);
   const energy = abilityCard(info, place, cost)?.energy;
   const mv = moveSet(info, stars, place, cost, name);
-  const ultimate = energy !== 0 && ((energy !== undefined && energy >= 40 && energy <= ENERGY_ASSUMED.max) || !!mv.ult);
-  const page = group ? readElationPage(group.list, stars, { ultimate, followUp: !!mv.followUp }) : undefined;
+  const ultimate = energy !== 0 && (energyCostOf(energy) !== undefined || !!mv.ult);
+  const page = group ? readElationPage(group.list, stars, { ultimate, followUp: !!mv.followUp, ...(mv.energy && { skillEnergy: mv.energy }) }) : undefined;
   byKey.set(key, page);
   return page;
 }
@@ -337,12 +338,15 @@ export interface ElationAlly { name: string; cost: number; stars: number; place:
   /** The Elation abilities the character's page states for this position (Profile.elation). Read only for a character the table has no kit for. */
   page?: ElationPage }
 
+/** The move of an ally's own whose target an Elation hit follows: the last turn move, or the last Ultimate. */
+export type ElationAim = "skill" | "ultimate";
+
 /** One use of an Elation move, opened by the engine: its hits share an attack id. */
 export interface ElationAttack {
   /** The engine suppresses the entire attack (Shutdown or Stalled on Repeat), including its Lucky multiplier. */
   suppressed?: boolean;
-  /** Deal `amount` to the weakest enemy, or share it evenly among all of them. `raw`: True DMG worked out from DMG already dealt, so no modifier of the attacker, the fight or the target is applied to it again. `text` as a function is given whether the hit was resolved as a Lucky Strike. Returns the DMG dealt. */
-  hit(amount: number, o: { all?: boolean; lucky?: boolean; text: string | ((lucky: boolean) => string); raw?: boolean }): number;
+  /** Deal `amount` to the weakest enemy, or share it evenly among all of them. `aim`: to the enemy this ally's own turn move ("skill") or Ultimate attacked instead of the weakest, and to nobody when that enemy no longer stands (ElationHost.aimed). `raw`: True DMG worked out from DMG already dealt, so no modifier of the attacker, the fight or the target is applied to it again. `text` as a function is given whether the hit was resolved as a Lucky Strike. Returns the DMG dealt. */
+  hit(amount: number, o: { all?: boolean; aim?: ElationAim; lucky?: boolean; text: string | ((lucky: boolean) => string); raw?: boolean }): number;
   /** The use is over: `toughness` reduces the Toughness of every enemy it reached. */
   end(o?: { toughness?: boolean }): void;
 }
@@ -360,6 +364,12 @@ export interface ElationHost {
   live(): boolean;
   /** Is there an enemy to hit right now? */
   targets(): boolean;
+  /**
+   * Does the enemy this ally's last turn move ("skill") or last Ultimate attacked still stand? The fight keeps whom a
+   * move was aimed at and whom its random hits struck (ELATION_PAGE_ASSUMED.skillTarget, .ultimateTarget), and draws
+   * no number to answer.
+   */
+  aimed(ally: number, move: ElationAim): boolean;
   /** Open one use of an Elation move by this ally (null when the fight is over or nobody is left to hit). */
   attack(ally: number): ElationAttack | null;
   note(e: { kind: TlKind; ally?: number; text: string; punchline?: number; mmr?: number }): void;
@@ -429,7 +439,9 @@ export function createElation(setup: ElationIn, allies: readonly ElationAlly[], 
   const count = path.length;
   const bond = setup.bond;
   const aha = setup.aha;
-  const ahaSpd = elationAhaSpd(members.map((m) => ({ name: m.f.name, stars: m.f.stars, spd: spdOf(m.i) })), bond);
+  // Each member with the page their kit came from: without it a character the table has no kit for would not count
+  // for Aha's SPD here, while the preparation screen (elationPrep) counted them.
+  const ahaSpd = elationAhaSpd(members.map((m) => ({ name: m.f.name, stars: m.f.stars, spd: spdOf(m.i), ...(m.f.page && { page: m.f.page }) })), bond);
   const scale = ELATION_ASSUMED.damageScale;
   // Squad Elation (Yao Guang's Zone, Aventurine • Waveflair).
   const squadElation = members.reduce((n, m) => n + (starOf(m.k.squadElation, m.f.stars) / 100) * (m.k.squadElationScales ? 1 + starOf(m.k.elation, m.f.stars) / 100 : 1), 0);
@@ -454,7 +466,8 @@ export function createElation(setup: ElationIn, allies: readonly ElationAlly[], 
 
   /**
    * Certified Banger for a member: one grant that lasts 2 of their turns. For a page that turns Certified Banger into
-   * Energy, the holder gains as much Energy (at most the page's cap), unless this grant came from Energy itself.
+   * Energy, the holder gains as much Energy, unless this grant came from Energy itself. One grant gives at most the
+   * page's bound: ASSUMED to hold in this direction as in the other (ELATION_PAGE_ASSUMED.conversionCap).
    */
   const grant = (m: Member, pts: number, fromEnergy = false) => {
     if (!(pts > 0)) return;
@@ -462,7 +475,7 @@ export function createElation(setup: ElationIn, allies: readonly ElationAlly[], 
     const c = elationConversionOf(m.k.page);
     if (!c?.toEnergy || fromEnergy || converting) return;
     converting = true;
-    host.energize(m.i, Math.min(pts, c.capBack ?? Infinity));
+    host.energize(m.i, Math.min(pts, c.cap ?? Infinity));
     converting = false;
   };
 
@@ -486,11 +499,13 @@ export function createElation(setup: ElationIn, allies: readonly ElationAlly[], 
   };
 
   /** One Elation hit by ally `who`. The Lucky Strike is rolled here, once, and the hit carries its result. */
-  const deal = (at: ElationAttack, who: number, pct: number, pts: number, boost: typeof NONE, label: string, o: { all?: boolean; canLucky?: boolean; split?: boolean } = {}) => {
+  const deal = (at: ElationAttack, who: number, pct: number, pts: number, boost: typeof NONE, label: string, o: { all?: boolean; canLucky?: boolean; split?: boolean; aim?: ElationAim } = {}) => {
     // Nothing is rolled for a hit that cannot be played: the fight is over, or the wave was cleared part-way through
     // the move. The fight's random numbers also decide what follows it (the ore, settlement), so an unplayed hit must
     // not move them.
     if (!host.live() || !host.targets()) return 0;
+    // A hit for the enemy the ally's own move attacked: when that enemy no longer stands there is no hit, and no roll.
+    if (o.aim && !host.aimed(who, o.aim)) return 0;
     const f = allies[who];
     let lucky = false, l = 1;
     if (o.canLucky !== false && !host.flat) {
@@ -507,7 +522,7 @@ export function createElation(setup: ElationIn, allies: readonly ElationAlly[], 
     const amount = (pct / 100) * (o.all && !o.split ? ELATION_ASSUMED.aoeTargets : 1) * base * scale * elation * PUNCHLINE.mult(pts) * (1 + boost.strength + boost.dmg) * l * setup.cartridge;
     // The engine resolves the hit (a Shutdown or Stalled on Repeat leaves 1 DMG and no Lucky Strike) and writes the
     // text from what it resolved, so the feed, the event's flag and the summary's count cannot disagree.
-    return at.hit(amount, { all: o.all, lucky, text: (struck) => `${f.name} · ${label}${struck ? " (Lucky Strike!)" : ""}` });
+    return at.hit(amount, { all: o.all, ...(o.aim && { aim: o.aim }), lucky, text: (struck) => `${f.name} · ${label}${struck ? " (Lucky Strike!)" : ""}` });
   };
 
   /**
@@ -569,11 +584,15 @@ export function createElation(setup: ElationIn, allies: readonly ElationAlly[], 
       grant(m, pts);
       host.note({ kind: "banger", ally, text: `${m.f.name}: +${pts} Certified Banger (${why}).` });
     },
-    hits(ally, list: readonly ElationHit[], pts, label) {
+    hits(ally, list: readonly ElationHit[], pts, label, on) {
       if (!host.live() || !host.targets()) return;
+      // An "attacked" hit follows the target of the move it rides on: the turn move's, or the Ultimate's.
+      const aim: ElationAim = on === "ultimate" ? "ultimate" : "skill";
+      // A move whose only hits are for an enemy that no longer stands is not used: no attack is opened for nothing.
+      if (list.every((h) => h.target === "attacked") && !host.aimed(ally, aim)) return;
       const at = host.attack(ally);
       if (!at) return;
-      for (const h of list) for (let c = 0; c < h.count; c++) deal(at, ally, h.pct, pts, NONE, `${label} (${pts} Certified Banger counted)`, { all: h.target !== "one", split: h.target === "split" });
+      for (const h of list) for (let c = 0; c < h.count; c++) deal(at, ally, h.pct, pts, NONE, `${label} (${pts} Certified Banger counted)`, h.target === "attacked" ? { aim } : { all: h.target !== "one", split: h.target === "split" });
       at.end();
     },
     // An Ultimate's forced Elation Skill: one Skill of one ally, no Aha Instant. Nobody else acts, no Certified Banger

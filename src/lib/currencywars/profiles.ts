@@ -10,7 +10,7 @@
 import { abilityCard } from "./abilities";
 import { elationPageOf } from "./elation";
 import { elationAttackEnergy } from "./fight/elationAbilities";
-import { ENERGY_ASSUMED } from "./fight/energy";
+import { ENERGY_ASSUMED, energyCostOf } from "./fight/energy";
 import { summonDefs } from "./fight/summons";
 import { describeTeamEffect } from "./fight/teamEffects";
 import { namesOthers } from "./fight/targets";
@@ -54,10 +54,12 @@ export function profileOf(info: CwCharInfo | null | undefined, name: string, sta
   const kit = kitEffect(info, name, stars, place, cost);
   const card = abilityCard(info, place, cost);
   const p: Profile = { ...kit.profile };
-  // The card ability: cast when Energy is full (numbers outside 40–400 on the wiki are charges, not Energy).
+  // The card ability: cast when Energy is full. Which card numbers are an Energy cost is fight/energy.ts's one rule
+  // (the others are charges, not Energy).
   const energy = card?.energy;
+  const listed = energyCostOf(energy);
   if (energy === 0) p.zeroEnergyCost = true;
-  else if (energy !== undefined && energy >= 40 && energy <= ENERGY_ASSUMED.max) p.ult = { cost: energy, aoe: !!kit.ultAoe || (/all enem|all targets/i.test(card?.desc ?? "") && !namesOthers(card?.desc ?? "")) };
+  else if (listed !== undefined) p.ult = { cost: listed, aoe: !!kit.ultAoe || (/all enem|all targets/i.test(card?.desc ?? "") && !namesOthers(card?.desc ?? "")) };
   // The Elation abilities the page states for this position, for a character elation.ts has no kit for (stage 2,
   // defect 5): typed records the fight's Elation state plays. A fixed Energy gain per attack among them is the
   // profile's, so that the reference fight a kit is sized in and the real fight give the same Energy.

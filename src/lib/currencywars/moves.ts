@@ -514,7 +514,9 @@ function compile(info: CwCharInfo, stars: number, place: "on" | "off", cost?: nu
     // read that wording as "all enemies" and played it as the whole Ultimate, main target included.
     if (rowHits.length && rowHits.every((h) => h.target === "adjacent" || h.target === "others")) out.moves.push({ kind: "extra", name: a.name, hits: rowHits, text: rowSentences[0], ultOnly: rowKind === "ultimate" });
     else if (rowHits.length) { out.moves.push({ kind: rowKind, name: a.name, hits: rowHits, text: a.name, averaged }); for (const x of rowSentences) used.add(x); }
-    const spd = new RegExp(`acts at ${NUM} SPD`, "i").exec(a.effect);
+    // Both wordings the pages use: "X acts at 160% SPD" and "X takes action at 160% SPD". The second was not read
+    // until stage 2 (Trailblazer (Elation), The Dahlia and Mydei Off-Field acted at 100% SPD).
+    const spd = new RegExp(`(?:acts|takes action) at ${NUM} SPD`, "i").exec(a.effect);
     if (spd) out.spdMult = Math.max(out.spdMult ?? 0, starPct(spd[1], stars));
     const en = /(?:Skill|Basic ATK|this (?:ability|attack)) regenerates (\d+) Energy/i.exec(a.effect);
     if (en && /Skill|Basic/i.test(types + a.effect.slice(0, 60))) out.energy = Number(en[1]);

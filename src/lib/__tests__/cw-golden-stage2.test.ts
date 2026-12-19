@@ -62,7 +62,9 @@ describe("Currency Wars stage 2 golden fights", () => {
       "every enemy takes more DMG", "Weaken", "three turns of each enemy", "from entering combat", "listed before its owner", "On-Field Slot 1", "a stack on each enemy its owner hits", "add up", "60% base chance", "HP loss", "Ultimate gives its owner a state", "for the rest of the fight",
       // Task 6 (defect 5): the Elation abilities of Trailblazer (Elation) and Evanescia, in both positions.
       "their pages alone bring Aha", "counts the highest Certified Banger in the squad", "only while the Trailblazer holds some of their own", "a fixed 10 Energy per attack and no generic gain", "exactly one Elation Skill of hers that counts a fixed 20 Punchline",
-      "counts 40 Punchline", "the larger Elation base", "Energy gives as much Certified Banger", "counting at least its Energy cost", "Master Fox's Follow-Up ATK", "with its 5 Certified Banger", "no Elation Skill listed for the position", "no Energy becomes Certified Banger"]) expect(text, word).toContain(word);
+      "counts 40 Punchline", "the larger Elation base", "Energy gives as much Certified Banger", "counting at least the 480 Energy her card lists as its cost", "to the enemy its last random hit struck that still stands", "Master Fox's Follow-Up ATK", "with its 5 Certified Banger", "no Elation Skill listed for the position",
+      // The second version of task 6: her card's 480 Energy is a cost On-Field too, and a hit for the attacked enemy follows the move's own target.
+      "the typical Ultimate is cast at 480", "to the enemy the Skill attacked", "to the enemy it was aimed at"]) expect(text, word).toContain(word);
     // A fight that ends on a kill is in the record: the end-of-fight rules are replayed too.
     expect(buildStage2().filter((r) => r.fight.won).map((r) => r.name)).toEqual(["s2-won-with-support", "s2-memosprite-wins"]);
     for (const c of STAGE2_CASES) expect(c.name.startsWith("s2-"), c.name).toBe(true);

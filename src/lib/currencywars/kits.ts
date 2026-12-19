@@ -224,7 +224,7 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
       };
       const toSquad = SQUAD.test(sen);
       // Acts at X% SPD.
-      if ((m = new RegExp(`acts at ${NUM} SPD`, "i").exec(sen))) { selfBuff = true; line.effect = `acts at ${Math.round(pctOf(m, 1, stars) * 100)}% SPD`; }
+      if ((m = new RegExp(`(?:acts|takes action) at ${NUM} SPD`, "i").exec(sen))) { selfBuff = true; line.effect = `acts at ${Math.round(pctOf(m, 1, stars) * 100)}% SPD`; }
       // Stat buffs.
       if ((m = new RegExp(`ATK (?:increases|increased) by ${NUM}`, "i").exec(sen)) || (m = new RegExp(`increases (?:the )?(?:ally squad's |all allies' )?ATK by ${NUM}`, "i").exec(sen))) buff(m[0], "dmg", pctOf(m, 1, stars) * 0.4 * KIT_ASSUMED.uptime, "ATK");
       if ((m = new RegExp(`(?<!Lucky Strike |Elation |Ultimate |Skill |Basic ATK |Follow-Up ATK |DoT |Break |CRIT )DMG (?:dealt )?(?:Boost |Amplification )?(?:increases|increased) by ${NUM}`, "i").exec(sen)) || (m = new RegExp(`increases (?:their |its )?DMG dealt by ${NUM}`, "i").exec(sen))) buff(m[0], "dmg", pctOf(m, 1, stars) * KIT_ASSUMED.uptime, "DMG");

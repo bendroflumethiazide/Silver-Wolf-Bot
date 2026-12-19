@@ -32,7 +32,15 @@
  *   order: the place where the least Punchline has been added to the Instant.
  * - The ally the Off-Field Ultimate designates is the On-Field ally with an Elation Skill the fight can play who has
  *   the largest Elation base, the first on the board among equals.
- * - "Max Energy" is the Energy cost the fight casts that Ultimate at.
+ * - "Max Energy" is the Energy cost the fight casts that Ultimate at: the number the character's card lists
+ *   (fight/energy.ts says which card numbers are an Energy cost; Evanescia's 480 is one).
+ * - "The attacked enemy target" of a Skill is the enemy the turn move was aimed at. "The enemy target randomly
+ *   attacked by the Ultimate" is an enemy a random hit of that Ultimate struck: the fight keeps them and draws no
+ *   number of its own. The Elation DMG is dealt once; with several enemies struck at random it goes to the last one
+ *   struck that still stands, because the page does not say whether each of them takes it. An Ultimate the fight plays
+ *   without a random hit gives the enemy it was aimed at. When that enemy no longer stands, nothing is dealt.
+ * - The 100-point bound of the Energy and Certified Banger conversion holds in both directions. The wiki's sentence
+ *   bounds the Certified Banger; the unofficial page says the two "feed each other, at most 100 at a time".
  * - "Elation members" are the squad's characters with an Elation kit in this fight (the table's, or a page's
  *   abilities); "other members" are the squad's other characters. Aha and summons are neither.
  * NOT PLAYED, and said so sentence by sentence: CRIT DMG and whatever is a share of it, the dispel and the advance for
@@ -51,6 +59,16 @@ export const ELATION_PAGE_ASSUMED = {
   maxEnergy: "the Energy cost the fight casts the Ultimate at",
   /** Whether the gate and the amount are read before the same move's own Certified Banger gain. */
   gateBeforeGain: true,
+  /** Whom Elation DMG "to the attacked enemy target" of a Skill reaches. */
+  skillTarget: "the enemy the turn move was aimed at, when it still stands; nobody when it does not",
+  /** Whom Elation DMG "to the enemy target randomly attacked by the Ultimate" reaches, and how often. */
+  ultimateTarget: "once, to the last enemy a random hit of that Ultimate struck that still stands; without a random hit, the enemy the Ultimate was aimed at; nobody when none stands",
+  /**
+   * The bound of the Energy and Certified Banger conversion in one instance. The wiki's sentence bounds the Certified
+   * Banger "gained through this method"; hsr.nanoka.cc/currency/role/150502 (4.7.55) says Energy and Certified Banger
+   * "feed each other, at most 100 at a time". The page's number is used for both directions.
+   */
+  conversionCap: "the page's number, for the Certified Banger one gain of Energy gives and for the Energy one gain of Certified Banger gives",
 } as const;
 
 /** The two sources for the forced Elation Skill of Trailblazer (Elation)'s Off-Field Ultimate. They disagree. */
@@ -64,7 +82,11 @@ export const ELATION_PAGE_SOURCES = {
   },
 } as const;
 
-export interface ElationHit { pct: number; target: "all" | "one" | "split"; count: number }
+/**
+ * One hit of an Elation move. "one": a single enemy the page calls random (ASSUMED: the weakest). "attacked": the
+ * enemy the holder's own move attacked, which the fight kept (ELATION_PAGE_ASSUMED.skillTarget, .ultimateTarget).
+ */
+export interface ElationHit { pct: number; target: "all" | "one" | "split" | "attacked"; count: number }
 export type ElationMoment = "skill" | "ultimate" | "follow-up";
 export type ElationAbility =
   /** After each attack of the holder's own: Punchline. The fixed Energy is the profile's (`Profile.energyPerAttack`). */
@@ -77,8 +99,8 @@ export type ElationAbility =
   | { kind: "aura"; elation: number; dealt: number }
   /** The holder's Ultimate: one On-Field ally with an Elation Skill gains Certified Banger and uses that Skill once. */
   | { kind: "forced-skill"; banger: number; punchline: number }
-  /** Energy gained becomes Certified Banger and the reverse, each at most the cap in one instance (no cap: undefined). */
-  | { kind: "energy-banger"; toBanger: boolean; toEnergy: boolean; cap?: number; capBack?: number }
+  /** Energy gained becomes Certified Banger, or the reverse, or both (never neither): each at most the cap in one instance (no cap: undefined). */
+  | { kind: "energy-banger"; toBanger: boolean; toEnergy: boolean; cap?: number }
   /** The holder's own Elation Skill, used in an Aha Instant or when an Ultimate forces it. */
   | { kind: "elation-skill"; hits: ElationHit[]; banger: number };
 
@@ -109,8 +131,8 @@ export interface ElationCore {
   gain(ally: number, n: number, why: string): void;
   /** Certified Banger for this ally. */
   grant(ally: number, points: number, why: string): void;
-  /** One use of an Elation move by this ally: the hits share an attack. */
-  hits(ally: number, hits: readonly ElationHit[], points: number, label: string): void;
+  /** One use of an Elation move by this ally: the hits share an attack. `on`: the move an "attacked" hit follows. */
+  hits(ally: number, hits: readonly ElationHit[], points: number, label: string, on: ElationMoment): void;
   /** The designated ally gains Certified Banger and uses their Elation Skill once with a fixed Punchline. */
   force(ally: number, banger: number, punchline: number): void;
 }
@@ -128,7 +150,7 @@ export const ELATION_HANDLERS: { [K in ElationAbility["kind"]]: (core: ElationCo
     // The gate is the holder's own Certified Banger, whoever's amount sizes the hit.
     if (own <= 0) return;
     const counted = Math.max(a.counts === "highest" ? core.highest() : own, a.floor === "max-energy" ? core.maxEnergy(ally) : 0);
-    core.hits(ally, a.hits, counted, LABEL[a.on]);
+    core.hits(ally, a.hits, counted, LABEL[a.on], a.on);
   },
   "move-gain": (core, ally, a, e) => {
     if (a.on !== e.at) return;
@@ -171,8 +193,9 @@ const FORMS = {
   skillRandom: rx(`^Deals (\\d+) instances? of DMG, with each instance dealing ${LIST} ${TYPE} to one random enemy\\.$`),
   skillSplit: rx(`^Then, deals a final ${LIST} ${TYPE} that is split evenly among all enemies\\.$`),
   named: /^While (?:using (?:their|her|his) Elation Skill, [^,]+|[^,]+ uses (?:their|her|his) Elation Skill, (?:they|she|he)) can gain 100% of Aha['’]s /i,
-  toBanger: rx(`^When [^,"]+ gains Energy, (?:(?:they|she|he) )?simultaneously gains an equal amount of ${BANGER}\\.?$`),
-  toEnergy: rx(`^When [^,"]+ gains ${BANGER},? (?:(?:they|she|he) )?simultaneously gains an equal amount of Energy\\.$`),
+  // The second wording of `toBanger` and of `toEnergy` is the tests' (they may not repeat a page's sentence).
+  toBanger: rx(`^(?:When [^,"]+ gains Energy, (?:(?:they|she|he) )?simultaneously gains an equal amount of ${BANGER}\\.?|Energy [^,"]+ gains also gives (?:them|her|him) the same amount of ${BANGER}\\.?)$`),
+  toEnergy: rx(`^(?:When [^,"]+ gains ${BANGER},? (?:(?:they|she|he) )?simultaneously gains an equal amount of Energy\\.|${BANGER} [^,"]+ gains also gives (?:them|her|him) the same amount of Energy\\.)$`),
   cap: rx(`^The "Certified Banger" (?:gained|calculated) through this method in a single instance cannot exceed (\\d+) points\\.$`),
   both: rx(`^Energy and "Certified Banger" feed each other, at most (\\d+) at a time\\.$`),
   // The second wording of `gate` and of `floor` is the offline fixture's (roster-stage2.ts), which may not repeat a page's sentence.
@@ -203,6 +226,8 @@ export interface ElationContext {
   ultimate: boolean;
   /** The Follow-Up ATK the fight plays for the page is one the page gives numbers for. */
   followUp: boolean;
+  /** Energy the page states for the position's Skill ("Skill regenerates 30 Energy"), which the fight gives with each turn move that is used. */
+  skillEnergy?: number;
 }
 
 const NO_STAR = "The page lists no amount for this star, and none is made up: NOT PLAYED.";
@@ -211,6 +236,7 @@ const NO_ENERGY = "The fight keeps Energy only for a position that casts an Ulti
 const GATE = "The condition of the sentences under it: each one the fight plays is played only while the character holds Certified Banger of their own. ASSUMED: it is read before the same move's own gain.";
 const MOMENT = "ASSUMED: the Skill is the character's turn move, as for every kit whose page does not repeat the move.";
 const WEAKEST = "ASSUMED, as for every Elation hit on one enemy: it goes to the weakest enemy.";
+const NO_CONVERSION = "No sentence of this position's page that turns Energy into Certified Banger, or the reverse, was read, so there is nothing for this bound to limit.";
 const AREA = "ASSUMED, as for every Elation hit on all enemies: it counts for two targets and is shared by the enemies alive.";
 
 /**
@@ -222,8 +248,10 @@ export function readElationPage(rows: readonly CwAbility[], stars: number, has: 
   const claims: ElationClaim[] = [];
   const say = (text: string, status: ElationClaim["status"], reason: string, claimId?: string, part?: string, rest?: true) => { claims.push({ text, ...(part && { part }), status, ...(claimId && { claimId }), reason, ...(rest && { rest }) }); };
   const skill: ElationHit[] = [];
-  let skillBanger = 0, named = false, convert: Extract<ElationAbility, { kind: "energy-banger" }> | undefined;
-  const conversion = () => (convert ??= { kind: "energy-banger", toBanger: false, toEnergy: false });
+  let skillBanger = 0, named = false;
+  // The conversion is settled after every row is read: a bound alone converts nothing and gives no ability.
+  const convert: { toBanger: boolean; toEnergy: boolean; cap?: number } = { toBanger: false, toEnergy: false };
+  const bounds: ElationClaim[] = [];
   for (const row of rows) {
     const types = row.types.join(" ");
     const own = /Elation Skill/i.test(types);
@@ -241,7 +269,9 @@ export function readElationPage(rows: readonly CwAbility[], stars: number, has: 
         // takes nothing from the Energy the same sentence states.
         const punchline = pick(m[2], stars);
         abilities.push({ kind: "attack-gain", energy: Number(m[1]), punchline: punchline ?? 0 });
-        say(text, "partial", "The fixed " + m[1] + " Energy is given after each attack of the character's own, in place of the generic gain per action: the page states this gain and no other for the move. ASSUMED: an attack is the turn move, or an Ultimate the fight plays with damage. A position that casts no Ultimate keeps no Energy.", "elation-attack-energy", "Energy");
+        say(text, "partial", "The fixed " + m[1] + " Energy is given after each attack of the character's own, in place of the generic gain per action. "
+          + (has.skillEnergy ? "The page also states that the Skill regenerates " + has.skillEnergy + " Energy: a turn move that is used gives both (" + (Number(m[1]) + has.skillEnergy) + "), and an Ultimate the fixed " + m[1] + " alone." : "The page states no other gain for the move.")
+          + " ASSUMED: an attack is the turn move, or an Ultimate the fight plays with damage. A position that casts no Ultimate keeps no Energy.", "elation-attack-energy", "Energy");
         if (punchline === undefined) say(text, "not-played", NO_STAR, undefined, "Punchline");
         else say(text, "partial", "The listed " + punchline + " Punchline is gained after each attack of the character's own. ASSUMED: an attack is the turn move, or an Ultimate the fight plays with damage.", "elation-attack-punchline", "Punchline");
       } else if ((m = FORMS.skillRider.exec(text))) {
@@ -304,11 +334,18 @@ export function readElationPage(rows: readonly CwAbility[], stars: number, has: 
         named = true;
       } else if (FORMS.both.test(text) || FORMS.toBanger.test(text) || FORMS.toEnergy.test(text) || FORMS.cap.test(text)) {
         if (!has.ultimate) { say(text, "not-played", NO_ENERGY); continue; }
-        const c = conversion();
-        if ((m = FORMS.both.exec(text))) { c.toBanger = c.toEnergy = true; c.cap = c.capBack = Number(m[1]); say(text, "partial", "Energy the character gains gives as much Certified Banger, and Certified Banger gained gives as much Energy, each at most " + m[1] + " in one instance. What one gives is never turned back.", "elation-energy-banger"); }
+        const c = convert;
+        if ((m = FORMS.both.exec(text))) { c.toBanger = c.toEnergy = true; c.cap = Number(m[1]); say(text, "partial", "Energy the character gains gives as much Certified Banger, and Certified Banger gained gives as much Energy, each at most " + m[1] + " in one instance. What one gives is never turned back.", "elation-energy-banger"); }
         else if (FORMS.toBanger.test(text)) { c.toBanger = true; say(text, "partial", "Each gain of Energy the fight gives the character gives as much Certified Banger, which lasts like any other. The Energy is the fight's own, with its ASSUMED gains.", "elation-energy-banger"); }
         else if (FORMS.toEnergy.test(text)) { c.toEnergy = true; say(text, "partial", "Each gain of Certified Banger gives the character as much Energy. Certified Banger that came from Energy gives none back.", "elation-banger-energy"); }
-        else { m = FORMS.cap.exec(text)!; c.cap = Number(m[1]); say(text, "partial", "One gain of Energy gives at most the listed " + m[1] + " Certified Banger.", "elation-banger-cap"); }
+        else {
+          // The bound of a conversion. Whether it limits anything is known once every sentence is read (below).
+          m = FORMS.cap.exec(text)!;
+          c.cap = Number(m[1]);
+          const bound: ElationClaim = { text, status: "not-played", reason: NO_CONVERSION };
+          bounds.push(bound);
+          claims.push(bound);
+        }
       } else if (FORMS.gate.test(text)) {
         gated = true;
         gate = { text, status: "not-played", reason: "Nothing under this condition is played for this position, so it holds nothing back." };
@@ -316,20 +353,20 @@ export function readElationPage(rows: readonly CwAbility[], stars: number, has: 
       } else if (gated && (m = FORMS.gatedSkill.exec(text))) {
         const pct = pick(m[1], stars);
         if (pct === undefined) { say(text, "not-played", NO_STAR); continue; }
-        abilities.push({ kind: "gated-hit", on: "skill", hits: [{ pct, target: "one", count: 1 }], counts: "own" });
+        abilities.push({ kind: "gated-hit", on: "skill", hits: [{ pct, target: "attacked", count: 1 }], counts: "own" });
         under();
-        say(text, "partial", "Dealt with each turn move while the character holds Certified Banger, at the listed " + pct + "% and counting their own Certified Banger. " + MOMENT + " " + WEAKEST, "elation-gated-skill");
+        say(text, "partial", "Dealt with each turn move while the character holds Certified Banger, at the listed " + pct + "% and counting their own Certified Banger. " + MOMENT + " ASSUMED: it goes to " + ELATION_PAGE_ASSUMED.skillTarget + " (it is not moved to another enemy).", "elation-gated-skill");
       } else if (gated && (m = FORMS.gatedUlt.exec(text))) {
         const all = pick(m[1], stars), one = pick(m[2], stars);
         if (all === undefined || one === undefined) { say(text, "not-played", NO_STAR); continue; }
         if (!has.ultimate) { say(text, "not-played", NO_ULT); continue; }
-        rider = { kind: "gated-hit", on: "ultimate", hits: [{ pct: all, target: "all", count: 1 }, { pct: one, target: "one", count: 1 }], counts: "own" };
+        rider = { kind: "gated-hit", on: "ultimate", hits: [{ pct: all, target: "all", count: 1 }, { pct: one, target: "attacked", count: 1 }], counts: "own" };
         abilities.push(rider);
         under();
         say(text, "partial", "Dealt after each Ultimate while the character holds Certified Banger, at the listed " + all + "%. " + AREA, "elation-gated-ultimate", "to all enemies");
-        say(text, "partial", "Dealt after each Ultimate while the character holds Certified Banger, at the listed " + one + "%. " + WEAKEST + " The enemy the Ultimate attacked at random is not kept.", "elation-gated-ultimate", "randomly attacked");
+        say(text, "partial", "Dealt after each Ultimate while the character holds Certified Banger, at the listed " + one + "%. The fight keeps whom the Ultimate's random hits struck and draws no number for this. ASSUMED, because the page does not say whether each enemy struck at random takes it: it is dealt " + ELATION_PAGE_ASSUMED.ultimateTarget + ".", "elation-gated-ultimate", "randomly attacked");
       } else if (FORMS.floor.test(text)) {
-        if (rider?.on === "ultimate") { rider.floor = "max-energy"; say(text, "partial", "The Ultimate's Elation DMG counts the character's Certified Banger, or their Max Energy when that is more. ASSUMED: Max Energy is " + ELATION_PAGE_ASSUMED.maxEnergy + "; a larger number on the character's card is not read as an Energy cost.", "elation-max-energy"); }
+        if (rider?.on === "ultimate") { rider.floor = "max-energy"; say(text, "partial", "The Ultimate's Elation DMG counts the character's Certified Banger, or their Max Energy when that is more. ASSUMED: Max Energy is " + ELATION_PAGE_ASSUMED.maxEnergy + ", the number the character's card lists.", "elation-max-energy"); }
         else say(text, "not-played", has.ultimate ? "No Elation DMG of an Ultimate was read in this row for it to size." : NO_ULT);
       } else if (gated && (m = FORMS.gatedFollowUp.exec(text))) {
         const pct = pick(m[1], stars);
@@ -355,7 +392,16 @@ export function readElationPage(rows: readonly CwAbility[], stars: number, has: 
     }
   }
   if (skill.length) abilities.push({ kind: "elation-skill", hits: skill, banger: skillBanger });
-  if (convert) abilities.push(convert);
+  // A conversion needs a direction. A bound with none (an incomplete page) gives no ability, so it makes no kit and
+  // no Elation fight, and its sentence stays NOT PLAYED.
+  if (convert.toBanger || convert.toEnergy) {
+    abilities.push({ kind: "energy-banger", toBanger: convert.toBanger, toEnergy: convert.toEnergy, ...(convert.cap !== undefined && { cap: convert.cap }) });
+    const what = [convert.toBanger && "one gain of Energy gives at most the listed " + convert.cap + " Certified Banger", convert.toEnergy && "one gain of Certified Banger gives at most " + convert.cap + " Energy"].filter(Boolean).join(", and ");
+    for (const b of bounds) {
+      b.status = "partial"; b.claimId = "elation-banger-cap";
+      b.reason = what[0].toUpperCase() + what.slice(1) + "." + (convert.toEnergy ? " The page's sentence bounds the Certified Banger. That the same number bounds the Energy is ASSUMED from the unofficial page (hsr.nanoka.cc/currency/role/150502, 4.7.55: the two \"feed each other, at most 100 at a time\")." : "");
+    }
+  }
   const listed = skill.length > 0;
   for (const row of rows) for (const text of sentencesOf(row.effect)) if (FORMS.named.test(text))
     say(text, listed ? "partial" : "not-played", listed

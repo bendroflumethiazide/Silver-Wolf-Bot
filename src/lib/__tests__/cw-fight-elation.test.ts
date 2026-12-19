@@ -48,6 +48,8 @@ function bench(members: ElationAlly[], o: { bond?: AhaState | null; base?: numbe
     flat: !!o.flat, luckyCut: o.luckyCut ?? 0, smirk: o.smirk ?? 0,
     live: () => state.live,
     targets: () => state.targets,
+    // No kit of the table aims a hit at the enemy a move attacked (that is a page's ability: cw-elation-characters).
+    aimed: () => { throw new Error("no kit of the table asks whom a move attacked"); },
     attack(ally) {
       if (!state.live || !state.targets) return null;
       const attack = ++state.attacks;

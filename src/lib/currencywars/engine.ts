@@ -61,7 +61,7 @@
  * waves and worse against a boss, a DoT kit better against fast enemies, a counter kit better when enemies attack a lot.
  */
 import { damageFactor } from "./combat";
-import { ENERGY_ASSUMED } from "./fight/energy";
+import { ENERGY_ASSUMED, energyRoom } from "./fight/energy";
 import { LIGHT_RAIL, type Express } from "./fight/express";
 import { createElation, elationActors, elationUltCost, type ElationAlly, type ElationIn } from "./elation";
 import type { ElationPage } from "./fight/elationAbilities";
@@ -163,13 +163,18 @@ export interface Profile {
     notes?: string[] };
   /** "Acts at X% SPD" (1.6 = 160%). */
   spdMult?: number;
-  /** Energy per own action when the wiki says ("Skill regenerates 30 Energy"). */
+  /**
+   * Energy the page states for the turn move ("Skill regenerates 30 Energy"), in place of the generic gain per action.
+   * For a kit with a fixed gain per attack (`energyPerAttack`) or with Elation abilities of its page (`elation`) it is
+   * the move's: a turn on which the move is not used (nobody left to attack) gives none. For every other kit it is
+   * given with every turn, as in stage 1.
+   */
   energyPerAction?: number;
   /**
    * Energy after each attack of the character's own, when the page states a fixed gain per attack ("a fixed 10 Energy
    * after using an attack"): after the turn move, and after an Ultimate the fight plays with damage. With it the
-   * generic gain per action is not added: the page has said what the move gives. A gain per action the page states as
-   * well (`energyPerAction`) is still given.
+   * generic gain per action is not added: the page has said what the move gives. A gain the page states for the Skill
+   * as well (`energyPerAction`) is still given, with a turn move that is used.
    */
   energyPerAttack?: number;
   /** A listed zero has no known casting rule. Do not supply a stand-in Ultimate. */
@@ -379,6 +384,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     rng, flat: !!input.flat, luckyCut, smirk: affix.has("Malevolent Smirk") ? 10 : 0,
     live: () => !stop(),
     targets: () => alive().length > 0,
+    aimed: (i, move) => !!aimOf(allies[i], move),
     // One use of an Elation move: its hits share an attack id, and like any attack it ends "next attack" debuffs.
     attack(i) {
       const a = allies[i];
@@ -392,7 +398,10 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
           const pool = alive();
           if (stop() || !pool.length || !(amount > 0)) return 0;
           // ASSUMED (as in 2.0.1): a single hit goes to the weakest enemy; an "all enemies" hit is shared evenly.
-          const list = o.all ? pool : [pool.reduce((lo, e) => (e.hp < lo.hp ? e : lo), pool[0])];
+          // A hit for the enemy the ally's own move attacked (`aim`) goes to that enemy and to nobody else.
+          const one = o.aim ? aimOf(a, o.aim) : pool.reduce((lo, e) => (e.hp < lo.hp ? e : lo), pool[0]);
+          if (!o.all && !one) return 0;
+          const list = o.all ? pool : [one!];
           let n = 0;
           for (const e of list) { n += strike(a, e, amount / list.length, tag, { lucky: !!o.lucky, text: e === list[0] ? o.text : undefined, raw: o.raw }); reached.add(e); }
           return n;
@@ -688,6 +697,29 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
   /** The enemies the turn move or the Ultimate being played has hit, for an effect put on each enemy hit. */
   let struck: { by: A; set: Set<E> } | null = null;
   const reach = (a: A, e: E, path: DamagePath) => { if (struck && struck.by === a && (path === "turn" || path === "ultimate")) struck.set.add(e); };
+  /**
+   * Whom an ally's last turn move and last Ultimate attacked: the enemy the move was aimed at, and each enemy one of
+   * its "random" hits struck, in the order they were struck. Kept for Elation DMG a page gives "to the attacked enemy
+   * target" of a Skill or "to the enemy target randomly attacked by the Ultimate" (elation.ts): the target is the one
+   * the move really had, and no number is drawn for it. `allyTurn` starts a new record before each of the two moves.
+   */
+  const aims = new Map<string, { main?: E; random: E[] }>();
+  const aimKey = (a: A, path: DamagePath) => `${a.id}:${path}`;
+  const aimNew = (a: A, path: "turn" | "ultimate") => { aims.set(aimKey(a, path), { random: [] }); };
+  /**
+   * The enemy an Elation hit for "the attacked target" reaches (ASSUMED, ELATION_PAGE_ASSUMED.skillTarget and
+   * .ultimateTarget). A turn move: the enemy it was aimed at. An Ultimate: the last enemy one of its random hits
+   * struck that still stands, or, when it had no random hit, the enemy it was aimed at. Undefined when that enemy is
+   * down or gone with its wave: the hit is not moved to another enemy.
+   */
+  const aimOf = (a: A, move: "skill" | "ultimate"): E | undefined => {
+    const rec = aims.get(aimKey(a, move === "skill" ? "turn" : "ultimate"));
+    if (!rec) return undefined;
+    const pool = alive();
+    const stands = (e: E | undefined): e is E => !!e && e.hp > 0 && pool.includes(e);
+    if (move === "ultimate" && rec.random.length) { for (let k = rec.random.length - 1; k >= 0; k--) if (stands(rec.random[k])) return rec.random[k]; return undefined; }
+    return stands(rec.main) ? rec.main : undefined;
+  };
   /** Plays a turn move or an Ultimate, then puts the owner's "on hit" effects on the enemies it hit that still stand. */
   const withHits = (a: A, play: () => void) => {
     if (!team.listens(a.id, "hit")) { play(); return; }
@@ -713,6 +745,9 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     const label = LABEL[path];
     const power = a.f.hit * mult * (1 + a.ramp);
     const list = aoe ? pool : [by.main && by.main.hp > 0 && pool.includes(by.main) ? by.main : weakest(pool)];
+    // The enemy a single-target move was aimed at (`aims`). A move on every enemy is aimed at none.
+    const aim = aims.get(aimKey(a, path));
+    if (aim && !aoe) aim.main = list[0];
     for (const e of list) {
       const want = aoe ? power * X.aoeShare : power;
       strike(a, e, want, tag, { direct: true, text: label && e === list[0] ? `${a.f.name}: ${label}` : undefined });
@@ -778,6 +813,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     const linked = neighbours(first, main);
     const touched = new Set<E>();
     let said = false, wide = false;
+    const aim = aims.get(aimKey(a, path));
     /** One hit of the list. False when nobody is left in the wave. */
     const land = (h: Hit) => {
       const now = alive();
@@ -788,6 +824,9 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       // "all", "split", "others" and "random" choose among the living at each hit, on purpose.
       const list = reached(h.target, { living: now, main, linked, draw: rng });
       if (h.target === "all" || h.target === "split") wide = true;
+      // Whom the move attacked (`aims`): the enemy a hit on one target was aimed at, and each enemy struck at random.
+      if (aim && h.target === "random") aim.random.push(...list);
+      else if (aim && (h.target === "one" || h.target === "adjacent" || h.target === "others")) aim.main = main;
       for (const e of list) {
         // "ATK × (0.3 × Break Effect + 300%)": the Break Effect part grows with the attacker's own.
         // A summon's hit the page sizes from Max HP follows the Max HP its owner has in this fight (SUMMONS_ASSUMED.hpDamage).
@@ -862,13 +901,15 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     }
   };
 
-  // The signal carries the Energy really stored: the simulator's cap (ENERGY_ASSUMED.max) can cut a gain, and whoever
+  // The signal carries the Energy really stored: the simulator's cap (fight/energy.ts energyRoom) can cut a gain, and whoever
   // reads "the Energy a character gains" (a page that turns it into Certified Banger, elation.ts) reads what was kept.
   const energize = (a: A, n: number) => {
     if (!a.ultCost) return;
-    const whole = a.energy + n <= X.energy.max;
-    const got = whole ? n : Math.max(0, X.energy.max - a.energy);
-    a.energy = whole ? a.energy + n : X.energy.max;
+    // The cap is the simulator's, or the Ultimate's own cost when a card lists more (fight/energy.ts energyRoom).
+    const room = energyRoom(a.ultCost);
+    const whole = a.energy + n <= room;
+    const got = whole ? n : Math.max(0, room - a.energy);
+    a.energy = whole ? a.energy + n : room;
     ab.signal({ event: "resource", to: a.id, amount: got, what: "Energy" });
   };
   // What a kit counts during the fight (fight/summons.ts). A resource ("Memoria") is held by a character; a summon's
@@ -934,6 +975,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       // What the Ultimate applies is on before its hits; what its hits inflict, after them (TEAM_ASSUMED.order).
       fireTeam(a, { on: "ultimate" });
       // Without `p.ult` this is the Elation stand-in: the Ultimate is cast for what the Elation kit does on it, and deals nothing itself.
+      aimNew(a, "ultimate");
       if (p.ult) withHits(a, () => ab.emit({ on: "ultimate", actor: a.id }));
       // A Whistle follows even a non-damaging cast and leaves the train's clock alone.
       // ASSUMED tie order: resolve it first so a Follow-Up ATK cannot take its target away.
@@ -956,6 +998,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       // character's own Skill or Basic ATK and what Elation gives for the move, then squadmates' reactive Follow-Up
       // ATKs, which count the attack that was made, and Elation's share of that.
       fireTeam(a, { on: "turn-move" });
+      aimNew(a, "turn");
       withHits(a, () => ab.emit({ on: "own-turn", actor: a.id }));
       ab.emit({ on: "own-move", actor: a.id });
       ab.emit({ on: "ally-attack", actor: a.id });
@@ -966,10 +1009,18 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     // Won: no heal, shield or anything else follows the last kill.
     if (stop()) return;
     if (p.ramp) a.ramp = Math.min(p.ramp.max, a.ramp + p.ramp.per);
-    // Energy for the turn. A page that states a fixed gain per attack has said what the move gives: that gain when the
-    // move was used, with a gain per action the page states as well, and never the generic gain on top (stage 2,
-    // defect 5: Trailblazer (Elation)'s fixed 10 Energy). Every other kit: its page's gain per action, or the generic one.
-    if (p.energyPerAttack !== undefined) { if (moved && p.energyPerAttack) energize(a, p.energyPerAttack); if (p.energyPerAction) energize(a, p.energyPerAction); }
+    // Energy for the turn. A page that states a fixed gain per attack has said what the move gives: that gain, with the
+    // gain the page states for the Skill as well ("Skill regenerates 30 Energy"), and never the generic gain on top
+    // (stage 2, defect 5: Trailblazer (Elation)'s fixed 10 Energy). Both are the move's: a turn on which the move was
+    // not used (the Ultimate cleared the wave and the next has not arrived) gives neither. The first version of this
+    // task still gave the Skill's 30 for a Skill that was never used, which brought the next Ultimate forward.
+    // The same holds for the Skill's stated Energy of a kit with Elation abilities of its page (Evanescia Off-Field):
+    // that Energy becomes Certified Banger, so an unused Skill must not give it.
+    // Every other kit is as stage 1 left it: its page's gain, or the generic one, with every turn (ASSUMED, per
+    // action: fight/energy.ts). Whether a Skill's stated Energy should need the Skill there too is the same question;
+    // it is not changed here, because fights outside this task (an Astral Express test among them) are played with it.
+    const stated = p.energyPerAttack !== undefined || (p.energyPerAction !== undefined && !!p.elation?.abilities.length);
+    if (stated) { if (moved) { if (p.energyPerAttack) energize(a, p.energyPerAttack); if (p.energyPerAction) energize(a, p.energyPerAction); } }
     else energize(a, p.energyPerAction ?? X.energy.perAction);
     // Energy for allies, a heal, the shield of every third action, an advance: in that order (as in stage 1).
     ab.emit({ on: "turn-end", actor: a.id });

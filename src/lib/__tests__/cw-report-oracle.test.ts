@@ -637,18 +637,27 @@ interface PageFacts {
   moveBanger?: number; skillBanger?: number;
   /** Elation DMG the turn move adds: whose Certified Banger it counts. And whether the Ultimate and the Follow-Up ATK add some. */
   gated?: "own" | "highest"; gatedUlt?: true; gatedFollowUp?: true;
+  /**
+   * The Skill's Elation DMG is one hit for the enemy the Skill attacked (`skillAimed`). The Ultimate's Elation DMG has
+   * a second amount for the enemy the Ultimate attacked (`ultAimed`): `random` is how many hits at random that
+   * Ultimate ends with (its hits after the one on every enemy), 0 for an Ultimate aimed at one enemy.
+   */
+  skillAimed?: true; ultAimed?: { random: number };
   forced?: { banger: number; fixed: number; to: string };
   /**
    * Energy: the cost of the Ultimate; what an attack gives when the page states a fixed gain (`perAttack`, for the turn
    * move and the Ultimate); what a turn gives otherwise (`perTurn`: the generic 30, ASSUMED, for a page that states
-   * none); and whether Energy and Certified Banger give each other (at most `swap` at a time).
+   * none); what an enemy's hit on the holder gives (`perHit`: the generic 10, ASSUMED); and whether Energy and
+   * Certified Banger give each other (at most `swap` at a time).
    */
-  energy?: { cost: number; perAttack?: number; perTurn?: number; swap?: number };
+  energy?: { cost: number; perAttack?: number; perTurn?: number; perHit?: number; swap?: number };
 }
+/** Evanescia's page in the fixture, Off-Field: her card lists 480 Energy; her Ultimate hits every enemy, then three at random. */
+const EVANESCIA_OFF: PageFacts = { skill: 4, skillBanger: 5, gated: "own", skillAimed: true, gatedUlt: true, ultAimed: { random: 3 }, gatedFollowUp: true, energy: { cost: 480, perTurn: 30, perHit: 10, swap: 100 } };
 const ELATION_FIGHTS: Record<string, { start: string[]; order: string[]; pages: Record<string, PageFacts> }> = {
   "s2-elation-trailblazer-on-field": { start: ["Trailblazer (Elation)", "Evanescia"], order: ["Evanescia: Elation Skill"], pages: {
     "Trailblazer (Elation)": { attack: 3, gated: "highest" },
-    Evanescia: { skill: 4, skillBanger: 5, gated: "own", gatedUlt: true, gatedFollowUp: true, energy: { cost: 100, perTurn: 30, swap: 100 } },
+    Evanescia: EVANESCIA_OFF,
   } },
   "s2-elation-forced-skill": { start: ["Sparxie", "Trailblazer (Elation)"], order: ["Trailblazer (Elation): Elation Skill", "Sparxie: Elation Skill"], pages: {
     "Trailblazer (Elation)": { attack: 3, ult: 5, moveBanger: 15, gated: "highest", forced: { banger: 20, fixed: 20, to: "Sparxie" }, energy: { cost: 100, perAttack: 10 } },
@@ -656,15 +665,18 @@ const ELATION_FIGHTS: Record<string, { start: string[]; order: string[]; pages: 
   "s2-elation-forced-skill-designation": { start: ["Sparxie", "Silver Wolf LV.999", "Trailblazer (Elation)"], order: ["Trailblazer (Elation): Elation Skill", "Sparxie: Elation Skill", "Silver Wolf LV.999: Elation Skill"], pages: {
     "Trailblazer (Elation)": { attack: 3, ult: 5, moveBanger: 32, gated: "highest", forced: { banger: 20, fixed: 40, to: "Silver Wolf LV.999" }, energy: { cost: 100, perAttack: 10 } },
   } },
-  "s2-elation-evanescia-off-field": { start: ["Evanescia"], order: ["Evanescia: Elation Skill", "Aha: Interplay of Tragicomedy"], pages: {
-    Evanescia: { skill: 4, skillBanger: 5, gated: "own", gatedUlt: true, gatedFollowUp: true, energy: { cost: 100, perTurn: 30, swap: 100 } },
-  } },
-  "s2-elation-evanescia-on-field": { start: ["Evanescia"], order: [], pages: { Evanescia: { gated: "own" } } },
+  "s2-elation-evanescia-off-field": { start: ["Evanescia"], order: ["Evanescia: Elation Skill", "Aha: Interplay of Tragicomedy"], pages: { Evanescia: EVANESCIA_OFF } },
+  // On-Field: the same 480 on her card, no Ultimate row (the typical Ultimate, aimed at one enemy), no Elation Skill,
+  // no Punchline for the Skill and no Master Fox numbers. The fight gives her 150 Energy of her own at the start.
+  "s2-elation-evanescia-on-field": { start: ["Evanescia"], order: [], pages: { Evanescia: { gated: "own", skillAimed: true, gatedUlt: true, ultAimed: { random: 0 }, energy: { cost: 480, perTurn: 30, perHit: 10, swap: 100 } } } },
 };
+/** Energy a fight's input gives a holder at the start, beside the half of the cost: restated from scenarios-stage2.ts. */
+const ENERGY_GIVEN: Record<string, Record<string, number>> = { "s2-elation-trailblazer-on-field": { Evanescia: 150 }, "s2-elation-evanescia-off-field": { Evanescia: 200 }, "s2-elation-evanescia-on-field": { Evanescia: 150 } };
 /**
  * The rules, restated. A character who takes part in Aha Instants starts with 20 Certified Banger; a grant of
  * Certified Banger counts for the 2 turn moves of its holder after the one it was given in or after; an Ultimate's
- * Energy starts at half its cost, and the simulator keeps at most 400 Energy.
+ * Energy starts at half its cost, and a character keeps at most 400 Energy, or the cost of their own Ultimate when
+ * that is more (Evanescia's 480).
  */
 const BANGER = { start: 20, moves: 2 }, ENERGY_AT_START = 0.5, ENERGY_KEPT = 400;
 
@@ -693,17 +705,39 @@ function checkElationPages(label: string, tl: Timeline, facts: (typeof ELATION_F
   const movesOf = (id: string) => moves.get(id) ?? 0;
   /** Certified Banger held. During the holder's own turn move the grants given in or after the move two before it still count. */
   const held = (id: string, moving: boolean) => (grants.get(id) ?? []).filter((g) => g.at >= movesOf(id) - (moving ? BANGER.moves : BANGER.moves - 1)).reduce((n, g) => n + g.points, 0);
-  const store = (id: string, n: number) => { const had = energy.get(id)!; const got = Math.min(n, ENERGY_KEPT - had); energy.set(id, had + got); return got; };
+  const room = (id: string) => Math.max(ENERGY_KEPT, pages.get(id)!.energy!.cost) - energy.get(id)!;
+  const store = (id: string, n: number) => { const had = energy.get(id)!; const got = Math.max(0, Math.min(n, room(id))); energy.set(id, had + got); return got; };
+  /** Energy a holder of a page that swaps was given and that has not been turned into Certified Banger yet: one note each, in order. */
+  const owed = new Map<string, number[]>();
+  /** An Energy gain of the fight's own for a page that swaps. One that finds no room is not kept and has no note. */
+  const owe = (id: string, n: number | undefined) => { if (n && pages.get(id)?.energy?.swap && room(id) > 0) owed.set(id, [...(owed.get(id) ?? []), n]); };
+  /** The enemy a holder's turn move was aimed at, and the enemies their last Ultimate hit (`all`: how many stood when it was cast). */
+  const turnTarget = new Map<string, string>(), ults = new Map<string, { all: number; hits: string[] }>();
   /** A grant. Certified Banger that did not come from Energy gives a page that swaps them as much Energy. */
   const grant = (id: string, points: number, fromEnergy = false) => {
     grants.set(id, [...(grants.get(id) ?? []), { points, at: movesOf(id) }]);
     const swap = pages.get(id)?.energy?.swap;
     if (swap && !fromEnergy) store(id, Math.min(points, swap));
   };
-  for (const [id, f] of pages) if (f.energy) energy.set(id, f.energy.cost * ENERGY_AT_START);
+  for (const [id, f] of pages) if (f.energy) energy.set(id, f.energy.cost * ENERGY_AT_START + (ENERGY_GIVEN[label]?.[nameOf(id)] ?? 0));
   let wave = 1, p: number | null = null;
   const down = new Set<string>();
-  const standing = () => tl.units.filter((u) => u.side === "enemy" && (u.wave ?? 1) === wave && !down.has(u.id)).length;
+  const stands = (id: string | undefined) => tl.units.some((u) => u.id === id && u.side === "enemy" && (u.wave ?? 1) === wave && !down.has(u.id));
+  const standing = () => tl.units.filter((u) => stands(u.id)).length;
+  /**
+   * The enemy the second amount of an Ultimate's Elation DMG is for: the last one a random hit of that Ultimate struck
+   * that still stands (its hits after the one on every enemy that stood at the cast), or the one enemy an Ultimate
+   * without random hits was aimed at. Nobody when none of them stands.
+   */
+  const aimedByUltimate = (id: string) => {
+    const u = ults.get(id), f = pages.get(id)!.ultAimed!;
+    if (!u) return undefined;
+    const picks = f.random ? u.hits.slice(u.all) : u.hits.slice(0, 1);
+    expect(picks.length, `${label}: ${nameOf(id)}'s Ultimate has at most ${f.random} hits at random`).toBeLessThanOrEqual(Math.max(1, f.random));
+    return [...picks].reverse().find(stands);
+  };
+  /** The Elation DMG of an Ultimate being read: its amount for all enemies (`all` hits), then the hit for the attacked enemy. */
+  let riding: { id: string; attack: number; all: number; seen: number; done: boolean } | null = null;
   const attacks = new Set<string>();
   /** What must come right after a move's own hits: the Elation DMG it adds, or nothing of the kind. */
   let due: { id: string; path: string; what: string; expect: boolean; seq: number } | null = null;
@@ -712,8 +746,12 @@ function checkElationPages(label: string, tl: Timeline, facts: (typeof ELATION_F
   let instant: string[] | null = null;
   const out = {
     gated: 0, closed: 0, withheld: 0, forced: 0, casts: 0, converted: 0, instants: 0,
-    /** The first hit of each forced Elation Skill, and of each Elation Skill a character without a page used in an Aha Instant, with the Punchline it counted. */
-    forcedFirst: [] as { unit: string; amount: number; punchline: number }[], instantFirst: [] as { unit: string; amount: number; punchline: number }[],
+    /** Hits for the enemy a move attacked: a Skill's, an Ultimate's second amount, and Ultimates whose second amount had nobody left to go to. */
+    aimedSkill: 0, aimedUlt: 0, unaimedUlt: 0,
+    /** Who took the second amount of each Ultimate's Elation DMG, and whom the fight's weakest standing enemy was then. */
+    aimed: [] as { to: string; random: string[] }[],
+    /** The first hit of each forced Elation Skill (and the Punchline the squad held then), and of each Elation Skill a character without a page used in an Aha Instant, with the Punchline it counted. */
+    forcedFirst: [] as { unit: string; amount: number; punchline: number; squad: number }[], instantFirst: [] as { unit: string; amount: number; punchline: number }[],
   };
   const GATED = /Elation DMG with the (Skill|Ultimate|Follow-Up ATK) \((\d+) Certified Banger counted\)/;
   for (const e of tl.events) {
@@ -726,11 +764,29 @@ function checkElationPages(label: string, tl: Timeline, facts: (typeof ELATION_F
       const own = (e.kind === "hit" && from === due.id && (e.effect === `${due.id}:${due.path}` || e.effect === `${due.id}:break`)) || e.kind === "break" || e.kind === "kill" || e.kind === "phase";
       if (!own) {
         const added = !!gatedHit && from === due.id && gatedHit[1] === due.what;
-        const open = due.expect && standing() > 0;
+        // A Skill's Elation DMG for the enemy the Skill attacked needs that enemy standing: it is not moved to another.
+        const open = due.expect && (due.what === "Skill" && pages.get(due.id)?.skillAimed ? stands(turnTarget.get(due.id)) : standing() > 0);
         expect(added, `${where}: ${nameOf(due.id)}'s ${due.what} ${open ? "adds no Elation DMG while its owner holds Certified Banger" : "adds Elation DMG it has no Certified Banger or no target for"}`).toBe(open);
         if (!due.expect) out.closed++;
         else if (!added) out.withheld++;
         due = null;
+      }
+    }
+    // ---- the Elation DMG of an Ultimate: after its amount for all enemies, one hit for the enemy the Ultimate attacked
+    if (riding) {
+      if (e.kind === "hit" && from === riding.id && e.attack === riding.attack) {
+        riding.seen++;
+        if (riding.seen > riding.all) {
+          const want = aimedByUltimate(riding.id);
+          expect(riding.done, `${where}: a second hit for the enemy the Ultimate attacked`).toBe(false);
+          expect(want, `${where}: ${nameOf(riding.id)}'s Ultimate adds Elation DMG for an attacked enemy when none it attacked still stands`).toBeDefined();
+          expect(e.to, `${where}: the second amount of ${nameOf(riding.id)}'s Ultimate goes to ${nameOf(want)}, the enemy the Ultimate attacked, and not to ${nameOf(e.to)}`).toBe(want);
+          riding.done = true; out.aimedUlt++;
+          out.aimed.push({ to: e.to!, random: ults.get(riding.id)!.hits.slice(ults.get(riding.id)!.all) });
+        }
+      } else if (e.kind !== "break" && e.kind !== "kill" && e.kind !== "phase") {
+        if (!riding.done) { const want = aimedByUltimate(riding.id); expect(want, `${where}: the second amount of ${nameOf(riding.id)}'s Ultimate was not dealt while ${nameOf(want)}, whom the Ultimate attacked, still stands`).toBeUndefined(); out.unaimedUlt++; }
+        riding = null;
       }
     }
     // ---- an Ultimate's forced Elation Skill: the grant, then at once one Skill of that ally, one attack
@@ -740,7 +796,7 @@ function checkElationPages(label: string, tl: Timeline, facts: (typeof ELATION_F
       forcedBy = open ? { unit: force.to } : null;
       const fixed = force.fixed;
       force = null;
-      if (forcedBy) { out.forced++; out.forcedFirst.push({ unit: name, amount: 0, punchline: fixed }); continue; }
+      if (forcedBy) { out.forced++; out.forcedFirst.push({ unit: name, amount: 0, punchline: fixed, squad: p! }); continue; }
     } else if (e.kind === "elation" && /forced by an Ultimate/.test(e.text ?? "") && !forcedBy) expect.fail(`${where}: an Elation Skill is forced with no Ultimate's grant before it`);
     if (forcedBy) {
       if (e.kind === "hit" && from === forcedBy.unit && e.effect === `${forcedBy.unit}:elation`) {
@@ -810,7 +866,10 @@ function checkElationPages(label: string, tl: Timeline, facts: (typeof ELATION_F
       } else if (swapped) {
         const id = idOf(swapped[1]), f = pages.get(id)?.energy;
         expect(f?.swap, `${where}: ${swapped[1]}'s page turns no Energy into Certified Banger`).toBeDefined();
-        const got = store(id, f!.perTurn!);
+        // One note for each gain the fight gave her: her turn's Energy, or the Energy of an enemy's hit on her.
+        const due = owed.get(id)?.shift();
+        expect(due, `${where}: Certified Banger from Energy that no turn and no hit taken gave ${swapped[1]}`).toBeDefined();
+        const got = store(id, due!);
         expect([Number(swapped[3]), Number(swapped[2])], `${where}: the Energy of the turn that was kept, and as much Certified Banger (at most ${f!.swap})`).toEqual([got, Math.min(got, f!.swap!)]);
         grant(id, Number(swapped[2]), true);
         count(id, "swap"); out.converted++;
@@ -830,10 +889,14 @@ function checkElationPages(label: string, tl: Timeline, facts: (typeof ELATION_F
       if (page.energy.perAttack) store(from, page.energy.perAttack);
       expect(counted(from, "cast"), `${where}: two Ultimates in one turn`).toBe(counted(from, "cast:turn"));
       count(from, "cast"); out.casts++;
+      ults.set(from, { all: standing(), hits: [] });
       if (page.gatedUlt && held(from, false) > 0 && standing() > 0) count(from, "ult:due");
       continue;
     }
     if (e.kind !== "hit") continue;
+    // ---- whom an Ultimate hits, in order; and the Energy of an enemy's hit on a holder whose page swaps it
+    if (page?.ultAimed && e.effect === `${from}:ultimate`) ults.get(from)?.hits.push(e.to!);
+    if (e.to && pages.get(e.to)?.energy && tl.units.some((u) => u.id === from && u.side === "enemy") && e.effect === `${from}:enemy`) { if (pages.get(e.to)!.energy!.swap) owe(e.to, pages.get(e.to)!.energy!.perHit); else store(e.to, pages.get(e.to)!.energy!.perHit ?? 0); }
     // ---- a turn move: the count of its owner's moves, and for a page's holder the Energy and the gate
     if (allies.some((u) => u.id === from) && e.effect === `${from}:turn` && !attacks.has(`${from}|${e.attack}`)) {
       attacks.add(`${from}|${e.attack}`);
@@ -843,7 +906,10 @@ function checkElationPages(label: string, tl: Timeline, facts: (typeof ELATION_F
         if (counted(from, "cast") > counted(from, "cast:turn")) count(from, "cast:turn");
         else expect(energy.get(from)!, `${where}: ${nameOf(from)} has ${energy.get(from)} Energy of ${page.energy.cost} and casts no Ultimate`).toBeLessThan(page.energy.cost);
         if (page.energy.perAttack) store(from, page.energy.perAttack);
+        // The turn's own Energy comes at the end of the turn, with its note for a page that swaps it.
+        owe(from, page.energy.perTurn);
       }
+      turnTarget.set(from, e.to!);
       if (page?.gatedUlt) expect(counted(from, "ult:due"), `${where}: an Ultimate cast while holding Certified Banger added no Elation DMG`).toBe(0);
       if (page?.gated) due = { id: from, path: "turn", what: "Skill", expect: held(from, true) > 0, seq: e.seq! };
     }
@@ -864,6 +930,9 @@ function checkElationPages(label: string, tl: Timeline, facts: (typeof ELATION_F
       const expected = what === "Ultimate" ? Math.max(mine, page!.energy!.cost) : what === "Skill" && page!.gated === "highest" ? most : mine;
       expect(Number(gatedHit[2]), `${where}: the Certified Banger ${nameOf(from)}'s ${what} counts (their own ${mine}, the most in the squad ${most})`).toBe(expected);
       if (what === "Ultimate") { expect(counted(from, "ult:due"), `${where}: Elation DMG of an Ultimate that was not cast, or twice for one`).toBe(1); count(from, "ult:due", -1); }
+      // Whom it is for. A Skill's: the one enemy the Skill attacked. An Ultimate's: every enemy, then the one it attacked.
+      if (what === "Skill" && page!.skillAimed) { expect(e.to, `${where}: ${nameOf(from)}'s Skill adds Elation DMG for ${nameOf(turnTarget.get(from))}, the enemy the Skill attacked, and not for ${nameOf(e.to)}`).toBe(turnTarget.get(from)); out.aimedSkill++; }
+      if (what === "Ultimate" && page!.ultAimed) riding = { id: from, attack: e.attack!, all: standing(), seen: 1, done: false };
       out.gated++;
     }
     // The first hit of an Elation Skill a character without a page uses in an Aha Instant, for the comparison with a forced one.
@@ -882,7 +951,9 @@ function checkElationPages(label: string, tl: Timeline, facts: (typeof ELATION_F
     if (f.moveBanger !== undefined) expect(n("banger:move"), `${label}: ${name}'s Certified Banger for turn moves`).toBe(n("move"));
     if (f.skillBanger !== undefined) expect(n("banger:skill"), `${label}: ${name}'s Certified Banger for their own Elation Skill`).toBe(n("elation-skill"));
     if (f.forced) expect(n("forced"), `${label}: ${name}'s forced Elation Skills, one per Ultimate`).toBe(n("cast"));
-    if (f.energy?.swap) expect(n("swap"), `${label}: ${name}'s Energy became Certified Banger once per turn`).toBe(n("move"));
+    // Every gain of Energy the fight gave and kept became Certified Banger, once. (A gain of the last turn before the
+    // countdown ran out has no end of turn: its note may be missing, and nothing else may.)
+    if (f.energy?.swap) expect((owed.get(id) ?? []).length, `${label}: ${name}'s Energy gains left without their Certified Banger`).toBeLessThanOrEqual(1);
   }
   return out;
 }
@@ -1144,17 +1215,26 @@ describe("Counters against an independent reading of the events (stage 2)", () =
     expect(fights.filter((r) => r.fight.events.some((e) => e.kind === "punchline" || e.kind === "aha")).map((r) => r.name)).toEqual(Object.keys(ELATION_FIGHTS));
     const by: Record<string, ReturnType<typeof checkElationPages>> = {};
     for (const [name, facts] of Object.entries(ELATION_FIGHTS)) by[name] = checkElationPages(name, copy(name), facts);
-    const seen = (name: string) => { const { gated, closed, withheld, forced, casts, converted, instants } = by[name]; return { gated, closed, withheld, forced, casts, converted, instants }; };
-    // What the five fights hold. Elation DMG a move added 73 times; 12 turn moves of the fast On-Field Trailblazer
-    // added none because their own Certified Banger had run out (the squad's highest was not nothing then); once a
-    // move cleared the wave and left nobody to hit; 8 Ultimates were cast, 4 of them forcing an Elation Skill.
+    const seen = (name: string) => { const { gated, closed, withheld, forced, casts, converted, instants, aimedSkill, aimedUlt, unaimedUlt } = by[name]; return { gated, closed, withheld, forced, casts, converted, instants, aimedSkill, aimedUlt, unaimedUlt }; };
+    // What the five fights hold, as re-recorded with the second version of task 6 (docs/CURRENCY_WARS_STAGE2.md says
+    // why each changed). Elation DMG a move added 80 times; 4 turn moves of the fast On-Field Trailblazer added none
+    // because their own Certified Banger had run out (the squad's highest was not nothing then); 7 Ultimates were
+    // cast: 4 by the Trailblazer, each with its grant, 3 of them followed by a forced Elation Skill and one that had
+    // cleared the wave by none; 3 by Evanescia at the 480 Energy her card lists, one of them On-Field. Aha acts 7
+    // times in the Trailblazer's fights, at the SPD THEIR page-kit members give THEM (it was 3 or 4 at 80 SPD).
+    // On-Field Evanescia is attacked, and each hit taken gives Energy that becomes Certified Banger: 14 notes there.
     expect(Object.keys(by).map((k) => seen(k))).toEqual([
-      { gated: 26, closed: 12, withheld: 0, forced: 0, casts: 2, converted: 4, instants: 3 },
-      { gated: 20, closed: 0, withheld: 0, forced: 2, casts: 2, converted: 0, instants: 4 },
-      { gated: 15, closed: 0, withheld: 1, forced: 2, casts: 2, converted: 0, instants: 4 },
-      { gated: 8, closed: 0, withheld: 0, forced: 0, casts: 2, converted: 4, instants: 3 },
-      { gated: 4, closed: 0, withheld: 0, forced: 0, casts: 0, converted: 0, instants: 3 },
+      { gated: 33, closed: 4, withheld: 0, forced: 0, casts: 1, converted: 4, instants: 7, aimedSkill: 4, aimedUlt: 1, unaimedUlt: 0 },
+      { gated: 20, closed: 0, withheld: 0, forced: 2, casts: 2, converted: 0, instants: 7, aimedSkill: 0, aimedUlt: 0, unaimedUlt: 0 },
+      { gated: 15, closed: 0, withheld: 0, forced: 1, casts: 2, converted: 0, instants: 7, aimedSkill: 0, aimedUlt: 0, unaimedUlt: 0 },
+      { gated: 7, closed: 0, withheld: 0, forced: 0, casts: 1, converted: 4, instants: 4, aimedSkill: 4, aimedUlt: 1, unaimedUlt: 0 },
+      { gated: 5, closed: 0, withheld: 0, forced: 0, casts: 1, converted: 14, instants: 4, aimedSkill: 4, aimedUlt: 1, unaimedUlt: 0 },
     ]);
+    // Whom the second amount of each of Evanescia's Ultimates went to, read from the Ultimate's own hits: Off-Field
+    // the last enemy her three random hits struck, which in both fights is the second of the row and not the weakest
+    // standing enemy (the first, where the first version put it every time); On-Field the one enemy the typical
+    // Ultimate was aimed at.
+    expect(Object.keys(by).map((k) => by[k].aimed)).toEqual([[{ to: "e1", random: ["e2", "e1", "e1"] }], [], [], [{ to: "e1", random: ["e0", "e1", "e1"] }], [{ to: "e0", random: [] }]]);
     // The fixed Punchline of a forced Elation Skill, without any number of the fight's own: in the flat fight against
     // one wall Sparxie's first hit is the same hit in an Aha Instant and when an Ultimate forces her Skill, but for
     // the Punchline counted. The wiki's multiplier is 1 + 5P / (P + 240).
@@ -1166,10 +1246,15 @@ describe("Counters against an independent reading of the events (stage 2)", () =
       expect([f.unit, i.unit, f.punchline]).toEqual(["Sparxie", "Sparxie", 20]);
       expect(f.amount / i.amount, `forced with ${f.punchline} against an Instant with ${i.punchline}`).toBeCloseTo(mult(20) / mult(i.punchline), 9);
     }
-    // The squad's Punchline at those Instants was not 20, so the forced Skill did not simply count the squad's.
-    expect(flat.instantFirst.every((i) => i.punchline !== 20)).toBe(true);
-    // At 3 stars the page states 40, and the Skill is the ally's with the larger base.
-    expect(by["s2-elation-forced-skill-designation"].forcedFirst.map((f) => [f.unit, f.punchline])).toEqual([["Silver Wolf LV.999", 40], ["Silver Wolf LV.999", 40]]);
+    // The squad held 10 and 17 Punchline when the two Skills were forced, not 20: the forced Skill did not simply
+    // count the squad's. (The first version asked that no Instant of the fight count 20. With Aha at the SPD the
+    // page-kit members give, one of the seven Instants happens to; the other six count 8, 15, 16, 15, 11 and 11, so
+    // the comparison above is with other amounts of Punchline, and the squad's at the forced Skills is asked here.)
+    expect(flat.forcedFirst.map((f) => f.squad)).toEqual([10, 17]);
+    expect(flat.instantFirst.map((i) => i.punchline)).toEqual([8, 15, 16, 15, 11, 20, 11]);
+    // At 3 stars the page states 40, and the Skill is the ally's with the larger base. The first of the two Ultimates
+    // there clears the first wave: its grant is given and, with nobody standing, no Skill is used for it.
+    expect(by["s2-elation-forced-skill-designation"].forcedFirst.map((f) => [f.unit, f.punchline])).toEqual([["Silver Wolf LV.999", 40]]);
   });
 
   it("refuses an Elation record whose count, gate, cast, grant or forced Skill is not what the events before it give (defect 5)", () => {
@@ -1214,16 +1299,48 @@ describe("Counters against an independent reading of the events (stage 2)", () =
     const note = other.events.find((e) => e.kind === "banger" && / \(Ultimate\): \+20 Certified Banger → Sparxie\.$/.test(e.text ?? ""))!;
     note.text = note.text!.replace("+20", "+10");
     expect(() => read(forced, other)).toThrow(/the Certified Banger of the forced Elation Skill and who is given it/);
-    // Certified Banger from Energy twice for one turn (her next Elation DMG then counts 30 less than the ledger holds),
-    // and more than the Energy that was kept.
+    // Certified Banger from Energy twice for one turn (no second gain of Energy stands behind the second note), and
+    // more than the Energy that was kept.
     const again = copy(off);
     const swap = again.events.findIndex((e) => e.kind === "banger" && /Certified Banger from \d+ Energy\.$/.test(e.text ?? ""));
     again.events.splice(swap, 0, { ...again.events[swap] });
-    expect(() => read(off, renumber(again))).toThrow(/the Certified Banger Evanescia's Follow-Up ATK counts \(their own 100, the most in the squad 100\): expected 70 to be 100/);
+    expect(() => read(off, renumber(again))).toThrow(/Certified Banger from Energy that no turn and no hit taken gave Evanescia/);
     const fat = copy(off);
     const one = fat.events.find((e) => e.kind === "banger" && /Certified Banger from \d+ Energy\.$/.test(e.text ?? ""))!;
     one.text = one.text!.replace(/\+\d+ Certified Banger from/, "+60 Certified Banger from");
     expect(() => read(off, fat)).toThrow(/the Energy of the turn that was kept, and as much Certified Banger \(at most 100\)/);
+    // The second version of task 6. The second amount of her Ultimate on the weakest standing enemy, where the first
+    // version put it, instead of the enemy the Ultimate's last random hit struck; and left out while that enemy stands.
+    const eva = (tl: Timeline) => tl.units.find((u) => u.name === "Evanescia")!.id;
+    const second = (tl: Timeline) => { const hits = tl.events.filter((e) => e.kind === "hit" && e.from === eva(tl) && /Elation DMG with the Ultimate/.test(e.text ?? "")); return hits.filter((e) => e.attack === hits[0].attack).at(-1)!; };
+    const moved = copy(off);
+    expect(second(moved).to).toBe("e1");
+    second(moved).to = "e0";
+    expect(() => read(off, moved)).toThrow(/the second amount of Evanescia's Ultimate goes to .+, the enemy the Ultimate attacked, and not to /);
+    const dropped = copy(off);
+    dropped.events.splice(dropped.events.indexOf(second(dropped)), 1);
+    expect(() => read(off, renumber(dropped))).toThrow(/the second amount of Evanescia's Ultimate was not dealt while .+, whom the Ultimate attacked, still stands/);
+    // The same amount a second time, for the other enemy her random hits struck.
+    const both = copy(off);
+    both.events.splice(both.events.indexOf(second(both)) + 1, 0, { ...second(both), to: "e0" });
+    expect(() => read(off, renumber(both))).toThrow(/a second hit for the enemy the Ultimate attacked/);
+    // Her Skill's Elation DMG on another enemy than the one the Skill attacked.
+    const astray = copy(off);
+    const rider = astray.events.find((e) => e.kind === "hit" && e.from === eva(astray) && /Elation DMG with the Skill/.test(e.text ?? ""))!;
+    rider.to = astray.units.find((u) => u.side === "enemy" && u.id !== rider.to)!.id;
+    expect(() => read(off, astray)).toThrow(/Evanescia's Skill adds Elation DMG for .+, the enemy the Skill attacked, and not for /);
+    // On-Field her Ultimate costs the 480 Energy her card lists: a cast a turn early, with the 400 the first version
+    // held to be the most a cost can be, is not one the ledger allows.
+    const onField = "s2-elation-evanescia-on-field";
+    const soon = copy(onField);
+    const ult = soon.events.findIndex((e) => e.kind === "ultimate" && e.from === eva(soon));
+    const before = soon.events.map((e, i) => (e.kind === "hit" && e.effect === `${eva(soon)}:turn` && i < ult ? i : -1)).filter((i) => i >= 0);
+    soon.events.splice(before.at(-1)!, 0, { ...soon.events[ult], t: soon.events[before.at(-1)!].t });
+    expect(() => read(onField, renumber(soon))).toThrow(/Evanescia casts with \d+ Energy of 480/);
+    // Energy of hits she took whose notes are gone: her next Skill counts Certified Banger the ledger does not hold.
+    const kept = copy(onField);
+    for (let n = 0; n < 2; n++) kept.events.splice(kept.events.findLastIndex((e) => e.kind === "banger" && /Certified Banger from \d+ Energy\.$/.test(e.text ?? "")), 1);
+    expect(() => read(onField, renumber(kept))).toThrow(/the Certified Banger Evanescia's Skill counts \(their own \d+, the most in the squad \d+\)/);
     // The squad's Punchline used up by a forced Elation Skill.
     const used = copy(forced);
     const k = used.events.findIndex((e) => e.kind === "elation" && /forced by an Ultimate/.test(e.text ?? ""));

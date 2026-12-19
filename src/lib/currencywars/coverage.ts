@@ -219,7 +219,7 @@ function assess(c: Context): Assessment {
   if (/^Use (?:at|during|when)\b/i.test(text)) return { status: "description", reason: "Usage note for the following ability." };
   if (moves.energy !== undefined && text.includes("regenerates " + moves.energy + " Energy"))
     return partial("The listed gain applies per turn, without checking the actual move type.", "energy-action");
-  if (moves.spdMult && /acts at [\d%./]+ SPD/i.test(clause))
+  if (moves.spdMult && /(?:acts|takes action) at [\d%./]+ SPD/i.test(clause))
     return partial("The turn interval uses this speed with the ASSUMED base SPD.", "turn-speed");
 
   const hits = readHits(clause, stars).flatMap(r => r.hits);
