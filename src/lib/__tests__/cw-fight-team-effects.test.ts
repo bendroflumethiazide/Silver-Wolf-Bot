@@ -21,7 +21,7 @@ import { infoOf, resolveSquad, type SquadContext } from "../currencywars/fight/s
 import { createTeamEffects, describeTeamEffect, readTeamEffects, TEAM_ASSUMED, teamAmount, type TeamEffectDef } from "../currencywars/fight/teamEffects";
 import { heightOnly, KIT_ACTIONS, KIT_ASSUMED, kitEffect, teamReading } from "../currencywars/kits";
 import type { CwAbility, CwCharInfo } from "../currencywars/parse";
-import { profileFor, profileOf, profileSummary } from "../currencywars/profiles";
+import { profileFor, profileOf, profileSummary, shapePlayed, typicalMoves } from "../currencywars/profiles";
 import type { CwPack } from "../currencywars/sim";
 import { createRng } from "../warp/simulator";
 import { readPack } from "../../../scripts/cw-coverage-input";
@@ -1103,6 +1103,174 @@ describe("one set of sentence boundaries for the kit reader, the team effects an
     const anaxa = pack.info!.Anaxa;
     expect(profileOf(anaxa, "Anaxa", 1, "on", anaxa.cost).ramp).toBeUndefined();
     expect(kitEffect(anaxa, "Anaxa", 1, "on", anaxa.cost).lines.flatMap((l) => l.parts ?? []).filter((p) => p.effect === "fights as: stacks build up")).toEqual([]);
+  });
+});
+
+describe("a generic fallback the page's own numbered move replaces is in no fight, and the record does not claim it", () => {
+  // The kit reader gives a character a generic Follow-Up ATK, Counter, DoT or area attack from the words of a sentence
+  // (kits.ts KitShape), and profiles.ts drops that piece when the page gives the move its own numbers. Until stage 2's
+  // third review the record claimed every such sentence as an "ASSUMED kit approximation", whether the piece was still
+  // in the profile or not: a sentence about a point gained after an ally's Follow-Up ATK, and one about whom a
+  // Follow-Up ATK is aimed at next, read partly played beside a numbered Follow-Up ATK, though removing either changed
+  // no fight. All pages here are invented, in the sentence forms the readers know.
+  const POINT = 'After an on-field ally with "Marker" launches a Follow-Up ATK, Gambler gains 1 point of "Ante."';
+  const AIM = "If the target is defeated before the Follow-Up ATK is launched, the Follow-Up ATK is launched against a new enemy target.";
+  const NUMBERED = "After an on-field ally attacks, Gambler launches a Follow-Up ATK, dealing Ice DMG equal to 80%/100%/120% of Gambler's ATK to one random enemy.";
+  const TICK = "Each time the Zone's Wind DoT is triggered, Venom regenerates 1 Energy.";
+  const pages: Record<string, CwCharInfo> = {
+    // A Follow-Up ATK with the page's own numbers, and two sentences that only name a Follow-Up ATK.
+    Gambler: page("off", [row("Stacked Deck", "Talent", `${NUMBERED} ${AIM}`), row("Side Bet", "Talent", POINT)], 4),
+    // The same point sentence on a page that gives no Follow-Up ATK its numbers: the generic one is what the fight has.
+    Onlooker: page("off", [row("Jab", "Skill", "Deals Ice DMG equal to 100%/120%/140% of Onlooker's ATK to one designated enemy."), row("Side Bet", "Talent", POINT.replace("Gambler", "Onlooker"))], 4),
+    // A DoT with the page's own numbers, and a sentence that only names a DoT.
+    Venom: page("on", [row("Sting", "Skill", "Deals Wind DMG equal to 100%/120%/140% of Venom's ATK to one designated enemy."), row("Miasma", "Talent", `At the start of each turn, enemies with Wind Shear take Wind DoT equal to 50%/60%/70% of Venom's ATK, lasting for 2 turn(s). ${TICK}`)], 2),
+    // An Ultimate with listed hits on all enemies, in a sentence that also heals: the heal is the kit's, the area is the hits'.
+    Blaze: page("on", [row("Flare", "Ultimate", "Deals Fire DMG equal to 200%/250%/300% of Blaze's ATK to all enemies, and restores HP for all on-field allies equal to 4% of Blaze's Max HP.")], 3),
+    // A note about the character's own stat beside a stat for the squad.
+    Cantor: page("on", [row("Hymn", "Skill", 'The "Chosen" have their SPD increased by 20%/26%/32%, and when the "Chosen" exists, the ally squad\'s CRIT DMG increased by an amount equal to 24%/30%/36%.')], 2),
+  };
+  const packOf = (info: Record<string, CwCharInfo>): CwPack => ({ ...STAGE2_PACK, characters: Object.keys(info).map((name) => ({ name, cost: info[name].cost })), info });
+  const without = (info: CwCharInfo, sentence: string): CwCharInfo => ({ ...info, abilities: info.abilities!.map((g) => ({ ...g, list: g.list.map((r) => ({ ...r, effect: r.effect.split(sentence).join(" ").replace(/\s+/g, " ").trim() })) })) });
+  const claims = (pack: CwPack, owner: string) => coverageOf(pack).sentences.filter((x) => x.owner === owner).map((x) => [x.status, x.effects.map((e) => [e.status, e.claimId, e.reason])]);
+  const FOLLOW_UP_DROPPED = "Recognised by the kit reader and not played: fights as: Follow-Up ATK (a generic fallback the fight does not use: the Follow-Up ATK the page gives numbers for is the one played, with its own trigger).";
+  /**
+   * The review's own check, for a whole pack: take a sentence the record claims as a kit approximation out of its
+   * page, and what the fight is assembled from (the profile with the pack's typical moves, and the kit's squad stats)
+   * must differ. One case is allowed: a piece the finished profile still has and another sentence of the same kit
+   * sets as well (a kit has one "heals the squad", however many of its sentences heal). Returns the sentences that
+   * are claimed and change nothing.
+   */
+  const claimedForNothing = (pack: CwPack, stars = 1) => {
+    const typ = typicalMoves(pack);
+    const bad: string[] = [];
+    let checked = 0;
+    for (const ch of coverageOf(pack, stars).characters) for (const v of ch.views) {
+      const info = infoOf(pack, v.owner)!;
+      const inputs = (i: CwCharInfo) => JSON.stringify([profileOf(i, v.owner, stars, v.place, v.cost, typ), kitEffect(i, v.owner, stars, v.place, v.cost).squad]);
+      const whole = inputs(info), k = kitEffect(info, v.owner, stars, v.place, v.cost), profile = profileOf(info, v.owner, stars, v.place, v.cost, typ);
+      for (const x of v.sentences) {
+        if (!x.effects.some((e) => e.claimId === "kit-approximation")) continue;
+        checked++;
+        const cut: CwCharInfo = { ...info, abilities: info.abilities!.map((g) => ({ ...g, list: g.list.map((r) => (r.name === x.ability ? { ...r, effect: r.effect.split(x.text).join(" ").replace(/\s+/g, " ").trim() } : r)) })) };
+        if (inputs(cut) !== whole) continue;
+        const line = k.lines.find((l) => l.ability === x.ability && l.text === x.text);
+        const shared = (line?.parts ?? []).some((part) => part.reach === "profile" && !!part.shape && shapePlayed(profile, part.shape) && k.lines.some((l) => l !== line && l.parts?.some((q) => q.shape === part.shape)));
+        if (!shared) bad.push(`${x.id}: ${x.effects.map((e) => e.reason).join(" | ")}`);
+      }
+    }
+    return { bad, checked };
+  };
+
+  it("a sentence that only names a Follow-Up ATK is NOT PLAYED beside a numbered one: with or without it the fight is the same", () => {
+    const pack = packOf(pages), typ = typicalMoves(pack), info = pages.Gambler;
+    // The kit reader makes the generic piece of all three sentences; the finished profile has the numbered one only.
+    const k = kitEffect(info, "Gambler", 1, "off", 4);
+    expect(k.lines.map((l) => l.parts)).toEqual([0, 1, 2].map(() => [{ effect: "fights as: Follow-Up ATK", reach: "profile", shape: "followUp" }]));
+    expect(k.profile.followUp).toEqual(KIT_ACTIONS.followUp);
+    const profile = profileOf(info, "Gambler", 1, "off", 4, typ);
+    expect([profile.followUp, profile.moves?.followUp?.hits.map((h) => h.raw), shapePlayed(profile, "followUp")]).toEqual([undefined, [0.8], false]);
+    // The record: the numbered sentence is the Follow-Up ATK that is played; the two others are NOT PLAYED, with the reason.
+    expect(claims(pack, "Gambler")).toEqual([
+      ["partial", [["partial", "follow-up", "Only the selected follow-up runs, with an estimated trigger unless explicitly specified."]]],
+      ["not-played", [["not-played", undefined, FOLLOW_UP_DROPPED]]],
+      ["not-played", [["not-played", undefined, FOLLOW_UP_DROPPED]]],
+    ]);
+    // Taken out of the page one at a time and both together: the same profile, the same squad stats, the same fight.
+    const fight = (i: CwCharInfo) => play(flat([plain("Striker", 100, 0), fa("Gambler", 50, 0, { cost: 4, stars: 1, place: "off", maxHp: 1e9, brk: -1, profile: profileOf(i, "Gambler", 1, "off", 4, typ) })], [dummy("Main")], 630));
+    const whole = fight(info);
+    for (const cut of [without(info, POINT), without(info, AIM), without(without(info, POINT), AIM)]) {
+      expect(JSON.stringify(cut)).not.toBe(JSON.stringify(info));
+      expect(profileOf(cut, "Gambler", 1, "off", 4, typ)).toEqual(profile);
+      expect(kitEffect(cut, "Gambler", 1, "off", 4).squad).toEqual(k.squad);
+      expect(fight(cut).events).toEqual(whole.events);
+    }
+    // What the fight has is the numbered Follow-Up ATK, 80% of 50, after every second attack of the ally: nothing at
+    // the generic 80% after every third.
+    expect(hits(whole, "a1", "e0", "a1:follow-up")).toEqual([[200, 40], [400, 40], [600, 40]]);
+    // Without the numbered sentence the two others are all the page has, and then the generic piece is the fight's.
+    const bare = without(info, NUMBERED);
+    expect(profileOf(bare, "Gambler", 1, "off", 4, typ).followUp).toEqual(KIT_ACTIONS.followUp);
+  });
+
+  it("the same sentence on a page with no numbered Follow-Up ATK is the kit's ASSUMED approximation, and the fight has it", () => {
+    const pack = packOf(pages), typ = typicalMoves(pack), info = pages.Onlooker;
+    const profile = profileOf(info, "Onlooker", 1, "off", 4, typ);
+    expect([profile.followUp, profile.moves?.followUp, shapePlayed(profile, "followUp")]).toEqual([KIT_ACTIONS.followUp, undefined, true]);
+    expect(claims(pack, "Onlooker")).toEqual([
+      ["played", [["played", "turn-one-atk", "One turn hit at the listed ATK multiplier per selected target."]]],
+      ["partial", [["partial", "kit-approximation", "ASSUMED kit approximation · fights as: Follow-Up ATK"]]],
+    ]);
+    const fight = (i: CwCharInfo) => play(flat([plain("Striker", 100, 0), fa("Onlooker", 50, 0, { cost: 4, stars: 1, place: "off", maxHp: 1e9, brk: -1, profile: profileOf(i, "Onlooker", 1, "off", 4, typ) })], [dummy("Main")], 630));
+    // The generic Follow-Up ATK: 80% of 50 after every third attack of the ally. Without the sentence there is none.
+    expect(hits(fight(info), "a1", "e0", "a1:follow-up")).toEqual([[300, 40], [600, 40]]);
+    const cut = without(info, pages.Onlooker.abilities![0].list[1].effect);
+    expect(profileOf(cut, "Onlooker", 1, "off", 4, typ).followUp).toBeUndefined();
+    expect(hits(fight(cut), "a1", "e0", "a1:follow-up")).toEqual([]);
+  });
+
+  it("a DoT and an Ultimate with listed numbers: the sentence that only names the DoT is NOT PLAYED, and the area is the hits'", () => {
+    const pack = packOf(pages), typ = typicalMoves(pack);
+    const venom = profileOf(pages.Venom, "Venom", 1, "on", 2, typ);
+    expect([venom.dot, venom.moves?.dot, shapePlayed(venom, "dot")]).toEqual([undefined, { mult: 0.5, turns: 2 }, false]);
+    expect(claims(pack, "Venom").slice(2)).toEqual([["not-played", [["not-played", undefined, "Recognised by the kit reader and not played: fights as: DoT (a generic fallback the fight does not use: the DoT the page gives numbers for is the one played)."]]]]);
+    expect(profileOf(without(pages.Venom, TICK), "Venom", 1, "on", 2, typ)).toEqual(venom);
+    // The Ultimate: its hits are the page's ("to all enemies" is each hit's target). The healing in the same
+    // sentence is the kit's ASSUMED piece and stays claimed; the generic "Ultimate hits all enemies" is named as unused.
+    const blaze = profileOf(pages.Blaze, "Blaze", 1, "on", 3, typ);
+    expect([blaze.heal, blaze.moves?.ult?.map((h) => [h.raw, h.target]), shapePlayed(blaze, "ultAoe"), shapePlayed(blaze, "heal")]).toEqual([KIT_ACTIONS.heal, [[2, "all"]], false, true]);
+    expect(claims(pack, "Blaze")).toEqual([["partial", [
+      ["partial", "compiled-damage", "Damage is compiled, but the condition, timing or target has no complete behavioral check."],
+      ["partial", "kit-approximation", "ASSUMED kit approximation · fights as: heals the squad. NOT PLAYED: fights as: Ultimate hits all enemies (a generic fallback the fight does not use: the Ultimate is played from the hits its page lists, each with its own targets)."],
+    ]]]);
+    // Every piece the fight reads whenever the profile has it; the four fallbacks only while no numbered move replaced them.
+    const p: Profile = { aoe: true, dot: { ...KIT_ACTIONS.dot }, followUp: { ...KIT_ACTIONS.followUp }, counter: { ...KIT_ACTIONS.counter }, ult: { cost: 100, aoe: true } };
+    expect((["aoe", "dot", "followUp", "counter", "ultAoe", "ramp", "heal"] as const).map((shape) => shapePlayed(p, shape))).toEqual([true, true, true, true, true, false, false]);
+    expect(shapePlayed({ ult: { cost: 100, aoe: true }, moves: { ult: [{ mult: 2, target: "all", count: 1, stat: "ATK", raw: 2 }] } }, "ultAoe")).toBe(false);
+    expect(shapePlayed({ ult: { cost: 100, aoe: false } }, "ultAoe")).toBe(false);
+  });
+
+  it("the claim names the effects that reach the fight, and not the reader's note on the character's own stat", () => {
+    const k = kitEffect(pages.Cantor, "Cantor", 1, "on", 2);
+    // The reader notes the SPD of the "Chosen" as the character's own (counted in their Strength): no part, no stat.
+    expect(k.lines.map((l) => [l.effect, l.parts])).toEqual([["squad CRIT DMG; self SPD", [{ effect: "squad CRIT DMG", reach: "squad" }]]]);
+    expect(k.squad).toEqual({ dmg: 0.24 * KIT_ASSUMED.critDmgWeight * KIT_ASSUMED.uptime });
+    expect(k.self).toEqual({});
+    // Until the review the reason read "squad CRIT DMG; self SPD".
+    expect(claims(packOf(pages), "Cantor")).toEqual([["partial", [["partial", "kit-approximation", "ASSUMED kit approximation · squad CRIT DMG"]]]]);
+  });
+
+  it("no sentence of the offline roster or of the invented pages is claimed for a piece the fight does not have", () => {
+    expect(claimedForNothing(packOf(pages))).toEqual({ bad: [], checked: 3 });
+    expect(claimedForNothing(STAGE2_PACK).bad).toEqual([]);
+    expect(claimedForNothing(packOf(STAGE2_SYNTHETIC)).bad).toEqual([]);
+    // No reason of a kit approximation names a dropped piece as played.
+    for (const pack of [packOf(pages), STAGE2_PACK, packOf(STAGE2_SYNTHETIC)]) for (const e of coverageOf(pack).sentences.flatMap((x) => x.effects))
+      if (e.claimId === "kit-approximation") expect(e.reason.split("NOT PLAYED")[0], e.id).not.toMatch(/; (?:self |Follow-Up ATK(?:;|$))|· (?:self |Follow-Up ATK(?:;|$))/);
+  });
+
+  it.skipIf(!process.env.CW_PACK)("on the wiki snapshot: the review's three sentences, Sunday's squad CRIT DMG sentence, and the whole roster at every star", () => {
+    const pack = readPack(process.env.CW_PACK!);
+    const rec = coverageOf(pack);
+    // Sentences are named by their row and place in it, and never written out here.
+    const at = (owner: string, place: "on" | "off", ability: string, n: number) => rec.sentences.filter((x) => x.owner === owner && x.place === place && x.ability === ability)[n - 1];
+    const typ = typicalMoves(pack);
+    for (const [owner, place, ability, n] of [["Aventurine", "off", "Shot Loaded Right", 5], ["Tribbie", "on", "Busy as Tribbie", 4], ["Tribbie", "off", "Busy as Tribbie", 4]] as const) {
+      const x = at(owner, place, ability, n), info = pack.info![owner];
+      expect([x.status, x.effects.map((e) => [e.claimId, e.reason])], `${owner} ${place}`).toEqual(["not-played", [[undefined, FOLLOW_UP_DROPPED]]]);
+      // The review's check: without the sentence the profile and the squad's stats are the same.
+      const cut = without(info, x.text);
+      expect(JSON.stringify(cut), owner).not.toBe(JSON.stringify(info));
+      expect(profileOf(cut, owner, 1, place, info.cost, typ), `${owner} ${place}`).toEqual(profileOf(info, owner, 1, place, info.cost, typ));
+      expect(kitEffect(cut, owner, 1, place, info.cost).squad, `${owner} ${place}`).toEqual(kitEffect(info, owner, 1, place, info.cost).squad);
+      // Each of them has a Follow-Up ATK with numbers of its own, which is the one the fight plays.
+      expect(profileOf(info, owner, 1, place, info.cost, typ).moves?.followUp, `${owner} ${place}`).toBeDefined();
+    }
+    // Sunday's sentence on the squad's CRIT DMG, On-Field: the squad stat, and no SPD of "The Beatified".
+    const beatified = rec.sentences.filter((x) => x.owner === "Sunday" && x.place === "on" && x.effects.some((e) => e.claimId === "kit-approximation" && /squad CRIT DMG/.test(e.reason)));
+    expect(beatified.map((x) => x.effects.map((e) => e.reason))).toEqual([["ASSUMED kit approximation · squad CRIT DMG"]]);
+    // The roster: at every star, a sentence claimed as a kit approximation changes what the fight is assembled from.
+    const counts = [1, 2, 3, 4].map((stars) => { const r = claimedForNothing(pack, stars); expect(r.bad, `${stars} stars`).toEqual([]); return r.checked; });
+    expect(counts).toEqual([144, 144, 144, 144]);
   });
 });
 

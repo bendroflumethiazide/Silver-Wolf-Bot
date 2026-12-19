@@ -5,6 +5,8 @@ import { groupFor, sentencesOf } from "./abilities";
 import { TWIN_CALL, twinDragon } from "./combat";
 import { ELATION_KITS } from "./elation";
 import { heightOnly, KIT_ASSUMED, kitEffect, teamReading, type KitLine } from "./kits";
+import type { Profile } from "./engine";
+import { profileOf, shapeDropped, shapePlayed, typicalMoves } from "./profiles";
 import { BONDMATE_STAT, COUNTER_FALLBACK, counterRuleAt, hasNumbers, moveSet, readHits, type MoveSet } from "./moves";
 import { fieldOf, type CwAbility } from "./parse";
 import { effectCoverage, type EffectCoverage } from "./run";
@@ -96,6 +98,11 @@ type Context = Pick<View, "owner" | "place" | "cost" | "stars"> & {
    * profile and without that sum, so nothing his kit would give the squad as a stat is played.
    */
   inSquad: boolean;
+  /**
+   * The profile the fight is assembled with (profiles.ts profileOf, as fight/squad.ts calls it). The kit reader's
+   * generic pieces are fallbacks, and the finished profile has dropped the ones the page's own numbered move replaces.
+   */
+  profile: Profile;
 };
 type Assessment = Execution & { reason: string };
 const NO_VIBES = "the fight keeps no such count, so nothing that gives it, spends it, is set off by it or grows with it is played";
@@ -105,11 +112,22 @@ const claimsKit = (clause: string, text: string, effect: string) => /DMG|ATK|SPD
   /DMG|ATK/.test(clause) && /DMG|ATK|vulnerability/.test(effect) ||
   /HP|heal/i.test(clause) && /HP|heal/i.test(effect) ||
   /Shield/.test(clause) && /shields/.test(effect) && BONDMATE.test(text));
+type Part = NonNullable<KitLine["parts"]>[number];
 /**
- * The effects the kit reader made of the sentence that reach the fight (kits.ts KitReach): what shapes the profile, and
- * a squad stat for one of the squad's own fighters.
+ * Why a part of a kit line is in no fight, or undefined when it reaches one (kits.ts KitReach). A stat for the
+ * character alone is read by nothing. A stat for the squad is added up for the squad's own fighters only. A generic
+ * piece of the profile is a fallback: where the page's own numbered move replaced it (profiles.ts), the sentence it
+ * was read from changes nothing, so the record does not claim it. Until stage 2's third review every "fights as" part
+ * counted as played: a sentence that only names a Follow-Up ATK (a point gained after one, whom it is aimed at next)
+ * was partly played for a generic Follow-Up ATK the fight never launches.
  */
-const reaching = ({ line, inSquad }: Context) => line?.parts?.filter(p => p.reach === "profile" || p.reach === "squad" && inSquad).map(p => p.effect) ?? [];
+const lostWhy = (p: Part, { inSquad, profile }: Context): string | undefined =>
+  p.reach === "self" ? "a stat for the character alone, which nothing reads"
+  : p.reach === "squad" && !inSquad ? "a stat for the squad, which is not added up for a character a Bond summons"
+  : p.reach === "profile" && p.shape && !shapePlayed(profile, p.shape) ? "a generic fallback the fight does not use: " + shapeDropped(profile, p.shape)
+  : undefined;
+/** The effects the kit reader made of the sentence that reach the fight: what still shapes the profile, and a squad stat for one of the squad's own fighters. */
+const reaching = (c: Context) => c.line?.parts?.filter(p => (p.reach === "profile" || p.reach === "squad") && !lostWhy(p, c)).map(p => p.effect) ?? [];
 const absent = (reason: string): Assessment => ({ status: "not-played", reason });
 const partial = (reason: string, claimId?: string): Assessment => ({ status: "partial", reason, claimId });
 
@@ -160,7 +178,7 @@ function assess(c: Context): Assessment {
     // holds one beside another change the kit reader still approximates ("the target's DEF decreases by 30% and DMG
     // received increases by 50%") is that approximation, and the record says both: until this was checked the whole
     // clause read NOT PLAYED while the fight added the averaged increase.
-    const kept = inSquad ? (line?.parts ?? []).filter(p => p.reach === "squad").map(p => p.effect).join("; ") : "";
+    const kept = (line?.parts ?? []).filter(p => p.reach === "squad" && !lostWhy(p, c)).map(p => p.effect).join("; ");
     if (kept) return partial("ASSUMED kit approximation · " + kept + ". NOT PLAYED: the DEF reduction in the same clause (a fight has no DEF, and nothing stands in for it).", "kit-approximation");
     return absent("Enemy DEF reduction is not simulated.");
   }
@@ -274,12 +292,15 @@ function assess(c: Context): Assessment {
   // stat for the squad only for one of the squad's own fighters, a stat for the character alone never. Until this was
   // checked, a sentence about how Shields stack and a dispel by a character a Bond summons were "partly played"
   // because the kit reader had recognised them, although no fight was changed by either.
+  // The claim names the line's parts only (kits.ts KitLine.parts). `line.effect` also holds the reader's notes on what
+  // the character's Strength already counts ("self SPD", "Follow-Up ATK"): nothing plays a note, and until the third
+  // review the record repeated them as if the fight did (Sunday's squad CRIT DMG sentence read "squad CRIT DMG; self SPD").
   if (line?.status === "modelled" && line.effect && !/^self /.test(line.effect)) {
     const claims = (effect: string) => claimsKit(clause, text, effect);
     const parts = line.parts ?? [];
-    const lost = parts.filter(p => p.reach === "self" || p.reach === "squad" && !inSquad);
-    const kept = lost.length ? parts.filter(p => !lost.includes(p)).map(p => p.effect).join("; ") : line.effect;
-    const unread = lost.map(p => p.effect + (p.reach === "self" ? " (a stat for the character alone, which nothing reads)" : " (a stat for the squad, which is not added up for a character a Bond summons)")).join("; ");
+    const lost = parts.filter(p => lostWhy(p, c));
+    const kept = parts.filter(p => !lost.includes(p)).map(p => p.effect).join("; ");
+    const unread = lost.map(p => p.effect + " (" + lostWhy(p, c) + ")").join("; ");
     // A stated amount with a multiple of Vibes added to it: the stated amount is what the kit reader approximates.
     const vibes = /\bVibes\b/.test(clause) ? (lost.length ? " " : ". ") + "NOT PLAYED: the part that grows with Vibes (" + NO_VIBES + ")." : "";
     if (kept && claims(kept)) return partial("ASSUMED kit approximation · " + kept + (lost.length ? ". NOT PLAYED: " + unread + "." : "") + vibes, "kit-approximation");
@@ -385,6 +406,7 @@ function viewOf(pack: CwPack, owner: string, place: Position, cost: number, star
   const kit = kitEffect(info, owner, stars, place, cost);
   const moves = moveSet(info, stars, place, cost, owner);
   const team = teamReading(info, owner, stars, place, cost);
+  const profile = profileOf(info, owner, stars, place, cost, typicalMoves(pack));
   const id = key(owner, place, cost, stars);
   const sentences: Sentence[] = [];
   const occurrences = new Map<string, number>();
@@ -400,7 +422,7 @@ function viewOf(pack: CwPack, owner: string, place: Position, cost: number, star
       const sid = id + "/" + key(row.name, occurrence, i + 1);
       const line = kit.lines.find(l => l.ability === row.name && l.text === text);
       const clauses = clausesOf(text);
-      const effects = clauses.map((clause, j) => component({ owner, place, cost, stars, row, text, clause, moves, line, inSquad, team }, sid + "/" + (j + 1), source));
+      const effects = clauses.map((clause, j) => component({ owner, place, cost, stars, row, text, clause, moves, line, inSquad, team, profile }, sid + "/" + (j + 1), source));
       sentences.push({ id: sid, owner, place, cost, stars, ability: row.name, text, effects, status: sentenceStatus(effects) });
     });
   }
