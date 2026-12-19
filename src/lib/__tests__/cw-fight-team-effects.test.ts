@@ -21,7 +21,7 @@ import type { OppositionContext } from "../currencywars/fight/opposition";
 import { infoOf, resolveSquad, type SquadContext } from "../currencywars/fight/squad";
 import { createTeamEffects, describeTeamEffect, readTeamEffects, TEAM_ASSUMED, teamAmount, type TeamEffectDef } from "../currencywars/fight/teamEffects";
 import { heightOnly, KIT_ACTIONS, KIT_ASSUMED, kitEffect, teamReading } from "../currencywars/kits";
-import { MOVES_ASSUMED, limitOfUses } from "../currencywars/moves";
+import { MOVES_ASSUMED, limitOfUses, moveSet } from "../currencywars/moves";
 import type { CwAbility, CwCharInfo } from "../currencywars/parse";
 import { profileFor, profileOf, profileSummary, shapePlayed, typicalMoves } from "../currencywars/profiles";
 import type { CwPack } from "../currencywars/sim";
@@ -1265,7 +1265,7 @@ describe("a generic fallback the page's own numbered move replaces is in no figh
   const PER_TURN = "Dancer can launch it 1/2/3 time(s) per turn.";
   const chasers: Record<string, CwCharInfo> = {
     Lurker: page("on", [row("Ambush", "Talent", `${LAUNCH} Ice DMG equal to 220%/280%/340% of Lurker's ATK to all enemies. ${REGAIN}`)], 5),
-    // A second, weaker Follow-Up ATK in another row: the fight plays one, and a clause of the other launches nothing.
+    // A second, weaker Follow-Up ATK in another row: each row's is an ability of its own, launched by its own count.
     Dancer: page("on", [
       row("Last Waltz", "Talent", `${WALTZ} 4 instance(s) of DMG, each dealing Fire DMG equal to 45% of Dancer's ATK to one random enemy. ${PER_TURN}`),
       row("Aside", "Talent", "Whenever another member of the squad attacks an enemy, Dancer launches Follow-Up ATK and deals Fire DMG equal to 15% of Dancer's ATK to one random enemy."),
@@ -1313,7 +1313,7 @@ describe("a generic fallback the page's own numbered move replaces is in no figh
     expect(chased("Lurker", free, 1, typ, [dummy("Main")])).toEqual([[100, 220], [200, 220]]);
   });
 
-  it("a limit listed by star is the owner's star's, and a Follow-Up ATK the fight does not select launches nothing", () => {
+  it("a limit listed by star is the owner's star's, and a second row's Follow-Up ATK is launched beside the first, by its own count", () => {
     const pack = packOf(chasers), typ = typicalMoves(pack), info = chasers.Dancer;
     // Until the review a limit listed by star was read as its last number at every star (3 here, at one star too). A
     // star past the list keeps its last value.
@@ -1321,19 +1321,36 @@ describe("a generic fallback the page's own numbered move replaces is in no figh
     expect([limitOfUses(REGAIN, 1), limitOfUses("Up to 4 time(s), 2 of which can be regained.", 1), limitOfUses("Dancer answers once per turn.", 3), limitOfUses("It can only be triggered once.", 3), limitOfUses("Deals DMG 3 time(s).", 1)]).toEqual([
       { uses: 1, said: "1 of which is regained", regained: true }, { uses: 2, said: "2 of which can be regained", regained: true },
       { uses: 1, said: "once per turn", regained: false }, { uses: 1, said: "only be triggered once", regained: false }, null]);
-    const OTHER = "only the strongest Follow-Up ATK on the page is played";
+    // The page has two rows that each list a Follow-Up ATK, and each is an ability of its own. This test said the
+    // second row's was NOT PLAYED ("only the strongest Follow-Up ATK on the page is played") and that it launched
+    // nothing: the defect the second review of the damage clauses found (moves.ts dropped every row but one). Both
+    // rows are claimed for their own row now, each with its own count and limit.
+    const ROW = (s: string) => s.replace("for this page", "for this row (each row's is an ability of its own)");
+    const ROW_LIMIT = (s: string) => s.replace("for this page", "for this row");
+    const EACH = "Each of the 2 rows of this page that list a Follow-Up ATK runs its own, with its own count and limit and an estimated trigger unless explicitly specified.";
+    const UNCOUNTED = "Launches the Follow-Up ATK the fight plays for this row (each row's is an ability of its own): after every 2 attacks by another squad member (their turn move, or an Ultimate that deals damage). ASSUMED: every such attack counts. Who the page says must attack or be attacked (a named state, a chosen target) is not checked, and attacks by summons, Follow-Up ATKs and Counters are not counted. ASSUMED: the number of attacks, which the page does not give.";
+    expect(MOVES_ASSUMED.followUpEvery).toBe(2);
     expect(claims(pack, "Dancer")).toEqual([
-      ["partial", [["partial", "follow-up-trigger", TRIGGER("1 time")], ["partial", "follow-up", SELECTED]]],
-      ["partial", [["partial", "follow-up-limit", LIMIT("1 time")]]],
-      // The weaker one's clause has the same words, and it is not the selected move's sentence.
-      ["not-played", [["not-played", undefined, OTHER], ["not-played", undefined, OTHER]]],
+      ["partial", [["partial", "follow-up-trigger", ROW(TRIGGER("1 time"))], ["partial", "follow-up", EACH]]],
+      ["partial", [["partial", "follow-up-limit", ROW_LIMIT(LIMIT("1 time"))]]],
+      // The second row's clause has the same words; it launches that row's own Follow-Up ATK, with no limit of its own.
+      ["partial", [["partial", "follow-up-trigger", UNCOUNTED], ["partial", "follow-up", EACH]]],
     ]);
-    expect(coverageOf(pack, 2).sentences.filter((x) => x.owner === "Dancer").slice(0, 2).map((x) => x.effects.map((e) => e.reason))).toEqual([[TRIGGER("2 times"), SELECTED], [LIMIT("2 times")]]);
+    expect(coverageOf(pack, 2).sentences.filter((x) => x.owner === "Dancer").slice(0, 2).map((x) => x.effects.map((e) => e.reason))).toEqual([[ROW(TRIGGER("2 times")), EACH], [ROW_LIMIT(LIMIT("2 times"))]]);
+    const dancer = profileOf(info, "Dancer", 1, "on", 5, typ);
+    expect(dancer.moves?.followUps).toEqual([expect.objectContaining({ name: "Aside", every: MOVES_ASSUMED.followUpEvery, ownTurn: false, hits: [expect.objectContaining({ raw: 0.15 })] })]);
+    expect(dancer.moves?.followUps?.[0].cap).toBeUndefined();
+    expect(moveSet(info, 1, "on", 5, "Dancer").unread).toEqual([]);
     // One star: four hits of 45% of 100 after the attack at 50, none at 100 (the use is spent), again at 150 and 250.
     const four = (t: number) => [0, 1, 2, 3].map(() => [t, 45]);
     expect(chased("Dancer", info, 1, typ, [dummy("Main")])).toEqual([...four(50), ...four(150), ...four(250)]);
+    // The second row's, through its own effect: 15% of 100 after every second attack of Striker's (100 and 200), with
+    // no limit, whatever the first row's limit has left.
+    const aside = (stars: 1 | 2) => hits(play(flat([plain("Striker", 100, 1), fa("Dancer", 100, 0, { cost: 5, stars, place: "on", maxHp: 1e9, brk: -1, profile: profileOf(info, "Dancer", stars, "on", 5, typ) })], [dummy("Main")], 260)), "a1", undefined, "a1:follow-up:2");
+    expect(aside(1)).toEqual([[100, 15], [200, 15]]);
     // Two stars: two uses between her turns, so every attack of Striker's is answered.
     expect(chased("Dancer", info, 2, typ, [dummy("Main")])).toEqual([50, 100, 150, 200, 250].flatMap(four));
+    expect(aside(2).map(([t]) => t)).toEqual([100, 200]);
     // Without the launching clause of the selected one, the weaker row is all the page has, at its ASSUMED count.
     const cut = unlaunched(info, WALTZ);
     expect(profileOf(cut, "Dancer", 1, "on", 5, typ).moves?.followUp).toMatchObject({ every: MOVES_ASSUMED.followUpEvery, cap: undefined, hits: [{ raw: 0.15 }] });

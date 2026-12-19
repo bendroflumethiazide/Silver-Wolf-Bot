@@ -127,9 +127,14 @@ describe("position and component coverage (defect 6)", () => {
     expect(profileFor(pack, "Ashveil", 1, "off", 5).abilities).toBeUndefined();
     // Acheron: the typical kit, and the record says why in the page's own terms (no character is asked for by name).
     const acheron = record.characters.find(c => c.owner === "Acheron")!.views;
-    expect(acheron.map(v => v.typical)).toEqual(acheron.map(() => TYPICAL_KIT.changes));
+    // Since the second review the text also says what the fight really plays for such a page: a kit of typical size,
+    // one generic hit a turn, and no Ultimate for a card that lists no Energy cost (the offline roster's lists none). It claimed the turn move and
+    // the Ultimate were medians of other pages, and this test pinned the first sentence only.
+    const told = TYPICAL_KIT.changes + " " + TYPICAL_KIT.sized + " Each turn is one generic hit on the weakest enemy. No Ultimate is cast: the card lists no Energy cost, and nothing else on the page triggers one.";
+    expect(acheron.map(v => v.typical)).toEqual(acheron.map(() => told));
     expect(TYPICAL_KIT.changes).toMatch(/modifies the normal kit without giving its damage amounts.*not Currency Wars data, so none is used/);
-    expect(record.characters.flatMap(c => c.views).filter(v => v.typical === TYPICAL_KIT.changes).map(v => v.owner)).toEqual(acheron.map(() => "Acheron"));
+    expect(TYPICAL_KIT.sized).toMatch(/^ASSUMED size: .*No move and no amount of another page is used\.$/);
+    expect(record.characters.flatMap(c => c.views).filter(v => v.typical?.startsWith(TYPICAL_KIT.changes)).map(v => v.owner)).toEqual(acheron.map(() => "Acheron"));
     // The offline roster, sentence by sentence, after this task.
     expect(record.counts).toEqual({ played: 3, partial: 27, "not-played": 18, description: 0 });
   });

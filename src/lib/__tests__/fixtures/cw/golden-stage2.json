@@ -56,7 +56,10 @@
   "s2-damage-mark-charge | lost | cleared 31.7% | end 400 of 400 | kills 1 | falls 0 | events 64 | a0:break ×2 = 335, a0:turn ×4 = 1259, a1:turn ×4 = 1171, a2:break ×1 = 130, a2:follow-up ×3 = 1276, a2:follow-up:enhanced ×2 = 2503, a2:turn ×4 = 3250, a2:ultimate ×2 = 2765",
   "s2-damage-hp-loss-tally | lost | cleared 0% | end 1035 of 1050 | kills 0 | falls 1 | events 47 | a0:turn ×10 = 1000, a0:ultimate ×4 = 1759, a0:ultimate:self-cost ×4 = 400",
   "s2-damage-record | lost | cleared 0% | end 650 of 650 | kills 1 | falls 0 | events 43 | a0:overkill ×1 = 50, a0:turn ×6 = 550, a1:turn ×6 = 1300, a1:ultimate ×2 = 1092",
-  "s2-setbacks-counter-king | lost | cleared 0% | end 650 of 650 | kills 0 | falls 0 | events 62 | a0:counter ×7 = 840, a0:turn ×6 = 600, a1:counter ×7 = 700, a1:turn ×6 = 600"
+  "s2-setbacks-counter-king | lost | cleared 0% | end 650 of 650 | kills 0 | falls 0 | events 62 | a0:counter ×7 = 840, a0:turn ×6 = 600, a1:counter ×7 = 700, a1:turn ×6 = 600",
+  "s2-damage-two-counters | lost | cleared 0% | end 650 of 650 | kills 0 | falls 0 | events 63 | a0:counter ×14 = 1050, a0:counter:2 ×7 = 1330, a0:turn ×6 = 600",
+  "s2-damage-two-follow-ups | lost | cleared 0% | end 450 of 450 | kills 0 | falls 0 | events 60 | a0:turn ×9 = 900, a1:turn ×9 = 900, a2:follow-up ×14 = 700, a2:follow-up:2 ×5 = 200, a2:turn ×4 = 360",
+  "s2-damage-shutdown-ultimate | lost | cleared 0% | end 650 of 650 | kills 0 | falls 0 | events 40 | a0:turn ×6 = 600, a1:turn ×6 = 1200, a1:ultimate ×2 = 606"
  ],
  "fights": [
   {
@@ -9327,7 +9330,7 @@
    "seed": "cw3:s2:damage-dot-burst"
   },
   {
-   "about": "an invented Off-Field page behind two On-Field characters with Ultimates and an Off-Field one: a Follow-Up ATK after an On-Field character's Ultimate, never after an Off-Field one's, once per character until its owner's own Ultimate; the points held are all used up on it, one more hit on a random enemy per 2 points; a Zone from its owner's first Ultimate on: after each attack by the squad, one hit of Additional DMG per enemy reached, on the one with the most HP among them",
+   "about": "an invented Off-Field page behind two On-Field characters with Ultimates and an Off-Field one: a Follow-Up ATK after an On-Field character's Ultimate, never after an Off-Field one's, twice per character until its owner's own Ultimate (an invented limit: the reader takes the number the page states); the points held are all used up on it, one more hit on a random enemy per 2 points; a Zone from its owner's first Ultimate on: after each attack by the squad, one hit of Additional DMG per enemy reached, on the one with the most HP among them",
    "fight": {
     "avLeft": 0,
     "breaks": 4,
@@ -9526,7 +9529,7 @@
      {"cost":3,"energy":50,"hit":300,"lucky":0,"luckyDmg":0,"maxHp":6000,"mit":0,"name":"Caster","place":"on","profile":{"ult":{"aoe":false,"cost":100}},"spd":0,"stars":2},
      {"cost":3,"hit":280,"lucky":0,"luckyDmg":0,"maxHp":6000,"mit":0,"name":"Wide","place":"on","profile":{"ult":{"aoe":true,"cost":100}},"spd":0.2,"stars":2},
      {"cost":3,"energy":50,"hit":240,"lucky":0,"luckyDmg":0,"maxHp":1500,"mit":0,"name":"Rear","place":"off","profile":{"ult":{"aoe":false,"cost":100}},"spd":0,"stars":2},
-     {"cost":2,"hit":240,"lucky":0,"luckyDmg":0,"maxHp":1500,"mit":0,"name":"Rocketeer","place":"off","profile":{"abilities":[{"caps":{"perActor":1},"conditions":[{"kind":"actor-place","place":"on"}],"effects":[{"hits":[{"count":1,"mult":0.44000000000000006,"raw":0.2,"stat":"HP","target":"all"},{"count":1,"mult":0.15400000000000003,"per":{"each":1,"every":2,"mode":"spent","resource":"Fuse Parts","separate":true},"raw":0.07,"stat":"HP","target":"random"}],"kind":"hits"},{"amount":6,"kind":"energy","to":"self"}],"id":"follow-up","path":"follow-up","source":"Follow-Up ATK","spends":"Fuse Parts","target":{"fallback":"weakest","main":"weakest"},"trigger":{"count":1,"on":"ally-ultimate","scope":"others"}},{"effects":[{"amount":6,"kind":"resource","max":12,"name":"Fuse Parts"}],"id":"points:entry","once":true,"source":"\"Fuse Parts\" when entering combat","trigger":{"count":1,"on":"entry","scope":"self"}},{"effects":[{"amount":1,"kind":"resource","max":12,"name":"Fuse Parts"}],"id":"points:attack","source":"\"Fuse Parts\" after the squad's attacks","trigger":{"count":1,"on":"ally-attack","scope":"squad"}},{"conditions":[{"kind":"resource","min":1,"name":"Zone"}],"effects":[{"hit":{"count":1,"mult":0.275,"raw":0.125,"stat":"HP","target":"one"},"kind":"struck-hits"}],"id":"zone","path":"additional","source":"Zone Additional DMG","trigger":{"count":1,"on":"ally-attack","scope":"squad"}}],"moves":{"notes":["Follow-Up ATK after an On-Field character's Ultimate (1 per character until their own Ultimate): 20% Max HP to all enemies, then one 7% hit on a random enemy per 2 \"Fuse Parts\" used up","Zone (from the first Ultimate on): after each attack by the squad, one 12.5% Max HP hit per enemy it reached, on the one with the most HP among them"],"ult":[{"count":1,"mult":0.55,"raw":0.25,"stat":"HP","target":"all"}],"ultAfter":[{"amount":7,"kind":"resource","max":12,"name":"Fuse Parts"}],"ultBefore":[{"amount":1,"kind":"resource","max":1,"name":"Zone"}]},"ult":{"aoe":true,"cost":100}},"spd":0,"stars":2}
+     {"cost":2,"hit":240,"lucky":0,"luckyDmg":0,"maxHp":1500,"mit":0,"name":"Rocketeer","place":"off","profile":{"abilities":[{"caps":{"perActor":2},"conditions":[{"kind":"actor-place","place":"on"}],"effects":[{"hits":[{"count":1,"mult":0.44000000000000006,"raw":0.2,"stat":"HP","target":"all"},{"count":1,"mult":0.15400000000000003,"per":{"each":1,"every":2,"mode":"spent","resource":"Fuse Parts","separate":true},"raw":0.07,"stat":"HP","target":"random"}],"kind":"hits"},{"amount":6,"kind":"energy","to":"self"}],"id":"follow-up","path":"follow-up","source":"Follow-Up ATK","spends":"Fuse Parts","target":{"fallback":"weakest","main":"weakest"},"trigger":{"count":1,"on":"ally-ultimate","scope":"others"}},{"effects":[{"amount":6,"kind":"resource","max":12,"name":"Fuse Parts"}],"id":"points:entry","once":true,"source":"\"Fuse Parts\" when entering combat","trigger":{"count":1,"on":"entry","scope":"self"}},{"effects":[{"amount":1,"kind":"resource","max":12,"name":"Fuse Parts"}],"id":"points:attack","source":"\"Fuse Parts\" after the squad's attacks","trigger":{"count":1,"on":"ally-attack","scope":"squad"}},{"conditions":[{"kind":"resource","min":1,"name":"Zone"}],"effects":[{"hit":{"count":1,"mult":0.275,"raw":0.125,"stat":"HP","target":"one"},"kind":"struck-hits"}],"id":"zone","path":"additional","source":"Zone Additional DMG","trigger":{"count":1,"on":"ally-attack","scope":"squad"}}],"moves":{"notes":["Follow-Up ATK after an On-Field character's Ultimate (2 per character until their own Ultimate): 20% Max HP to all enemies, then one 7% hit on a random enemy per 2 \"Fuse Parts\" used up","Zone (from the first Ultimate on): after each attack by the squad, one 12.5% Max HP hit per enemy it reached, on the one with the most HP among them"],"ult":[{"count":1,"mult":0.55,"raw":0.25,"stat":"HP","target":"all"}],"ultAfter":[{"amount":7,"kind":"resource","max":12,"name":"Fuse Parts"}],"ultBefore":[{"amount":1,"kind":"resource","max":1,"name":"Zone"}]},"ult":{"aoe":true,"cost":100}},"spd":0,"stars":2}
     ],
     "boss": false,
     "enemies": [
@@ -9558,7 +9561,7 @@
     {
      "name": "Rocketeer",
      "place": "off",
-     "summary": ["Follow-Up ATK after an On-Field character's Ultimate (1 per character until their own Ultimate): 20% Max HP to all enemies, then one 7% hit on a random enemy per 2 \"Fuse Parts\" used up","Zone (from the first Ultimate on): after each attack by the squad, one 12.5% Max HP hit per enemy it reached, on the one with the most HP among them","Ultimate at 100 Energy: 25% Max HP to all enemies"]
+     "summary": ["Follow-Up ATK after an On-Field character's Ultimate (2 per character until their own Ultimate): 20% Max HP to all enemies, then one 7% hit on a random enemy per 2 \"Fuse Parts\" used up","Zone (from the first Ultimate on): after each attack by the squad, one 12.5% Max HP hit per enemy it reached, on the one with the most HP among them","Ultimate at 100 Energy: 25% Max HP to all enemies"]
     }
    ],
    "name": "s2-damage-ultimate-follow-up",
@@ -9972,7 +9975,7 @@
    "input": {
     "allies": [
      {"brk":-1,"cost":3,"hit":100,"lucky":0,"luckyDmg":0,"maxHp":1000000000,"mit":0,"name":"Striker","place":"on","spd":0,"stars":2},
-     {"brk":-1,"cost":2,"hit":100,"lucky":0,"luckyDmg":0,"maxHp":1500,"mit":0,"name":"Ledger","place":"off","profile":{"abilities":[{"caps":{"betweenOwnTurns":1},"conditions":[{"kind":"struck","mark":"Debtor"}],"effects":[{"hits":[{"count":1,"mult":0.5,"raw":0.5,"stat":"ATK","target":"all"}],"kind":"hits"},{"amount":6,"kind":"energy","to":"self"}],"id":"follow-up","path":"follow-up","source":"Follow-Up ATK","target":{"fallback":"weakest","main":"weakest"},"trigger":{"count":1,"on":"ally-attack","scope":"others"}}],"marks":{"Debtor":"highest-max-hp"},"moves":{"notes":["records 30% of the squad's DMG to the \"Debtor\" and 10% of its DMG to other enemies; the Ultimate deals 20% of the record to its target and 60% shared among all enemies as True DMG, then the record starts again","Follow-Up ATK on all enemies after another squad member's attack reaches the \"Debtor\" (1 between own turns): 50%"],"turn":[{"count":1,"mult":1,"raw":1,"stat":"ATK","target":"all"}],"turnAfter":[{"kind":"mark","name":"Debtor","on":"highest-max-hp"}],"ult":[{"count":1,"mult":2,"raw":2,"stat":"ATK","target":"one"},{"count":1,"mult":1,"raw":1,"stat":"ATK","target":"all"}],"ultAfter":[{"kind":"reset","tally":"recorded"},{"kind":"mark","name":"Debtor","on":"aimed"}],"ultPlay":[{"hits":[{"count":1,"mult":2,"raw":2,"stat":"ATK","target":"one"}],"kind":"hits"},{"clear":0,"kind":"tally","share":0.2,"tally":"recorded","to":"aimed"},{"hits":[{"count":1,"mult":1,"raw":1,"stat":"ATK","target":"all"}],"kind":"hits"},{"clear":0,"kind":"tally","share":0.6,"tally":"recorded","to":"split"}]},"record":{"mark":"Debtor","marked":0.3,"others":0.1},"ult":{"aoe":true,"cost":100}},"spd":0,"stars":1}
+     {"brk":-1,"cost":2,"hit":100,"lucky":0,"luckyDmg":0,"maxHp":1500,"mit":0,"name":"Ledger","place":"off","profile":{"abilities":[{"caps":{"betweenOwnTurns":2},"conditions":[{"kind":"struck","mark":"Debtor"}],"effects":[{"hits":[{"count":1,"mult":0.5,"raw":0.5,"stat":"ATK","target":"all"}],"kind":"hits"},{"amount":6,"kind":"energy","to":"self"}],"id":"follow-up","path":"follow-up","source":"Follow-Up ATK","target":{"fallback":"weakest","main":"weakest"},"trigger":{"count":1,"on":"ally-attack","scope":"others"}}],"marks":{"Debtor":"highest-max-hp"},"moves":{"notes":["records 30% of the squad's DMG to the \"Debtor\" and 10% of its DMG to other enemies; the Ultimate deals 20% of the record to its target and 60% shared among all enemies as True DMG, then the record starts again","Follow-Up ATK on all enemies after another squad member's attack reaches the \"Debtor\" (2 between own turns): 50%"],"turn":[{"count":1,"mult":1,"raw":1,"stat":"ATK","target":"all"}],"turnAfter":[{"kind":"mark","name":"Debtor","on":"highest-max-hp"}],"ult":[{"count":1,"mult":2,"raw":2,"stat":"ATK","target":"one"},{"count":1,"mult":1,"raw":1,"stat":"ATK","target":"all"}],"ultAfter":[{"kind":"reset","tally":"recorded"},{"kind":"mark","name":"Debtor","on":"aimed"}],"ultPlay":[{"hits":[{"count":1,"mult":2,"raw":2,"stat":"ATK","target":"one"}],"kind":"hits"},{"clear":0,"kind":"tally","share":0.2,"tally":"recorded","to":"aimed"},{"hits":[{"count":1,"mult":1,"raw":1,"stat":"ATK","target":"all"}],"kind":"hits"},{"clear":0,"kind":"tally","share":0.6,"tally":"recorded","to":"split"}]},"record":{"mark":"Debtor","marked":0.3,"others":0.1},"ult":{"aoe":true,"cost":100}},"spd":0,"stars":1}
     ],
     "boss": false,
     "enemies": [
@@ -9988,7 +9991,7 @@
     {
      "name": "Ledger",
      "place": "off",
-     "summary": ["each turn: 100% to all enemies","records 30% of the squad's DMG to the \"Debtor\" and 10% of its DMG to other enemies; the Ultimate deals 20% of the record to its target and 60% shared among all enemies as True DMG, then the record starts again","Follow-Up ATK on all enemies after another squad member's attack reaches the \"Debtor\" (1 between own turns): 50%","Ultimate at 100 Energy: 200% to one enemy · 100% to all enemies"]
+     "summary": ["each turn: 100% to all enemies","records 30% of the squad's DMG to the \"Debtor\" and 10% of its DMG to other enemies; the Ultimate deals 20% of the record to its target and 60% shared among all enemies as True DMG, then the record starts again","Follow-Up ATK on all enemies after another squad member's attack reaches the \"Debtor\" (2 between own turns): 50%","Ultimate at 100 Energy: 200% to one enemy · 100% to all enemies"]
     }
    ],
    "name": "s2-damage-record",
@@ -10157,6 +10160,426 @@
    ],
    "name": "s2-setbacks-counter-king",
    "seed": "cw3:s2:setbacks"
+  },
+  {
+   "about": "an invented On-Field page with two rows that each list a Counter, alone in a flat fight against two enemies that attack: the first row's Counter answers each attack on its owner and the second row's every second one, each at the attacker, each by its own count and through its own effect",
+   "fight": {
+    "avLeft": 0,
+    "breaks": 0,
+    "cleared": 0.000001568421052631579,
+    "dealt": [
+     2980
+    ],
+    "effects": [
+     {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
+     {"id":"a0:counter","owner":"a0","path":"counter","source":"Counter"},
+     {"id":"a0:counter:2","owner":"a0","path":"counter","source":"Counter: Reckoning"},
+     {"id":"a0:break","owner":"a0","path":"break","source":"Weakness Break"},
+     {"id":"a0:overkill","owner":"a0","path":"overkill","source":"overkill carried to the next enemy"},
+     {"id":"e0:enemy","owner":"e0","path":"enemy","source":"attack"},
+     {"id":"e1:enemy","owner":"e1","path":"enemy","source":"attack"}
+    ],
+    "end": 650,
+    "events": [
+     {"amount":10,"attack":1,"effect":"e1:enemy","from":"e1","kind":"hit","seq":0,"t":76.92307692307692,"to":"a0"},
+     {"answers":1,"attack":2,"effect":"a0:counter","from":"a0","kind":"counter","seq":1,"stacks":1,"t":76.92307692307692,"text":"Duelist answers Thug","to":"e1"},
+     {"amount":75,"attack":2,"effect":"a0:counter","from":"a0","kind":"hit","lucky":false,"seq":2,"t":76.92307692307692,"text":"Duelist: Counter","to":"e1"},
+     {"amount":100,"attack":3,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":3,"t":100,"to":"e1"},
+     {"amount":10,"attack":4,"effect":"e0:enemy","from":"e0","kind":"hit","seq":4,"t":100,"to":"a0"},
+     {"answers":4,"attack":5,"effect":"a0:counter","from":"a0","kind":"counter","seq":5,"stacks":1,"t":100,"text":"Duelist answers Brute","to":"e0"},
+     {"amount":75,"attack":5,"effect":"a0:counter","from":"a0","kind":"hit","lucky":false,"seq":6,"t":100,"text":"Duelist: Counter","to":"e0"},
+     {"answers":4,"attack":6,"effect":"a0:counter:2","from":"a0","kind":"counter","seq":7,"stacks":2,"t":100,"text":"Duelist answers Brute after 2 attacks","to":"e0"},
+     {"amount":190,"attack":6,"effect":"a0:counter:2","from":"a0","kind":"hit","lucky":false,"seq":8,"t":100,"text":"Duelist: Counter","to":"e0"},
+     {"amount":10,"attack":7,"effect":"e1:enemy","from":"e1","kind":"hit","seq":9,"t":153.84615384615384,"to":"a0"},
+     {"answers":7,"attack":8,"effect":"a0:counter","from":"a0","kind":"counter","seq":10,"stacks":1,"t":153.84615384615384,"text":"Duelist answers Thug","to":"e1"},
+     {"amount":75,"attack":8,"effect":"a0:counter","from":"a0","kind":"hit","lucky":false,"seq":11,"t":153.84615384615384,"text":"Duelist: Counter","to":"e1"},
+     {"amount":100,"attack":9,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":12,"t":200,"to":"e1"},
+     {"amount":10,"attack":10,"effect":"e0:enemy","from":"e0","kind":"hit","seq":13,"t":200,"to":"a0"},
+     {"answers":10,"attack":11,"effect":"a0:counter","from":"a0","kind":"counter","seq":14,"stacks":1,"t":200,"text":"Duelist answers Brute","to":"e0"},
+     {"amount":75,"attack":11,"effect":"a0:counter","from":"a0","kind":"hit","lucky":false,"seq":15,"t":200,"text":"Duelist: Counter","to":"e0"},
+     {"answers":10,"attack":12,"effect":"a0:counter:2","from":"a0","kind":"counter","seq":16,"stacks":2,"t":200,"text":"Duelist answers Brute after 2 attacks","to":"e0"},
+     {"amount":190,"attack":12,"effect":"a0:counter:2","from":"a0","kind":"hit","lucky":false,"seq":17,"t":200,"text":"Duelist: Counter","to":"e0"},
+     {"amount":10,"attack":13,"effect":"e1:enemy","from":"e1","kind":"hit","seq":18,"t":230.76923076923077,"to":"a0"},
+     {"answers":13,"attack":14,"effect":"a0:counter","from":"a0","kind":"counter","seq":19,"stacks":1,"t":230.76923076923077,"text":"Duelist answers Thug","to":"e1"},
+     {"amount":75,"attack":14,"effect":"a0:counter","from":"a0","kind":"hit","lucky":false,"seq":20,"t":230.76923076923077,"text":"Duelist: Counter","to":"e1"},
+     {"amount":100,"attack":15,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":21,"t":300,"to":"e1"},
+     {"amount":10,"attack":16,"effect":"e0:enemy","from":"e0","kind":"hit","seq":22,"t":300,"to":"a0"},
+     {"answers":16,"attack":17,"effect":"a0:counter","from":"a0","kind":"counter","seq":23,"stacks":1,"t":300,"text":"Duelist answers Brute","to":"e0"},
+     {"amount":75,"attack":17,"effect":"a0:counter","from":"a0","kind":"hit","lucky":false,"seq":24,"t":300,"text":"Duelist: Counter","to":"e0"},
+     {"answers":16,"attack":18,"effect":"a0:counter:2","from":"a0","kind":"counter","seq":25,"stacks":2,"t":300,"text":"Duelist answers Brute after 2 attacks","to":"e0"},
+     {"amount":190,"attack":18,"effect":"a0:counter:2","from":"a0","kind":"hit","lucky":false,"seq":26,"t":300,"text":"Duelist: Counter","to":"e0"},
+     {"amount":10,"attack":19,"effect":"e1:enemy","from":"e1","kind":"hit","seq":27,"t":307.6923076923077,"to":"a0"},
+     {"answers":19,"attack":20,"effect":"a0:counter","from":"a0","kind":"counter","seq":28,"stacks":1,"t":307.6923076923077,"text":"Duelist answers Thug","to":"e1"},
+     {"amount":75,"attack":20,"effect":"a0:counter","from":"a0","kind":"hit","lucky":false,"seq":29,"t":307.6923076923077,"text":"Duelist: Counter","to":"e1"},
+     {"amount":10,"attack":21,"effect":"e1:enemy","from":"e1","kind":"hit","seq":30,"t":384.6153846153846,"to":"a0"},
+     {"answers":21,"attack":22,"effect":"a0:counter","from":"a0","kind":"counter","seq":31,"stacks":1,"t":384.6153846153846,"text":"Duelist answers Thug","to":"e1"},
+     {"amount":75,"attack":22,"effect":"a0:counter","from":"a0","kind":"hit","lucky":false,"seq":32,"t":384.6153846153846,"text":"Duelist: Counter","to":"e1"},
+     {"answers":21,"attack":23,"effect":"a0:counter:2","from":"a0","kind":"counter","seq":33,"stacks":2,"t":384.6153846153846,"text":"Duelist answers Thug after 2 attacks","to":"e1"},
+     {"amount":190,"attack":23,"effect":"a0:counter:2","from":"a0","kind":"hit","lucky":false,"seq":34,"t":384.6153846153846,"text":"Duelist: Counter","to":"e1"},
+     {"amount":100,"attack":24,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":35,"t":400,"to":"e1"},
+     {"amount":10,"attack":25,"effect":"e0:enemy","from":"e0","kind":"hit","seq":36,"t":400,"to":"a0"},
+     {"answers":25,"attack":26,"effect":"a0:counter","from":"a0","kind":"counter","seq":37,"stacks":1,"t":400,"text":"Duelist answers Brute","to":"e0"},
+     {"amount":75,"attack":26,"effect":"a0:counter","from":"a0","kind":"hit","lucky":false,"seq":38,"t":400,"text":"Duelist: Counter","to":"e0"},
+     {"amount":10,"attack":27,"effect":"e1:enemy","from":"e1","kind":"hit","seq":39,"t":461.5384615384615,"to":"a0"},
+     {"answers":27,"attack":28,"effect":"a0:counter","from":"a0","kind":"counter","seq":40,"stacks":1,"t":461.5384615384615,"text":"Duelist answers Thug","to":"e1"},
+     {"amount":75,"attack":28,"effect":"a0:counter","from":"a0","kind":"hit","lucky":false,"seq":41,"t":461.5384615384615,"text":"Duelist: Counter","to":"e1"},
+     {"answers":27,"attack":29,"effect":"a0:counter:2","from":"a0","kind":"counter","seq":42,"stacks":2,"t":461.5384615384615,"text":"Duelist answers Thug after 2 attacks","to":"e1"},
+     {"amount":190,"attack":29,"effect":"a0:counter:2","from":"a0","kind":"hit","lucky":false,"seq":43,"t":461.5384615384615,"text":"Duelist: Counter","to":"e1"},
+     {"amount":100,"attack":30,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":44,"t":500,"to":"e1"},
+     {"amount":10,"attack":31,"effect":"e0:enemy","from":"e0","kind":"hit","seq":45,"t":500,"to":"a0"},
+     {"answers":31,"attack":32,"effect":"a0:counter","from":"a0","kind":"counter","seq":46,"stacks":1,"t":500,"text":"Duelist answers Brute","to":"e0"},
+     {"amount":75,"attack":32,"effect":"a0:counter","from":"a0","kind":"hit","lucky":false,"seq":47,"t":500,"text":"Duelist: Counter","to":"e0"},
+     {"amount":10,"attack":33,"effect":"e1:enemy","from":"e1","kind":"hit","seq":48,"t":538.4615384615385,"to":"a0"},
+     {"answers":33,"attack":34,"effect":"a0:counter","from":"a0","kind":"counter","seq":49,"stacks":1,"t":538.4615384615385,"text":"Duelist answers Thug","to":"e1"},
+     {"amount":75,"attack":34,"effect":"a0:counter","from":"a0","kind":"hit","lucky":false,"seq":50,"t":538.4615384615385,"text":"Duelist: Counter","to":"e1"},
+     {"answers":33,"attack":35,"effect":"a0:counter:2","from":"a0","kind":"counter","seq":51,"stacks":2,"t":538.4615384615385,"text":"Duelist answers Thug after 2 attacks","to":"e1"},
+     {"amount":190,"attack":35,"effect":"a0:counter:2","from":"a0","kind":"hit","lucky":false,"seq":52,"t":538.4615384615385,"text":"Duelist: Counter","to":"e1"},
+     {"amount":100,"attack":36,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":53,"t":600,"to":"e1"},
+     {"amount":10,"attack":37,"effect":"e0:enemy","from":"e0","kind":"hit","seq":54,"t":600,"to":"a0"},
+     {"answers":37,"attack":38,"effect":"a0:counter","from":"a0","kind":"counter","seq":55,"stacks":1,"t":600,"text":"Duelist answers Brute","to":"e0"},
+     {"amount":75,"attack":38,"effect":"a0:counter","from":"a0","kind":"hit","lucky":false,"seq":56,"t":600,"text":"Duelist: Counter","to":"e0"},
+     {"amount":10,"attack":39,"effect":"e1:enemy","from":"e1","kind":"hit","seq":57,"t":615.3846153846154,"to":"a0"},
+     {"answers":39,"attack":40,"effect":"a0:counter","from":"a0","kind":"counter","seq":58,"stacks":1,"t":615.3846153846154,"text":"Duelist answers Thug","to":"e1"},
+     {"amount":75,"attack":40,"effect":"a0:counter","from":"a0","kind":"hit","lucky":false,"seq":59,"t":615.3846153846154,"text":"Duelist: Counter","to":"e1"},
+     {"answers":39,"attack":41,"effect":"a0:counter:2","from":"a0","kind":"counter","seq":60,"stacks":2,"t":615.3846153846154,"text":"Duelist answers Thug after 2 attacks","to":"e1"},
+     {"amount":190,"attack":41,"effect":"a0:counter:2","from":"a0","kind":"hit","lucky":false,"seq":61,"t":615.3846153846154,"text":"Duelist: Counter","to":"e1"},
+     {"kind":"end","seq":62,"t":650,"text":"Out of Action Value"}
+    ],
+    "falls": 0,
+    "kills": 0,
+    "limit": 650,
+    "penalties": [],
+    "penalty": 0,
+    "squadHpHits": 0,
+    "turns": [
+     {"id":"e1","t":76.92307692307692},
+     {"id":"a0","t":100},
+     {"id":"e0","t":100},
+     {"id":"e1","t":153.84615384615384},
+     {"id":"a0","t":200},
+     {"id":"e0","t":200},
+     {"id":"e1","t":230.76923076923077},
+     {"id":"a0","t":300},
+     {"id":"e0","t":300},
+     {"id":"e1","t":307.6923076923077},
+     {"id":"e1","t":384.6153846153846},
+     {"id":"a0","t":400},
+     {"id":"e0","t":400},
+     {"id":"e1","t":461.5384615384615},
+     {"id":"a0","t":500},
+     {"id":"e0","t":500},
+     {"id":"e1","t":538.4615384615385},
+     {"id":"a0","t":600},
+     {"id":"e0","t":600},
+     {"id":"e1","t":615.3846153846154}
+    ],
+    "ultimates": 0,
+    "units": [
+     {"cost":2,"id":"a0","idle":false,"maxHp":1000000000,"name":"Duelist","place":"on","side":"ally","stars":2},
+     {"id":"e0","maxHp":1000000000,"name":"Brute","side":"enemy","wave":1},
+     {"id":"e1","maxHp":900000000,"name":"Thug","side":"enemy","wave":1}
+    ],
+    "won": false
+   },
+   "input": {
+    "allies": [
+     {"brk":-1,"cost":2,"hit":100,"lucky":0,"luckyDmg":0,"maxHp":1000000000,"mit":0,"name":"Duelist","place":"on","profile":{"moves":{"counter":[{"count":1,"mult":0.75,"raw":0.75,"stat":"ATK","target":"one"}],"counterRule":{"every":1,"fallback":"none","victim":"self","victimFrom":"page"},"counters":[{"hits":[{"count":1,"mult":1.9,"raw":1.9,"stat":"ATK","target":"one"}],"name":"Reckoning","rule":{"every":2,"fallback":"none","victim":"self","victimFrom":"page"}}]}},"spd":0,"stars":2}
+    ],
+    "boss": false,
+    "enemies": [
+     {"atk":10,"hp":1000000000,"name":"Brute","spd":100,"wave":1},
+     {"atk":10,"hp":900000000,"name":"Thug","spd":130,"wave":1}
+    ],
+    "flat": true,
+    "limit": 650,
+    "reviveCost": 15
+   },
+   "kits": [
+    {
+     "name": "Duelist",
+     "place": "on",
+     "summary": ["Counter (after each attack on this character, at the attacker): 75% to one enemy","Counter \"Reckoning\" (after 2 attacks on this character, at the attacker): 190% to one enemy"]
+    }
+   ],
+   "name": "s2-damage-two-counters",
+   "seed": "cw3:s2:damage-two-counters"
+  },
+  {
+   "about": "an invented On-Field page with two rows that each list a Follow-Up ATK, beside two faster attackers in a flat fight: the squad's attacks launch each row's Follow-Up ATK up to its own limit between its owner's turns (once for the first row, three times for the second), each through its own effect",
+   "fight": {
+    "avLeft": 0,
+    "breaks": 0,
+    "cleared": 0.0000016105263157894736,
+    "dealt": [
+     900,
+     900,
+     1260
+    ],
+    "effects": [
+     {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
+     {"id":"a0:break","owner":"a0","path":"break","source":"Weakness Break"},
+     {"id":"a0:overkill","owner":"a0","path":"overkill","source":"overkill carried to the next enemy"},
+     {"id":"a1:turn","owner":"a1","path":"turn","source":"turn move"},
+     {"id":"a1:break","owner":"a1","path":"break","source":"Weakness Break"},
+     {"id":"a1:overkill","owner":"a1","path":"overkill","source":"overkill carried to the next enemy"},
+     {"id":"a2:turn","owner":"a2","path":"turn","source":"turn move"},
+     {"id":"a2:follow-up","owner":"a2","path":"follow-up","source":"Follow-Up ATK"},
+     {"id":"a2:follow-up:2","owner":"a2","path":"follow-up","source":"Follow-Up ATK: Echo"},
+     {"id":"a2:break","owner":"a2","path":"break","source":"Weakness Break"},
+     {"id":"a2:overkill","owner":"a2","path":"overkill","source":"overkill carried to the next enemy"},
+     {"id":"e0:enemy","owner":"e0","path":"enemy","source":"attack"},
+     {"id":"e1:enemy","owner":"e1","path":"enemy","source":"attack"}
+    ],
+    "end": 450,
+    "events": [
+     {"amount":100,"attack":1,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":0,"t":50,"to":"e1"},
+     {"amount":25,"attack":2,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":1,"t":50,"text":"Chaser: Follow-Up ATK","to":"e0"},
+     {"amount":25,"attack":2,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":2,"t":50,"to":"e1"},
+     {"amount":40,"attack":3,"effect":"a2:follow-up:2","from":"a2","kind":"hit","lucky":false,"seq":3,"t":50,"text":"Chaser: Follow-Up ATK","to":"e1"},
+     {"amount":100,"attack":4,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":4,"t":50,"to":"e1"},
+     {"amount":25,"attack":5,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":5,"t":50,"text":"Chaser: Follow-Up ATK","to":"e0"},
+     {"amount":25,"attack":5,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":6,"t":50,"to":"e1"},
+     {"amount":100,"attack":6,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":7,"t":100,"to":"e1"},
+     {"amount":25,"attack":7,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":8,"t":100,"text":"Chaser: Follow-Up ATK","to":"e0"},
+     {"amount":25,"attack":7,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":9,"t":100,"to":"e1"},
+     {"amount":100,"attack":8,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":10,"t":100,"to":"e1"},
+     {"amount":45,"attack":9,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":11,"t":100,"to":"e0"},
+     {"amount":45,"attack":9,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":12,"t":100,"to":"e1"},
+     {"amount":100,"attack":10,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":13,"t":150,"to":"e1"},
+     {"amount":25,"attack":11,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":14,"t":150,"text":"Chaser: Follow-Up ATK","to":"e0"},
+     {"amount":25,"attack":11,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":15,"t":150,"to":"e1"},
+     {"amount":40,"attack":12,"effect":"a2:follow-up:2","from":"a2","kind":"hit","lucky":false,"seq":16,"t":150,"text":"Chaser: Follow-Up ATK","to":"e1"},
+     {"amount":100,"attack":13,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":17,"t":150,"to":"e1"},
+     {"amount":25,"attack":14,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":18,"t":150,"text":"Chaser: Follow-Up ATK","to":"e0"},
+     {"amount":25,"attack":14,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":19,"t":150,"to":"e1"},
+     {"amount":100,"attack":15,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":20,"t":200,"to":"e1"},
+     {"amount":25,"attack":16,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":21,"t":200,"text":"Chaser: Follow-Up ATK","to":"e0"},
+     {"amount":25,"attack":16,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":22,"t":200,"to":"e1"},
+     {"amount":100,"attack":17,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":23,"t":200,"to":"e1"},
+     {"amount":45,"attack":18,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":24,"t":200,"to":"e0"},
+     {"amount":45,"attack":18,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":25,"t":200,"to":"e1"},
+     {"amount":100,"attack":19,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":26,"t":250,"to":"e1"},
+     {"amount":25,"attack":20,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":27,"t":250,"text":"Chaser: Follow-Up ATK","to":"e0"},
+     {"amount":25,"attack":20,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":28,"t":250,"to":"e1"},
+     {"amount":40,"attack":21,"effect":"a2:follow-up:2","from":"a2","kind":"hit","lucky":false,"seq":29,"t":250,"text":"Chaser: Follow-Up ATK","to":"e1"},
+     {"amount":100,"attack":22,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":30,"t":250,"to":"e1"},
+     {"amount":25,"attack":23,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":31,"t":250,"text":"Chaser: Follow-Up ATK","to":"e0"},
+     {"amount":25,"attack":23,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":32,"t":250,"to":"e1"},
+     {"amount":100,"attack":24,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":33,"t":300,"to":"e1"},
+     {"amount":25,"attack":25,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":34,"t":300,"text":"Chaser: Follow-Up ATK","to":"e0"},
+     {"amount":25,"attack":25,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":35,"t":300,"to":"e1"},
+     {"amount":100,"attack":26,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":36,"t":300,"to":"e1"},
+     {"amount":45,"attack":27,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":37,"t":300,"to":"e0"},
+     {"amount":45,"attack":27,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":38,"t":300,"to":"e1"},
+     {"amount":100,"attack":28,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":39,"t":350,"to":"e1"},
+     {"amount":25,"attack":29,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":40,"t":350,"text":"Chaser: Follow-Up ATK","to":"e0"},
+     {"amount":25,"attack":29,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":41,"t":350,"to":"e1"},
+     {"amount":40,"attack":30,"effect":"a2:follow-up:2","from":"a2","kind":"hit","lucky":false,"seq":42,"t":350,"text":"Chaser: Follow-Up ATK","to":"e1"},
+     {"amount":100,"attack":31,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":43,"t":350,"to":"e1"},
+     {"amount":25,"attack":32,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":44,"t":350,"text":"Chaser: Follow-Up ATK","to":"e0"},
+     {"amount":25,"attack":32,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":45,"t":350,"to":"e1"},
+     {"amount":100,"attack":33,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":46,"t":400,"to":"e1"},
+     {"amount":25,"attack":34,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":47,"t":400,"text":"Chaser: Follow-Up ATK","to":"e0"},
+     {"amount":25,"attack":34,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":48,"t":400,"to":"e1"},
+     {"amount":100,"attack":35,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":49,"t":400,"to":"e1"},
+     {"amount":45,"attack":36,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":50,"t":400,"to":"e0"},
+     {"amount":45,"attack":36,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":51,"t":400,"to":"e1"},
+     {"amount":100,"attack":37,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":52,"t":450,"to":"e1"},
+     {"amount":25,"attack":38,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":53,"t":450,"text":"Chaser: Follow-Up ATK","to":"e0"},
+     {"amount":25,"attack":38,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":54,"t":450,"to":"e1"},
+     {"amount":40,"attack":39,"effect":"a2:follow-up:2","from":"a2","kind":"hit","lucky":false,"seq":55,"t":450,"text":"Chaser: Follow-Up ATK","to":"e1"},
+     {"amount":100,"attack":40,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":56,"t":450,"to":"e1"},
+     {"amount":25,"attack":41,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":57,"t":450,"text":"Chaser: Follow-Up ATK","to":"e0"},
+     {"amount":25,"attack":41,"effect":"a2:follow-up","from":"a2","kind":"hit","lucky":false,"seq":58,"t":450,"to":"e1"},
+     {"kind":"end","seq":59,"t":450,"text":"Out of Action Value"}
+    ],
+    "falls": 0,
+    "kills": 0,
+    "limit": 450,
+    "penalties": [],
+    "penalty": 0,
+    "squadHpHits": 0,
+    "turns": [
+     {"id":"a0","t":50},
+     {"id":"a1","t":50},
+     {"id":"a0","t":100},
+     {"id":"a1","t":100},
+     {"id":"a2","t":100},
+     {"id":"a0","t":150},
+     {"id":"a1","t":150},
+     {"id":"a0","t":200},
+     {"id":"a1","t":200},
+     {"id":"a2","t":200},
+     {"id":"a0","t":250},
+     {"id":"a1","t":250},
+     {"id":"a0","t":300},
+     {"id":"a1","t":300},
+     {"id":"a2","t":300},
+     {"id":"a0","t":350},
+     {"id":"a1","t":350},
+     {"id":"a0","t":400},
+     {"id":"a1","t":400},
+     {"id":"a2","t":400},
+     {"id":"a0","t":450},
+     {"id":"a1","t":450}
+    ],
+    "ultimates": 0,
+    "units": [
+     {"cost":3,"id":"a0","idle":false,"maxHp":1000000000,"name":"Striker","place":"on","side":"ally","stars":2},
+     {"cost":3,"id":"a1","idle":false,"maxHp":1000000000,"name":"Second","place":"on","side":"ally","stars":2},
+     {"cost":2,"id":"a2","idle":false,"maxHp":1000000000,"name":"Chaser","place":"on","side":"ally","stars":1},
+     {"id":"e0","maxHp":1000000000,"name":"Wall","side":"enemy","wave":1},
+     {"id":"e1","maxHp":900000000,"name":"Post","side":"enemy","wave":1}
+    ],
+    "won": false
+   },
+   "input": {
+    "allies": [
+     {"brk":-1,"cost":3,"hit":100,"lucky":0,"luckyDmg":0,"maxHp":1000000000,"mit":0,"name":"Striker","place":"on","spd":1,"stars":2},
+     {"brk":-1,"cost":3,"hit":100,"lucky":0,"luckyDmg":0,"maxHp":1000000000,"mit":0,"name":"Second","place":"on","spd":1,"stars":2},
+     {"brk":-1,"cost":2,"hit":100,"lucky":0,"luckyDmg":0,"maxHp":1000000000,"mit":0,"name":"Chaser","place":"on","profile":{"aoe":true,"moves":{"followUp":{"cap":3,"every":1,"hits":[{"count":1,"mult":0.25,"raw":0.25,"stat":"ATK","target":"all"}],"ownTurn":false},"followUps":[{"cap":1,"every":1,"hits":[{"count":1,"mult":0.4,"raw":0.4,"stat":"ATK","target":"one"}],"name":"Echo","ownTurn":false}]}},"spd":0,"stars":1}
+    ],
+    "boss": false,
+    "enemies": [
+     {"atk":1,"hp":1000000000,"name":"Wall","spd":10,"wave":1},
+     {"atk":1,"hp":900000000,"name":"Post","spd":10,"wave":1}
+    ],
+    "flat": true,
+    "limit": 450,
+    "reviveCost": 15
+   },
+   "kits": [
+    {
+     "name": "Chaser",
+     "place": "on",
+     "summary": ["attacks hit all enemies","Follow-Up ATK (up to 3 between own turns): 25% to all enemies","Follow-Up ATK \"Echo\" (up to 1 between own turns): 40% to one enemy"]
+    }
+   ],
+   "name": "s2-damage-two-follow-ups",
+   "seed": "cw3:s2:damage-two-follow-ups"
+  },
+  {
+   "about": "Backend Shutdown in a flat fight with the invented Off-Field page whose Ultimate is two sets of hits and two amounts of True DMG: every part of that Ultimate, her first attack, deals 1 DMG at most, and her Skill and her second Ultimate after it are whole again; the On-Field attacker is never cut",
+   "fight": {
+    "avLeft": 0,
+    "breaks": 0,
+    "cleared": 0.000001604,
+    "dealt": [
+     600,
+     1806
+    ],
+    "effects": [
+     {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
+     {"id":"a0:break","owner":"a0","path":"break","source":"Weakness Break"},
+     {"id":"a0:overkill","owner":"a0","path":"overkill","source":"overkill carried to the next enemy"},
+     {"id":"a1:turn","owner":"a1","path":"turn","source":"turn move"},
+     {"id":"a1:ultimate","owner":"a1","path":"ultimate","source":"Ultimate"},
+     {"id":"a1:follow-up","owner":"a1","path":"follow-up","source":"Follow-Up ATK"},
+     {"id":"a1:break","owner":"a1","path":"break","source":"Weakness Break"},
+     {"id":"a1:overkill","owner":"a1","path":"overkill","source":"overkill carried to the next enemy"},
+     {"id":"e0:enemy","owner":"e0","path":"enemy","source":"attack"},
+     {"id":"e1:enemy","owner":"e1","path":"enemy","source":"attack"}
+    ],
+    "end": 650,
+    "events": [
+     {"from":"a1","kind":"boon","seq":0,"t":0,"text":"Ledger: Big becomes the \"Debtor\"","to":"e0"},
+     {"amount":100,"attack":1,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":1,"t":100,"to":"e1"},
+     {"from":"a1","kind":"ultimate","seq":2,"t":100,"text":"Ledger: Ultimate"},
+     {"amount":1,"attack":2,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":3,"t":100,"to":"e1"},
+     {"amount":1,"attack":2,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":4,"t":100,"text":"Ledger: True DMG, 20% of the recorded DMG (10)","to":"e1"},
+     {"amount":1,"attack":2,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":5,"t":100,"to":"e0"},
+     {"amount":1,"attack":2,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":6,"t":100,"to":"e1"},
+     {"amount":1,"attack":2,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":7,"t":100,"text":"Ledger: True DMG, 60% of the recorded DMG (11)","to":"e0"},
+     {"amount":1,"attack":2,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":8,"t":100,"text":"Ledger: True DMG (its share of the same amount)","to":"e1"},
+     {"from":"a1","kind":"boon","seq":9,"t":100,"text":"Ledger: Small becomes the \"Debtor\"","to":"e1"},
+     {"amount":100,"attack":3,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":10,"t":100,"to":"e0"},
+     {"amount":100,"attack":3,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":11,"t":100,"to":"e1"},
+     {"from":"a1","kind":"boon","seq":12,"t":100,"text":"Ledger: Big becomes the \"Debtor\"","to":"e0"},
+     {"amount":100,"attack":4,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":13,"t":200,"to":"e1"},
+     {"amount":100,"attack":5,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":14,"t":200,"to":"e0"},
+     {"amount":100,"attack":5,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":15,"t":200,"to":"e1"},
+     {"amount":100,"attack":6,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":16,"t":300,"to":"e1"},
+     {"amount":100,"attack":7,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":17,"t":300,"to":"e0"},
+     {"amount":100,"attack":7,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":18,"t":300,"to":"e1"},
+     {"amount":100,"attack":8,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":19,"t":400,"to":"e1"},
+     {"amount":100,"attack":9,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":20,"t":400,"to":"e0"},
+     {"amount":100,"attack":9,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":21,"t":400,"to":"e1"},
+     {"amount":100,"attack":10,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":22,"t":500,"to":"e1"},
+     {"from":"a1","kind":"ultimate","seq":23,"t":500,"text":"Ledger: Ultimate"},
+     {"amount":200,"attack":11,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":24,"t":500,"to":"e1"},
+     {"amount":44,"attack":11,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":25,"t":500,"text":"Ledger: True DMG, 20% of the recorded DMG (220)","to":"e1"},
+     {"amount":100,"attack":11,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":26,"t":500,"to":"e0"},
+     {"amount":100,"attack":11,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":27,"t":500,"to":"e1"},
+     {"amount":78,"attack":11,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":28,"t":500,"text":"Ledger: True DMG, 60% of the recorded DMG (260)","to":"e0"},
+     {"amount":78,"attack":11,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":29,"t":500,"text":"Ledger: True DMG (its share of the same amount)","to":"e1"},
+     {"from":"a1","kind":"boon","seq":30,"t":500,"text":"Ledger: Small becomes the \"Debtor\"","to":"e1"},
+     {"amount":100,"attack":12,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":31,"t":500,"to":"e0"},
+     {"amount":100,"attack":12,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":32,"t":500,"to":"e1"},
+     {"from":"a1","kind":"boon","seq":33,"t":500,"text":"Ledger: Big becomes the \"Debtor\"","to":"e0"},
+     {"amount":1,"attack":13,"effect":"e0:enemy","from":"e0","kind":"hit","seq":34,"t":500,"to":"a0"},
+     {"amount":1,"attack":14,"effect":"e1:enemy","from":"e1","kind":"hit","seq":35,"t":500,"to":"a0"},
+     {"amount":100,"attack":15,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":36,"t":600,"to":"e1"},
+     {"amount":100,"attack":16,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":37,"t":600,"to":"e0"},
+     {"amount":100,"attack":16,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":38,"t":600,"to":"e1"},
+     {"kind":"end","seq":39,"t":650,"text":"Out of Action Value"}
+    ],
+    "falls": 0,
+    "kills": 0,
+    "limit": 650,
+    "penalties": [],
+    "penalty": 0,
+    "squadHpHits": 0,
+    "turns": [
+     {"id":"a0","t":100},
+     {"id":"a1","t":100},
+     {"id":"a0","t":200},
+     {"id":"a1","t":200},
+     {"id":"a0","t":300},
+     {"id":"a1","t":300},
+     {"id":"a0","t":400},
+     {"id":"a1","t":400},
+     {"id":"a0","t":500},
+     {"id":"a1","t":500},
+     {"id":"e0","t":500},
+     {"id":"e1","t":500},
+     {"id":"a0","t":600},
+     {"id":"a1","t":600}
+    ],
+    "ultimates": 2,
+    "units": [
+     {"cost":3,"id":"a0","idle":false,"maxHp":1000000000,"name":"Striker","place":"on","side":"ally","stars":2},
+     {"cost":2,"id":"a1","idle":false,"maxHp":1500,"name":"Ledger","place":"off","side":"ally","stars":1},
+     {"id":"e0","maxHp":1000000000,"name":"Big","side":"enemy","wave":1},
+     {"id":"e1","maxHp":500000000,"name":"Small","side":"enemy","wave":1}
+    ],
+    "won": false
+   },
+   "input": {
+    "affixes": [
+     "Backend Shutdown"
+    ],
+    "allies": [
+     {"brk":-1,"cost":3,"hit":100,"lucky":0,"luckyDmg":0,"maxHp":1000000000,"mit":0,"name":"Striker","place":"on","spd":0,"stars":2},
+     {"brk":-1,"cost":2,"energy":50,"hit":100,"lucky":0,"luckyDmg":0,"maxHp":1500,"mit":0,"name":"Ledger","place":"off","profile":{"abilities":[{"caps":{"betweenOwnTurns":2},"conditions":[{"kind":"struck","mark":"Debtor"}],"effects":[{"hits":[{"count":1,"mult":0.5,"raw":0.5,"stat":"ATK","target":"all"}],"kind":"hits"},{"amount":6,"kind":"energy","to":"self"}],"id":"follow-up","path":"follow-up","source":"Follow-Up ATK","target":{"fallback":"weakest","main":"weakest"},"trigger":{"count":1,"on":"ally-attack","scope":"others"}}],"marks":{"Debtor":"highest-max-hp"},"moves":{"notes":["records 30% of the squad's DMG to the \"Debtor\" and 10% of its DMG to other enemies; the Ultimate deals 20% of the record to its target and 60% shared among all enemies as True DMG, then the record starts again","Follow-Up ATK on all enemies after another squad member's attack reaches the \"Debtor\" (2 between own turns): 50%"],"turn":[{"count":1,"mult":1,"raw":1,"stat":"ATK","target":"all"}],"turnAfter":[{"kind":"mark","name":"Debtor","on":"highest-max-hp"}],"ult":[{"count":1,"mult":2,"raw":2,"stat":"ATK","target":"one"},{"count":1,"mult":1,"raw":1,"stat":"ATK","target":"all"}],"ultAfter":[{"kind":"reset","tally":"recorded"},{"kind":"mark","name":"Debtor","on":"aimed"}],"ultPlay":[{"hits":[{"count":1,"mult":2,"raw":2,"stat":"ATK","target":"one"}],"kind":"hits"},{"clear":0,"kind":"tally","share":0.2,"tally":"recorded","to":"aimed"},{"hits":[{"count":1,"mult":1,"raw":1,"stat":"ATK","target":"all"}],"kind":"hits"},{"clear":0,"kind":"tally","share":0.6,"tally":"recorded","to":"split"}]},"record":{"mark":"Debtor","marked":0.3,"others":0.1},"ult":{"aoe":true,"cost":100}},"spd":0,"stars":1}
+    ],
+    "boss": false,
+    "enemies": [
+     {"atk":1,"hp":1000000000,"name":"Big","spd":10,"wave":1},
+     {"atk":1,"hp":500000000,"name":"Small","spd":10,"wave":1}
+    ],
+    "flat": true,
+    "limit": 650,
+    "reviveCost": 15
+   },
+   "kits": [
+    {
+     "name": "Ledger",
+     "place": "off",
+     "summary": ["each turn: 100% to all enemies","records 30% of the squad's DMG to the \"Debtor\" and 10% of its DMG to other enemies; the Ultimate deals 20% of the record to its target and 60% shared among all enemies as True DMG, then the record starts again","Follow-Up ATK on all enemies after another squad member's attack reaches the \"Debtor\" (2 between own turns): 50%","Ultimate at 100 Energy: 200% to one enemy · 100% to all enemies"]
+    }
+   ],
+   "name": "s2-damage-shutdown-ultimate",
+   "seed": "cw3:s2:damage-shutdown-ultimate"
   }
  ]
 }

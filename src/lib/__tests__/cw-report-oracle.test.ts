@@ -1025,9 +1025,22 @@ const sources = (report: BattleReport, key: "gold" | "hp") => report.payments!.f
  * - Strength Through Setbacks (flat fights): each enemy attack that reaches the Counter King is one stack up to the
  *   cap, announced at once; the Counter King's Counter deals 1 + 5% per stack of its listed amount, counted before
  *   the Counter that answers the attack; nobody else's Counter grows.
+ * Added with the second review of task 8, restated from the rows a kit lists (not from the abilities compiled of them):
+ * - A kit with several rows that each list a Counter has one Counter per row, each through its own effect (the first
+ *   row's is "counter", the others are numbered in the kit's order). Each counts the attacks on its owner by itself
+ *   and answers the ones its own number names, once each; in a flat fight each hit is its own row's listed amount.
+ * - A kit with several rows that each list a Follow-Up ATK set off by the squad's attacks has one per row, each
+ *   through its own effect. A turn move or an Ultimate of another character launches a row's when it is an attack
+ *   that row's number names, unless the row's limit of launches since its owner's last turn move is used up; an
+ *   attack that is to launch one does. In a flat fight each hit is an amount its own row lists.
+ * - A Shutdown (Frontend: On-Field, Backend: Off-Field) cuts the first attack of each character in that position
+ *   (flat fights): every hit of that attack deals 1 DMG at most, whatever the attack is made of, True DMG included.
+ *   No later attack is cut by it: the True DMG of a later Ultimate is the full share of its record again. (Outside a
+ *   flat fight that 1 DMG still takes what the enemy's state adds, a Weakness Break's 10% for one, which is not
+ *   followed here.)
  */
 function checkClauses(label: string, input: Stage2Record["input"], tl: Timeline) {
-  const out = { marks: 0, charged: 0, afterUltimate: 0, rockets: 0, zone: 0, bursts: 0, trueDmg: 0, tallies: 0, stacks: 0, counters: 0 };
+  const out = { marks: 0, charged: 0, afterUltimate: 0, rockets: 0, zone: 0, bursts: 0, trueDmg: 0, tallies: 0, stacks: 0, counters: 0, rowCounters: 0, rowFollowUps: 0, cut: 0 };
   const units = new Map(tl.units.map((u) => [u.id, u]));
   const effects = new Map((tl.effects ?? []).map((x) => [x.id, x]));
   const pathOf = (e: Timeline["events"][number]) => effects.get(e.effect ?? "")?.path;
@@ -1062,10 +1075,26 @@ function checkClauses(label: string, input: Stage2Record["input"], tl: Timeline)
   const bursters = new Map(kits.flatMap((k) => (k.p.moves?.ultAfter ?? []).flatMap((x) => (x.kind === "dot-burst" ? [[k.id, x.share] as const] : []))));
   const burstersPresent = kits.some((k) => (k.p.moves?.ultAfter ?? []).some((x) => x.kind === "dot-burst"));
   const dotTurns = new Map(kits.flatMap((k) => (k.p.dot ? [[k.id, k.p.dot.turns] as const] : [])));
-  const recorders = kits.filter((k) => k.p.record).map((k) => ({ id: k.id, rec: k.p.record!, shares: (k.p.moves?.ultPlay ?? []).flatMap((x) => (x.kind === "tally" && x.tally === "recorded" ? [x] : [])), tally: 0, attack: 0, group: 0, split: null as null | { want: number; got: number[]; n: number } }));
+  const recorders = kits.filter((k) => k.p.record).map((k) => ({ id: k.id, rec: k.p.record!, shares: (k.p.moves?.ultPlay ?? []).flatMap((x) => (x.kind === "tally" && x.tally === "recorded" ? [x] : [])), tally: 0, attack: 0, group: 0, split: null as null | { want: number; got: number[]; n: number; cut: boolean } }));
   const losers = kits.filter((k) => k.p.moves?.ult?.some((h) => h.plus)).map((k) => ({ id: k.id, f: k.f, ult: k.p.moves!.ult!, lost: 0, attack: 0, n: 0 }));
   const setbacks = input.setbacks && { ...input.setbacks, id: `a${input.setbacks.king}`, stacks: 0, seen: new Set<number>(), told: 0 };
   if ((losers.length || setbacks) && !input.flat) throw new Error(`${label}: an amount can be worked out again only in a flat fight`);
+  // The rows of a kit that lists several Counters, or several Follow-Up ATKs set off by the squad's attacks.
+  const rowId = (owner: string, path: string, i: number) => `${owner}:${path}${i ? `:${i + 1}` : ""}`;
+  const counterRows = kits.flatMap((k) => {
+    const m = k.p.moves, rows = [...(m?.counter && m.counterRule ? [{ hits: m.counter, rule: m.counterRule }] : []), ...(m?.counters ?? [])];
+    if (rows.length < 2) return [];
+    if (rows.some((r) => r.rule.victim !== "self" || r.hits.some((h) => h.count !== 1 || h.target !== "one"))) throw new Error(`${label}: ${k.f.name}'s Counter rows are not covered by this reading`);
+    return rows.map((r, i) => ({ effect: rowId(k.id, "counter", i), owner: k.id, f: k.f, every: r.rule.every, hits: r.hits, due: [] as number[], got: [] as number[], n: new Map<number, number>() }));
+  });
+  const chaseRows = kits.flatMap((k) => {
+    const m = k.p.moves, rows = [...(m?.followUp ? [m.followUp] : []), ...(m?.followUps ?? [])];
+    return rows.length < 2 ? [] : rows.map((r, i) => ({ effect: rowId(k.id, "follow-up", i), owner: k.id, f: k.f, every: r.every, cap: r.cap, own: r.ownTurn, hits: r.hits, count: 0, used: 0, due: null as number | null })).filter((r) => !r.own);
+  });
+  const struck = new Map<string, Set<number>>();
+  const shutAt = new Set(input.flat ? [...(input.affixes?.includes("Frontend Shutdown") ? ["on"] : []), ...(input.affixes?.includes("Backend Shutdown") ? ["off"] : [])] : []);
+  const firstAttack = new Map<string, number>();
+  const isCut = (e: Timeline["events"][number]) => shutAt.has(ally(e.from)?.place ?? "") && character(e.from) && firstAttack.get(e.from!) === e.attack;
 
   // ---- The walk.
   const holder = new Map<string, string>();
@@ -1110,6 +1139,8 @@ function checkClauses(label: string, input: Stage2Record["input"], tl: Timeline)
       down.add(e.to);
       for (const [key, id] of holder) if (id === e.to) { holder.delete(key); unsettled.add(key); }
       for (const s of salvos.values()) if (s.hits > 0) s.killed = true;
+      // An attack that defeats an enemy may leave nobody to launch at: what was due is not asked for.
+      for (const c of chaseRows) c.due = null;
       return;
     }
     if (e.kind === "heal" && hp.has(e.to ?? "")) hp.set(e.to!, hp.get(e.to!)! + (e.amount ?? 0));
@@ -1139,6 +1170,15 @@ function checkClauses(label: string, input: Stage2Record["input"], tl: Timeline)
       burstAt.push({ seq: e.seq!, owner: e.from!, share: bursters.get(e.from!)!, n: Number(burst[1]), from: lastUlt.get(e.from!) ?? -1 });
       return;
     }
+    if (e.kind === "counter" && counterRows.some((x) => x.owner === e.from)) {
+      const where = `${label}: the Counter at seq ${e.seq}`, row = counterRows.find((x) => x.effect === e.effect);
+      expect(row, `${where} is of no row of its owner's kit`).toBeDefined();
+      expect(row!.got.includes(e.answers!), `${where} answers attack ${e.answers} a second time for the same row`).toBe(false);
+      expect(row!.due.at(-1), `${where} answers attack ${e.answers}, which is not one its row's count of ${row!.every} names`).toBe(e.answers);
+      expect(e.stacks, `${where} counted another number of attacks than its row's ${row!.every}`).toBe(row!.every);
+      row!.got.push(e.answers!); out.rowCounters++;
+      return;
+    }
     if (e.kind !== "hit" || !e.from || !e.to) return;
     const path = pathOf(e), fresh = !seenAttacks.has(e.attack!);
     seenAttacks.add(e.attack!);
@@ -1155,9 +1195,22 @@ function checkClauses(label: string, input: Stage2Record["input"], tl: Timeline)
           expect(/^Strength Through Setbacks ×/.test(tl.events[at + 1]?.text ?? ""), `${label}: the attack at seq ${e.seq} reaches the Counter King and no stack is counted`).toBe(true);
         }
       }
+      // Each Counter row counts the attacks on its owner by itself: this one is due an answer from every row whose
+      // number it completes.
+      if (path === "enemy" && counterRows.some((x) => x.owner === e.to)) {
+        const mine = struck.get(e.to) ?? new Set<number>();
+        struck.set(e.to, mine);
+        if (!mine.has(e.attack!)) { mine.add(e.attack!); for (const row of counterRows) if (row.owner === e.to && mine.size % row.every === 0) row.due.push(e.attack!); }
+      }
       return;
     }
     if (units.get(e.from)?.side !== "ally") return;
+    // ---- A Shutdown: the first attack of a character in the cut position, hit by hit. (A DoT's tick carries the
+    // number of the attack that applied it and is no part of that attack.)
+    if (shutAt.size && character(e.from) && path !== "dot") {
+      if (!firstAttack.has(e.from)) firstAttack.set(e.from, e.attack!);
+      if (isCut(e)) { expect(e.amount!, `${label}: the hit at seq ${e.seq} deals more than 1 DMG in the attack a Shutdown cuts`).toBeLessThanOrEqual(1 + 1e-9); out.cut++; }
+    }
     const isTrue = /: True DMG\b/.test(e.text ?? "");
     // ---- The record of the squad's damage, before this hit changes who has the mark.
     for (const r of recorders) {
@@ -1175,15 +1228,18 @@ function checkClauses(label: string, input: Stage2Record["input"], tl: Timeline)
         r.attack = e.attack!;
         if (x.to === "aimed") {
           expect(e.to, `${where} misses the enemy the Ultimate was aimed at`).toBe(aimed.get(r.id));
-          expect(near(e.amount!, x.share * r.tally), `${where} is ${e.amount}, and ${Math.round(x.share * 100)}% of the recorded ${r.tally} is ${x.share * r.tally}`).toBe(true);
-        } else r.split = { want: x.share * r.tally, got: [e.amount!], n: standing().length };
+          // In the attack a Shutdown cuts it is that share or 1 DMG, whichever is less.
+          const want = isCut(e) ? Math.min(1, x.share * r.tally) : x.share * r.tally;
+          expect(near(e.amount!, want), `${where} is ${e.amount}, and ${Math.round(x.share * 100)}% of the recorded ${r.tally} is ${x.share * r.tally}${isCut(e) ? ", cut to 1 DMG at most" : ""}`).toBe(true);
+        } else r.split = { want: x.share * r.tally, got: [e.amount!], n: standing().length, cut: isCut(e) };
         out.trueDmg++;
       } else {
         expect(r.split, `${where} is a share of no amount`).not.toBeNull();
         r.split!.got.push(e.amount!);
       }
       if (r.split && r.split.got.length === r.split.n) {
-        for (const g of r.split.got) expect(near(g, r.split.want / r.split.n), `${where}: ${r.split.got.join(" + ")} is not ${r.split.want} shared evenly among ${r.split.n}`).toBe(true);
+        const each = r.split.cut ? Math.min(1, r.split.want / r.split.n) : r.split.want / r.split.n;
+        for (const g of r.split.got) expect(near(g, each), `${where}: ${r.split.got.join(" + ")} is not ${r.split.want} shared evenly among ${r.split.n}${r.split.cut ? ", each cut to 1 DMG at most" : ""}`).toBe(true);
         r.split = null;
       }
     }
@@ -1195,8 +1251,17 @@ function checkClauses(label: string, input: Stage2Record["input"], tl: Timeline)
       expect(near(e.amount!, want), `${label}: the Ultimate's hit at seq ${e.seq} is ${e.amount}; with ${l.lost} HP lost since the last one it is ${want}`).toBe(true);
       out.tallies++;
     }
+    // ---- A Counter of a kit with several Counter rows: each hit is its own row's listed amount.
+    const crow = path === "counter" ? counterRows.find((x) => x.effect === e.effect) : undefined;
+    if (path === "counter" && !crow && counterRows.some((x) => x.owner === e.from)) expect.fail(`${label}: the Counter hit at seq ${e.seq} is of no row of its owner's kit`);
+    if (crow && input.flat) {
+      const i = crow.n.get(e.attack!) ?? 0;
+      crow.n.set(e.attack!, i + 1);
+      const want = crow.f.hit * (crow.hits[i]?.mult ?? NaN) * (setbacks && e.from === setbacks.id ? 1 + setbacks.per * setbacks.stacks : 1);
+      expect(near(e.amount!, want), `${label}: the Counter hit at seq ${e.seq} deals ${e.amount}; hit ${i + 1} of its own row is ${want}`).toBe(true);
+    }
     // ---- Counters under Strength Through Setbacks.
-    if (setbacks && path === "counter") {
+    if (setbacks && path === "counter" && !crow) {
       const f = ally(e.from)!, listed = f.profile!.moves!.counter![0].mult;
       const want = f.hit * listed * (e.from === setbacks.id ? 1 + setbacks.per * setbacks.stacks : 1);
       expect(near(e.amount!, want), `${label}: the Counter at seq ${e.seq} deals ${e.amount}; with ${e.from === setbacks.id ? setbacks.stacks : "no"} stack(s) it is ${want}`).toBe(true);
@@ -1207,6 +1272,13 @@ function checkClauses(label: string, input: Stage2Record["input"], tl: Timeline)
       if (fresh || last?.attack !== e.attack) {
         last = { actor: e.from, attack: e.attack!, t: e.t, reached: new Set(), marked: new Set() };
         aimed.set(e.from, e.to);
+        // Each Follow-Up ATK row counts this attack by itself; its owner's turn move gives the row its launches back.
+        for (const c of chaseRows) {
+          if (c.owner === e.from) { if (path === "turn") c.used = 0; continue; }
+          expect(c.due, `${label}: attack ${c.due} was to launch the Follow-Up ATK ${c.effect} and did not`).toBeNull();
+          c.count++;
+          if (c.count % c.every === 0 && (c.cap === undefined || c.used < c.cap)) { c.due = e.attack!; c.used++; }
+        }
         if (zoneOn.size) eligible.push(e.attack!);
         if (dotTurns.has(e.from) && path === "turn") dots.set(e.attack!, { from: e.from, to: e.to });
       }
@@ -1253,6 +1325,17 @@ function checkClauses(label: string, input: Stage2Record["input"], tl: Timeline)
       }
       salvos.get(e.attack!)!.hits++;
     }
+    // ---- A Follow-Up ATK of a kit with several rows of them.
+    const chase = chaseRows.find((x) => x.effect === e.effect);
+    if (chase) {
+      const where = `${label}: the Follow-Up ATK at seq ${e.seq}`;
+      if (fresh) {
+        expect(last && last.t === e.t && last.actor !== chase.owner, `${where} follows no attack by another character`).toBe(true);
+        expect(chase.due, `${where} is launched by an attack that is not to launch its row's (every ${chase.every} attack(s), ${chase.cap ?? "any number of"} time(s) between its owner's turns)`).toBe(last!.attack);
+        chase.due = null; out.rowFollowUps++;
+      }
+      if (input.flat) expect(chase.hits.some((h) => near(e.amount!, chase.f.hit * h.mult)), `${where} deals ${e.amount}, which is no amount its own row lists`).toBe(true);
+    }
     // ---- A Zone's Additional DMG.
     const zone = zones.get(e.effect ?? "");
     if (zone) {
@@ -1274,6 +1357,10 @@ function checkClauses(label: string, input: Stage2Record["input"], tl: Timeline)
   });
 
   // ---- After the walk.
+  // Every attack a Counter row's count names was answered by that row (with no enemy defeated: a defeated attacker
+  // is answered by a rule of the kit that is not restated here).
+  if (!down.size) for (const row of counterRows) expect(row.got, `${label}: the Counter ${row.effect} did not answer exactly the attacks its count of ${row.every} names`).toEqual(row.due);
+  for (const c of chaseRows) expect(c.due === null || !standing().length, `${label}: attack ${c.due} was to launch the Follow-Up ATK ${c.effect} and did not`).toBe(true);
   expect([...paid.keys()], `${label}: points were taken and no Follow-Up ATK was launched for them`).toEqual([]);
   for (const [attack, s] of salvos) expect(s.killed ? s.hits <= s.want : s.hits === s.want, `${label}: the Follow-Up ATK of attack ${attack} has ${s.hits} hit(s); one per enemy standing and one per point counted make ${s.want}`).toBe(true);
   // Every attack after the Zone was on is followed, the fight's last one aside (the fight may have ended on it).
@@ -1703,11 +1790,11 @@ describe("Counters against an independent reading of the events (stage 2)", () =
   const whole = (name: string) => structuredClone(fights.find((r) => r.name === name)!);
   const clauses = (r: Stage2Record) => checkClauses(r.name, r.input, r.fight);
   it("marks, points, Follow-Up ATKs, a Zone, DoTs set off at once, recorded True DMG, the HP-loss tally and Strength Through Setbacks follow from the input and the events (task 8)", () => {
-    const seen: ReturnType<typeof checkClauses> = { marks: 0, charged: 0, afterUltimate: 0, rockets: 0, zone: 0, bursts: 0, trueDmg: 0, tallies: 0, stacks: 0, counters: 0 };
+    const seen: ReturnType<typeof checkClauses> = { marks: 0, charged: 0, afterUltimate: 0, rockets: 0, zone: 0, bursts: 0, trueDmg: 0, tallies: 0, stacks: 0, counters: 0, rowCounters: 0, rowFollowUps: 0, cut: 0 };
     const by: Record<string, ReturnType<typeof checkClauses>> = {};
     for (const r of fights) { const x = clauses(r); by[r.name] = x; for (const k of Object.keys(seen) as (keyof typeof seen)[]) seen[k] += x[k]; }
-    // What the eight fights of the record hold. A count that moves means a fight moved: re-record and say why.
-    const none = { marks: 0, charged: 0, afterUltimate: 0, rockets: 0, zone: 0, bursts: 0, trueDmg: 0, tallies: 0, stacks: 0, counters: 0 };
+    // What the fights of the record hold. A count that moves means a fight moved: re-record and say why.
+    const none = { marks: 0, charged: 0, afterUltimate: 0, rockets: 0, zone: 0, bursts: 0, trueDmg: 0, tallies: 0, stacks: 0, counters: 0, rowCounters: 0, rowFollowUps: 0, cut: 0 };
     expect(Object.fromEntries(Object.entries(by).filter(([, x]) => Object.values(x).some((n) => n > 0)))).toEqual({
       // The mark at the start and its passing on at a kill; three Follow-Up ATKs for a Charge; two enhanced ones after her Ultimates.
       "s2-damage-mark-charge": { ...none, marks: 2, charged: 3, afterUltimate: 2 },
@@ -1721,8 +1808,14 @@ describe("Counters against an independent reading of the events (stage 2)", () =
       "s2-damage-hp-loss-tally": { ...none, tallies: 12 },
       // Seven attacks on the Counter King, and seven Counters each from him and from the other character.
       "s2-setbacks-counter-king": { ...none, stacks: 7, counters: 14 },
+      // Second review. Fourteen attacks on the owner: the first row's Counter answers each and the second row's every second one.
+      "s2-damage-two-counters": { ...none, rowCounters: 21 },
+      // Eighteen attacks by the two others: the row limited to 3 between its owner's turns is launched by 14, the row limited to 1 by 5.
+      "s2-damage-two-follow-ups": { ...none, rowFollowUps: 19 },
+      // The six hits of the first Ultimate (two of them True DMG) are the attack Backend Shutdown cuts; the second Ultimate is whole.
+      "s2-damage-shutdown-ultimate": { ...none, marks: 5, trueDmg: 4, cut: 6 },
     });
-    expect(seen).toEqual({ marks: 7, charged: 3, afterUltimate: 5, rockets: 12, zone: 9, bursts: 5, trueDmg: 4, tallies: 12, stacks: 7, counters: 14 });
+    expect(seen).toEqual({ marks: 12, charged: 3, afterUltimate: 5, rockets: 12, zone: 9, bursts: 5, trueDmg: 8, tallies: 12, stacks: 7, counters: 14, rowCounters: 21, rowFollowUps: 19, cut: 6 });
   });
 
   it("refuses a record whose mark, points, Follow-Up ATK, Zone hit, DoT, True DMG, tally or stack is not what the events before it give (task 8)", () => {
@@ -1742,9 +1835,13 @@ describe("Counters against an independent reading of the events (stage 2)", () =
     const castAt = rear.fight.events.slice(0, k).map((e) => e.kind).lastIndexOf("ultimate");
     rear.fight.events[castAt].from = "a2";
     expect(() => clauses(rear)).toThrow(/no On-Field character/);
+    // The kit's limit is 2 per character (the fixture's own number since the second review). With no Ultimate of the
+    // owner between them and Wide's cast written as Caster's, the record's three launches are all for Caster: one
+    // more than the kit states.
     const twice = whole("s2-damage-ultimate-follow-up");
     twice.fight.events = twice.fight.events.filter((e) => !(e.kind === "ultimate" && e.from === "a3"));
-    expect(() => clauses(twice)).toThrow(/Ultimates have launched it 1 time\(s\) already/);
+    for (const e of twice.fight.events) if (e.kind === "ultimate" && e.from === "a1") e.from = "a0";
+    expect(() => clauses(twice)).toThrow(/Caster's Ultimates have launched it 2 time\(s\) already/);
     // (A rocket that deals nothing, so that no enemy's HP and no later Zone hit moves with it.)
     const long = whole("s2-damage-ultimate-follow-up"); const salvo = hitsOf(long, "a3:follow-up"); const rocket = salvo.filter((e) => e.attack === salvo[0].attack).at(-1)!;
     long.fight.events.splice(long.fight.events.indexOf(rocket) + 1, 0, { ...rocket, amount: 0 });
@@ -1790,6 +1887,73 @@ describe("Counters against an independent reading of the events (stage 2)", () =
     // A fight with a spread cannot have its amounts worked out again, and says so.
     const spread = whole("s2-setbacks-counter-king"); delete spread.input.flat;
     expect(() => clauses(spread)).toThrow(/only in a flat fight/);
+  });
+
+  it("refuses a record in which a row's Counter or Follow-Up ATK is not that row's own, or a Shutdown cuts only a part of an attack (second review of task 8)", () => {
+    const hitsOf = (r: Stage2Record, effect: string) => r.fight.events.filter((e) => e.kind === "hit" && e.effect === effect);
+    const answersOf = (r: Stage2Record, effect: string) => r.fight.events.filter((e) => e.kind === "counter" && e.effect === effect);
+    let refused = 0;
+    const refuses = (r: Stage2Record, by: RegExp) => { expect(() => clauses(r)).toThrow(by); refused++; };
+    // ---- Two Counter rows. The record as it is passes; each damaged copy is refused by name.
+    expect(() => clauses(whole("s2-damage-two-counters"))).not.toThrow();
+    // The second row's answer written as the first row's: the first row answers that attack twice.
+    const merged = whole("s2-damage-two-counters"); answersOf(merged, "a0:counter:2")[0].effect = "a0:counter";
+    refuses(merged, /answers attack \d+ a second time for the same row/);
+    // The second row left out, as the fight played it before the review: the attacks its count names go unanswered.
+    const dropped = whole("s2-damage-two-counters"); dropped.fight.events = dropped.fight.events.filter((e) => e.effect !== "a0:counter:2");
+    refuses(dropped, /the Counter a0:counter:2 did not answer exactly the attacks its count of 2 names/);
+    // The second row answering the first attack on its owner, which its count of two does not name.
+    const eager = whole("s2-damage-two-counters"); answersOf(eager, "a0:counter")[0].effect = "a0:counter:2";
+    refuses(eager, /which is not one its row's count of 2 names/);
+    // The second row's count written as the first row's.
+    const miscounted = whole("s2-damage-two-counters"); answersOf(miscounted, "a0:counter:2")[0].stacks = 1;
+    refuses(miscounted, /counted another number of attacks than its row's 2/);
+    // The second row dealing the first row's amount, and a Counter of a row the kit does not list.
+    const sized = whole("s2-damage-two-counters"); hitsOf(sized, "a0:counter:2")[0].amount = hitsOf(sized, "a0:counter")[0].amount;
+    refuses(sized, /deals 75; hit 1 of its own row is 190/);
+    const third = whole("s2-damage-two-counters"); answersOf(third, "a0:counter:2")[0].effect = "a0:counter:3";
+    refuses(third, /is of no row of its owner's kit/);
+    // ---- Two Follow-Up ATK rows.
+    expect(() => clauses(whole("s2-damage-two-follow-ups"))).not.toThrow();
+    // The row limited to one launch between its owner's turns, launched again by the next attack.
+    const again = whole("s2-damage-two-follow-ups"); const echo = hitsOf(again, "a2:follow-up:2")[0];
+    const after = again.fight.events.findIndex((e) => e.kind === "hit" && e.effect === "a1:turn");
+    again.fight.events.splice(after + 1, 0, { ...echo, attack: 9999 });
+    refuses(again, /is launched by an attack that is not to launch its row's \(every 1 attack\(s\), 1 time\(s\) between its owner's turns\)/);
+    // The other row's first launch left out while it had all three of its launches.
+    const skipped = whole("s2-damage-two-follow-ups"); const volley = hitsOf(skipped, "a2:follow-up")[0].attack;
+    skipped.fight.events = skipped.fight.events.filter((e) => e.attack !== volley);
+    refuses(skipped, /attack 1 was to launch the Follow-Up ATK a2:follow-up and did not/);
+    // One row's launch written through the other row's effect, as if the page had one Follow-Up ATK.
+    const single = whole("s2-damage-two-follow-ups"); hitsOf(single, "a2:follow-up:2")[0].effect = "a2:follow-up";
+    refuses(single, /is launched by an attack that is not to launch its row's/);
+    // A row dealing the other row's amount.
+    const swapped = whole("s2-damage-two-follow-ups"); hitsOf(swapped, "a2:follow-up:2")[0].amount = 25;
+    refuses(swapped, /deals 25, which is no amount its own row lists/);
+    // A launch after its own owner's attack.
+    const selfish = whole("s2-damage-two-follow-ups"); const own = selfish.fight.events.findIndex((e) => e.kind === "hit" && e.effect === "a2:turn");
+    selfish.fight.events.splice(own + 2, 0, { ...hitsOf(selfish, "a2:follow-up:2")[0], t: selfish.fight.events[own].t, attack: 9999 });
+    refuses(selfish, /follows no attack by another character/);
+    // ---- A Shutdown over an Ultimate of several parts.
+    expect(() => clauses(whole("s2-damage-shutdown-ultimate"))).not.toThrow();
+    const trueHits = (r: Stage2Record) => r.fight.events.filter((e) => /: True DMG/.test(e.text ?? ""));
+    // As the fight played it before the review: the first hit cut, the rest of the same attack whole.
+    const partly = whole("s2-damage-shutdown-ultimate"); hitsOf(partly, "a1:ultimate")[2].amount = 100;
+    refuses(partly, /deals more than 1 DMG in the attack a Shutdown cuts/);
+    // True DMG of the cut attack at its full share (20% of the recorded 10.1), and at less than its share allows.
+    const uncut = whole("s2-damage-shutdown-ultimate"); trueHits(uncut)[0].amount = 2.02;
+    refuses(uncut, /deals more than 1 DMG in the attack a Shutdown cuts/);
+    const less = whole("s2-damage-shutdown-ultimate"); trueHits(less)[0].amount = 0.5;
+    refuses(less, /is 0\.5, and 20% of the recorded 10\.1\d* is 2\.02\d*, cut to 1 DMG at most/);
+    const shared = whole("s2-damage-shutdown-ultimate"); trueHits(shared)[2].amount = 3.15;
+    refuses(shared, /deals more than 1 DMG in the attack a Shutdown cuts/);
+    // The second Ultimate cut as well: the Shutdown is over after the first attack.
+    const still = whole("s2-damage-shutdown-ultimate"); trueHits(still)[3].amount = 1;
+    refuses(still, /is 1, and 20% of the recorded 220 is 44/);
+    // The same record without the affix is the first Ultimate dealing far too little.
+    const plainly = whole("s2-damage-shutdown-ultimate"); plainly.input.affixes = [];
+    refuses(plainly, /is 1, and 20% of the recorded 10\.1\d* is 2\.02/);
+    expect(refused).toBe(17);
   });
 });
 

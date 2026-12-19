@@ -130,25 +130,32 @@ export function compileAbilities(p: Profile | undefined, o: { ultMult: number; h
       id: "ultimate", source: "Ultimate", path: "ultimate", trigger: { on: "ultimate", scope: "self", count: 1 }, target: { main: "weakest", fallback: "weakest" },
       effects: [...(mv?.ultBefore ?? []), ...(mv?.ultPlay ?? [mv?.ult ? { kind: "hits" as const, hits: mv.ult } : { kind: "attack" as const, mult: p.ult.mult ?? o.ultMult, aoe: p.ult.aoe }]), ...(mv?.ultAfter ?? [])],
     });
-    // A Follow-Up ATK with the page's numbers replaces the typical one.
-    const fu = mv?.followUp;
-    if (fu) out.push({
-      id: "follow-up", source: "Follow-Up ATK", path: "follow-up", target: { main: "weakest", fallback: "weakest" },
+    // A Follow-Up ATK with the page's numbers replaces the typical one. Each row of the page that lists one is an
+    // ability of its own (`followUps`: the page's other rows, in its order), with its own trigger, count and limit:
+    // the first keeps the stage 1 id "follow-up", the others are numbered from 2 ("follow-up:2"…), as entry rows are.
+    const launched = (fu: NonNullable<NonNullable<Profile["moves"]>["followUp"]>, k: number, name?: string): AbilityDef => ({
+      id: k ? `follow-up:${k + 1}` : "follow-up", source: name ? `Follow-Up ATK: ${name}` : "Follow-Up ATK", path: "follow-up", target: { main: "weakest", fallback: "weakest" },
       trigger: fu.ownTurn ? { on: "own-move", scope: "self", count: fu.ownEvery || 1 } : { on: "ally-attack", scope: "others", count: fu.every },
       ...(!fu.ownTurn && fu.cap !== undefined && { caps: { betweenOwnTurns: fu.cap } }),
       effects: [{ kind: "hits", hits: fu.hits }],
     });
+    const fu = mv?.followUp;
+    if (fu) out.push(launched(fu, 0));
     else if (p.followUp) out.push({
       id: "follow-up", source: "Follow-Up ATK", path: "follow-up", trigger: { on: "ally-attack", scope: "others", count: p.followUp.every }, target: { main: "weakest", fallback: "weakest" },
       effects: [{ kind: "attack", mult: p.followUp.mult, aoe: false }],
     });
-    // A Counter with the page's numbers replaces the typical one. Both answer by the same rule.
-    const rule = mv?.counter ? mv.counterRule ?? DEFAULT_COUNTER : p.counter ? p.counter.rule ?? DEFAULT_COUNTER : null;
-    if (rule) out.push({
-      id: "counter", source: "Counter", path: "counter", counter: rule,
+    (mv?.followUps ?? []).forEach((x, k) => out.push(launched(x, k + 1, x.name)));
+    // A Counter with the page's numbers replaces the typical one. Both answer by the same rule. Each further row of
+    // the page that lists a Counter is an ability of its own too (`counters`), with its own rule and its own count.
+    const answers = (rule: CounterRule, effect: AbilityDef["effects"][number], k: number, name?: string): AbilityDef => ({
+      id: k ? `counter:${k + 1}` : "counter", source: name ? `Counter: ${name}` : "Counter", path: "counter", counter: rule,
       trigger: { on: "attacked", scope: rule.victim === "self" ? "self" : "squad", count: rule.every }, target: { main: "attacker", fallback: rule.fallback },
-      effects: [mv?.counter ? { kind: "hits", hits: mv.counter } : { kind: "attack", mult: p.counter!.mult, aoe: false }],
+      effects: [effect],
     });
+    const rule = mv?.counter ? mv.counterRule ?? DEFAULT_COUNTER : p.counter ? p.counter.rule ?? DEFAULT_COUNTER : null;
+    if (rule) out.push(answers(rule, mv?.counter ? { kind: "hits", hits: mv.counter } : { kind: "attack", mult: p.counter!.mult, aoe: false }, 0));
+    (mv?.counters ?? []).forEach((x, k) => out.push(answers(x.rule, { kind: "hits", hits: x.hits }, k + 1, x.name)));
     // "When entering combat…": each row of the page that says so is an ability of its own, with its own effect and
     // its own attack (`entryRows`, two rows or more). One row, or a list written out by hand, is the one stage 1
     // ability "entry". The first row keeps that id; the others are numbered in the page's order.

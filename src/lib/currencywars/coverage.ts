@@ -116,18 +116,21 @@ const reaching = (c: Context) => c.line?.parts?.filter(p => (p.reach === "profil
 const absent = (reason: string): Assessment => ({ status: "not-played", reason });
 const partial = (reason: string, claimId?: string): Assessment => ({ status: "partial", reason, claimId });
 /**
- * The Follow-Up ATK the fight plays for a page: moves.ts picks the strongest one the page gives numbers for and puts
- * that move's own hit list in `MoveSet.followUp`, so the move is the one that holds the same list. Its `name` is the
- * row and its `text` the sentence it was read from.
+ * Every Follow-Up ATK the fight plays for a page, each with the move it was read from. moves.ts makes one per row that
+ * lists one: the strongest row's is `MoveSet.followUp`, the other rows' are `MoveSet.followUps`, abilities of their
+ * own. Each holds its move's own hit list, so the move is the one that holds the same list: its `name` is the row and
+ * its `text` the sentence it was read from. Likewise for the page's Counters.
  */
-const selectedFollowUp = (moves: MoveSet) => moves.followUp && moves.moves.find(m => m.kind === "followUp" && m.hits === moves.followUp!.hits);
+const playedFollowUps = (moves: MoveSet) => [moves.followUp, ...(moves.followUps ?? [])].flatMap(fu => { const move = fu && moves.moves.find(m => m.kind === "followUp" && m.hits === fu.hits); return fu && move ? [{ fu, move }] : []; });
+const playedCounters = (moves: MoveSet) => [...(moves.counter && moves.counterRule ? [{ hits: moves.counter, rule: moves.counterRule }] : moves.counter ? [{ hits: moves.counter, rule: undefined }] : []), ...(moves.counters ?? [])]
+  .flatMap(c => { const move = moves.moves.find(m => m.kind === "counter" && m.hits === c.hits); return move ? [{ rule: c.rule, move }] : []; });
 /**
  * What launches the selected Follow-Up ATK, as the fight plays it (fight/abilities.ts compileAbilities, engine.ts):
  * tied to its owner's own turn move, or counted from the attacks of the other squad members. Only an attack count is
  * kept, so whatever else the page asks of the attack is not checked, and the reason says so: the claim stays partial.
  */
-function followUpTrigger(fu: NonNullable<MoveSet["followUp"]>, text: string, limit: ReturnType<typeof limitOfUses>): string {
-  const what = "Launches the Follow-Up ATK the fight plays for this page: ";
+function followUpTrigger(fu: NonNullable<MoveSet["followUp"]>, text: string, limit: ReturnType<typeof limitOfUses>, several = false): string {
+  const what = "Launches the Follow-Up ATK the fight plays for this " + (several ? "row (each row's is an ability of its own)" : "page") + ": ";
   if (fu.ownTurn)
     return what + (fu.ownEvery ? "with every " + fu.ownEvery + " turn moves of its owner" : "with each turn move of its owner") + ". Nothing else the sentence asks for is checked.";
   // The number of attacks is the page's where the sentence counts points, or where the row limits the uses per turn
@@ -144,8 +147,8 @@ const limitText = (uses: number) => "at most " + uses + " time" + (uses === 1 ? 
  * (fight/abilities.ts `caps.betweenOwnTurns`, given back by engine.ts when the owner's turn ends). With a limit stated
  * the move reader also lets every attack launch it, where a page with none waits for an ASSUMED number of attacks.
  */
-function followUpLimit(fu: NonNullable<MoveSet["followUp"]>, limit: NonNullable<ReturnType<typeof limitOfUses>>): string {
-  return "Limits the Follow-Up ATK the fight plays for this page: it is launched " + limitText(fu.cap!) + (fu.every === 1 ? ", and by every attack that counts until then" : "")
+function followUpLimit(fu: NonNullable<MoveSet["followUp"]>, limit: NonNullable<ReturnType<typeof limitOfUses>>, several = false): string {
+  return "Limits the Follow-Up ATK the fight plays for this " + (several ? "row" : "page") + ": it is launched " + limitText(fu.cap!) + (fu.every === 1 ? ", and by every attack that counts until then" : "")
     + ". ASSUMED: a turn is its owner's own, and the uses come back when that turn ends."
     + (limit.regained ? " ASSUMED: the uses regained each turn are the limit. The larger number the page starts it with is NOT PLAYED." : "");
 }
@@ -165,7 +168,7 @@ function assess(c: Context): Assessment {
   // read from, with what is played of it and each ASSUMED reading, or why nothing is. It comes before every rule
   // below: the move reader and the kit reader know these sentences only as wording they cannot place, or as a generic
   // shape ("fights as: DoT"), and neither is what the fight does with them.
-  const clauseOf = damageClaimFor(moves.damage, text);
+  const clauseOf = damageClaimFor(moves.damage, text, clause);
   if (clauseOf) return clauseOf.status === "partial" ? partial(clauseOf.reason, clauseOf.claimId) : absent(clauseOf.reason);
   // A team buff or enemy debuff the fight plays with its own timing and recipients (fight/teamEffects.ts): the claim
   // is the effect's own status and reason, for every sentence it was read from (its amount, what applies it, its
@@ -239,15 +242,17 @@ function assess(c: Context): Assessment {
       && moves.moves.filter(m => m.kind === "basic" || m.kind === "skill").length === 1) {
     return { status: "played", reason: "One turn hit at the listed ATK multiplier per selected target.", claimId: adjacent ? "turn-adjacent-atk" : "turn-one-atk" };
   }
-  // The Counter that is played is the first one on the page (moves.ts). The claim belongs to that row: the sentence
+  // A Counter that is played: the first one of each row that lists one (moves.ts), each an ability of its own. The
+  // claim belongs to that row: the sentence
   // the Counter was read from, the sentences whose hits continue it ("Starting from the 4th hit…", "Finally…") and
   // the one that says what it does with no attacker left, when that is played. A "From the Nth hit" rider of another
   // move (a Basic ATK's) is part of that move, and a sentence that only mentions Counters is not the Counter.
-  const counter = moves.counter && moves.moves.find(m => m.kind === "counter");
-  if (counter && counter.name === row.name && (text === counter.text || counter.more?.includes(text) || (moves.counterRule?.fallback === "random" && COUNTER_FALLBACK.test(text)))) {
+  const counters = playedCounters(moves);
+  const counter = counters.find(c => c.move.name === row.name && (text === c.move.text || c.move.more?.includes(text) || (c.rule?.fallback === "random" && COUNTER_FALLBACK.test(text))));
+  if (counter) {
     // The rule as this position plays it (moves.ts counterRuleAt): an Off-Field owner whose page counts attacks on
     // the character counts the squad's, and the reason says that, not what the page alone would mean.
-    const rule = moves.counterRule && counterRuleAt(moves.counterRule, place);
+    const rule = counter.rule && counterRuleAt(counter.rule, place);
     const victim = rule?.victim === "self" ? "its owner"
       : rule?.victimFrom === "off-field" ? "any ally (ASSUMED: the page counts attacks on its owner, whom no attack reaches Off-Field)"
       : "an ally" + (rule?.victimFrom === "ASSUMED" ? " (ASSUMED victim)" : "");
@@ -255,7 +260,8 @@ function assess(c: Context): Assessment {
     // It stays partial: the listed amount is used as the total of the hits (ASSUMED, total versus per hit is unknown),
     // and the reset of the count, an area attack's count and a defeated attacker follow ASSUMED policies.
     return partial("The Counter answers attack " + (rule?.every ?? 1) + " on " + victim
-      + " at the attacker, hit by hit. ASSUMED: the listed amount is the total over the hits; the count's reset, area attacks and a defeated attacker.", "counter");
+      + " at the attacker, hit by hit. ASSUMED: the listed amount is the total over the hits; the count's reset, area attacks and a defeated attacker."
+      + (counters.length > 1 ? " It is one of the " + counters.length + " Counters this page lists in rows of their own: each is an ability of its own, with its own count." : ""), "counter");
   }
   // A summon's own damage (fight/summons.ts): a Memosprite Skill, or an action the page gives the summon. Since
   // stage 2 the summon deals it as one actor; its owner deals none of it and no helper stands beside it (defect 2).
@@ -289,7 +295,11 @@ function assess(c: Context): Assessment {
   const summon = summonClaim(c);
   if (summon) return summon;
   if (hits.length && moves.moves.some(m => m.name === row.name && m.hits.some(h => hits.some(r => r.raw === h.raw)))) {
-    if (moves.followUp && /Follow-Up ATK/i.test(text)) return partial("Only the selected follow-up runs, with an estimated trigger unless explicitly specified.", "follow-up");
+    // One Follow-Up ATK per row that lists one (moves.ts MOVES_ASSUMED.versions): with several rows, each runs.
+    const rows = playedFollowUps(moves).length;
+    if (moves.followUp && /Follow-Up ATK/i.test(text)) return partial(rows > 1
+      ? "Each of the " + rows + " rows of this page that list a Follow-Up ATK runs its own, with its own count and limit and an estimated trigger unless explicitly specified."
+      : "Only the selected follow-up runs, with an estimated trigger unless explicitly specified.", "follow-up");
     return partial("Damage is compiled, but the condition, timing or target has no complete behavioral check.", "compiled-damage");
   }
   // The clause that launches the Follow-Up ATK the fight plays, in a sentence the clause split parts from its amounts
@@ -299,16 +309,17 @@ function assess(c: Context): Assessment {
   // the squad's attacks: taken out of the page, nothing is launched. The fourth review found Kafka's and The Dahlia's
   // On-Field clauses NOT PLAYED as "a generic fallback the fight does not use" while the fight launched both. It is
   // claimed here, before the kit-line rule can reject the fallback, and only for the selected move's own sentence.
-  const launched = selectedFollowUp(moves);
-  if (launched && launched.name === row.name && launched.text === text && !hits.length && /Follow-?[Uu]p ATK/.test(clause) && /\b(?:launch(?:es|ing)?|uses?|using)\b/i.test(clause))
-    return partial(followUpTrigger(moves.followUp!, text, limitOfUses(row.effect, stars)), "follow-up-trigger");
+  const chasers = playedFollowUps(moves);
+  const launched = chasers.find(x => x.move.name === row.name);
+  if (launched && launched.move.text === text && !hits.length && /Follow-?[Uu]p ATK/.test(clause) && /\b(?:launch(?:es|ing)?|uses?|using)\b/i.test(clause))
+    return partial(followUpTrigger(launched.fu, text, limitOfUses(row.effect, stars), chasers.length > 1), "follow-up-trigger");
   // The sentence of the same row that limits its uses ("… N time(s) per turn", with N listed by star or not). The
-  // move reader takes the limit from the row (moves.ts limitOfUses) and gives it to the Follow-Up ATK it selects, so the
+  // move reader takes the limit from the row (moves.ts limitOfUses) and gives it to the Follow-Up ATK of that row, so the
   // sentence is played wherever that Follow-Up ATK is one that answers the squad's attacks. Until the fourth review
   // it read NOT PLAYED while the fight counted the uses by it.
-  const limit = launched && launched.name === row.name && !moves.followUp!.ownTurn && moves.followUp!.cap !== undefined ? limitOfUses(row.effect, stars) : null;
-  if (limit && limit.uses === moves.followUp!.cap && clause.includes(limit.said))
-    return partial(followUpLimit(moves.followUp!, limit), "follow-up-limit");
+  const limit = launched && !launched.fu.ownTurn && launched.fu.cap !== undefined ? limitOfUses(row.effect, stars) : null;
+  if (limit && limit.uses === launched!.fu.cap && clause.includes(limit.said))
+    return partial(followUpLimit(launched!.fu, limit, chasers.length > 1), "follow-up-limit");
   // A Shield a fielded summon gives on its own action. kits.ts gives its owner none for such a sentence, and no summon
   // gives one: the fight's only Shield for the squad is the one an owner's own sentence gives (profile.shield).
   const theirs = moves.summons?.length ? summonRows(row.effect, row.name, moves.summons) : undefined;

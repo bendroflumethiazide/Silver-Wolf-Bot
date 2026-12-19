@@ -1670,7 +1670,7 @@ Left as the average it was, and the spreading is NOT PLAYED. The fight works out
 
 ### Acheron
 
-Her Currency Wars page modifies the normal kit without giving its damage amounts: it names abilities of that kit and says what changes about them. The normal kit's own amounts are not Currency Wars data, so none is used. Her turn move and Ultimate are the typical ones (the median of the pages that list amounts), sized by her page's Strength. `typicalKitReason` tells this from the page's wording for any character, the record shows it (`typical`), and the character card shows it. On the snapshot it applies to Acheron in both positions and to Robin • Summeretto On-Field, whose page names a Trace of the normal kit; on the offline roster to Acheron alone. A position with no page amounts for another reason gets "Typical kit for missing ordinary damage amounts." (30 position views on the snapshot).
+Her Currency Wars page modifies the normal kit without giving its damage amounts: it names abilities of that kit and says what changes about them. The normal kit's own amounts are not Currency Wars data, so none is used. She fights with a generic kit of typical size: her damage is her page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts (ASSUMED); each turn is one generic hit on the weakest enemy, and no move and no amount of another page is used. Her card lists 9, which is not an Energy cost (a cost is 40 to 480), so no Ultimate is cast. (The first version of this paragraph and of the explanation said her turn move and Ultimate were the medians of the pages that list amounts. That was wrong; see the second version below.) `typicalKitReason` tells this from the page's wording for any character, the record shows it (`typical`), and the character card shows it. On the snapshot it applies to Acheron in both positions and to Robin • Summeretto On-Field, whose page names a Trace of the normal kit; on the offline roster to Acheron alone. A position with no page amounts for another reason gets "Generic kit of typical size. The page lists no damage amount in a form the simulator plays.", followed by the same account of what is played (30 position views on the snapshot).
 
 ### Tests
 
@@ -1761,4 +1761,82 @@ Run on 2026-12-19 on the final files, with the coordinator's command run locally
 - **The real pages are tested only with the snapshot** (three tests). The coordinator's run plays the offline roster's shorter pages and the invented pages.
 - **How much real squads gain** was not measured, and nothing was retuned. Stage 3 does that.
 - **The three generated documents** were not regenerated. Section 1.4 of `CURRENCY_WARS_MISSING_AND_ASSUMED.txt` still lists the rows as they were, and the file does not list `DAMAGE_ASSUMED`, `SETBACKS_ASSUMED` or `UNNAMED_ASSUMED`. The last task of the stage regenerates them from the snapshot.
+- **The character card** was not looked at in a browser. End-to-end tests were not run.
+
+### Second version, after review
+
+The review made six blocking points and three minor ones. All nine were right and are fixed. For the six blocking points the fix was undone, one at a time, and five test files were run against each (`cw-fight-sentences`, `cw-fight-team-effects`, `cw-report-oracle`, `cw-golden-stage2`, `cw-coverage`), offline and with the snapshot. The explanation and the three minor points are pinned by tests on the exact text.
+
+| Review point | What was wrong | What changed | Tests that failed with the fix undone (offline / snapshot) |
+| --- | --- | --- | --- |
+| One Follow-Up ATK and one Counter per page | `moves.ts` kept the strongest Follow-Up ATK and the first Counter of a page and dropped every other row that listed one. | Each row that lists one is an ability of its own (`followUps`, `counters` in the move set and the profile), with its own trigger, count, limit, hits and effect: `follow-up:2`, `counter:2` and so on in the page's order. The strongest row's Follow-Up ATK keeps the effect `follow-up` and the first row's Counter keeps `counter`, so a page with one row is played as before. Strength Through Setbacks multiplies each Counter of the Counter King. The card lists each row by name and the record claims each row's sentences for that row. | Follow-Up ATK rows 5 / 5, Counter rows 5 / 5 |
+| A Shutdown over a multi-part attack | Each part of an ability (a set of hits, the hits after a struck enemy, a tally) ended the Shutdown or Stalled on Repeat by itself, so only the first part of Cipher's Ultimate was cut to 1 DMG. | The effects of one ability are one attack for both affixes (`holding` in `engine.ts`): the cut is ended once, after the last of them. The True DMG of a share of the record is cut too, to 1 DMG per instance: the affix says that all DMG dealt is reduced to 1. | 5 / 5 |
+| Conditional hits in the generic Ultimate | The Zone's Additional DMG and the instance paid for with stacks were taken out of the move only when the typed handler around them was built. A page without the activating sentence, or without the sentence that launches the Follow-Up ATK, dealt them with every Ultimate while the record called them NOT PLAYED. | `conditionalHit` (`fight/damageAbilities.ts`) is asked by the move reader for every sentence before any hit is read from it. Both forms are in no move, whatever else the page lists, and their claims say why. | 8 / 9 |
+| Acheron's explanation | It said her turn move and Ultimate were the medians of the pages that list amounts. Her profile has no moves at all, the 9 on her card is no Energy cost, and a fight shows generic attacks and no Ultimate. | The text is built from what is played (`typicalKitReason`, `genericMoves` in `profiles.ts`): why the page gives no amounts, how the kit is sized (ASSUMED, `TYPICAL_KIT.sized`), that each turn is one generic hit on the weakest enemy, and whether an Ultimate is cast and why not. A test plays the fight beside the text. | exact text, with the fight |
+| Activation clauses without a claim | The Skill's clause that designates the marked enemy read NOT PLAYED although the fight gives the mark, and the clause that activates the Zone read as a description although the Ultimate activates it. | A typed clause has its own claim (`clauseClaims`, `damageClaimFor(page, sentence, clause)`), beside the claim the ordinary damage clause of the same sentence already had. Both are partly played, or NOT PLAYED with the reason where the position does not play them. | 2 / 3 |
+| A fourth star read from three values | A list of three values gave its last one at four stars without saying so. | The value is unchanged and is ASSUMED in one place (`DAMAGE_ASSUMED.fourthStar`). Every claim that uses such a value says "last listed" and ends with the note; a list with a fourth value says "listed" and has none. Each hit carries `fourthSource` ("ASSUMED third star" or "page"). | 2 / 3 |
+| Blade's Off-Field reason (minor) | An ordinary quoted string: the reason showed the code of the placeholder instead of the threshold. | A template string. The test compares the whole reason, with the page's percent, and no reason of the record on the snapshot contains a placeholder. | exact text |
+| Cipher's mark by the Ultimate (minor) | The claim justified the timing with a statement about the record that is not what the fight does: the Ultimate's own hits are recorded before the record is dealt. | The timing is kept and stated as ASSUMED with what it means (`DAMAGE_ASSUMED.markByUltimate`): the mark is given after the Ultimate's damage, so the Ultimate's own hits are recorded at the share its target had before the cast. | exact text |
+| Two limit sentences in the fixtures (minor) | The two sentences that limit a Follow-Up ATK were listed as stating no amount, with the page's own 1. | The fixture states limits of its own (2 per character, 2 times per turn) and the tests play the caps: each limit and variants with 1, 3 and no limit. Ten sentences are left on the list. None states a number, and six were in the repository's documents before this task in the page's words. | the snapshot guard and the limit tests |
+
+**Found while testing.** The Skill's further hit on an enemy that already has the mark was tied to the mark only on a page with the sentence that gives the mark to the enemy with the lowest HP. On a page where only the Skill's own clause gives the mark, the hit was dealt for the move reader's ASSUMED share of the Skills. It now follows the mark wherever an enemy can have it.
+
+**ASSUMED readings added, each in one place with its reason.**
+
+- `MOVES_ASSUMED.versions`: a row is one ability. Two sentences of one row that each list a Follow-Up ATK or a Counter are versions of it: the strongest Follow-Up ATK and the first Counter of the row are played, and the other is listed as unread with that reason. A "For every N … consumed" sentence after a row's "When using … Follow-Up ATK" belongs to another row's Follow-Up ATK and is no ability beside it.
+- `DAMAGE_ASSUMED.fourthStar`: a list with no value for the owner's star gives its last value.
+- `DAMAGE_ASSUMED.markBySkill`: the designated enemy is the Skill's main target, and the mark is given after the Skill's damage.
+- `DAMAGE_ASSUMED.markByUltimate`: above.
+- Not a number: True DMG from the record is cut to 1 DMG per instance in an attack a Shutdown or Stalled on Repeat cuts (the comment in `engine.ts` gives the affix's wording).
+
+**Tests corrected because they encoded a defect.**
+
+- `cw-fight-team-effects.test.ts`, the test of a page with two rows that each list a Follow-Up ATK, required that the second row's read NOT PLAYED ("only the strongest Follow-Up ATK on the page is played") and launch nothing. It now requires both rows' claims and the second row's hits through its own effect.
+- `cw-coverage.test.ts` and two tests of `cw-fight-sentences.test.ts` pinned the first sentence of the typical-kit text as the whole text. They pin the whole text, and one plays the fight.
+- The tests on the two limits used the page's 1; they use the fixture's 2 and the variants.
+- The oracle's refusal of a launch past the limit per character was written for a limit of 1. It is written for the fixture's 2: three launches for one caster with no Ultimate of the owner between them.
+
+**New tests.** `cw-fight-sentences.test.ts` has 57 tests (42 before), 3 of them only with the snapshot. Added, all on invented pages in flat fights with the amounts worked out by hand in the comments:
+
+- Two Counter rows with thresholds of one and two attacks: which attacks each answers, the amounts at one and two stars, the two effects, Strength Through Setbacks on both, and two versions in one row.
+- Two Follow-Up ATK rows with limits of 1 and 3 between the owner's turns: the launches of each, the two effects, the claims, a part of another row's Follow-Up ATK, and two versions in one row.
+- Backend Shutdown over an Ultimate of two sets of hits and two amounts of True DMG: every instance is 1 DMG, in one attack, and the Skill after it is whole. Stalled on Repeat over the same Ultimate, and a Follow-Up ATK set off by a cut Ultimate as an attack of its own.
+- Incomplete pages: the Zone's hit without the activating sentence and the stack-paid instance without the sentence that launches the Follow-Up ATK are dealt by nothing, alone in an Ultimate's row too.
+- Clause claims for the mark and the Zone, and where neither is played; the mark given by the Skill's clause alone.
+- Four stars: the claims and labels for a list of three and for a list of four values.
+- The typical-kit text with the fight it describes: a card that lists a count, a card that lists nothing, and a card with an Energy cost.
+- With the snapshot: Acheron's text and her fight of 450 Action Value with 400 Energy (four generic attacks, no Ultimate), the clause claims of Ashveil and Tribbie, the four-star notes, and Blade's threshold.
+
+**`golden-stage2.json`** was rewritten with `CW_GOLDEN_UPDATE=1`. It went from 55 fights to 58. Compared fight by fight with the file of the commit before: 53 identical, two changed, three new.
+
+| Scenario | Why it changed or is recorded |
+| --- | --- |
+| `s2-damage-ultimate-follow-up` (changed) | The fixture page states its own limit, 2 per character. The input, the kit line ("2 per character until their own Ultimate") and the description changed. The 106 events are the same: in this fight no character casts a second Ultimate between two of the owner's, so neither limit is reached. The limit itself is played in `cw-fight-sentences.test.ts`. |
+| `s2-damage-record` (changed) | The fixture page states its own limit, 2 times per turn. The input and the kit line ("2 between own turns") changed. The 43 events are the same. |
+| `s2-damage-two-counters` (new) | Two rows that each list a Counter: fourteen attacks on the owner, fourteen answers of the first row and seven of the second, each through its own effect. |
+| `s2-damage-two-follow-ups` (new) | Two rows that each list a Follow-Up ATK: eighteen attacks by two other characters launch the row limited to 3 between its owner's turns fourteen times and the row limited to 1 five times. |
+| `s2-damage-shutdown-ultimate` (new) | Backend Shutdown: the six instances of the first Ultimate, two of them True DMG, deal 1 DMG each; the Skill after it and the second Ultimate are whole. |
+
+`baseline-2.0.1.json`, `golden-fights.json` and `clear-rates-stage1.json` were not written and replay unchanged.
+
+**The oracle** restates three more rules from the kit's rows and the events (`checkClauses` in `cw-report-oracle.test.ts`): each Counter row counts the attacks on its owner by itself and answers the ones its number names, once each, with its own listed amount; each Follow-Up ATK row is launched by the attacks its number names up to its own limit since its owner's last turn move, and an attack that is to launch one does; and in a flat fight under a Shutdown every hit of the first attack of a character in the cut position deals 1 DMG at most, True DMG included, while a later Ultimate's True DMG is its full share again. It counts 21 answers, 19 launches and 6 cut hits in the three new fights, and a new test refuses 17 damaged copies by name: a row's answer or launch written as the other row's, a row left out as before the review, a wrong count, a wrong amount, a launch past the limit, a part of the cut attack left whole, True DMG at its full share, and the second Ultimate cut as well. No existing check was weakened. The refusal count of the settlement test is unchanged at 39.
+
+**Coverage counts.** Sentences by status are the same as after the first version: 9 / 450 / 612 / 112 on the snapshot at one star and 3 / 27 / 18 / 0 on the offline roster. Clause by clause on the snapshot, three claims changed: Ashveil's Skill clause that designates the "Bait" (NOT PLAYED to partly played), Tribbie's clause that activates the Zone (description to partly played), and the reason of Cipher's mark by the Ultimate. Clauses: 16 played, 509 partly played (507), 666 NOT PLAYED (667), 114 description (115).
+
+**Outside the review's points.** Profiles and unread lists were compared on the snapshot between the commit before the second version and now, for every character in both positions at one to four stars (480 views). 18 views differ, and no amount in any of them: the `fourthSource` labels at four stars (Ashveil, Blade On-Field, Cipher, Tribbie, Welt Off-Field), Blade's Off-Field reason, and Ashveil's "Gluttony" sentence, which is now on the unread list with its NOT PLAYED reason. No page of the snapshot has two rows that each list a Counter, or two that each list a Follow-Up ATK, outside the pages with a typed handler (Ashveil, Tribbie), so the first point changes no fight on real data today.
+
+### Verification of the second version
+
+Run on 2026-12-19 on the final files: `tsc --noEmit` clean, `eslint src` clean, 49 test files, 867 tests passed, 18 skipped (the ones that need the snapshot), none failed. With `CW_PACK` set to the local snapshot all 49 files passed: 886 passed, 1 skipped (the recorder).
+
+### Not checked, and open points of the second version
+
+- **Rows as abilities are tested on invented pages only.** No page of the snapshot has two such rows today.
+- **Two sentences in one row** that each list a Follow-Up ATK or a Counter are taken as versions of one ability (ASSUMED). A page that means two abilities in one row is played with one.
+- **Cipher's mark** is still given after her Ultimate's damage. The page gives no order; the other order would record her Ultimate's own hits at the marked share.
+- **The Skill's further hit on a marked enemy** is still the move reader's ASSUMED share of the Skills (`MOVES_ASSUMED.conditional`), as for every "if …, additionally deals" sentence without a handler, on a page where the mark is not played: the mark's handler is built from the sentence that launches the Follow-Up ATK at the mark, so a page without that sentence, or with no sentence that gives the mark, has no mark.
+- **An "enhanced" Follow-Up ATK sentence** on a page without the sentence that launches the Follow-Up ATK at the mark is still read by the general reader, as a Follow-Up ATK after an ASSUMED number of ally attacks (every fifth, `MOVES_ASSUMED.chargeDefault`), with both of its amounts.
+- **Break DMG in a cut attack** is 1 DMG and then takes the broken enemy's 10%: 1.1 in `s2-memosprite-tally-suppressed`. That was so before this task and is unchanged. The oracle's Shutdown reading is for flat fights for that reason, and it does not read Stalled on Repeat (two fight tests do).
+- **An Elation attack and an area action** end a Shutdown by themselves as before; each is one attack.
+- **The three generated documents** were not regenerated. The last task of the stage does that.
 - **The character card** was not looked at in a browser. End-to-end tests were not run.

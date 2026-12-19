@@ -147,6 +147,13 @@ export interface Profile {
    * 100%-of-ATK instance. A part the wiki doesn't list falls back to the plain attack / Ultimate above.
    */
   moves?: { turn?: Hit[]; ult?: Hit[]; followUp?: { hits: Hit[]; every: number; ownTurn: boolean; cap?: number; ownEvery?: number }; counter?: Hit[];
+    /**
+     * The Follow-Up ATKs and Counters of the page's other rows (moves.ts MoveSet.followUps, .counters): each is an
+     * ability of its own beside `followUp` and `counter`, with its own trigger, count, limit and effect
+     * ("follow-up:2", "counter:2"… in fight/abilities.ts). `name` is the row of the page.
+     */
+    followUps?: { name: string; hits: Hit[]; every: number; ownTurn: boolean; cap?: number; ownEvery?: number }[];
+    counters?: { name: string; hits: Hit[]; rule: CounterRule }[];
     /** When `counter` answers and what it does with no attacker left (moves.ts reads it from the page). */
     counterRule?: CounterRule;
     dot?: { mult: number; turns: number }; entry?: Hit[];
@@ -811,6 +818,16 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     if (move === "ultimate" && rec.random.length) { for (let k = rec.random.length - 1; k >= 0; k--) if (stands(rec.random[k])) return rec.random[k]; return undefined; }
     return stands(rec.main) ? rec.main : undefined;
   };
+  /**
+   * Frontend / Backend Shutdown and Stalled on Repeat cut "the next attack" to 1 DMG and are "dispelled after 1
+   * attack(s)". One use of an ability is one attack (playAbility): while it is being played (`holding`), a damage
+   * effect of its list that has dealt its hits only notes that the attack was made, and the flags go when the whole
+   * list has been played. Until the second review of stage 2's damage clauses each damage effect ended them itself, so
+   * an Ultimate made of several (a hit, True DMG from a record, a hit on all enemies) was cut for its first part only
+   * and dealt the rest in full under the same attack id. An attack outside an ability ends them when it is made.
+   */
+  let holding: { a: A; made: boolean } | null = null;
+  const attackMade = (a: A) => { if (holding?.a === a) holding.made = true; else { a.shut = false; a.stalled = false; } };
   /** Plays a turn move or an Ultimate, then puts the owner's "on hit" effects on the enemies it hit that still stand. */
   const withHits = (a: A, play: () => void) => {
     const rec = { by: a, set: new Set<E>(), marks: new Set<string>() };
@@ -868,7 +885,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       if (p.dot && !a.shut && !a.stalled) e.dots.push({ from: a, dmg: a.f.hit * p.dot.share * (aoe ? X.aoeShare : 1), turns: p.dot.turns, attack: tag.attack });
       touch(a, e, aoe, tag.attack);
     }
-    a.shut = false; a.stalled = false;
+    attackMade(a);
   };
   /** Toughness and Weakness Break after an attack reaches an enemy: the Break DMG belongs to that attack. */
   const touch = (a: A, e: E, wide: boolean, at: number) => {
@@ -954,7 +971,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       if (e === main && e.broken && p.moves?.brokenHit && path === "turn") strike(a, e, a.f.hit * X.breakDmg * (1 + (a.f.brk ?? 0)) * p.moves.brokenHit, { effect: effectOf(a, "break"), attack: tag.attack }, { lucky: false, text: `${a.f.name}: Break DMG on a broken target` });
       touch(a, e, wide, tag.attack);
     }
-    a.shut = false; a.stalled = false;
+    attackMade(a);
   };
   // One attack per action, one full hit per living enemy of this wave.
   // The collision is recorded before damage so even the winning blow earns Fuel.
@@ -1306,6 +1323,9 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       log({ kind: "resource", from: a.id, to: holder.id, amount: -taking, stacks: 0, text: `${a.f.name} uses up ${taking} "${def.spends}"` });
       ab.signal({ event: "resource", actor: a.id, to: holder.id, amount: -taking, what: def.spends });
     }
+    // The whole list is one attack for a Shutdown and Stalled on Repeat (`holding`, above).
+    const outer = holding, held = { a, made: false };
+    holding = held;
     for (const x of def.effects) {
       // An effect before this one decided the fight: the rest of the list is not played.
       if (stop()) break;
@@ -1317,7 +1337,11 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
         const amount = (recorded.get(a.id) ?? 0) * x.share, pool = x.to === "aimed" ? [aimed()].filter((e): e is E => !!e) : alive();
         if (damaging && amount > 0 && pool.length) {
           const tag: DamageTag = { effect: effect!, attack: at! };
-          pool.forEach((e, k) => strike(a, e, amount / pool.length, tag, { raw: true, text: k === 0 ? `${a.f.name}: True DMG, ${Math.round(x.share * 100)}% of the recorded DMG (${Math.round(recorded.get(a.id) ?? 0)})` : `${a.f.name}: True DMG (its share of the same amount)` }));
+          // "All DMG dealt … is reduced to 1" (a Shutdown; Stalled on Repeat: "can only deal 1 DMG"): the True DMG of
+          // an attack that is cut is cut too, each instance to 1 DMG at most. `raw` leaves every other modifier out.
+          const cut = a.shut || a.stalled;
+          pool.forEach((e, k) => strike(a, e, cut ? Math.min(amount / pool.length, 1) : amount / pool.length, tag, { raw: true, text: k === 0 ? `${a.f.name}: True DMG, ${Math.round(x.share * 100)}% of the recorded DMG (${Math.round(recorded.get(a.id) ?? 0)})` : `${a.f.name}: True DMG (its share of the same amount)` }));
+          attackMade(a);
         }
       }
       else if (x.kind === "struck-hits") {
@@ -1332,7 +1356,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
           touched.add(e);
         }
         for (const e of touched) touch(a, e, false, tag.attack);
-        a.shut = false; a.stalled = false;
+        attackMade(a);
       }
       else if (x.kind === "dot-burst") {
         // Every DoT on every enemy standing deals the stated share of one tick now: as its own owner's DoT, under the
@@ -1359,7 +1383,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
           for (const e of pool) touch(a, e, true, tag.attack);
           healed.set(holder.id, tallied() * (1 - x.clear));
           // It was one attack: like every other damage path it ends a Shutdown's and Stalled on Repeat's "next attack".
-          a.shut = false; a.stalled = false;
+          attackMade(a);
         }
       }
       else if (x.kind === "resource") {
@@ -1430,6 +1454,8 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
         if (holders.length) log({ kind: "boon", from: a.id, text: `${a.f.name}: ${def.source}` });
       }
     }
+    holding = outer;
+    if (held.made) attackMade(a);
     // A summon's row has been used: what its owner's page gives "after use" (fight/teamEffects.ts). A summon's ability
     // is named "<summon>: <row>" (fight/summons.ts).
     if (a.def && a.master && team.listens(a.master.id, "ability")) fireTeam(a.master, { on: "ability", name: def.source.startsWith(`${a.def.name}: `) ? def.source.slice(a.def.name.length + 2) : def.source });
