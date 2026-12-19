@@ -1834,9 +1834,76 @@ Run on 2026-12-19 on the final files: `tsc --noEmit` clean, `eslint src` clean, 
 - **Rows as abilities are tested on invented pages only.** No page of the snapshot has two such rows today.
 - **Two sentences in one row** that each list a Follow-Up ATK or a Counter are taken as versions of one ability (ASSUMED). A page that means two abilities in one row is played with one.
 - **Cipher's mark** is still given after her Ultimate's damage. The page gives no order; the other order would record her Ultimate's own hits at the marked share.
+- *(Closed by the third version, below: the next two points.)*
 - **The Skill's further hit on a marked enemy** is still the move reader's ASSUMED share of the Skills (`MOVES_ASSUMED.conditional`), as for every "if …, additionally deals" sentence without a handler, on a page where the mark is not played: the mark's handler is built from the sentence that launches the Follow-Up ATK at the mark, so a page without that sentence, or with no sentence that gives the mark, has no mark.
 - **An "enhanced" Follow-Up ATK sentence** on a page without the sentence that launches the Follow-Up ATK at the mark is still read by the general reader, as a Follow-Up ATK after an ASSUMED number of ally attacks (every fifth, `MOVES_ASSUMED.chargeDefault`), with both of its amounts.
 - **Break DMG in a cut attack** is 1 DMG and then takes the broken enemy's 10%: 1.1 in `s2-memosprite-tally-suppressed`. That was so before this task and is unchanged. The oracle's Shutdown reading is for flat fights for that reason, and it does not read Stalled on Repeat (two fight tests do).
 - **An Elation attack and an area action** end a Shutdown by themselves as before; each is one attack.
 - **The three generated documents** were not regenerated. The last task of the stage does that.
 - **The character card** was not looked at in a browser. End-to-end tests were not run.
+
+### Third version, after the second review
+
+The second review confirmed that the 58 seeded fights replay and made seven blocking points. All seven were right and are fixed. They were one defect seen seven ways: a sentence whose damage has a trigger, a state or a price of its own was read by the typed reader only when a particular other sentence stood beside it, and by the general move reader otherwise, on that reader's own terms (every Skill, every fifth ally attack, the page owner's Max HP).
+
+**The rule now.** Every such sentence is in `conditionalHit` (`fight/damageAbilities.ts`), and the move reader and the kit reader make nothing of a sentence that is: no move, no hit, no DoT, no Follow-Up ATK. `readDamagePage` plays each clause when the page gives what that clause itself needs, independently of the others, and otherwise gives it a NOT PLAYED claim that names what is missing. Two more kinds of amount are no hit of any move (`unplayableHit` in `moves.ts`): one dealt only to enemies in a state the fight does not keep (`STATE_HIT`), and one sized from the HP of the enemy that takes it (`ENEMY_HP_HIT`).
+
+| Review point | What was wrong | What changed | Tests failing with the fix undone |
+| --- | --- | --- | --- |
+| 1. Two Follow-Up ATKs, one id | The typed reader's Follow-Up ATK and the move reader's both got the id `follow-up`. A page with both made `simulateFight` throw: effect "a1:follow-up" is already registered. | `compileAbilities` (`fight/abilities.ts`) gives every Follow-Up ATK the first id nobody on the page has: the typed one keeps `follow-up`, an ordinary row beside it is `follow-up:2`, a second one `follow-up:3`. Each keeps its own trigger, count and limit. | 6, and the oracle's file fails to load |
+| 2. A Zone's DoT as the kit's DoT | The Zone's DoT ("for every 1 instance of DoT taken by an enemy target within the Zone") was the kit's DoT, applied by every attack. The Ultimate then set off the DoT its own attack had just applied. | The sentence is a typed form (`F.zoneDot`) and NOT PLAYED (`DAMAGE_NOT_PLAYED.zoneDot`): the fight keeps no Zone for the page, counts no instances of DoT and has no DoT set off by an attack. A DoT sized from the enemy's Max HP is no DoT either. The Ultimate's clause sets off the DoTs the enemy had before it: the one its own attack applies is left out (`engine.ts`, ASSUMED, `DAMAGE_ASSUMED.dotBurst`). | 6 (Zone form), 6 (enemy HP), 5 (the burst) |
+| 3. Damage for Slowed enemies on every Skill | "… deals Additional DMG … to all Slowed enemy targets" was a hit of every Skill at an ASSUMED 60% of its amount, on enemies in no state. | No hit (`stateOnly` in `moves.ts`), NOT PLAYED with `STATE_HIT`. `MOVES_ASSUMED.conditional` is removed: no amount is played at a share for a state. In a sentence that also lists an ordinary amount, the ordinary amount is the hit and the clause for the state has its own NOT PLAYED claim. | 1 |
+| 4. Parts of a Follow-Up ATK as attacks | With only the sentences on the points, the hit for the points was launched as an attack of its own after every second ally attack, for no points. | `F.perPoints` is a typed form. Without a sentence that launches the Follow-Up ATK the hit, the points and their gains are NOT PLAYED, each claim naming the missing trigger. `Move.part` and the code that restored such parts are removed. | 4 |
+| 5. The mark tied to the charged Follow-Up ATK | The mark, the Skill's hit on an enemy that already has it and the enhanced Follow-Up ATK were read only beside the sentence that launches the Follow-Up ATK for a Charge. Without it the enhanced hits followed every fifth ally attack, and without a sentence that gives the mark the "already marked" hit was dealt with every Skill. | Each is read by itself. A mark is kept when a sentence the position plays gives it (`givers`, `given`). The hit on a marked enemy (`F.markExtra`) needs the mark; the enhanced Follow-Up ATK (`F.enhanced`) needs the Ultimate's sentence that launches it. Otherwise each is NOT PLAYED with the reason. | 5 (enhanced), 4 (marked hit), 8 (charged) |
+| 6. Energy given, sentence called NOT PLAYED | Without the sentence on the starting Charge the whole sentence was claimed NOT PLAYED, while its 7 Energy per attack on the marked enemy was still given. | The sentence has two clause claims: the Energy (`mark-energy`), played whenever the mark is; and the Follow-Up ATK for a Charge (`mark-follow-up`), played when the page also says what Charge the owner starts with. | 1 |
+| 7. The mark tied to the record | The mark and the Follow-Up ATK after an attack on the marked enemy were read only on a page with the sentence on the record. Without it the general reader launched the Follow-Up ATK after any ally attack. | The mark and this Follow-Up ATK (`F.patronFollowUp`) are read without the record. Without a sentence that gives the mark the Follow-Up ATK is never launched, and no general one stands in. | 10 |
+
+The last column is from undoing each fix in turn (14 mutations) and running `cw-fight-sentences`, `cw-golden-stage2`, `cw-report-oracle`, `cw-coverage` and `currencywars-run` offline. Every mutation failed at least one test.
+
+**Found while fixing, outside the seven points.** Each has a test that fails with the fix undone (1 each).
+
+- **A Follow-Up ATK of typical size in place of a refused one.** On a page with a part of a Follow-Up ATK and no sentence that launches it, the kit reader's generic Follow-Up ATK (80% after every third ally attack, `KIT_ACTIONS.followUp`) could stand in. `ownsFollowUp` now covers that page, so nothing does.
+- **A DoT of typical size in place of an enemy-HP Bleed.** Once the Bleed sized from the enemy's Max HP was no DoT, the kit reader's generic DoT (40% for 2 turns) stood in for it on a page that only inflicts that state. A sentence that only inflicts states whose DoT the page sizes from the enemy's HP now gives no generic DoT (`onlyHpStates` in `kits.ts`). A page that states no size for the state keeps the generic DoT, as before.
+- **An ordinary hit called NOT PLAYED.** On a page whose record is not played, the sentence that deals an ordinary amount "alongside" True DMG was claimed NOT PLAYED while the Ultimate dealt the ordinary amount. It is now claimed as that hit, with the True DMG named as NOT PLAYED. The True DMG sentences of a page with no sentence on the record say that nothing is recorded, where they used to read "wording the reader does not recognise".
+
+**ASSUMED readings changed.**
+
+- `DAMAGE_ASSUMED.dotBurst` now says that a DoT the Ultimate's own attack applies is not included. Reason: the page says "the DoTs they currently take", and an enemy with no DoT before the Ultimate would otherwise take the clause's damage from the cast alone.
+- `MOVES_ASSUMED.conditional` (60%) is gone. Nothing replaced it: those amounts are NOT PLAYED.
+
+**Tests corrected because they encoded a defect, none loosened.**
+
+- `cw-fight-sentences.test.ts`, the charged Follow-Up ATK's sentence: it expected one claim for the sentence. It now expects the two clause claims, and the NOT PLAYED reason that names the missing mark.
+- `cw-fight-sentences.test.ts`, "a part of another row's Follow-Up ATK": the part was written in a form the general reader took as a move and only left out beside another Follow-Up ATK. It now uses the typed form and expects no move and the reason.
+- `cw-coverage.test.ts`, Ashveil's offline sentence: one NOT PLAYED reason for the sentence became one per clause.
+- `currencywars-run.test.ts`, the points fixture: its gain sentence named other points than the ones the Follow-Up ATK consumes, and the test expected them counted. The fixture names the same points, and a new variant expects that points nobody consumes are not counted.
+
+**New tests.** `cw-fight-sentences.test.ts` has 71 tests (57 before), 4 of them only with the snapshot. The new block has one test or group per point, on invented pages in flat fights with the amounts worked out in comments: both Follow-Up ATKs launching by their own triggers on three pages; the page with a Zone's DoT with and without DoTs on the enemy, on one enemy and on all; the two wordings for Slowed enemies and a mixed sentence; the page without the launching sentence; the page without the charged sentence and without any mark; the page without the Charge; the page without the record and without the mark. One test takes every page of the fixture with each single sentence removed (79 pages, 110 typed sentences) and requires that it fights, uses no id twice, puts no typed sentence in a move and claims each. With the snapshot the same is done for nine real pages, and the changed readings of Hysilens, Welt, Clara and Natasha are pinned.
+
+**`golden-stage2.json`** was rewritten with `CW_GOLDEN_UPDATE=1`: 58 fights became 59. The 58 are identical to the commit before, compared fight by fight. Added: `s2-damage-zone-dot-page`, an invented Off-Field page with a DoT of its own, a Zone's DoT and a DoT sized from the enemy's Max HP, behind an On-Field character with a DoT. Reason: point 2 had no seeded fight. Its first Ultimate comes before any DoT is on an enemy and sets off nothing; its second sets off three (its own from the turn before and two of the other character) and not the one its own attack applies. `baseline-2.0.1.json`, `golden-fights.json` and `clear-rates-stage1.json` are untouched.
+
+**The oracle** now reads a DoT from a kit's own DoT as well as a generic one, opens one for an Ultimate that is a list of hits, and at each burst leaves out the DoT of the burster's own Ultimate. It refuses two altered copies of the new fight: one where the Ultimate's own DoT is set off in place of an earlier one, and one where it is set off at the first Ultimate. Its counts gain the new fight (3 DoTs set off; 8 in all).
+
+**Coverage counts.** Offline unchanged: 3 / 27 / 18 / 0 (played / partial / NOT PLAYED / description). Three offline claims have a new wording and the same status. Snapshot at one star: 9 / 450 / 612 / 112 before, 9 / 444 / 618 / 112 after. The six sentences that moved from partial to NOT PLAYED: Welt's amount for Slowed enemies (both positions), Hysilens's Zone DoT (Off-Field) and her Bleed (both positions), Natasha's Bleed. Four claims changed with the same status: Ashveil's charged sentence (two clause ids), Clara's sentence in both positions (its second clause is NOT PLAYED), and the wording of Hysilens's burst.
+
+**What changed on real pages.** Profiles and unread lists were compared on the snapshot between the commit before and now, for every character in both positions at one to four stars (480 views): 372 identical, 108 differ.
+
+- **Welt**, both positions: the amount for Slowed enemies is no longer a hit of every turn move.
+- **Clara**, both positions: the amount for marked enemies is no longer a second hit on all enemies.
+- **Hysilens**: her DoT is the 25% for 2 turns her Talent states. It was the Zone's 80% to 224% Off-Field and 44% On-Field (the Bleed's share of the enemy's Max HP read as a share of her own).
+- **Natasha**: no DoT. It was 22%, from her Bleed's share of the enemy's Max HP read as a share of her own.
+- **The typical attack** of the 24 characters that fight with a kit of typical size in some position (76 views, and Hysilens On-Field) is 245% at one star (253% before) and 306% at two (316% before). It is the median of the pages' turn moves, and Welt's and Clara's turn moves are smaller now. Three and four stars are unchanged.
+- Ashveil, Tribbie and Cipher are played as before on their whole pages.
+
+### Verification of the third version
+
+Run on 2026-12-19 on the final files: `tsc --noEmit` clean, `eslint src` clean, 49 test files, 880 tests passed, 19 skipped (the ones that need the snapshot), none failed. With `CW_PACK` set to the local snapshot all 49 files passed: 900 passed, 1 skipped (the recorder).
+
+### Not checked, and open points of the third version
+
+- **Hysilens's DoT** is applied by her own attacks to their main target (the general reading of a DoT, claimed as partly played). Her page applies the states when any ally attacks, to each enemy hit, and one of the four states is the Bleed that is NOT PLAYED.
+- **The DoT an Ultimate's own attack applies is not set off by that Ultimate** (ASSUMED, above). The other reading, that it counts as a DoT the enemy "currently takes", would add one tick's share per cast.
+- **Amounts that depend on the character's own stacks or points** are still read as hits by the general reader where no typed form covers them. A coarse search of the snapshot found three: Serval On-Field (one hit per stack of a state), Jingliu Off-Field ("if this attack reduces … to 0, additionally deals") and Yunli Off-Field (a Counter "if" she has stacks). They are not enemy states and were not part of the review; they were left as they are.
+- **Two Follow-Up ATKs on one page carry the same source label** ("Follow-Up ATK") when one is the typed reader's and the other the strongest ordinary row. Their effect ids differ, which is what the fight and the report use.
+- **The 108 changed views** were compared by profile, summary and unread list, not fight by fight.
+- **The three generated documents** were not regenerated. **The character card** was not looked at in a browser. End-to-end tests were not run.

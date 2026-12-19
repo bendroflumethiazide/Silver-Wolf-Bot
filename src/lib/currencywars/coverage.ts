@@ -9,7 +9,7 @@ import { elationClaimFor } from "./fight/elationAbilities";
 import { heightOnly, KIT_ASSUMED, kitEffect, teamReading, type KitLine } from "./kits";
 import type { Profile } from "./engine";
 import { profileOf, shapeDropped, shapePlayed, typicalKitReason, typicalMoves } from "./profiles";
-import { BONDMATE_STAT, COUNTER_FALLBACK, counterRuleAt, moveSet, readHits, limitOfUses, type MoveSet } from "./moves";
+import { BONDMATE_STAT, COUNTER_FALLBACK, counterRuleAt, moveSet, readHits, limitOfUses, unplayableHit, type MoveSet } from "./moves";
 import { fieldOf, type CwAbility } from "./parse";
 import { effectCoverage, type EffectCoverage } from "./run";
 import { RULE_INFO } from "./rules";
@@ -226,6 +226,10 @@ function assess(c: Context): Assessment {
   }
   const skipped = moves.unread.find(u => u.text === text);
   if (skipped) return absent(/^Elation DMG/i.test(skipped.why) ? "No demonstrated Elation handler for this clause." : skipped.why);
+  // A clause whose only amount the move reader makes no hit of (for enemies in a state the fight does not keep, or sized
+  // from the enemy's own HP), in a sentence whose other clause is played: NOT PLAYED, with the reader's reason.
+  const refused = unplayableHit(clause);
+  if (refused && !readHits(clause, stars).some(r => r.hits.length)) return absent(refused);
   if (/^Use (?:at|during|when)\b/i.test(text)) return { status: "description", reason: "Usage note for the following ability." };
   if (moves.energy !== undefined && text.includes("regenerates " + moves.energy + " Energy"))
     return partial("The listed gain applies per turn, without checking the actual move type.", "energy-action");

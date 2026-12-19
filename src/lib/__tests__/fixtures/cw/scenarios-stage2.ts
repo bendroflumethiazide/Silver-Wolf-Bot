@@ -93,6 +93,14 @@ export const DAMAGE_PAGES: Record<string, CwCharInfo> = {
     drow("Collection", "Ultimate", "Use at max Energy. Follow-Up ATK gains 6 Energy. Deals Quantum DMG equal to 200%/250%/360% of Ledger's ATK to one designated enemy. Then, deals True DMG equal to 20% of the current tally kept by Talent to the one designated enemy. Moreover, deals Quantum DMG equal to 100%/125%/180% of Ledger's ATK alongside True DMG equal to 60% of the current tally kept by Talent to all enemies. This True DMG is distributed evenly among all targets of this ability."),
     drow("Books", "Talent", 'When Ledger uses Skill or when there are no enemy targets in the "Debtor" state on the field, Ledger immediately causes one enemy target with the highest Max HP on the field to become the "Debtor." When Ledger uses her Ultimate, she causes the primary target of her Ultimate to become "Debtor." The "Debtor" state only takes effect on the most recent target. After the "Debtor" gets attacked by other members of the ally squad, Ledger immediately launches Follow-Up ATK against all enemies, dealing Quantum DMG equal to 50%/60%/90% of Ledger\'s ATK. This effect can trigger up to 2 times per turn, and this trigger count resets at the start of Ledger\'s turn. Ledger will record 30%/36%/48% of the non-True DMG dealt by ally squad to the "Debtor," and 10%/12%/16% of the non-True DMG dealt by ally squad to enemy targets other than the "Debtor." Overflow DMG will not be recorded. After using her Ultimate, resets the recorded value to 0.'),
   ]),
+  // Added with the third review: a whole page around the Ultimate that makes DoTs deal damage at once. Its own DoT is
+  // the one its Talent states for a state; the Zone's DoT (for each instance of DoT its enemies take) and the DoT sized
+  // from the enemy's own Max HP are NOT PLAYED, and neither becomes the kit's DoT.
+  Siren: dpage("off", [
+    drow("Hum", "Skill", "Use during action. Deals Physical DMG equal to 100%/125%/180% of Siren's ATK to one designated enemy."),
+    drow("Maelstrom", "Ultimate", "Use at max Energy. Siren deploys a Zone that reduces enemy targets' ATK by 10.0%, and deals Physical DMG equal to 200%/250%/360% of Siren's ATK to one designated enemy. If the enemy target is in a DoT state, all the DoTs they currently take will instantly deal DMG equal to 120%/140%/170% of the original DMG. For every 1 instance of DoT taken by an enemy target within the Zone, Siren deals Physical DoT equal to 70.0%/90.0%/130.0% of her ATK to them. This damage triggers at the start of each turn or after a single attack by the ally squad, up to 6 time(s)."),
+    drow("Serenade", "Talent", "While in the Wind Shear/Burn/Shock state, at the start of each turn, the enemy target takes Wind/Fire/Lightning DoT equal to 30.0% of Siren's ATK, lasting for 2 turn(s). While in the Bleed state, at the start of each turn, the enemy target takes Physical DoT equal to 15.0% of their Max HP, up to 30.0% of Siren's ATK, lasting for 2 turn(s)."),
+  ]),
   // Added with the second review: two rows that each list a Counter, and two rows that each list a Follow-Up ATK.
   // Each row's is an ability of its own, with its own count and limit.
   Duelist: dpage("on", [
@@ -327,6 +335,10 @@ export const STAGE2_CASES: Stage2Case[] = [
   { name: "s2-damage-shutdown-ultimate", seed: "cw3:s2:damage-shutdown-ultimate",
     about: "Backend Shutdown in a flat fight with the invented Off-Field page whose Ultimate is two sets of hits and two amounts of True DMG: every part of that Ultimate, her first attack, deals 1 DMG at most, and her Skill and her second Ultimate after it are whole again; the On-Field attacker is never cut",
     input: fight([fa("Striker", 100, 0, { maxHp: 1e9, brk: -1 }), clause("Ledger", 1, 100, { brk: -1, energy: 50 })], [fe("Big", 1e9, { atk: 1, spd: 10 }), fe("Small", 5e8, { atk: 1, spd: 10 })], { flat: true, limit: 650, affixes: ["Backend Shutdown"] }) },
+  // ---- Added with the third review of task 8: the DoTs an Ultimate sets off are the ones the enemy had before it.
+  { name: "s2-damage-zone-dot-page", seed: "cw3:s2:damage-zone-dot-page",
+    about: "an invented Off-Field page with a DoT of its own (30% for two turns, from its Talent), a Zone's DoT and a DoT sized from the enemy's Max HP (both NOT PLAYED), behind an On-Field character with a DoT of three turns. Its first Ultimate comes before any DoT is on an enemy and sets off nothing: the DoT that Ultimate's own attack applies is not one the enemy had. Its second Ultimate makes every DoT the enemy had before it deal 140% of a tick at once, its own from the turn before and the other character's, each as its owner's DoT under the attack that applied it, and again not the one its own attack applies",
+    input: fight([own("Poisoner", 300, { dot: { share: 0.5, turns: 3 } }, { maxHp: 6000 }), clause("Siren", 2, 240, { energy: 50 })], line(3, 60000, { spd: 90 }), { limit: 650 }) },
 ];
 
 /** Whether CW_GOLDEN_UPDATE asks for the record to be written: only the documented value "1" does. */

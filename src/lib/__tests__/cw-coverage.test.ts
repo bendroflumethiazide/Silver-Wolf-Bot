@@ -119,7 +119,10 @@ describe("position and component coverage (defect 6)", () => {
     expect(one("Hysilens", "off", "If the enemy target").effects[0].reason).toMatch(/as the DoT of the character who applied it and under the attack that applied it; its remaining turns are unchanged\. ASSUMED:/);
     // NOT PLAYED on the roster's one-sentence rows, each for the part its row does not give. (The whole pages give those
     // parts; they are read from a local snapshot only: cw-fight-sentences.test.ts, "on the wiki snapshot".)
-    expect([claim("Ashveil", "off", 'After "Bait" is attacked'), one("Ashveil", "off", 'After "Bait"').effects[0].reason]).toEqual([["not-played", undefined], "The page gives no sentence on the Charge this Follow-Up ATK starts with, so it is never launched."]);
+    // Corrected with the third review of the damage clauses: the sentence's two clauses (the Energy, and the Follow-Up
+    // ATK for Charge) each have their own claim, and the first thing the row lacks is a sentence on who the "Bait" is.
+    const NO_BAIT = 'No sentence of the page that this position plays says which enemy is the "Bait", so no enemy ever has it: no attack reaches one.';
+    expect([claim("Ashveil", "off", 'After "Bait" is attacked'), one("Ashveil", "off", 'After "Bait"').effects.map(e => e.reason)]).toEqual([["not-played", undefined], [NO_BAIT + " No Energy is gained.", NO_BAIT + " The Follow-Up ATK is never launched."]]);
     expect([claim("Welt", "off", "When using Skill, additionally deals"), one("Welt", "off", "When using Skill").effects[0].reason]).toEqual([["not-played", undefined], "The Skill it adds to is not the move this position is played with."]);
     expect([claim("Blade", "on", "Consumes HP equal to 20% of Max HP"), one("Blade", "on", "Consumes HP").effects[0].reason]).toEqual([["not-played", undefined], "It belongs to an Ultimate, and this position casts none with an Energy cost."]);
     // Her fixture row was claimed by the generic Follow-Up ATK until this task; the fight no longer launches one for it.

@@ -1360,9 +1360,11 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
       }
       else if (x.kind === "dot-burst") {
         // Every DoT on every enemy standing deals the stated share of one tick now: as its own owner's DoT, under the
-        // attack that applied it, like a tick (`dot`). Its turns are not touched.
+        // attack that applied it, like a tick (`dot`). Its turns are not touched. A DoT this ability's own attack put
+        // on an enemy a moment ago is not one "they currently take" (ASSUMED, DAMAGE_ASSUMED.dotBurst): an enemy with
+        // no DoT before the Ultimate takes nothing from this.
         let n = 0;
-        for (const e of alive()) for (const d of [...e.dots]) { if (stop() || e.hp <= 0) break; strike(d.from, e, d.dmg * x.share, { effect: effectOf(d.from, "dot"), attack: d.attack }, { dot: true }); n++; }
+        for (const e of alive()) for (const d of [...e.dots]) { if (stop() || e.hp <= 0) break; if (at !== undefined && d.attack === at) continue; strike(d.from, e, d.dmg * x.share, { effect: effectOf(d.from, "dot"), attack: d.attack }, { dot: true }); n++; }
         if (n && !over()) log({ kind: "boon", from: a.id, text: `${a.f.name}: ${n} DoT${n === 1 ? "" : "s"} deal${n === 1 ? "s" : ""} ${Math.round(x.share * 100)}% at once` });
       }
       else if (x.kind === "mark") {

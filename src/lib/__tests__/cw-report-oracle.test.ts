@@ -1014,7 +1014,8 @@ const sources = (report: BattleReport, key: "gold" | "hp") => report.payments!.f
  *   attack, at most one hit per enemy that attack reached, each on the one of them with the most HP at that moment.
  * - "DoTs deal N% at once": as many hits as DoTs are on standing enemies (one per attack of a character with a DoT,
  *   until it has ticked its turns), each by the character who applied it, under the attack that applied it, for the
- *   stated share of a tick; the DoT then still ticks its full number of turns. (What one tick is depends on whether
+ *   stated share of a tick; the DoT then still ticks its full number of turns. The DoT that the same Ultimate's own
+ *   attack applied is not among them: an enemy with no DoT before that Ultimate takes nothing from the clause. (What one tick is depends on whether
  *   the enemy is Weakness Broken, which is not followed here: the share of any amount that DoT ticked for is accepted.)
  * - Recorded True DMG: the record is the stated share of every hit an ally unit lands on an enemy (carried overkill
  *   and True DMG left out), by whether that enemy had the mark when it was hit. The Ultimate deals its first share of
@@ -1074,7 +1075,9 @@ function checkClauses(label: string, input: Stage2Record["input"], tl: Timeline)
   const zones = new Map(kits.flatMap((k) => (k.p.abilities ?? []).filter((a) => a.path === "additional").map((a) => [effectId(k.id, a), k.id] as const)));
   const bursters = new Map(kits.flatMap((k) => (k.p.moves?.ultAfter ?? []).flatMap((x) => (x.kind === "dot-burst" ? [[k.id, x.share] as const] : []))));
   const burstersPresent = kits.some((k) => (k.p.moves?.ultAfter ?? []).some((x) => x.kind === "dot-burst"));
-  const dotTurns = new Map(kits.flatMap((k) => (k.p.dot ? [[k.id, k.p.dot.turns] as const] : [])));
+  const dotTurns = new Map(kits.flatMap((k) => { const d = k.p.moves?.dot ?? k.p.dot; return d ? [[k.id, d.turns] as const] : []; }));
+  // A kit whose Ultimate is a list of hits applies its DoT with that attack too, as its turn move does.
+  const dotByUlt = new Set(kits.filter((k) => k.p.moves?.ult?.length && (k.p.moves.dot ?? k.p.dot)).map((k) => k.id));
   const recorders = kits.filter((k) => k.p.record).map((k) => ({ id: k.id, rec: k.p.record!, shares: (k.p.moves?.ultPlay ?? []).flatMap((x) => (x.kind === "tally" && x.tally === "recorded" ? [x] : [])), tally: 0, attack: 0, group: 0, split: null as null | { want: number; got: number[]; n: number; cut: boolean } }));
   const losers = kits.filter((k) => k.p.moves?.ult?.some((h) => h.plus)).map((k) => ({ id: k.id, f: k.f, ult: k.p.moves!.ult!, lost: 0, attack: 0, n: 0 }));
   const setbacks = input.setbacks && { ...input.setbacks, id: `a${input.setbacks.king}`, stacks: 0, seen: new Set<number>(), told: 0 };
@@ -1280,15 +1283,16 @@ function checkClauses(label: string, input: Stage2Record["input"], tl: Timeline)
           if (c.count % c.every === 0 && (c.cap === undefined || c.used < c.cap)) { c.due = e.attack!; c.used++; }
         }
         if (zoneOn.size) eligible.push(e.attack!);
-        if (dotTurns.has(e.from) && path === "turn") dots.set(e.attack!, { from: e.from, to: e.to });
+        if (dotTurns.has(e.from) && (path === "turn" || dotByUlt.has(e.from))) dots.set(e.attack!, { from: e.from, to: e.to });
       }
       const cur = last as NonNullable<typeof last>;
       cur.reached.add(e.to);
       for (const [key, id] of holder) if (id === e.to) cur.marked.add(key);
     }
-    // The DoTs read here are the ones a turn move applies. A character with a DoT who attacks in another way would
-    // apply more, which this reading does not follow: such a record is refused, not passed.
-    if (burstersPresent && dotTurns.has(e.from) && character(e.from) && !["turn", "dot", "break", "overkill"].includes(path ?? "")) expect.fail(`${label}: ${units.get(e.from)?.name} has a DoT and attacks through "${path}" at seq ${e.seq}: not covered by this reading`);
+    // The DoTs read here are the ones a turn move applies, and an Ultimate that is a list of hits. A character with a
+    // DoT who attacks in another way would apply more, which this reading does not follow: such a record is refused,
+    // not passed.
+    if (burstersPresent && dotTurns.has(e.from) && character(e.from) && !["turn", "dot", "break", "overkill", ...(dotByUlt.has(e.from) ? ["ultimate"] : [])].includes(path ?? "")) expect.fail(`${label}: ${units.get(e.from)?.name} has a DoT and attacks through "${path}" at seq ${e.seq}: not covered by this reading`);
     // ---- A Follow-Up ATK for points, at the mark.
     const ch = charged.get(e.effect ?? "");
     if (ch) {
@@ -1385,8 +1389,10 @@ function checkClauses(label: string, input: Stage2Record["input"], tl: Timeline)
       if (e.kind === "kill" && e.to) gone.add(e.to);
       const b = burstAt.find((x) => x.seq === e.seq);
       if (b) {
-        const active = [...opened].filter(([attack, d]) => !gone.has(d.to) && (count.get(attack) ?? 0) < dotTurns.get(d.from)!).map(([attack]) => attack).sort((x, y) => x - y);
         const k = tl.events.findIndex((x) => x.seq === b.seq);
+        // The DoT this Ultimate's own attack applied a moment ago is not one the enemies had: it is not set off.
+        const own = tl.events.slice(b.from + 1, k).find((x) => x.kind === "hit" && x.from === b.owner && pathOf(x) === "ultimate")?.attack;
+        const active = [...opened].filter(([attack, d]) => attack !== own && !gone.has(d.to) && (count.get(attack) ?? 0) < dotTurns.get(d.from)!).map(([attack]) => attack).sort((x, y) => x - y);
         const set = tl.events.slice(b.from + 1, k).filter((x) => x.kind === "hit" && pathOf(x) === "dot");
         expect(set.map((x) => x.attack).sort((x, y) => x! - y!), `${label}: the DoTs set off at seq ${b.seq} are not the ones on the enemies`).toEqual(active);
         for (const x of set) {
@@ -1398,7 +1404,7 @@ function checkClauses(label: string, input: Stage2Record["input"], tl: Timeline)
       }
       if (e.kind !== "hit") continue;
       const d = dots.get(e.attack!);
-      if (d && pathOf(e) === "turn" && !opened.has(e.attack!)) opened.set(e.attack!, d);
+      if (d && (pathOf(e) === "turn" || pathOf(e) === "ultimate") && !opened.has(e.attack!)) opened.set(e.attack!, d);
       if (d && pathOf(e) === "dot" && !burstHits.has(e.seq!)) count.set(e.attack!, (count.get(e.attack!) ?? 0) + 1);
     }
     // Its turns are left alone: no DoT ticks more often than its turns, and one that was set off still ticks them all.
@@ -1814,8 +1820,11 @@ describe("Counters against an independent reading of the events (stage 2)", () =
       "s2-damage-two-follow-ups": { ...none, rowFollowUps: 19 },
       // The six hits of the first Ultimate (two of them True DMG) are the attack Backend Shutdown cuts; the second Ultimate is whole.
       "s2-damage-shutdown-ultimate": { ...none, marks: 5, trueDmg: 4, cut: 6 },
+      // Third review. Nothing at the first Ultimate (no DoT was on an enemy before it); three at the second: the page's
+      // own from the turn before and two of the other character, and not the one that Ultimate's own attack applied.
+      "s2-damage-zone-dot-page": { ...none, bursts: 3 },
     });
-    expect(seen).toEqual({ marks: 12, charged: 3, afterUltimate: 5, rockets: 12, zone: 9, bursts: 5, trueDmg: 8, tallies: 12, stacks: 7, counters: 14, rowCounters: 21, rowFollowUps: 19, cut: 6 });
+    expect(seen).toEqual({ marks: 12, charged: 3, afterUltimate: 5, rockets: 12, zone: 9, bursts: 8, trueDmg: 8, tallies: 12, stacks: 7, counters: 14, rowCounters: 21, rowFollowUps: 19, cut: 6 });
   });
 
   it("refuses a record whose mark, points, Follow-Up ATK, Zone hit, DoT, True DMG, tally or stack is not what the events before it give (task 8)", () => {
@@ -1858,6 +1867,17 @@ describe("Counters against an independent reading of the events (stage 2)", () =
     expect(() => clauses(more)).toThrow(/% of no tick of that DoT/);
     const other = whole("s2-damage-dot-burst"); burst(other).attack = other.fight.events.find((e) => e.kind === "hit" && e.effect === "a1:turn")!.attack;
     expect(() => clauses(other)).toThrow(/are not the ones on the enemies/);
+    // Third review: the DoT an Ultimate's own attack applied a moment ago set off by that Ultimate, in the place of one
+    // the enemy had, and as the only DoT of an Ultimate before which the enemy had none.
+    const page = whole("s2-damage-zone-dot-page"); const cast = page.fight.events.filter((e) => e.kind === "hit" && e.effect === "a1:ultimate");
+    expect(cast).toHaveLength(2);
+    const mine = page.fight.events.find((e) => e.kind === "hit" && e.effect === "a1:dot" && e.t === cast[1].t)!; mine.attack = cast[1].attack;
+    expect(() => clauses(page)).toThrow(/are not the ones on the enemies/);
+    const lone = whole("s2-damage-zone-dot-page"); const c0 = lone.fight.events.findIndex((e) => e.kind === "hit" && e.effect === "a1:ultimate");
+    const tick = lone.fight.events.find((e) => e.kind === "hit" && e.effect === "a1:dot")!;
+    lone.fight.events.splice(c0 + 1, 0, { ...tick, t: lone.fight.events[c0].t, attack: lone.fight.events[c0].attack, amount: tick.amount! * 1.4 }, { kind: "boon", t: lone.fight.events[c0].t, from: "a1", text: "Siren: 1 DoT deals 140% at once" });
+    lone.fight.events.forEach((e, i) => { e.seq = i; });
+    expect(() => clauses(lone)).toThrow(/are not the ones on the enemies/);
     const silent = whole("s2-damage-dot-burst"); const b0 = burst(silent); silent.fight.events = silent.fight.events.filter((e) => e !== b0);
     expect(() => clauses(silent)).toThrow(/DoT\(s\) are announced/);
     // True DMG that is not the stated share of the record, an uneven split, and overkill that was recorded.

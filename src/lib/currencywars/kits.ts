@@ -23,7 +23,8 @@ import { elationPageOf, elationPlayedSentences } from "./elation";
 import { namesSummon, readSummons, summonBondRow, summonPace, summonRows, SUMMONS_ASSUMED, type SummonKind } from "./fight/summons";
 import { namesOthers } from "./fight/targets";
 import { readTeamEffects, type TeamReading } from "./fight/teamEffects";
-import { counterRuleAt, counterRuleOf, moveSet } from "./moves";
+import { conditionalHit, ENEMY_HP_HIT } from "./fight/damageAbilities";
+import { counterRuleAt, counterRuleOf, moveSet, unplayableHit } from "./moves";
 
 export const KIT_ASSUMED = {
   /** Share of a fight a timed buff or debuff is up. */
@@ -79,6 +80,10 @@ export type KitReach = "profile" | "squad" | "self" | "summon" | "team";
  * (fight/abilities.ts). A sentence whose only effect is a dropped piece changes no fight, so the coverage record
  * claims a part only while the finished profile still has its piece (profiles.ts shapePlayed).
  */
+/** The DoT states a sentence names, each by one word ("Bleeding" is "Bleed"). */
+const dotStates = (sen: string): string[] => [...new Set((sen.match(/Wind Shear|\bShock\b|\bBurn\b|\bBleed(?:ing)?\b|Arcana/g) ?? []).map((w) => (w === "Bleeding" ? "Bleed" : w)))];
+/** A sentence that names DoT states, every one of them a state whose DoT the page sizes from the enemy's HP, and states no DoT amount itself. */
+const onlyHpStates = (sen: string, hp: ReadonlySet<string>): boolean => { const named = dotStates(sen); return named.length > 0 && named.every((w) => hp.has(w)) && !/\bDoT equal to\b/i.test(sen); };
 export type KitShape = "aoe" | "ultAoe" | "dot" | "followUp" | "counter" | "ramp" | "breaker" | "hpCost" | "execute" | "taunt" | "advance" | "energyGive" | "shield" | "heal";
 export interface KitLine {
   ability: string; types: string[]; text: string; status: Coverage; effect?: string;
@@ -164,6 +169,11 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
   // Shields and healing count fully once per character (a kit describes them in several lines).
   const seen = new Set<string>();
   const once = (key: string, to: Partial<Stats>, k: keyof Stats, v: number) => { add(to, k, seen.has(key) ? v * 0.15 : v); seen.add(key); };
+  // The DoT states whose damage this page sizes from the HP of the enemy that takes it ("While in the Bleed state …
+  // DoT equal to N% of their Max HP"): that damage is NOT PLAYED, and a sentence that only inflicts such a state gives
+  // the kit no DoT of typical size in its place (third review: the page states the size, and it is one the fight
+  // cannot play). A sentence that inflicts another state as well keeps the generic reading for that one.
+  const hpStates = new Set(group.list.flatMap((r) => sentencesOf(r.effect)).filter((sen) => unplayableHit(sen) === ENEMY_HP_HIT).flatMap(dotStates));
   for (const a of group.list) {
     // A row that only works with the "Summon" Bond is NOT PLAYED, with the Bond or without it: no Summon Power, no
     // "Memoria" from other summons and no recorded healing or damage is kept. Its sentences are listed and shape
@@ -299,7 +309,9 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
       if (dealsToAll && !summonOwn && !/Skill Points?\b/i.test(sen)) { if (/Ultimate/i.test(types)) { out.ultAoe = true; fights("Ultimate hits all enemies", "ultAoe"); } else if (/Skill|Basic ATK|Talent|Follow-Up/i.test(types)) { P.aoe = true; fights("hits all enemies", "aoe"); } }
       // Not a sentence that only makes the DoTs already on an enemy deal damage at once: it applies none, and the fight
       // plays it as what it says (fight/damageAbilities.ts). Until stage 2's damage clauses it gave its owner a generic DoT.
-      if (!summonOwn && !/all the DoTs they currently take will instantly deal/i.test(sen) && /\bDoT\b|Wind Shear|\bShock\b|\bBurn\b|\bBleed\b|Arcana/.test(sen) && /(deal|take|inflict|at the start of each turn|trigger)/i.test(sen)) { P.dot = { ...KIT_ACTIONS.dot }; fights("DoT", "dot"); }
+      // Nor a DoT only a typed handler could deal (a Zone's, for each instance of DoT its enemies take), nor one sized
+      // from the HP of the enemy that takes it: both are NOT PLAYED, and no generic DoT stands in for either.
+      if (!summonOwn && !/all the DoTs they currently take will instantly deal/i.test(sen) && !conditionalHit(sen) && unplayableHit(sen) !== ENEMY_HP_HIT && !onlyHpStates(sen, hpStates) && /\bDoT\b|Wind Shear|\bShock\b|\bBurn\b|\bBleed\b|Arcana/.test(sen) && /(deal|take|inflict|at the start of each turn|trigger)/i.test(sen)) { P.dot = { ...KIT_ACTIONS.dot }; fights("DoT", "dot"); }
       // A Follow-Up ATK or Counter the sentence gives to the summon by name is the summon's one action path (its listed
       // damage, or the single ASSUMED share when the page lists none): the owner does not get a generic one as well.
       const summonActs = summonOwn || namesSummon(sen, fielded);

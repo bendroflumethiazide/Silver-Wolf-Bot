@@ -133,19 +133,26 @@ export function compileAbilities(p: Profile | undefined, o: { ultMult: number; h
     // A Follow-Up ATK with the page's numbers replaces the typical one. Each row of the page that lists one is an
     // ability of its own (`followUps`: the page's other rows, in its order), with its own trigger, count and limit:
     // the first keeps the stage 1 id "follow-up", the others are numbered from 2 ("follow-up:2"…), as entry rows are.
-    const launched = (fu: NonNullable<NonNullable<Profile["moves"]>["followUp"]>, k: number, name?: string): AbilityDef => ({
-      id: k ? `follow-up:${k + 1}` : "follow-up", source: name ? `Follow-Up ATK: ${name}` : "Follow-Up ATK", path: "follow-up", target: { main: "weakest", fallback: "weakest" },
+    // The abilities written out in full (`p.abilities`, added last) may hold Follow-Up ATKs too: the ones a page's
+    // damage clauses launch with the page's own trigger (fight/damageAbilities.ts), under "follow-up", "follow-up:2"….
+    // Every Follow-Up ATK of a kit gets an id none of the others has: a row here takes the next number that is free.
+    // Until the third review of stage 2's damage clauses a page with both kinds had two abilities "follow-up", and
+    // the fight refused to start ("effect … is already registered").
+    const taken = new Set((p.abilities ?? []).map((x) => x.id));
+    const freeId = () => { let id = "follow-up"; for (let n = 2; taken.has(id); n++) id = `follow-up:${n}`; taken.add(id); return id; };
+    const launched = (fu: NonNullable<NonNullable<Profile["moves"]>["followUp"]>, name?: string): AbilityDef => ({
+      id: freeId(), source: name ? `Follow-Up ATK: ${name}` : "Follow-Up ATK", path: "follow-up", target: { main: "weakest", fallback: "weakest" },
       trigger: fu.ownTurn ? { on: "own-move", scope: "self", count: fu.ownEvery || 1 } : { on: "ally-attack", scope: "others", count: fu.every },
       ...(!fu.ownTurn && fu.cap !== undefined && { caps: { betweenOwnTurns: fu.cap } }),
       effects: [{ kind: "hits", hits: fu.hits }],
     });
     const fu = mv?.followUp;
-    if (fu) out.push(launched(fu, 0));
+    if (fu) out.push(launched(fu));
     else if (p.followUp) out.push({
-      id: "follow-up", source: "Follow-Up ATK", path: "follow-up", trigger: { on: "ally-attack", scope: "others", count: p.followUp.every }, target: { main: "weakest", fallback: "weakest" },
+      id: freeId(), source: "Follow-Up ATK", path: "follow-up", trigger: { on: "ally-attack", scope: "others", count: p.followUp.every }, target: { main: "weakest", fallback: "weakest" },
       effects: [{ kind: "attack", mult: p.followUp.mult, aoe: false }],
     });
-    (mv?.followUps ?? []).forEach((x, k) => out.push(launched(x, k + 1, x.name)));
+    for (const x of mv?.followUps ?? []) out.push(launched(x, x.name));
     // A Counter with the page's numbers replaces the typical one. Both answer by the same rule. Each further row of
     // the page that lists a Counter is an ability of its own too (`counters`), with its own rule and its own count.
     const answers = (rule: CounterRule, effect: AbilityDef["effects"][number], k: number, name?: string): AbilityDef => ({

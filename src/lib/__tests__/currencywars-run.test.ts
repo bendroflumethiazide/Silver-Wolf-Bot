@@ -3064,8 +3064,23 @@ describe("2.0.1: damage forms the move reader used to skip (moves.ts)", () => {
   it('extra hits "for every 2 consumed" when using the Follow-Up ATK belong to that Follow-Up ATK, not to every attack', () => {
     const info = kitInfo([
       ["Busy", "Talent (Change)", "After other on-field ally characters use Ultimate, Trib launches Follow-Up ATK, dealing Quantum DMG equal to 18.0%/22.5%/32.4% of Trib's Max HP to all enemies."],
+      ["Rockets", "Talent (New)", 'After any target in the ally squad attacks, Trib gains 1 "Rocket Components," up to a max of 10. When using the Talent\'s Follow-Up ATK, consumes all "Rocket Components." For every 2 "Rocket Components" consumed, fires 1 extra Rocket, dealing Quantum DMG equal to 9.0%/11.2%/16.2% of Trib\'s Max HP to one random enemy.'],
+    ]) as never;
+    // Corrected with the third review of stage 2's damage clauses: the row used to give the points with 'After an ally
+    // attacks, gains 1 "Rocket Components."', a wording no reader counts, so the Follow-Up ATK "spent" points nobody
+    // ever had and its extra hits could not land in any fight, while this test and the record called them played. The
+    // row above gives them in the wording that is counted (with an invented cap). The old row is checked below.
+    const uncounted = kitInfo([
+      ["Busy", "Talent (Change)", "After other on-field ally characters use Ultimate, Trib launches Follow-Up ATK, dealing Quantum DMG equal to 18.0%/22.5%/32.4% of Trib's Max HP to all enemies."],
       ["Rockets", "Talent (New)", 'After an ally attacks, gains 1 "Rocket Components." When using the Talent\'s Follow-Up ATK, consumes all "Rocket Components." For every 2 "Rocket Components" consumed, fires 1 extra Rocket, dealing Quantum DMG equal to 9.0%/11.2%/16.2% of Trib\'s Max HP to one random enemy.'],
     ]) as never;
+    const none = moveSet(uncounted, 1, "on");
+    expect([none.extras, none.turn, none.followUp]).toEqual([undefined, undefined, undefined]);
+    const bare = none.damage!.abilities.find((a) => a.id === "follow-up")!;
+    expect(bare.spends).toBeUndefined();
+    expect(raw(bare.effects.flatMap((x) => (x.kind === "hits" ? x.hits : [])))).toEqual([[0.18, "all", 1]]);
+    expect(none.damage!.abilities.map((a) => a.id)).toEqual(["follow-up"]);
+    expect(Object.entries(none.damage!.claims).filter(([text]) => text.startsWith("For every 2")).map(([, c]) => [c.status, c.reason])).toEqual([["not-played", 'No sentence of the page gives the owner any "Rocket Components" in this position, so none are counted and no hit is dealt for them. It is no hit of any other move either.']]);
     const m = moveSet(info, 1, "on");
     expect(m.extras).toBeUndefined();
     expect(m.turn).toBeUndefined();
