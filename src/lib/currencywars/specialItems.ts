@@ -85,6 +85,17 @@ export const HACKING_LEVELS: Record<1 | 2 | 3, string[]> = {
 /** Bonds a component adds its wearer to ("X Bond +1"). */
 export const COMPONENT_BOND: Record<string, string> = { "Elation Cartridge+": "Elation", "Phantasmoon Game Cartridge+": "Phantasmoon Games", "Stellaron Hunter Cartridge+": "Stellaron Hunters" };
 
+/**
+ * ASSUMED. An item a plan's text leaves unnamed ('Obtain 1 "Unknown."'), by plan. The name is not from the plan's own
+ * text: it is an identification supplied with the stage 2 research (hsr.nanoka.cc, /currency/augment), a site that is
+ * not the wiki, so it is labelled ASSUMED with that source. Only plans listed here are resolved; every other "Unknown"
+ * stays what it was (an Emblem plan's own Emblem, or an item the wiki has not named, which is never invented). A pack
+ * whose text already names the item needs none of this.
+ */
+export const UNNAMED_ASSUMED: Record<string, { item: string; source: string }> = {
+  "Intern Development Plan": { item: "Intern Projector", source: "hsr.nanoka.cc /currency/augment (supplied with the stage 2 research; not the wiki)" },
+};
+
 export const SPECIAL_ITEMS: Record<string, SpecialItem> = Object.fromEntries(([
   { name: "Trailblaze: Staff Projector", kind: "consumable", use: "projector", maxCost: 3, bond: TSR, verified: true, source: "Trailblaze Store",
     text: "Drag onto a 3-Cost or lower \"Trailblaze Silver Rail\" character to use, creating a 1-star copy of this character in the preparation area. This item disappears after use." },

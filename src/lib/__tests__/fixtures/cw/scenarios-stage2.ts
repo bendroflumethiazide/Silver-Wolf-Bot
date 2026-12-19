@@ -10,6 +10,7 @@
  */
 import { simulateFight, type FightIn, type FightOut, type FighterIn, type Profile } from "../../../currencywars/engine";
 import type { Hit } from "../../../currencywars/moves";
+import type { CwAbility, CwCharInfo } from "../../../currencywars/parse";
 import { profileFor, profileOf, profileSummary } from "../../../currencywars/profiles";
 import { createRng } from "../../../warp/simulator";
 import { fa, fe } from "./packs";
@@ -57,6 +58,83 @@ const elationFight = (members: FighterIn[], enemies: FightIn["enemies"], more: P
 
 const DAN = "Dan Heng • Imbibitor Lunae";
 
+/**
+ * Invented pages for the damage clauses with a typed handler (fight/damageAbilities.ts), added with the task that
+ * plays them. The sentence forms are the ones the 4.7 pages use; every name and every number is invented, and no
+ * sentence of a wiki page is written here. They are the pages cw-fight-sentences.test.ts plays clause by clause in
+ * flat fights (a test there keeps the two the same); here each is one seeded fight of the record.
+ */
+const drow = (name: string, type: string, effect: string): CwAbility => ({ name, types: [type], effect });
+const dpage = (place: "on" | "off", list: CwAbility[]): CwCharInfo => ({
+  cost: 2, field: place, roles: [], bonds: [], hp: [0, 0, 0], onField: place === "on" ? [100, 160, 220] : [], offField: place === "off" ? [100, 160, 220] : [],
+  abilities: [{ group: place === "on" ? "On Field" : "Off Field", list }],
+  summaries: [{ name: "x", types: [], desc: "", energy: list.some((a) => a.types.includes("Ultimate")) ? 100 : undefined }],
+});
+export const DAMAGE_PAGES: Record<string, CwCharInfo> = {
+  Skimmer: dpage("off", [drow("Glide", "Skill", "Use during action. Deals Ice DMG equal to 80%/100%/144% of Skimmer's ATK to all enemies, and additionally deals 2 instances of DMG, with each instance dealing Ice DMG equal to 80%/100%/144% of Skimmer's ATK to one random enemy. When using Skill, additionally deals 1 instance of Additional DMG equal to 150% of the Skill's DMG multiplier to the enemy target.")]),
+  Forgehand: dpage("off", [drow("Anvil", "Talent", "When equipped with 1/2/3 or more pieces of equipment, Forgehand's Follow-Up ATK deals DMG equal to 110%/140%/190% of the original DMG. When other allies in the squad are equipped with 1/2/3 or more pieces of equipment, they deal DMG equal to 104%/112%/125% of the original DMG.")]),
+  Tidecaller: dpage("off", [
+    drow("Ebb", "Skill", "Use during action. Deals Physical DMG equal to 100%/125%/180% of Tidecaller's ATK to one designated enemy."),
+    drow("Flood", "Ultimate", "Use at max Energy. Deals Physical DMG equal to 200%/250%/360% of Tidecaller's ATK to all enemies. If the enemy target is in a DoT state, all the DoTs they currently take will instantly deal DMG equal to 130%/160%/190% of the original DMG."),
+  ]),
+  Rocketeer: dpage("off", [
+    drow("Workshop", "Ultimate", "Use at max Energy. The Talent's Follow-Up ATK regenerates 6 Energy. Activates a Zone and deals Quantum DMG equal to 20%/25%/36% of Rocketeer's Max HP to all enemies. After the enemy is hit by an ally squad member's attack, for every 1 target hit, deals 1 instance of Quantum Additional DMG equal to 10.0%/12.5%/18.0% of Rocketeer's Max HP to the target that has the highest HP among the hit targets."),
+    drow("Busy", "Talent", 'After on-field ally characters use Ultimate, Rocketeer launches Follow-Up ATK, dealing Quantum DMG equal to 15.0%/20.0%/30.0% of Rocketeer\'s Max HP to all enemies. This effect triggers up to 2 time(s) per character. After Rocketeer uses Ultimate, resets the trigger count for on-field ally characters and gains 5/7/9 "Fuse Parts."'),
+    drow("Parts", "Talent", 'After any target in the ally squad attacks, Rocketeer gains 1 "Fuse Parts," up to a max of 9/12/15. When entering combat, Rocketeer gains 4/6/8 "Fuse Parts." When using the Talent\'s Follow-Up ATK, consumes all "Fuse Parts." For every 2 "Fuse Parts" consumed, fires 1 extra Rocket, dealing Quantum DMG equal to 5.0%/7.0%/10.0% of Rocketeer\'s Max HP to one random enemy.'),
+  ]),
+  Trapper: dpage("off", [
+    drow("Snare", "Skill", 'Use during action. Makes one designated enemy become the "Lure" and deals Lightning DMG equal to 200%/250%/360% of Trapper\'s ATK to it. If the target is already the "Lure," additionally deals Lightning DMG equal to 50%/60%/90% of Trapper\'s ATK to it. When there is no "Lure" on the field, Trapper immediately makes the enemy target with the lowest HP on the field become the "Lure." The "Lure" state only takes effect on the most recently applied target.'),
+    drow("Feast", "Ultimate", 'Use at max Energy. Follow-Up ATK regenerates 4 Energy. Deals Lightning DMG equal to 150%/180%/270% of Trapper\'s ATK to all enemy targets. Then, immediately launches 1 instance of enhanced Talent\'s Follow-Up ATK against them, and Trapper gains 2 Charge. Whenever "Appetite" reaches 3 stack(s) or more, consumes 3 stack(s) of "Appetite" to additionally deal 1 instance of Lightning DMG equal to 70%/85%/125% of Trapper\'s ATK to all enemy targets, until "Appetite" becomes lower than 3 stack(s).'),
+    drow("Grudge", "Talent", 'Trapper starts with 1 Charge, up to a max of 2. After "Lure" is attacked by an on-field ally target, Trapper regenerates a fixed amount of 7 Energy, then consumes 1 Charge to launch a Follow-Up ATK against "Lure," dealing Lightning DMG equal to 120%/150%/216% of Trapper\'s ATK. If this Follow-Up ATK is enhanced, it does not consume Charge, deals Lightning DMG equal to 90%/110%/160% of Trapper\'s ATK to all enemy targets, and additionally deals 1 instance of Lightning DMG equal to 60%/75%/108% of Trapper\'s ATK to all enemies at the end.'),
+  ]),
+  Reaver: dpage("on", [drow("Verdict", "Ultimate", "Consumes HP equal to 10% of Max HP, deals Wind DMG to one enemy equal to 100%/125%/180% of his Max HP plus 50%/60%/90% of the tally of Reaver's HP loss in the current battle. At the same time, deals Wind DMG to adjacent targets equal to 40.0%/50.0%/72.0% of his Max HP plus 20%/25%/36% of the tally of his HP loss in the current battle. The tally of Reaver's HP loss in the current battle is capped at 30%/40%/60% of his Max HP. This value will be reset and re-accumulated after their Ultimate has been used.")]),
+  Ledger: dpage("off", [
+    drow("Audit", "Skill", "Use during action. Deals Quantum DMG equal to 100%/125%/180% of Ledger's ATK to all enemies."),
+    drow("Collection", "Ultimate", "Use at max Energy. Follow-Up ATK gains 6 Energy. Deals Quantum DMG equal to 200%/250%/360% of Ledger's ATK to one designated enemy. Then, deals True DMG equal to 20% of the current tally kept by Talent to the one designated enemy. Moreover, deals Quantum DMG equal to 100%/125%/180% of Ledger's ATK alongside True DMG equal to 60% of the current tally kept by Talent to all enemies. This True DMG is distributed evenly among all targets of this ability."),
+    drow("Books", "Talent", 'When Ledger uses Skill or when there are no enemy targets in the "Debtor" state on the field, Ledger immediately causes one enemy target with the highest Max HP on the field to become the "Debtor." When Ledger uses her Ultimate, she causes the primary target of her Ultimate to become "Debtor." The "Debtor" state only takes effect on the most recent target. After the "Debtor" gets attacked by other members of the ally squad, Ledger immediately launches Follow-Up ATK against all enemies, dealing Quantum DMG equal to 50%/60%/90% of Ledger\'s ATK. This effect can trigger up to 2 times per turn, and this trigger count resets at the start of Ledger\'s turn. Ledger will record 30%/36%/48% of the non-True DMG dealt by ally squad to the "Debtor," and 10%/12%/16% of the non-True DMG dealt by ally squad to enemy targets other than the "Debtor." Overflow DMG will not be recorded. After using her Ultimate, resets the recorded value to 0.'),
+  ]),
+  // Added with the third review: a whole page around the Ultimate that makes DoTs deal damage at once. Its own DoT is
+  // the one its Talent states for a state; the Zone's DoT (for each instance of DoT its enemies take) and the DoT sized
+  // from the enemy's own Max HP are NOT PLAYED, and neither becomes the kit's DoT.
+  Siren: dpage("off", [
+    drow("Hum", "Skill", "Use during action. Deals Physical DMG equal to 100%/125%/180% of Siren's ATK to one designated enemy."),
+    drow("Maelstrom", "Ultimate", "Use at max Energy. Siren deploys a Zone that reduces enemy targets' ATK by 10.0%, and deals Physical DMG equal to 200%/250%/360% of Siren's ATK to one designated enemy. If the enemy target is in a DoT state, all the DoTs they currently take will instantly deal DMG equal to 120%/140%/170% of the original DMG. For every 1 instance of DoT taken by an enemy target within the Zone, Siren deals Physical DoT equal to 70.0%/90.0%/130.0% of her ATK to them. This damage triggers at the start of each turn or after a single attack by the ally squad, up to 6 time(s)."),
+    drow("Serenade", "Talent", "While in the Wind Shear/Burn/Shock state, at the start of each turn, the enemy target takes Wind/Fire/Lightning DoT equal to 30.0% of Siren's ATK, lasting for 2 turn(s). While in the Bleed state, at the start of each turn, the enemy target takes Physical DoT equal to 15.0% of their Max HP, up to 30.0% of Siren's ATK, lasting for 2 turn(s)."),
+  ]),
+  // Added with the second review: two rows that each list a Counter, and two rows that each list a Follow-Up ATK.
+  // Each row's is an ability of its own, with its own count and limit.
+  Duelist: dpage("on", [
+    drow("Riposte", "Talent", "After Duelist is attacked, launches a Counter, dealing Physical DMG equal to 60%/75%/108% of Duelist's ATK to the attacker."),
+    drow("Reckoning", "Talent", "After Duelist is attacked for a total of 2 times, launches a Counter, dealing Physical DMG equal to 150%/190%/270% of Duelist's ATK to the attacker."),
+  ]),
+  Chaser: dpage("on", [
+    drow("Echo", "Talent", "Whenever another member of the squad attacks an enemy, Chaser launches Follow-Up ATK, dealing Ice DMG equal to 40%/50%/72% of Chaser's ATK to one designated enemy. Echo is launched no more than 1 time(s) per turn."),
+    drow("Volley", "Talent", "Whenever another member of the squad attacks an enemy, Chaser launches Follow-Up ATK, dealing Ice DMG equal to 25%/30%/45% of Chaser's ATK to all enemies. Volley is launched no more than 3 time(s) per turn."),
+  ]),
+  // Added with the fourth review: two rows that each launch a Follow-Up ATK after an ally's Ultimate. Each is an
+  // ability of its own, with its row's amount and its row's count per character. Only the first row has a sentence
+  // that gives the count back with the owner's Ultimate (the points that sentence names are counted by nothing).
+  // Added with the fifth review: a page that states the Energy of its Follow-Up ATK and then the Energy of its Basic
+  // ATK, both in its Ultimate's row. Each gain is its own move's, wherever its sentence stands in the row.
+  Appraiser: dpage("off", [
+    drow("Tally", "Basic ATK", "Use during action. Deals Quantum DMG equal to 90%/115%/165% of Appraiser's ATK to one designated enemy."),
+    drow("Foreclosure", "Ultimate", "Use at max Energy. Follow-Up ATK regenerates 12 Energy. Basic ATK regenerates 15 Energy. Deals Quantum DMG equal to 210%/260%/380% of Appraiser's ATK to all enemies."),
+    drow("Seizure", "Talent", "Whenever another member of the squad attacks an enemy, Appraiser launches Follow-Up ATK, dealing Quantum DMG equal to 35%/45%/65% of Appraiser's ATK to all enemies. Seizure is launched no more than 1 time(s) per turn."),
+  ]),
+  Bombardier: dpage("off", [
+    drow("Overture", "Ultimate", "Use at max Energy. Deals Fire DMG equal to 180%/225%/324% of Bombardier's ATK to all enemies."),
+    drow("Salvo", "Talent", 'After on-field ally characters use Ultimate, Bombardier launches Follow-Up ATK, dealing Fire DMG equal to 12.0%/16.0%/24.0% of Bombardier\'s Max HP to all enemies. This effect triggers up to 2 time(s) per character. After Bombardier uses Ultimate, resets the trigger count for on-field ally characters and gains 2/3/4 "Shells."'),
+    drow("Barrage", "Talent", "After on-field ally characters use Ultimate, Bombardier launches Follow-Up ATK, dealing Fire DMG equal to 6.0%/8.0%/11.0% of Bombardier's Max HP to all enemies. This effect triggers up to 3 time(s) per character."),
+  ]),
+};
+/** A character with the kit one of those pages gives them, in the page's own position. */
+const clause = (name: string, stars: 1 | 2 | 3, hitSize: number, extra: Partial<FighterIn> = {}): FighterIn => {
+  const info = DAMAGE_PAGES[name], place = info.field === "off" ? "off" : "on";
+  return fa(name, hitSize, 0, { cost: info.cost, stars, place, profile: profileOf(info, name, stars, place, info.cost), ...extra });
+};
+/** A Counter of 100% at the attacker after each attack on the character themselves (written out; no page). */
+const COUNTERS: Profile = { moves: { counter: [hit(1, "one")], counterRule: { every: 1, victim: "self", victimFrom: "page", fallback: "none" } } };
+
 /** In a fixed order; a name is never reused. */
 export const STAGE2_CASES: Stage2Case[] = [
   { name: "s2-dan-counter-wave", seed: "cw3:s2:dan-wave",
@@ -84,7 +162,7 @@ export const STAGE2_CASES: Stage2Case[] = [
     about: "Castorice (Off-Field): Netherwing's six hits on random enemies (the order of the seeded draws)",
     input: fight([fa("Front", 300, 0, { maxHp: 5000 }), kit("Castorice", 2, "off", 240)], line(4, 7000, { spd: 110 })) },
   { name: "s2-ashveil-follow-up", seed: "cw3:s2:ashveil",
-    about: "Ashveil (Off-Field): a Follow-Up ATK that consumes Charge, behind two On-Field attackers",
+    about: "Ashveil (Off-Field) behind two On-Field attackers, on the roster's one sentence of her page: a Follow-Up ATK that consumes Charge, with no sentence on the Charge she starts with or on who the \"Bait\" is, so it is never launched (NOT PLAYED) and she fights with her turn move alone",
     input: fight([fa("Front", 300, 0, { maxHp: 5000 }), fa("Second", 280, 0.2, { maxHp: 5000 }), kit("Ashveil", 2, "off", 260)], [...line(3, 8000, { spd: 110 }), ...line(2, 8000, { spd: 110 }, 2)]) },
   { name: "s2-typical-counter-kit", seed: "cw3:s2:typical-counter",
     about: 'a kit with the typical Counter (a page that says "deals a Counter" without numbers) and a taunt, with an elite whose every fourth attack reaches the whole squad',
@@ -226,6 +304,66 @@ export const STAGE2_CASES: Stage2Case[] = [
   { name: "s2-elation-evanescia-on-field", seed: "cw3:s2:elation-evanescia-on",
     about: "Evanescia On-Field with a plain Off-Field attacker, at the 480 Energy her card lists in both positions (150 of her own at the start): her Skill's Elation DMG goes to the enemy the Skill attacked, while she holds Certified Banger; Energy gives as much Certified Banger and the reverse; the typical Ultimate is cast at 480 and adds Elation DMG to all enemies and to the enemy it was aimed at, counting 480; she takes part in the Aha Instant with no Elation Skill listed for the position, so none is used and Aha does not use Let There Be Laughter",
     input: elationFight([elationKit("Evanescia", 1, "on", 300, { maxHp: 6000, energy: 150 }), fa("Rear", 260, 0, { place: "off" })], line(3, 60000, { spd: 110 })) },
+  // ---- Added with task 8: damage clauses with a typed handler (fight/damageAbilities.ts) on the invented pages of
+  // DAMAGE_PAGES, and Strength Through Setbacks. The three flat fights are the ones the oracle works out again in full
+  // from the events (cw-report-oracle.test.ts): a flat fight has no spread and no Lucky Strike, so every amount is exact.
+  { name: "s2-damage-skill-extra", seed: "cw3:s2:damage-skill-extra",
+    about: "an invented Off-Field page behind a plain attacker, against a row of three: after the Skill's hits on all enemies and its two on random ones, one more instance of 150% of the Skill's own multiplier at the move's main target (ASSUMED: the weakest enemy), in the Skill's attack",
+    input: fight([fa("Front", 300, 0, { maxHp: 5000 }), clause("Skimmer", 2, 260)], line(3, 9000, { spd: 110 })) },
+  { name: "s2-damage-gear-thresholds", seed: "cw3:s2:damage-gear",
+    about: "an invented Off-Field page wearing two pieces of equipment, with three On-Field characters wearing none, one and four, the last with a DoT, and a Bond helper: every other character deals 104% / 112% / 125% of their DMG by the pieces they wear, DoT included; the owner's own Follow-Up ATK (the typical one: the page lists no amounts) deals 140%; the helper wears nothing",
+    input: fight([
+      fa("Bare", 300, 0, { maxHp: 6000 }), fa("One Piece", 300, 0, { maxHp: 6000, items: 1 }),
+      own("Four Pieces", 300, { dot: { share: 0.4, turns: 2 } }, { maxHp: 6000, items: 4 }),
+      clause("Forgehand", 2, 260, { items: 2 }),
+      fa("Drone", 200, 0, { items: 3, summon: { emoji: "x", bond: "Test", spd: 120 } }),
+    ], line(3, 60000, { spd: 110 })) },
+  { name: "s2-damage-dot-burst", seed: "cw3:s2:damage-dot-burst",
+    about: "an invented Off-Field page behind an On-Field character with a DoT of three turns: its Ultimate makes every DoT on every enemy deal 160% of a tick at once, each as the DoT of the character who applied it and under the attack that applied it, with its turns left alone; the second Ultimate finds several DoTs on the enemy",
+    input: fight([own("Poisoner", 300, { dot: { share: 0.5, turns: 3 } }, { maxHp: 6000 }), clause("Tidecaller", 2, 240, { energy: 50 })], line(3, 60000, { spd: 110 }), { limit: 650 }) },
+  { name: "s2-damage-ultimate-follow-up", seed: "cw3:s2:damage-ultimate-follow-up",
+    about: "an invented Off-Field page behind two On-Field characters with Ultimates and an Off-Field one: a Follow-Up ATK after an On-Field character's Ultimate, never after an Off-Field one's, twice per character until its owner's own Ultimate (an invented limit: the reader takes the number the page states); the points held are all used up on it, one more hit on a random enemy per 2 points; a Zone from its owner's first Ultimate on: after each attack by the squad, one hit of Additional DMG per enemy reached, on the one with the most HP among them",
+    input: fight([
+      own("Caster", 300, { ult: { cost: 100, aoe: false } }, { maxHp: 6000, energy: 50 }), own("Wide", 280, { ult: { cost: 100, aoe: true } }, { maxHp: 6000, spd: 0.2 }),
+      own("Rear", 240, { ult: { cost: 100, aoe: false } }, { place: "off", energy: 50 }), clause("Rocketeer", 2, 240),
+    ], [...line(3, 40000, { spd: 110 }), ...line(2, 40000, { spd: 110 }, 2)]) },
+  { name: "s2-damage-mark-charge", seed: "cw3:s2:damage-mark-charge",
+    about: "an invented Off-Field page behind two On-Field attackers over two waves: a mark that one enemy has at a time (the enemy with the lowest HP when none has it, passed on the moment its holder is defeated), 7 Energy and a Follow-Up ATK at the marked enemy for 1 Charge after an On-Field character's attack reaches it, the Skill's further hit on an enemy that already has the mark, and after the Ultimate an enhanced Follow-Up ATK on all enemies and 2 Charge",
+    input: fight([fa("Front", 300, 0, { maxHp: 5000 }), fa("Second", 280, 0.2, { maxHp: 5000 }), clause("Trapper", 2, 260)], [...line(3, 8000, { spd: 110 }), ...line(2, 8000, { spd: 110 }, 2)]) },
+  { name: "s2-damage-hp-loss-tally", seed: "cw3:s2:damage-hp-loss",
+    about: "an invented On-Field page alone in a flat fight against a row of three, of which the middle one attacks: its Ultimate costs 10% of Max HP and adds a share of the HP lost since the last one (the cost and the HP the enemy took), counted up to 30% of Max HP, for the main target and for the enemies beside it; the tally starts again after each Ultimate",
+    input: fight([clause("Reaver", 1, 100, { maxHp: 1000, energy: 50, brk: -1 })], [fe("Left", 1e9, { atk: 1, spd: 10 }), fe("Middle", 9e8, { atk: 70, spd: 100 }), fe("Right", 1e9, { atk: 1, spd: 10 })], { flat: true, limit: 1050 }) },
+  { name: "s2-damage-record", seed: "cw3:s2:damage-record",
+    about: "an invented Off-Field page behind a plain attacker in a flat fight: the enemy with the highest Max HP has its mark; it records 30% of the DMG the squad deals to the marked enemy and 10% of the DMG to the others, as applied (nothing past an enemy's HP, no carried overkill, no True DMG); its Ultimate deals 20% of the record to its target and 60% shared evenly among all enemies as True DMG, and the record starts again",
+    input: fight([fa("Striker", 100, 0, { maxHp: 1e9, brk: -1 }), clause("Ledger", 1, 100, { brk: -1 })], [fe("Big", 1e9, { atk: 1, spd: 10 }), fe("Small", 5e8, { atk: 1, spd: 10 }), fe("Tiny", 250, { atk: 1, spd: 10 })], { flat: true, limit: 650 }) },
+  { name: "s2-setbacks-counter-king", seed: "cw3:s2:setbacks",
+    about: "Strength Through Setbacks in a flat fight: two On-Field characters with the same Counter, the first of them the Counter King, against two enemies that attack one of them at a time; each attack that reaches the Counter King is a stack (5% each, ASSUMED: of the Counter's listed DMG, 99 stacks at most), counted before the Counter that answers it; the other character's Counter does not grow",
+    input: fight([own("King", 100, COUNTERS, { maxHp: 1e9, brk: -1 }), own("Squire", 100, COUNTERS, { maxHp: 1e9, brk: -1 })], [fe("Brute", 1e9, { atk: 10, spd: 100 }), fe("Thug", 9e8, { atk: 10, spd: 130 })], { flat: true, limit: 650, setbacks: { king: 0, per: 0.05, cap: 99 } }) },
+  // ---- Added with the second review of task 8: each row's Counter and each row's Follow-Up ATK as an ability of its
+  // own, and a Shutdown over an Ultimate made of several parts. Flat fights, worked out again by the oracle.
+  { name: "s2-damage-two-counters", seed: "cw3:s2:damage-two-counters",
+    about: "an invented On-Field page with two rows that each list a Counter, alone in a flat fight against two enemies that attack: the first row's Counter answers each attack on its owner and the second row's every second one, each at the attacker, each by its own count and through its own effect",
+    input: fight([clause("Duelist", 2, 100, { maxHp: 1e9, brk: -1 })], [fe("Brute", 1e9, { atk: 10, spd: 100 }), fe("Thug", 9e8, { atk: 10, spd: 130 })], { flat: true, limit: 650 }) },
+  { name: "s2-damage-two-follow-ups", seed: "cw3:s2:damage-two-follow-ups",
+    about: "an invented On-Field page with two rows that each list a Follow-Up ATK, beside two faster attackers in a flat fight: the squad's attacks launch each row's Follow-Up ATK up to its own limit between its owner's turns (once for the first row, three times for the second), each through its own effect",
+    input: fight([fa("Striker", 100, 1, { maxHp: 1e9, brk: -1 }), fa("Second", 100, 1, { maxHp: 1e9, brk: -1 }), clause("Chaser", 1, 100, { maxHp: 1e9, brk: -1 })], [fe("Wall", 1e9, { atk: 1, spd: 10 }), fe("Post", 9e8, { atk: 1, spd: 10 })], { flat: true, limit: 450 }) },
+  { name: "s2-damage-shutdown-ultimate", seed: "cw3:s2:damage-shutdown-ultimate",
+    about: "Backend Shutdown in a flat fight with the invented Off-Field page whose Ultimate is two sets of hits and two amounts of True DMG: every part of that Ultimate, her first attack, deals 1 DMG at most, and her Skill and her second Ultimate after it are whole again; the On-Field attacker is never cut",
+    input: fight([fa("Striker", 100, 0, { maxHp: 1e9, brk: -1 }), clause("Ledger", 1, 100, { brk: -1, energy: 50 })], [fe("Big", 1e9, { atk: 1, spd: 10 }), fe("Small", 5e8, { atk: 1, spd: 10 })], { flat: true, limit: 650, affixes: ["Backend Shutdown"] }) },
+  // ---- Added with the third review of task 8: the DoTs an Ultimate sets off are the ones the enemy had before it.
+  { name: "s2-damage-zone-dot-page", seed: "cw3:s2:damage-zone-dot-page",
+    about: "an invented Off-Field page with a DoT of its own (30% for two turns, from its Talent), a Zone's DoT and a DoT sized from the enemy's Max HP (both NOT PLAYED), behind an On-Field character with a DoT of three turns. Its first Ultimate comes before any DoT is on an enemy and sets off nothing: the DoT that Ultimate's own attack applies is not one the enemy had. Its second Ultimate makes every DoT the enemy had before it deal 140% of a tick at once, its own from the turn before and the other character's, each as its owner's DoT under the attack that applied it, and again not the one its own attack applies",
+    input: fight([own("Poisoner", 300, { dot: { share: 0.5, turns: 3 } }, { maxHp: 6000 }), clause("Siren", 2, 240, { energy: 50 })], line(3, 60000, { spd: 90 }), { limit: 650 }) },
+  // ---- Added with the fourth review of task 8: every row that launches a Follow-Up ATK after an ally's Ultimate is
+  // an ability of its own. A flat fight, worked out again by the oracle.
+  { name: "s2-damage-two-ultimate-follow-ups", seed: "cw3:s2:damage-two-ultimate-follow-ups",
+    about: "an invented Off-Field page with two rows that each launch a Follow-Up ATK after an On-Field character's Ultimate, behind a character who casts four Ultimates, in a flat fight: each row's Follow-Up ATK is an attack of its own through its own effect, for its own row's amount at every enemy; the first row's is launched twice per character and again after its owner's own Ultimate, as its row says; the second row's three times per character and never again, because no sentence of its row gives the count back",
+    input: fight([own("Caster", 100, { ult: { cost: 100, aoe: false } }, { maxHp: 1e9, brk: -1, energy: 350 }), clause("Bombardier", 1, 100, { maxHp: 1e9, brk: -1 })], [fe("Big", 1e9, { atk: 1, spd: 10 }), fe("Small", 9e8, { atk: 1, spd: 10 })], { flat: true, limit: 450 }) },
+  // ---- Added with the fifth review of task 8: the Energy a page states for its Basic ATK is the turn's, wherever
+  // its sentence stands in its row. A flat fight, with its Energy worked out again by the oracle.
+  { name: "s2-damage-move-energy", seed: "cw3:s2:damage-move-energy",
+    about: "an invented Off-Field page that states the Energy of its Follow-Up ATK and then the Energy of its Basic ATK, both in its Ultimate's row, behind an attacker twice as fast, in a flat fight from no Energy: each Basic ATK gives its owner the 15 Energy the page states and each Follow-Up ATK the 12, and the Ultimate is cast on the turns those fill its cost of 100 (at 500 and at 800), not on the turns the generic gain per action would (400, 600 and 800)",
+    input: fight([fa("Striker", 100, 1, { maxHp: 1e9, brk: -1 }), clause("Appraiser", 1, 100, { maxHp: 1e9, brk: -1, energy: -50 })], [fe("Wall", 1e9, { atk: 1, spd: 10 }), fe("Post", 9e8, { atk: 1, spd: 10 })], { flat: true, limit: 820 }) },
 ];
 
 /** Whether CW_GOLDEN_UPDATE asks for the record to be written: only the documented value "1" does. */

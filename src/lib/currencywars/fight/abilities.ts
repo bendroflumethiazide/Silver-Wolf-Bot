@@ -120,33 +120,50 @@ export function compileAbilities(p: Profile | undefined, o: { ultMult: number; h
       effects: [{ kind: "summon", name: s.name }],
     });
     // The turn move: the HP it costs and the hits it deals are one attack.
+    // `turnAfter`: what the page's damage clauses add after the turn move's hits (a mark for the enemy it attacked).
     out.push({
       id: "turn", source: "turn move", path: "turn", trigger: { on: "own-turn", scope: "self", count: 1 }, target: { main: "weakest", fallback: "weakest" },
-      effects: [...(p.hpCost ? [{ kind: "hp-cost" as const, share: p.hpCost }] : []), mv?.turn ? { kind: "hits", hits: mv.turn } : { kind: "attack", mult: 1 + (p.hpCost ?? 0) * 2, aoe: !!p.aoe }],
+      effects: [...(p.hpCost ? [{ kind: "hp-cost" as const, share: p.hpCost }] : []), mv?.turn ? { kind: "hits", hits: mv.turn } : { kind: "attack", mult: 1 + (p.hpCost ?? 0) * 2, aoe: !!p.aoe }, ...(mv?.turnAfter ?? [])],
     });
+    // `ultBefore`, `ultPlay`, `ultAfter`: what the page's damage clauses put around the Ultimate's hits, or in their place.
     if (p.ult) out.push({
       id: "ultimate", source: "Ultimate", path: "ultimate", trigger: { on: "ultimate", scope: "self", count: 1 }, target: { main: "weakest", fallback: "weakest" },
-      effects: [mv?.ult ? { kind: "hits", hits: mv.ult } : { kind: "attack", mult: p.ult.mult ?? o.ultMult, aoe: p.ult.aoe }],
+      effects: [...(mv?.ultBefore ?? []), ...(mv?.ultPlay ?? [mv?.ult ? { kind: "hits" as const, hits: mv.ult } : { kind: "attack" as const, mult: p.ult.mult ?? o.ultMult, aoe: p.ult.aoe }]), ...(mv?.ultAfter ?? [])],
     });
-    // A Follow-Up ATK with the page's numbers replaces the typical one.
-    const fu = mv?.followUp;
-    if (fu) out.push({
-      id: "follow-up", source: "Follow-Up ATK", path: "follow-up", target: { main: "weakest", fallback: "weakest" },
+    // A Follow-Up ATK with the page's numbers replaces the typical one. Each row of the page that lists one is an
+    // ability of its own (`followUps`: the page's other rows, in its order), with its own trigger, count and limit:
+    // the first keeps the stage 1 id "follow-up", the others are numbered from 2 ("follow-up:2"…), as entry rows are.
+    // The abilities written out in full (`p.abilities`, added last) may hold Follow-Up ATKs too: the ones a page's
+    // damage clauses launch with the page's own trigger (fight/damageAbilities.ts), under "follow-up", "follow-up:2"….
+    // Every Follow-Up ATK of a kit gets an id none of the others has: a row here takes the next number that is free.
+    // Until the third review of stage 2's damage clauses a page with both kinds had two abilities "follow-up", and
+    // the fight refused to start ("effect … is already registered").
+    const taken = new Set((p.abilities ?? []).map((x) => x.id));
+    const freeId = () => { let id = "follow-up"; for (let n = 2; taken.has(id); n++) id = `follow-up:${n}`; taken.add(id); return id; };
+    const launched = (fu: NonNullable<NonNullable<Profile["moves"]>["followUp"]>, name?: string): AbilityDef => ({
+      id: freeId(), source: name ? `Follow-Up ATK: ${name}` : "Follow-Up ATK", path: "follow-up", target: { main: "weakest", fallback: "weakest" },
       trigger: fu.ownTurn ? { on: "own-move", scope: "self", count: fu.ownEvery || 1 } : { on: "ally-attack", scope: "others", count: fu.every },
       ...(!fu.ownTurn && fu.cap !== undefined && { caps: { betweenOwnTurns: fu.cap } }),
-      effects: [{ kind: "hits", hits: fu.hits }],
+      // "Follow-Up ATK regenerates N Energy": after its hits, like the Follow-Up ATKs a page's damage clauses launch.
+      effects: [{ kind: "hits", hits: fu.hits }, ...(fu.energy ? [{ kind: "energy" as const, amount: fu.energy, to: "self" as const }] : [])],
     });
+    const fu = mv?.followUp;
+    if (fu) out.push(launched(fu));
     else if (p.followUp) out.push({
-      id: "follow-up", source: "Follow-Up ATK", path: "follow-up", trigger: { on: "ally-attack", scope: "others", count: p.followUp.every }, target: { main: "weakest", fallback: "weakest" },
+      id: freeId(), source: "Follow-Up ATK", path: "follow-up", trigger: { on: "ally-attack", scope: "others", count: p.followUp.every }, target: { main: "weakest", fallback: "weakest" },
       effects: [{ kind: "attack", mult: p.followUp.mult, aoe: false }],
     });
-    // A Counter with the page's numbers replaces the typical one. Both answer by the same rule.
-    const rule = mv?.counter ? mv.counterRule ?? DEFAULT_COUNTER : p.counter ? p.counter.rule ?? DEFAULT_COUNTER : null;
-    if (rule) out.push({
-      id: "counter", source: "Counter", path: "counter", counter: rule,
+    for (const x of mv?.followUps ?? []) out.push(launched(x, x.name));
+    // A Counter with the page's numbers replaces the typical one. Both answer by the same rule. Each further row of
+    // the page that lists a Counter is an ability of its own too (`counters`), with its own rule and its own count.
+    const answers = (rule: CounterRule, effect: AbilityDef["effects"][number], k: number, name?: string): AbilityDef => ({
+      id: k ? `counter:${k + 1}` : "counter", source: name ? `Counter: ${name}` : "Counter", path: "counter", counter: rule,
       trigger: { on: "attacked", scope: rule.victim === "self" ? "self" : "squad", count: rule.every }, target: { main: "attacker", fallback: rule.fallback },
-      effects: [mv?.counter ? { kind: "hits", hits: mv.counter } : { kind: "attack", mult: p.counter!.mult, aoe: false }],
+      effects: [effect],
     });
+    const rule = mv?.counter ? mv.counterRule ?? DEFAULT_COUNTER : p.counter ? p.counter.rule ?? DEFAULT_COUNTER : null;
+    if (rule) out.push(answers(rule, mv?.counter ? { kind: "hits", hits: mv.counter } : { kind: "attack", mult: p.counter!.mult, aoe: false }, 0));
+    (mv?.counters ?? []).forEach((x, k) => out.push(answers(x.rule, { kind: "hits", hits: x.hits }, k + 1, x.name)));
     // "When entering combat…": each row of the page that says so is an ability of its own, with its own effect and
     // its own attack (`entryRows`, two rows or more). One row, or a list written out by hand, is the one stage 1
     // ability "entry". The first row keeps that id; the others are numbered in the page's order.
@@ -155,7 +172,8 @@ export function compileAbilities(p: Profile | undefined, o: { ultMult: number; h
       id: i ? `entry:${i + 1}` : "entry", source: r.name ? `entering combat: ${r.name}` : "entering combat", path: "entry",
       trigger: { on: "entry", scope: "self", count: 1 }, once: true, target: { main: "weakest", fallback: "weakest" }, effects: [{ kind: "hits", hits: r.hits }],
     }));
-    // Further abilities written out in full (a kit with more than the stage 1 parts): each keeps its own id.
+    // Further abilities written out in full (a kit with more than the stage 1 parts): each keeps its own id. The
+    // abilities a page's damage clauses give are among them (fight/damageAbilities.ts, through profiles.ts).
     for (const extra of p.abilities ?? []) out.push(extra);
   }
   // Not attacks. In the order stage 1 played them at the end of a turn.
@@ -175,8 +193,8 @@ export interface AbilityHost {
    * when there was nobody to use it on, so no use and no once flag is spent (ABILITY_ASSUMED.use.notUsed).
    */
   play(owner: string, def: AbilityDef, cause: AbilityCause, counted: number): boolean;
-  /** Whether a condition holds for the owner now. */
-  holds(owner: string, condition: AbilityCondition): boolean;
+  /** Whether a condition holds for the owner now; `cause` is the event being counted (some conditions are about it). */
+  holds(owner: string, condition: AbilityCondition, cause: AbilityCause): boolean;
   /** Whether the fight is decided (won, or the countdown used up). Nothing is counted or played from then on. */
   ended(): boolean;
 }
@@ -194,7 +212,7 @@ export const abilityCostId = (owner: string, def: Pick<AbilityDef, "id">) => (de
 
 export function createAbilities(owners: readonly AbilityOwner[], host: AbilityHost) {
   const states = new Map<string, AbilityState>();
-  const fresh = (def: AbilityDef): AbilityState => ({ count: 0, left: def.caps?.betweenOwnTurns ?? Infinity, uses: 0, done: false, lastAttack: 0 });
+  const fresh = (def: AbilityDef): AbilityState => ({ count: 0, left: def.caps?.betweenOwnTurns ?? Infinity, uses: 0, done: false, lastAttack: 0, ...(def.caps?.perActor !== undefined && { byActor: {} }) });
   const place = new Map<string, "on" | "off">();
   for (const o of owners) {
     if (place.has(o.id)) throw new Error(`fight abilities: owner "${o.id}" is listed twice`);
@@ -232,7 +250,12 @@ export function createAbilities(owners: readonly AbilityOwner[], host: AbilityHo
         if (st.done) continue;
         // One attack is one count for an owner, however many allies it reached (ABILITY_ASSUMED.counter.perAttack).
         if (c.on === "attacked" && c.attack !== undefined) { if (st.lastAttack === c.attack) continue; st.lastAttack = c.attack; }
-        if (def.conditions?.some((x) => !host.holds(o.id, x))) continue;
+        if (def.conditions?.some((x) => !host.holds(o.id, x, c))) continue;
+        // "Up to N time(s) per character": an ally who has set it off that often does not count again until the
+        // owner's Ultimate gives the uses back (`renew`).
+        const per = def.caps?.perActor;
+        const by = st.byActor ?? {};
+        if (per !== undefined && (by[c.actor] ?? 0) >= per) continue;
         st.count++;
         // A use the cap holds back keeps its count: it is due again at the next event once a use is free.
         if (st.count < def.trigger.count || st.left <= 0) continue;
@@ -240,12 +263,20 @@ export function createAbilities(owners: readonly AbilityOwner[], host: AbilityHo
         // The events counted are spent either way. The use and the once flag are taken before the ability is played
         // (nothing it sets off can use it a second time) and given back when it turns out not to have been used.
         st.count = 0; st.left--; st.uses++;
+        if (per !== undefined) by[c.actor] = (by[c.actor] ?? 0) + 1;
         if (def.once) st.done = true;
-        if (!host.play(o.id, def, c, counted)) { st.left++; st.uses--; if (def.once) st.done = false; }
+        if (!host.play(o.id, def, c, counted)) { st.left++; st.uses--; if (def.once) st.done = false; if (per !== undefined) by[c.actor]--; }
         ended = host.ended();
         if (ended) break each;
       }
       tell({ event: c.on, actor: c.actor, victim: c.victim, attack: c.attack });
+    },
+    /**
+     * The owner has cast their Ultimate: the uses "per character" of their abilities come back (`caps.perActor`),
+     * except for an ability whose page has no sentence that gives them back (`caps.perActorKept`).
+     */
+    renew(owner: string) {
+      for (const o of owners) if (o.id === owner) for (const def of o.abilities) if (def.caps?.perActor !== undefined && !def.caps.perActorKept) states.get(abilityEffectId(owner, def))!.byActor = {};
     },
     /** The owner's own turn recharges the uses "between own turns". */
     recharge(owner: string) {
@@ -254,7 +285,7 @@ export function createAbilities(owners: readonly AbilityOwner[], host: AbilityHo
     on(event: AbilityTrigger | AbilitySignal, fn: (n: AbilityNote) => void) { listeners.set(event, [...(listeners.get(event) ?? []), fn]); },
     signal(n: AbilityNote & { event: AbilitySignal }) { if (listeners.has(n.event)) tell(n); },
     /** A copy of one ability's state (for tests and the record). */
-    state: (owner: string, id: string): AbilityState | undefined => { const s = states.get(`${owner}:${id}`); return s && { ...s }; },
+    state: (owner: string, id: string): AbilityState | undefined => { const s = states.get(`${owner}:${id}`); return s && { ...s, ...(s.byActor && { byActor: { ...s.byActor } }) }; },
     modifiers: {
       /** Put a timed modifier on a holder; the same one again starts its time over (ABILITY_ASSUMED.modifier.again). */
       add(m: TimedModifier) {

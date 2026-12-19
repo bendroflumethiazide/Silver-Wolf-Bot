@@ -121,6 +121,12 @@ export function assembleFight(ctx: AssemblyContext, rng: () => number) {
       summon: { emoji: "🎭", bond: "Elation", spd: Math.round(tp.elation.ahaSpd), note: tp.elation.bond ? `${tp.elation.bond.star}★ Aha: Interplay of Tragicomedy in every Aha Instant` : "Aha Instant on every turn", ...(tp.elation.bond ? { once: "bond:Elation" } : {}) } });
     elation.base.push(0);
   }
+  // Strength Through Setbacks: who the "Counter King" is. VERIFIED (the Counter Bond): "The on-field "Counter"
+  // character with the most equipment becomes the "Counter King"". ASSUMED (rules.ts SETBACKS_ASSUMED): only while the
+  // Bond is active, and of several with the most equipment the first in board order. Without one, the rule plays nothing.
+  const counterBond = tp.rules?.setbacks ? tp.bonds.find((b) => b.bond.name.replace(/: .*$/, "") === "Counter") : undefined;
+  let king = -1;
+  if (counterBond) tp.per.forEach((p, i) => { if (p.eligible && p.place === "on" && counterBond.bond.members.includes(p.name) && (king < 0 || p.items.length > tp.per[king].items.length)) king = i; });
   const { enemies, enemyNames, weak } = buildOpposition(opposition, rng, tp.rules?.enemyMult ?? 1);
   const input: FightIn = {
     allies, enemies, limit, boss: bossNode,
@@ -132,6 +138,7 @@ export function assembleFight(ctx: AssemblyContext, rng: () => number) {
     ...(tp.rules?.earlyPush ? { earlyPush: true } : {}),
     ...(tp.rules?.delayedReturns ? { delayedReturns: true } : {}),
     ...(tp.rules?.strengthInNumbers ? { strengthInNumbers: tp.rules.strengthInNumbers } : {}),
+    ...(tp.rules?.setbacks && king >= 0 ? { setbacks: { king, ...tp.rules.setbacks } } : {}),
     ...(elation ? { elation } : {}),
   };
   return { input, enemyNames, weak, node };

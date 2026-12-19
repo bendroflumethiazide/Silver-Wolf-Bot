@@ -19,7 +19,9 @@
  * NOT PLAYED: every damage sentence no move uses is kept in `unread` with the reason (the "Summon" Bond, Height, Super
  * Break, the enemy's HP, an Ultimate's own state), so the Data check and the audit can list it.
  */
-import { groupFor } from "./abilities";
+import { abilityCard, groupFor } from "./abilities";
+import { conditionalHit, ENEMY_HP_HIT, readDamagePage, STATE_HIT, uncountedHit, type DamagePage } from "./fight/damageAbilities";
+import { energyCostOf } from "./fight/energy";
 import { readSummons, summonRows, type SummonMoves, type SummonSkill } from "./fight/summons";
 import { reach, TARGET_WORDS, targetOf, type Target } from "./fight/targets";
 import type { CwCharInfo } from "./parse";
@@ -33,8 +35,6 @@ export const MOVES_ASSUMED = {
   chargeDefault: 5,
   /** A move with two versions on the wiki (normal / enhanced): the enhanced one is used this share of the time. */
   enhancedShare: 0.5,
-  /** A conditional extra hit ("to enemies that are Slowed / marked") lands this share of the time. */
-  conditional: 0.6,
   /** "Each missile / each hit" with no stated count. */
   unknownCount: 1,
   /** A DoT with no stated duration lasts this many turns. */
@@ -48,8 +48,6 @@ export const MOVES_ASSUMED = {
   kitRange: [0.5, 3] as [number, number],
   /** Star growth of a kit when a data pack has no numbers to take it from: the wiki's usual 100% / 125% / 180% step. */
   defaultGrowth: [1, 1.25, 1.8],
-  /** "For every 5 stack(s) … deals 1 instance" with stacks that build over a whole run: this many instances per action. */
-  stackedExtra: 1,
   /** An extra hit that follows one chosen ally's attacks ("After the character with "Military Merit" uses an attack"): once per this many ally attacks. */
   partnerEvery: 3,
   /** Share of a fight a Zone or mark that adds "True DMG equal to X% of the original DMG" is up. */
@@ -70,6 +68,14 @@ export const MOVES_ASSUMED = {
    * of the living when the hit lands, so each hit of a move on random enemies has its own neighbours.
    */
   splash: "share of the hit's listed amount, to the living neighbours of the enemy hit",
+  /**
+   * ASSUMED. Each row of a page that lists a Follow-Up ATK or a Counter is one ability, with its own trigger, count
+   * and limit. Two sentences of ONE row that each list one are taken as versions of the same ability (a normal and an
+   * enhanced Follow-Up ATK; "Intuit: Slash" and "Intuit: Cull"): the strongest Follow-Up ATK of the row and the first
+   * Counter of the row are played, as stage 1 chose among a whole page. No page says how often each version is used.
+   * A sentence a typed handler plays or refuses (fight/damageAbilities.ts conditionalHit) is no version of anything here.
+   */
+  versions: "one Follow-Up ATK (the strongest) and one Counter (the first) per row",
 } as const;
 
 export type Stat = "ATK" | "HP" | "DEF";
@@ -98,7 +104,17 @@ export interface Hit {
    * whose fight counts the points (fight/summons.ts): the hit then lands for the points really held or taken, and
    * `count` is not read. A character's own hits keep the stage 1 average in `count` and carry no `per`.
    */
-  per?: { resource: string; every: number; mode: "held" | "spent"; each: number };
+  per?: { resource: string; every: number; mode: "held" | "spent"; each: number;
+    /** One hit per point counted, each with its own target ("fires 1 extra Rocket … to one random enemy"), where a summon's counted hit is one hit of that many times the amount. */
+    separate?: boolean };
+  /**
+   * "…plus 120% of the tally of X's HP loss in the current battle" (fight/damageAbilities.ts): added to `mult` when
+   * the hit is dealt, `mult` per Max HP of tally (the stat ratio is in it), the tally counted up to `cap` of Max HP.
+   * `raw` is the page's share of the tally.
+   */
+  plus?: { tally: "hp-loss"; mult: number; raw: number; cap: number };
+  /** 'If the target is already the "Bait," additionally deals…': dealt only when the move's main target has the owner's mark of this name as the hit comes. */
+  ifMark?: string;
   /**
    * "…and DMG equal to 50% of the DMG dealt to the primary target to adjacent targets": 0.5. Every landing of this hit
    * also deals this share of its amount to the enemies beside the one it lands on (MOVES_ASSUMED.splash).
@@ -158,15 +174,32 @@ export interface Move {
   /** Dealt by this summon of the kit, not by the character (fight/summons.ts). */
   by?: string;
 }
+/** A Follow-Up ATK as the fight launches it: after `every` ally attacks (or on the character's own turn, each one or every `ownEvery`th); at most `cap` times between their own turns. */
+export interface FollowUpMove {
+  hits: Hit[]; every: number; ownTurn: boolean; cap?: number; ownEvery?: number;
+  /** "Follow-Up ATK regenerates N Energy": what each launch gives its owner, when the page says (fight/damageAbilities.ts followUpEnergy). */
+  energy?: number;
+}
 export interface MoveSet {
   /** What the character does on their own turn (Skill, else Basic ATK), with on-hit extras. */
   turn?: Hit[];
   ult?: Hit[];
-  /** After `every` ally attacks (or on the character's own turn, each one or every `ownEvery`th); at most `cap` times between their own turns. */
-  followUp?: { hits: Hit[]; every: number; ownTurn: boolean; cap?: number; ownEvery?: number };
+  /**
+   * The Follow-Up ATK of the page's strongest row that lists one (the fight's ability "follow-up"). A page with such
+   * rows has one ability per row (MOVES_ASSUMED.versions): the others are in `followUps`.
+   */
+  followUp?: FollowUpMove;
+  /**
+   * The Follow-Up ATKs of the page's other rows, in the page's order: each an ability of its own, with its own trigger,
+   * count and limit ("follow-up:2", "follow-up:3"… in fight/abilities.ts). `name` is the row.
+   */
+  followUps?: (FollowUpMove & { name: string })[];
+  /** The Counter of the first row that lists one (the fight's ability "counter"). */
   counter?: Hit[];
   /** When that Counter answers and whom (fight/abilities.ts plays it). Absent with no Counter. */
   counterRule?: CounterRule;
+  /** The Counters of the page's other rows, in the page's order: each an ability of its own, with its own rule and count ("counter:2"…). */
+  counters?: { name: string; hits: Hit[]; rule: CounterRule }[];
   /** Once, when the fight starts ("When entering combat…"): the hits of every such row together. */
   entry?: Hit[];
   /** The same hits per row, when two or more rows of the page say it: each row is an ability of its own in a fight. */
@@ -174,8 +207,14 @@ export interface MoveSet {
   dot?: { mult: number; turns: number };
   /** "Acts at X% SPD" (1.6 = 160%). */
   spdMult?: number;
-  /** Energy regenerated by the turn move, when the wiki says. */
+  /** Energy regenerated by the turn move, when the wiki says: the gain `energyStated` lists for the move `turnKind`. */
   energy?: number;
+  /** Every gain the page states for a move of the character's own turn, by that move (`moveEnergyOf`). */
+  energyStated?: { skill?: number; basic?: number };
+  /** Which move the turn move is, when the page gives its amounts: the Skill, or the Basic ATK of a page without one. */
+  turnKind?: "skill" | "basic";
+  /** The move whose stated gain `energy` is. */
+  energyMove?: "skill" | "basic";
   /** Extra hits that ride on the turn move, kept when the page gives no turn move (they go on the typical attack). */
   extras?: Hit[];
   /**
@@ -190,6 +229,12 @@ export interface MoveSet {
    * theirs alone: none of it is in `turn`, `followUp`, `counter` or `entry` above (defect 2).
    */
   summons?: SummonMoves[];
+  /**
+   * The page's damage clauses the move reader cannot place, as typed abilities and their claims
+   * (fight/damageAbilities.ts). Where one replaces what the reader made of a sentence, the parts above are already
+   * changed: a hit added to `turn`, `ult` read there, `followUp` removed for a Follow-Up ATK with its page's trigger.
+   */
+  damage?: DamagePage;
   /** Damage sentences on the page that no move uses, with the reason. */
   unread: { text: string; why: string }[];
   /** Every move read from the wiki, for the audit. */
@@ -231,6 +276,34 @@ export function limitOfUses(text: string, stars: number): { uses: number; said: 
   return once ? { uses: 1, said: once[0], regained: false } : null;
 }
 
+/**
+ * A hit that is only dealt to enemies in a state, or when the enemy hit is in one ("to all Slowed enemy targets", "to
+ * enemies marked by …", "if the target is already …"): no hit of any move (the reason is STATE_HIT, kept in
+ * fight/damageAbilities.ts with the other reasons). The reader's moves keep no enemy state, so which enemies would
+ * take it, and when, is not known. Until the third review of stage 2's damage clauses such a hit was dealt with every
+ * use of its move at an ASSUMED 60% of its amount, to enemies in no state at all. A typed handler that keeps the state
+ * deals the hit itself (a mark: fight/damageAbilities.ts).
+ */
+const stateOnly = (before: string, match: string, after: string) => /already|marked|inflicted with|that (?:is|are) |Slowed|if the target/i.test(after.slice(0, 80)) && /additional/i.test(before + match);
+/**
+ * A hit sized from the HP of the enemy that takes it ("the enemy target takes Physical DoT equal to 20.0% of their Max
+ * HP"): no hit of any move (ENEMY_HP_HIT). An enemy's HP is not a multiple of the attacker's ATK, and the reader has
+ * nothing else to size a hit from. Until the third review it was sized from the Max HP of the character on the page.
+ */
+const enemySized = (before: string, match: string) => /of (?:their|its) (?:current |Max )?HP$|of the (?:enemy(?: target)?|target)['’]s (?:current |Max )?HP$/i.test(match) && /\b(?:enemy|enemies|targets?)\b/i.test(before);
+/** The matches of the damage pattern in a sentence, each with the text before and after it. */
+const instances = (sen: string) => { const found = [...sen.matchAll(DMG)]; return found.map((m, i) => ({ m, before: sen.slice(found[i - 1] ? (found[i - 1].index ?? 0) + found[i - 1][0].length : 0, m.index ?? 0), after: sen.slice((m.index ?? 0) + m[0].length, found[i + 1]?.index ?? sen.length) })); };
+/**
+ * Why the reader makes no hit of an amount in this sentence or clause, when one of the two rules above says so, or when
+ * the whole sentence is one whose amount hangs on stacks, a draw or a designation no fight counts
+ * (fight/damageAbilities.ts uncountedHit: the reason is the one given there).
+ */
+export const unplayableHit = (sen: string): string | undefined => {
+  const list = instances(sen);
+  if (!list.length) return undefined;
+  return uncountedHit(sen) ?? (list.some((x) => stateOnly(x.before, x.m[0], x.after)) ? STATE_HIT : list.some((x) => enemySized(x.before, x.m[0])) ? ENEMY_HP_HIT : undefined);
+};
+
 /** Every damage instance in one ability row, for a star rating. */
 export function readHits(text: string, stars: number, res: Resources = {}): { hits: Hit[]; sentence: string; kindHint: MoveKind | null; every?: number; cap?: number; ownTurn?: boolean; ownEvery?: number; turns?: number; averaged?: boolean; counter?: CounterRule }[] {
   const out: ReturnType<typeof readHits> = [];
@@ -249,6 +322,10 @@ export function readHits(text: string, stars: number, res: Resources = {}): { hi
     }
     const found = [...sen.matchAll(DMG)];
     if (!found.length) continue;
+    // An amount whose occurrence or count hangs on stacks, a draw or a designation no fight counts ("If this attack
+    // reduces "Syzygy" to 0, additionally deals…", "a number of times equal to the number of … stacks", "For every 5
+    // stack(s) … deals 1 instance"): no hit, no DoT and no part of any move (fight/damageAbilities.ts uncountedHit).
+    if (uncountedHit(sen)) continue;
     // 'For every 4 point(s) of "Memoria" X currently has, further deals…': half the points it takes to spend them, on average.
     const held = /For every (\d+) point(?:\(s\)|s)? of "([^"]+)"[^.]*currently has/i.exec(sen);
     // 'For each point of "Memoria" consumed, deals…': spread over the turns that built it up (the points one turn brings).
@@ -277,13 +354,13 @@ export function readHits(text: string, stars: number, res: Resources = {}): { hi
       const points: Hit["per"] = held ? { resource: held[2], every: Math.max(1, Number(held[1])), mode: "held", each: count } : spent ? { resource: spent[1], every: 1, mode: "spent", each: count } : undefined;
       if (held) { const need = res[held[2]]?.need; count *= need ? Math.max(1, Math.round(need / 2 / Number(held[1]))) : MOVES_ASSUMED.unknownCount; }
       if (spent) count *= res[spent[1]]?.gain ?? MOVES_ASSUMED.unknownCount;
-      // "For every 5 stack(s), after X uses his Skill to attack, deals 1 instance": the stacks build over the whole run.
-      if (/^For every \d+ stack/i.test(sen)) count *= MOVES_ASSUMED.stackedExtra;
       // "deals True DMG equal to 8% of X's Max HP and Ice DMG equal to 30% of X's Max HP to all enemies": one target for both.
       // Also "…DMG equal to 100% of X's ATK and 1 instance of Additional DMG … equal to 100% of Y's ATK to all enemies".
       const joined = !!found[i + 1] && /^\s*,?\s*and (?:\d+ instance(?:\(s\)|s)? of )?(?:\w+ )?$/i.test(after);
       const target = targetOf(joined ? sen.slice(end, end + 200) : after.slice(0, 90), before.slice(-70));
-      let cond = /already|marked|inflicted with|that (?:is|are) |Slowed|if the target/i.test(after.slice(0, 80)) && /additional/i.test(before + m[0]) ? MOVES_ASSUMED.conditional : 1;
+      // A hit sized from the HP of the enemy that takes it, and a hit only for enemies in a state: in no move (above).
+      if (enemySized(before, m[0]) || stateOnly(before, m[0], after)) return;
+      let cond = 1;
       // "there is a 1% chance to directly trigger …": a stated fixed chance counts as written, otherwise a small share.
       const ch = /(\d+)% (?:fixed )?chance to (?:directly )?(?:trigger|launch|deal)/i.exec(before);
       if (ch) cond *= /For every|per /i.test(before) ? MOVES_ASSUMED.chanceShare : Number(ch[1]) / 100;
@@ -306,9 +383,7 @@ export function readHits(text: string, stars: number, res: Resources = {}): { hi
     if (splash) hits[0].splash = Number(splash[1]) / 100;
     // An extra hit after one chosen ally's attacks behaves like a Follow-Up ATK tied to that ally.
     const partner = /After (?:the|an?) (?:character|ally|teammate)[^.,]*(?:uses an attack|attacks)[^.]*additionally deals/i.test(sen);
-    // 'When using the Talent's Follow-Up ATK, consumes all "Rocket Components." For every 2 consumed, fires 1 extra Rocket…': part of that Follow-Up ATK.
-    const ofFollowUp = /^For every/i.test(sen) && /^When using [^.]*Follow-?[Uu]p ATK/.test(before0);
-    const kindHint: MoveKind | null = /\bDoT\b/.test(found[0][0]) ? "dot" : /Counter(?! King)/.test(sen) && /(launch|uses?|Counter against)/i.test(sen) ? "counter" : /Follow-?[Uu]p ATK/.test(sen) || partner || ofFollowUp ? "followUp" : /Additional DMG/i.test(sen) ? "extra" : null;
+    const kindHint: MoveKind | null = /\bDoT\b/.test(found[0][0]) ? "dot" : /Counter(?! King)/.test(sen) && /(launch|uses?|Counter against)/i.test(sen) ? "counter" : /Follow-?[Uu]p ATK/.test(sen) || partner ? "followUp" : /Additional DMG/i.test(sen) ? "extra" : null;
     const lim = limitOfUses(text, stars);
     const pts = /(?:reaching|having|reaches|consumes?) (\d+) points?/i.exec(sen);
     // 'After using Skill, gains 1 point of "Recollection." When having 5 points, … uses a Follow-Up ATK': every 5th turn of their own.
@@ -364,6 +439,39 @@ export function moveSet(info: CwCharInfo | null | undefined, stars: number, plac
   const out = compile(info, stars, place, cost, owner);
   m.set(key, out);
   return out;
+}
+
+/**
+ * The Energy a page states for a move of the character's own turn, in the wordings the pages use:
+ * "Skill regenerates N Energy", "Basic ATK regenerates N Energy", "Basic ATKs regenerate N Energy",
+ * "Regenerates N Energy after using Basic ATK", and "this ability regenerates N Energy" in a row typed Skill or
+ * Basic ATK. One sentence is read by itself, wherever it stands in its row and whatever the row is.
+ *
+ * Until the fifth review of stage 2's damage clauses the whole row was searched once and the result was kept only
+ * when "Skill" or "Basic" stood in the row's types or in the first 60 characters of its text. Jade's page states her
+ * Follow-Up ATK's Energy and then her Basic ATK's in her Ultimate's row: the 60 characters ended inside the word
+ * "Basic", so her Basic ATK gave the generic gain and her Ultimate came a turn early (the same for the Skill's gain
+ * on Aventurine's page, which the generic gain happens to equal). The plural and the "after using" wordings (Yao
+ * Guang, Natasha) were not read at all.
+ *
+ * Not this: a Follow-Up ATK's Energy (fight/damageAbilities.ts followUpEnergy), a Memosprite, Elation, Assist or
+ * Enhanced version's, and a gain with a list by star (no page states one for these moves).
+ */
+const MOVE_ENERGY = {
+  named: /(?<!(?:Memosprite|Elation|Assist|Enhanced) )\b(Skill|Basic ATK)s? regenerates? (\d+) Energy\b/i,
+  after: /^Regenerates (\d+) Energy after using (?:the )?(Skill|Basic ATK)\.?$/i,
+  row: /\bthis (?:ability|attack) regenerates (\d+) Energy\b/i,
+};
+export function moveEnergyOf(sentence: string, types: string): { move: "skill" | "basic"; amount: number } | undefined {
+  const move = (word: string) => (/^skill$/i.test(word) ? "skill" as const : "basic" as const);
+  let m = MOVE_ENERGY.named.exec(sentence);
+  if (m) return { move: move(m[1]), amount: Number(m[2]) };
+  if ((m = MOVE_ENERGY.after.exec(sentence))) return { move: move(m[2]), amount: Number(m[1]) };
+  if ((m = MOVE_ENERGY.row.exec(sentence)) && !/Memosprite|Elation|Assist|Enhanced|Ultimate/i.test(types)) {
+    if (/Skill/i.test(types)) return { move: "skill", amount: Number(m[1]) };
+    if (/Basic ATK/i.test(types)) return { move: "basic", amount: Number(m[1]) };
+  }
+  return undefined;
 }
 
 /** A sentence that says someone deals DMG (for the list of sentences no move uses). */
@@ -429,7 +537,9 @@ function compile(info: CwCharInfo, stars: number, place: "on" | "off", cost?: nu
   };
   const used = new Set<string>();
   const skipped = new Map<string, string>();
-  for (const a of group.list) {
+  // The row each Follow-Up ATK and Counter was read from (two rows may share a name).
+  const rowOf = new Map<Move, number>();
+  for (const [rowAt, a] of group.list.entries()) {
     const types = a.types.join(" ");
     // Rows that only work with the "Summon" Bond aren't part of the kit without it.
     if (/^Summon\b/i.test(types) || /^Takes effect only when the "Summon" Bond is active/i.test(a.effect.trim())) {
@@ -461,6 +571,15 @@ function compile(info: CwCharInfo, stars: number, place: "on" | "off", cost?: nu
     // A row that opens with "When entering combat…" happens once, at the start of the fight.
     const entry = /^(?:When entering combat|At the start of (?:the )?(?:battle|combat)|At the start of (?:a|each|every) wave|When (?:the )?(?:battle|combat) (?:starts|begins))/i.test(a.effect.trim()) && rowKind === "extra";
     for (const r0 of readHits(a.effect, stars, res)) {
+      // A sentence whose damage has a trigger, a state or a price of its own that this reader cannot keep (a Zone's
+      // Additional DMG, an instance paid for with stacks or points, a Follow-Up ATK launched by an ally's Ultimate or
+      // by an attack on a marked enemy, its enhanced version, a hit for a target that already has a mark, a Zone's
+      // DoT): no move, and no part of one, whatever else the page says or leaves out. fight/damageAbilities.ts plays
+      // each with its own trigger where the page gives everything that needs, and says why not otherwise. Until the
+      // second review the reader put such a hit in the Ultimate, and until the third it still made a general Follow-Up
+      // ATK, an extra hit of the turn move or the kit's DoT of the others when the handler's other sentences were
+      // missing: a page without them dealt the damage on a schedule of the simulator's own.
+      if (conditionalHit(r0.sentence)) continue;
       // A Memosprite Skill is the memosprite's move, and a summon's own action is the summon's.
       // A move the character uses themselves stays theirs even where its text says the summon deals the damage
       // ("Use during action. … Numby deals Fire DMG … to this target": Topaz's Skill, on Topaz's turn). Only what the
@@ -494,7 +613,7 @@ function compile(info: CwCharInfo, stars: number, place: "on" | "off", cost?: nu
       if (perHit) { out.moves.push({ kind: "extra", name: a.name, hits: r.hits, text: r.sentence, perHit: true }); continue; }
       const kind: MoveKind = rowKind === "memo" ? "memo" : r.kindHint && r.kindHint !== "extra" ? r.kindHint : rowKind === "extra" ? (r.kindHint ?? "extra") : rowKind;
       if (kind === "dot") { const h = r.hits[0]; const cur = out.dot; const mult = hitsTotal(r.hits.filter((x) => x.target !== "adjacent" && x.target !== "others")) || h.mult; if (!cur || mult > cur.mult) out.dot = { mult, turns: r.turns ?? MOVES_ASSUMED.dotTurns }; out.moves.push({ kind, name: a.name, hits: r.hits, text: r.sentence, turns: r.turns }); continue; }
-      if (kind === "followUp" || kind === "counter" || kind === "summon") { const mv: Move = { kind, name: a.name, hits: settleRiders(r.hits), text: r.sentence, every: r.every, cap: r.cap, ownTurn: r.ownTurn, ownEvery: r.ownEvery, ...(kind === "counter" && { counter: r.counter ?? counterRuleOf(r.sentence, a.effect) }) }; out.moves.push(mv); if (kind !== "summon") last = mv; continue; }
+      if (kind === "followUp" || kind === "counter" || kind === "summon") { const mv: Move = { kind, name: a.name, hits: settleRiders(r.hits), text: r.sentence, every: r.every, cap: r.cap, ownTurn: r.ownTurn, ownEvery: r.ownEvery, ...(kind === "counter" && { counter: r.counter ?? counterRuleOf(r.sentence, a.effect) }) }; out.moves.push(mv); rowOf.set(mv, rowAt); if (kind !== "summon") last = mv; continue; }
       if (last && /^(?:Finally|Then|Afterwards?|(?:Starting )?[Ff]rom the \d+\w* hit)\b/i.test(r.sentence)) { last.hits = settleRiders([...last.hits, ...r.hits]); last.more = [...(last.more ?? []), r.sentence]; used.add(r.sentence); continue; }
       // Alternatives of one move ("Intuit: Slash" / "Intuit: Cull" with the same numbers) count once.
       const label = JSON.stringify(r.hits.map((h) => [h.raw, h.target, h.count]));
@@ -518,9 +637,10 @@ function compile(info: CwCharInfo, stars: number, place: "on" | "off", cost?: nu
     // until stage 2 (Trailblazer (Elation), The Dahlia and Mydei Off-Field acted at 100% SPD).
     const spd = new RegExp(`(?:acts|takes action) at ${NUM} SPD`, "i").exec(a.effect);
     if (spd) out.spdMult = Math.max(out.spdMult ?? 0, starPct(spd[1], stars));
-    const en = /(?:Skill|Basic ATK|this (?:ability|attack)) regenerates (\d+) Energy/i.exec(a.effect);
-    if (en && /Skill|Basic/i.test(types + a.effect.slice(0, 60))) out.energy = Number(en[1]);
     for (const sen of sentences(a.effect)) {
+      // The Energy the page states for the Skill or the Basic ATK: each sentence by itself (moveEnergyOf).
+      const gain = moveEnergyOf(sen, types);
+      if (gain) (out.energyStated ??= {})[gain.move] ??= gain.amount;
       // "…deals 1 additional instance of True DMG equal to 24% of the original DMG": a share of the hits it follows.
       const sh = SHARE.exec(sen);
       if (sh && !/\bHeight\b/.test(sen)) {
@@ -544,7 +664,11 @@ function compile(info: CwCharInfo, stars: number, place: "on" | "off", cost?: nu
       // "If the target is Weakness Broken while the Enhanced Basic ATK is being used, deals Break DMG equal to 170% of Physical Break DMG".
       const bk = BROKEN.exec(sen);
       if (bk) { out.brokenHit = starPct(bk[1], stars) * (/Enhanced/i.test(sen) ? MOVES_ASSUMED.enhancedShare : 1); used.add(sen); }
-      if (DEALS.test(sen) || SHARE.test(sen) || BROKEN.test(sen)) skipped.set(sen, whyUnread(sen, types));
+      // An amount the reader makes no hit of (a state it does not keep, the enemy's own HP) is listed with that reason,
+      // unless another amount of the same sentence is played (the record then says so clause by clause).
+      const no = unplayableHit(sen);
+      if (no) skipped.set(sen, no);
+      else if (DEALS.test(sen) || SHARE.test(sen) || BROKEN.test(sen)) skipped.set(sen, whyUnread(sen, types));
     }
   }
   // A move listed twice (normal and enhanced) is the first row, scaled toward the average of the versions.
@@ -566,35 +690,69 @@ function compile(info: CwCharInfo, stars: number, place: "on" | "off", cost?: nu
   // A memosprite's skill is not part of this move, and the character does not act at the memosprite's SPD: the
   // memosprite is an actor of its own (fight/summons.ts). A character whose page lists no move of their own beside
   // it is like any other whose main attack is not on the page.
-  if (turn) { out.turn = [...turn, ...extras]; out.from.turn = true; }
+  if (turn) { out.turn = [...turn, ...extras]; out.from.turn = true; out.turnKind = turn === basic ? "basic" : "skill"; }
   else if (extras.length) out.extras = extras;
+  // The Energy of the turn move: the gain the page states for that move. A gain stated for the other move is not the
+  // turn's (the record says so). A page that gives no amounts for a turn move has not said which move the turn is: the
+  // gain it states is the turn's, the Skill's first (ASSUMED, as in stage 1: every such page of the snapshot states the
+  // Skill's alone).
+  const stated = out.energyStated;
+  const named = out.turnKind ?? (stated?.skill !== undefined ? "skill" : "basic");
+  if (stated?.[named] !== undefined) { out.energy = stated[named]; out.energyMove = named; }
   const ult = pick("ultimate");
   if (ult) { out.ult = ult; out.from.ult = true; }
+  // Follow-Up ATKs and Counters: one ability per row of the page that lists one, each with its own trigger, count and
+  // limit (MOVES_ASSUMED.versions). Until the second review of stage 2's damage clauses only the strongest Follow-Up
+  // ATK and the first Counter of a whole page were played, so a second row's ability was dropped with its trigger.
+  const perRow = (list: Move[]) => { const by = new Map<number, Move[]>(); for (const m of list) by.set(rowOf.get(m)!, [...(by.get(rowOf.get(m)!) ?? []), m]); return [...by.values()]; };
+  const strength = (m: Move) => hitsTotal(m.hits, 3) / (m.every ?? 1);
   const fus = out.moves.filter((x) => x.kind === "followUp");
-  let bestFu: Move | undefined;
-  if (fus.length) {
-    // The strongest Follow-Up ATK the page lists; "when taking action" ones fire on the character's own turn.
-    const best = fus.reduce((a, b) => (hitsTotal(b.hits, 3) / (b.every ?? 1) > hitsTotal(a.hits, 3) / (a.every ?? 1) ? b : a), fus[0]);
-    bestFu = best;
-    out.followUp = { hits: best.hits, every: best.every ?? MOVES_ASSUMED.followUpEvery, ownTurn: !!best.ownTurn, cap: best.cap, ownEvery: best.ownEvery };
-    out.from.followUp = true;
-  }
+  // The strongest version of each row; "when taking action" ones fire on the character's own turn.
+  const fuRows = perRow(fus).map((row) => row.reduce((a, b) => (strength(b) > strength(a) ? b : a), row[0]));
+  if (fus.length) out.from.followUp = true;
   // Every entering-combat row keeps its name and its own hits: stage 1 put them in one list, so two abilities of a
   // page dealt through one effect and one attack.
   const entryRows = out.moves.filter((x) => x.kind === "entry");
   const entries = entryRows.flatMap((x) => x.hits);
   if (entries.length) out.entry = entries;
   if (entryRows.length > 1) out.entryRows = entryRows.map((x) => ({ name: x.name, hits: x.hits }));
-  const counter = out.moves.filter((x) => x.kind === "counter");
-  if (counter.length) { out.counter = counter[0].hits; out.counterRule = counterRuleAt(counter[0].counter ?? counterRuleOf(counter[0].text), place); }
+  // The first Counter of each row; the first row's is the ability "counter", as before.
+  const counterRows = perRow(out.moves.filter((x) => x.kind === "counter")).map((row) => row[0]);
+  const ruleOf = (m: Move) => counterRuleAt(m.counter ?? counterRuleOf(m.text), place);
+  if (counterRows.length) { out.counter = counterRows[0].hits; out.counterRule = ruleOf(counterRows[0]); }
+  if (counterRows.length > 1) out.counters = counterRows.slice(1).map((m) => ({ name: m.name, hits: m.hits, rule: ruleOf(m) }));
+  // The reader's own Follow-Up ATKs: a sentence a typed handler plays with its page's trigger, or refuses with the
+  // reason, never became a move (conditionalHit, above), so every row here is the reader's. The strongest is
+  // `followUp`, as the strongest of the page was. Beside a typed handler's Follow-Up ATK each still is an ability of
+  // its own, under an id of its own (fight/abilities.ts gives every Follow-Up ATK of a kit a different one).
+  if (fuRows.length) {
+    const best = fuRows.reduce((a, b) => (strength(b) > strength(a) ? b : a), fuRows[0]);
+    const move = (m: Move): FollowUpMove => ({ hits: m.hits, every: m.every ?? MOVES_ASSUMED.followUpEvery, ownTurn: !!m.ownTurn, cap: m.cap, ownEvery: m.ownEvery });
+    out.followUp = move(best);
+    if (fuRows.length > 1) out.followUps = fuRows.filter((m) => m !== best).map((m) => ({ name: m.name, ...move(m) }));
+  }
   // Damage sentences nothing above plays, with the reason.
   for (const m of out.moves) {
-    const played = m.kind === "skill" || m.kind === "basic" || m.kind === "ultimate" || !!m.by || (m.kind === "extra" && !m.ultOnly) || m.kind === "entry" || m.kind === "dot" || m === bestFu || m === counter[0];
+    const played = m.kind === "skill" || m.kind === "basic" || m.kind === "ultimate" || !!m.by || (m.kind === "extra" && !m.ultOnly) || m.kind === "entry" || m.kind === "dot" || fuRows.includes(m) || counterRows.includes(m);
     if (played) { used.add(m.text); continue; }
     if (!skipped.has(m.text)) continue;
-    skipped.set(m.text, m.ultOnly ? "belongs to the Ultimate's hits or state; how often it applies is not stated" : m.kind === "followUp" ? "only the strongest Follow-Up ATK on the page is played" : m.kind === "counter" ? "only the first Counter on the page is played" : summons.flatMap((x) => x.unplayed).find((u) => u.text === m.text)?.why ?? whyUnread(m.text, "Memosprite"));
+    skipped.set(m.text, m.ultOnly ? "belongs to the Ultimate's hits or state; how often it applies is not stated"
+      : m.kind === "followUp" ? "another version of this row's Follow-Up ATK: the strongest one of a row is played"
+      : m.kind === "counter" ? "another version of this row's Counter: the first one of a row is played"
+      : summons.flatMap((x) => x.unplayed).find((u) => u.text === m.text)?.why ?? whyUnread(m.text, "Memosprite"));
   }
   for (const [text, why] of skipped) if (!used.has(text)) out.unread.push({ text, why });
+  // Clauses with a typed handler (fight/damageAbilities.ts): read last, from the whole position, so that each can see
+  // what the reader made of its row. An Ultimate is cast where the position's card lists an Energy cost.
+  const damage = readDamagePage(group.list, stars, out, energyCostOf(abilityCard(info, place, cost)?.energy) !== undefined);
+  if (damage) out.damage = damage;
+  // "Follow-Up ATK regenerates N Energy": every Follow-Up ATK the page's amounts launch gives it, the reader's own
+  // rows as much as a typed handler's. Until the fourth review of stage 2's damage clauses only the typed ones did.
+  const gain = damage?.followUpEnergy;
+  if (gain !== undefined) {
+    if (out.followUp) out.followUp = { ...out.followUp, energy: gain };
+    if (out.followUps) out.followUps = out.followUps.map((x) => ({ ...x, energy: gain }));
+  }
   return out;
 }
 
@@ -608,12 +766,12 @@ export const usesNumbers = (m: MoveSet) => hasNumbers(m) || !!m.share?.squad;
 /** Hits in words ("240% to one enemy · 120% to adjacent enemies · 640% over 7 hits to one enemy"). */
 export function describeHits(hits: Hit[] | undefined): string {
   return (hits ?? []).map((h) => {
-    const amount = `${Math.round(h.raw * 100)}%${h.brk ? ` + ${h.brk} × Break Effect` : ""}${h.stat !== "ATK" ? ` ${h.stat === "HP" ? "Max HP" : "DEF"}` : ""}`;
+    const amount = `${Math.round(h.raw * 100)}%${h.brk ? ` + ${h.brk} × Break Effect` : ""}${h.stat !== "ATK" ? ` ${h.stat === "HP" ? "Max HP" : "DEF"}` : ""}${h.plus ? ` + ${Math.round(h.plus.raw * 100)}% of the HP-loss tally` : ""}`;
     // A listed total shared over the hits is said as such; a per-hit amount keeps "N × amount".
     const lead = h.total && h.count > 1 ? `${amount} over ${h.count} hits${h.from ? ` (from hit ${h.from})` : ""}` : `${h.count > 1 && !h.per ? `${h.count} × ` : ""}${amount}`;
     // A hit counted from a resource the fight keeps: "10% Max HP to one enemy per 4 "Memoria" held".
     const per = h.per ? ` per ${h.per.every > 1 ? `${h.per.every} ` : ""}"${h.per.resource}" ${h.per.mode === "held" ? "held" : "used up"}${h.per.each > 1 ? ` (${h.per.each} hits each)` : ""}` : "";
-    return `${lead} to ${TARGET_WORDS[h.target]}${per}${h.splash ? ` (and ${Math.round(h.splash * 100)}% of it to the enemies beside the one hit)` : ""}`;
+    return `${lead} to ${TARGET_WORDS[h.target]}${h.ifMark ? ` that already has the "${h.ifMark}"` : ""}${per}${h.splash ? ` (and ${Math.round(h.splash * 100)}% of it to the enemies beside the one hit)` : ""}`;
   }).join(" · ");
 }
 
