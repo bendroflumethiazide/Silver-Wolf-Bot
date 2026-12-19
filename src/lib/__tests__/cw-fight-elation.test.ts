@@ -48,6 +48,8 @@ function bench(members: ElationAlly[], o: { bond?: AhaState | null; base?: numbe
     flat: !!o.flat, luckyCut: o.luckyCut ?? 0, smirk: o.smirk ?? 0,
     live: () => state.live,
     targets: () => state.targets,
+    // No kit of the table aims a hit at the enemy a move attacked (that is a page's ability: cw-elation-characters).
+    aimed: () => { throw new Error("no kit of the table asks whom a move attacked"); },
     attack(ally) {
       if (!state.live || !state.targets) return null;
       const attack = ++state.attacks;
@@ -68,6 +70,9 @@ function bench(members: ElationAlly[], o: { bond?: AhaState | null; base?: numbe
     turn: () => undefined,
     dispel: (list) => list.filter((i) => frozen.delete(i)),
     amplify: (ally, mult) => { amps.push({ ally, mult, afterHits: hits.length }); },
+    // No kit of the table gives Energy or reads an Ultimate's cost: a call would be a defect here.
+    energize: (ally, n) => { throw new Error(`the table's kits give no Energy: ally ${ally}, ${n}`); },
+    maxEnergy: () => 0,
   };
   const el = createElation(setup, allies, () => 100, host);
   const said = (kind: string) => notes.filter((n) => n.kind === kind);

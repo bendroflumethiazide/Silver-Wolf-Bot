@@ -10,18 +10,20 @@ import { PACK } from "./packs";
 
 const gap = "Repository fixture · gaps §§1.4–1.5";
 const test = "Synthetic fixture · currencywars-run.test.ts";
+const elation = "Synthetic fixture · cw-elation-characters.test.ts";
 const role = (id: string) => "ASSUMED · hsr.nanoka.cc/currency/role/" + id + " · 4.7.55, 1★";
 const row = (name: string, type: string, effect: string, source = gap) => ({
   name, types: [type], effect, fixtureSource: source,
 });
 type Rows = { on?: CwAbility[]; off?: CwAbility[] };
-function page(cost: number, { on, off }: Rows): CwCharInfo {
+/** `energy`: the number both of the character's cards list, when the page's cards list one whatever rows they have. */
+function page(cost: number, { on, off }: Rows, energy?: number): CwCharInfo {
   const strength = [100, 160, 220];
   const groups = [...(on ? [{ group: "On Field", list: on }] : []), ...(off ? [{ group: "Off Field", list: off }] : [])];
   return {
     cost, field: on && off ? "both" : on ? "on" : "off", roles: [], bonds: [], hp: [0, 0, 0],
     onField: on ? strength : [], offField: off ? strength : [], abilities: groups,
-    summaries: groups.map(g => ({ name: g.group, types: [], desc: "", energy: g.list.some(a => a.types.includes("Ultimate")) ? 100 : undefined })),
+    summaries: groups.map(g => ({ name: g.group, types: [], desc: "", energy: energy ?? (g.list.some(a => a.types.includes("Ultimate")) ? 100 : undefined) })),
   };
 }
 const info: Record<string, CwCharInfo> = {
@@ -317,3 +319,47 @@ export const STAGE2_PACK: CwPack = {
     { name: "Strength Through Setbacks", rarity: "Gold", planes: [1], effect: 'For every 1 attack received by "Counter King," Counter DMG multiplier increases by 5%, lasting until the end of combat. Stackable up to 99 time(s).' },
   ],
 };
+
+/**
+ * Stage 2, defect 5: the pages cw-elation-characters.test.ts and the Elation scenarios play. The rows marked `elation`
+ * are synthetic: the wording a reader needs with amounts of their own, or a shortened sentence. They are NOT evidence
+ * for either character. The other rows are STAGE2_PACK's, some repeated for the other position.
+ *
+ * They are a pack of their own, like STAGE2_SYNTHETIC: a page with ATK numbers moves the typical kit every page
+ * without its own turn move is filled with (profiles.ts typicalOf), and so would move fights of STAGE2_PACK that
+ * have nothing to do with Elation.
+ */
+const elationInfo: Record<string, CwCharInfo> = {
+  "Trailblazer (Elation)": page(3, { on: [
+    row("That Smile Hits Different", "Skill", 'When the Trailblazer possesses "Certified Banger," their Skill additionally deals Lightning Elation DMG equal to 30%/37%/54% to all enemies. This DMG is calculated using the highest "Certified Banger" value among the ally squad.'),
+    row("Attack", "Talent", "Attacks give a fixed 10 Energy and 3 Punchline.", role("800902")),
+    row("That Smile Hits Different", "Talent", "Increases Elation for Elation members in the ally squad by 20%/40%/80%, and increases the DMG dealt by other members by 20%/40%/80%."),
+    row("Quip", "Talent", "While using their Elation Skill, the Trailblazer can gain 100% of Aha's Strength Increase and DMG Amplification.", elation),
+  ], off: [
+    row("Storm", "Skill", 'Deals Lightning DMG equal to 50%/65%/95% of the Trailblazer\'s ATK to all enemies and gains 15/22/32 point(s) of "Certified Banger."', elation),
+    row("May the Trailblaze Fly You Starward", "Ultimate", "Gains 5 Punchline.", role("800902")),
+    row("May the Trailblaze Fly You Starward", "Ultimate", 'Increases the CRIT DMG of one designated on-field ally by 50% for 3 turn(s), and dispels Crowd Control debuffs on them. If the target has Elation Skill, they additionally gain 20 point(s) of "Certified Banger" and immediately use their Elation Skill 1 time, taking into account a fixed amount of 20/30/40 Punchline.'),
+    row("Attack", "Talent", "Attacks give a fixed 10 Energy and 3 Punchline.", role("800902")),
+    row("That Smile Hits Different", "Talent", 'When the Trailblazer possesses "Certified Banger," their Skill additionally deals Lightning Elation DMG equal to 30%/37%/54% to all enemies. This DMG is calculated using the highest "Certified Banger" value among the ally squad.'),
+    row("That Smile Hits Different", "Talent", "Increases Elation for Elation members in the ally squad by 20%/40%/80%, and increases the DMG dealt by other members by 20%/40%/80%."),
+    row("Encore", "Elation Skill", "Deals 6 instances of DMG, with each instance dealing 25%/32%/48% Lightning Elation DMG to one random enemy. Then, deals a final 80%/100%/150% Lightning Elation DMG that is split evenly among all enemies.", elation),
+  ] }),
+  Evanescia: page(2, { on: [
+    row("Youth: Halcyon Evermore", "Talent", 'While holding "Certified Banger", Skill, Ultimate and Master Fox\'s Follow-Up ATK add Elation DMG. Energy and "Certified Banger" feed each other, at most 100 at a time.', role("150502")),
+    // No Ultimate row On-Field, as on her page. Her card lists an Energy cost in both positions (480, below), so the
+    // fight casts the typical Ultimate there and what these give to an Ultimate is played.
+    row("Evermore", "Talent", 'While Evanescia holds "Certified Banger":\nUsing her Skill deals 18%/22%/31% Physical Elation DMG to the attacked enemy target.\nUsing her Ultimate deals 26%/33%/47% Physical Elation DMG to all enemies and deals 30%/38%/54% Physical Elation DMG to the enemy target randomly attacked by the Ultimate. The Ultimate\'s Elation DMG counts "Certified Banger" at least equal to Max Energy.', elation),
+    row("Banter", "Talent", "While Evanescia uses her Elation Skill, she can gain 100% of Aha's Strength Increase and DMG Amplification.", elation),
+  ], off: [
+    row("Verdict", "Skill", "Deals Physical DMG equal to 300%/380%/540% of Evanescia's ATK to one designated enemy. Additionally gains 4 Punchline.", elation),
+    // Hits at random after the hit on all enemies, as her page's Ultimate has (other amounts and another count): the
+    // Elation DMG "to the enemy target randomly attacked by the Ultimate" follows one of these.
+    row("Swordsong", "Ultimate", "Deals Physical DMG equal to 150%/190%/270% of Evanescia's ATK to all enemy targets, then deals 3 instance(s) of DMG, with each instance dealing Physical DMG equal to 110%/140%/200% of Evanescia's ATK to one random enemy target.", elation),
+    row("Youth: Halcyon Evermore", "Talent", 'Energy and "Certified Banger" feed each other, at most 100 at a time.', role("150502")),
+    row("Evermore", "Talent", '"Master Fox" launches Follow-Up ATK, dealing Physical DMG equal to 90%/110%/160% of Evanescia\'s ATK to all enemies. While Evanescia holds "Certified Banger":\nUsing her Skill deals 22%/27%/39% Physical Elation DMG to the attacked enemy target.\nUsing her Ultimate deals 32%/40%/58% Physical Elation DMG to all enemies and deals 36%/45%/65% Physical Elation DMG to the enemy target randomly attacked by the Ultimate. The Ultimate\'s Elation DMG counts "Certified Banger" at least equal to Max Energy.\n"Master Fox"\'s Follow-Up ATK deals 28%/35%/50% Physical Elation DMG to all enemies.', elation),
+    row("Discipline: Final Verdict", "Elation Skill", 'Deals Physical Elation DMG equal to 140%/175%/252%/392% to all enemies and additionally gains 5 point(s) of "Certified Banger."'),
+    // 480: the Energy both of her cards list on the wiki (4.7), above the 400 the simulator read as a cost until the
+    // second version of this task. The fixture's other pages have the helper's 100.
+  ] }, 480),
+};
+export const ELATION_PACK: CwPack = { ...STAGE2_PACK, info: { ...info, ...elationInfo }, source: "Offline stage 2 fixtures (Elation pages)" };

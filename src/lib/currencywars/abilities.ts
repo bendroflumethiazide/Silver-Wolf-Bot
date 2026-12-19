@@ -57,3 +57,24 @@ export function abilityCard(info: CwCharInfo | null | undefined, place: "on" | "
  * for either and called an averaged squad buff in one of them NOT PLAYED.
  */
 export const sentencesOf = (effect: string): string[] => effect.split(/(?<=[.!])\s+|(?<=[.!]["”])\s+(?=[A-Z"“])|\n/).map((x) => x.trim()).filter(Boolean);
+
+const CLAUSE_SPLIT = /;\s+|,? (?:and |then )(?=(?:additionally |immediately )?(?:gain|grant|use|deal|increase|increasing|DoT received|reduce|restore|consume|dispel|clear|summon|(?:\w+ )?DMG equal|\d+ Punchline))/i;
+/**
+ * The component effects of one sentence, for the coverage record (coverage.ts) and for whoever must agree with it clause
+ * by clause (the kit lines and the data check ask the Elation engine about the same clauses). Split at action
+ * boundaries only, never at a list of recipients.
+ */
+export function clausesOf(text: string): string[] {
+  // "…deals DMG equal to A of X's ATK and 1 instance of Additional DMG … of the Bondmate's ATK to all enemies": two
+  // effects with one target. The first is the summon's own hit, the second needs the Bondmate.
+  const rider = /,? and (\d+ instance(?:\(s\)|s)? of Additional DMG\b.*?of (?:the )?"?Bondmate"?['’]s (?:ATK|Max HP|DEF))( to [^.]*?)?\.$/i.exec(text);
+  if (rider) return [...clausesOf(text.slice(0, rider.index) + (rider[2] ?? "") + "."), rider[1] + (rider[2] ?? "") + "."];
+  // 'Designates one … ally … as the "Bondmate," gaining increased ATK …, and the ability provides … a Shield …'.
+  const mark = /^(Designates [^.]*?"Bondmate[.,]?"[^.]*?),? and (the ability provides .+)$/i.exec(text);
+  if (mark) return [mark[1], ...clausesOf(mark[2])];
+  // '…dispels 1 debuff(s) from all on-field allies and provides all on-field allies with a Shield…': two effects. A
+  // dispel and a Shield are played, or not, each on its own.
+  const dispel = /^(.*?\bdispels? \d+ debuff(?:\(s\)|s)?(?: from [^,.]*?)?),? and (provides? .+)$/i.exec(text);
+  if (dispel) return [dispel[1], ...clausesOf(dispel[2])];
+  return text.split(CLAUSE_SPLIT);
+}

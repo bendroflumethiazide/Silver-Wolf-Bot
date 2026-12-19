@@ -12,7 +12,7 @@ import { simulateFight } from "../currencywars/engine";
 import type { CwCharInfo } from "../currencywars/parse";
 import type { CwPack } from "../currencywars/sim";
 import { fa, fe } from "./fixtures/cw/packs";
-import { STAGE2_PACK as pack, STAGE2_SYNTHETIC, TWIN_DRAGONS } from "./fixtures/cw/roster-stage2";
+import { ELATION_PACK, STAGE2_PACK as pack, STAGE2_SYNTHETIC, TWIN_DRAGONS } from "./fixtures/cw/roster-stage2";
 import { WIKI } from "../wiki/fandom";
 
 const record = coverageOf(pack);
@@ -40,7 +40,13 @@ describe("position and component coverage (defect 6)", () => {
       expect(screen.getByText(record.counts.played + " Played")).toBeTruthy();
       expect(screen.getByText(record.counts["not-played"] + " NOT PLAYED")).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: /Trailblazer \(Elation\)/ }));
-      expect(screen.getAllByText(/No Elation handler/).length).toBeGreaterThan(0);
+      // Corrected in stage 2's defect 5: until then every Elation sentence of this character read "No Elation
+      // handler". Each position now shows its own reasons: what a typed handler plays and on which assumption, and
+      // what stays NOT PLAYED (the Off-Field Ultimate's CRIT DMG).
+      expect(screen.queryAllByText(/No Elation handler/)).toHaveLength(0);
+      expect(screen.getAllByText(/Dealt with each turn move while the character holds Certified Banger, at the listed 30%/).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/The designated ally gains the listed 20 Certified Banger each time the Ultimate is cast/).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/A fight has no CRIT DMG, and nothing stands in for it/).length).toBeGreaterThan(0);
       expect(screen.getAllByTitle(/hsr.nanoka.cc/)[0].textContent).toBe("ASSUMED");
       fireEvent.change(screen.getByLabelText("Audit star rating"), { target: { value: "4" } });
       expect(screen.getByText(coverageOf(pack, 4).counts.played + " Played")).toBeTruthy();
@@ -210,11 +216,24 @@ describe("position and component coverage (defect 6)", () => {
     for (const owner of ["Trailblazer (Elation)", "Evanescia"]) {
       const lines = record.sentences.filter(s => s.owner === owner && /Elation DMG/.test(s.text));
       expect(lines.length).toBeGreaterThan(0);
-      for (const s of lines) {
-        expect(s.status).toBe("not-played");
-        expect(s.effects[0].reason).not.toMatch(/played by the Elation engine/);
+      // Corrected in stage 2's defect 5: this required every such sentence to be NOT PLAYED, which was right while the
+      // engine had no handler for either character. A sentence is now more than NOT PLAYED only through a typed
+      // claim of its own (cw-elation-characters.test.ts plays each one), never outright, and never by its wording.
+      for (const s of lines) for (const e of s.effects) {
+        expect(e.status).not.toBe("played");
+        if (e.status === "partial") expect(e.claimId).toMatch(/^elation-/);
+        expect(e.reason).not.toMatch(/played by the Elation engine/);
       }
     }
+    // At a star the page lists no amount for, the same sentences are NOT PLAYED: no amount is made up.
+    const four = coverageOf(pack, 4).sentences.filter(s => s.owner === "Trailblazer (Elation)" && /Elation DMG/.test(s.text));
+    expect(four.length).toBeGreaterThan(0);
+    expect(four.every(s => s.status === "not-played")).toBe(true);
+    // Wording alone (Elation DMG named without an amount) and participation alone (a Talent that names an Elation
+    // Skill the position does not list) are NOT PLAYED.
+    const alone = (from: typeof record, part: RegExp) => from.sentences.find(s => s.owner === "Evanescia" && s.place === "on" && part.test(s.text))!;
+    expect(alone(record, /add Elation DMG/).status).toBe("not-played");
+    expect(alone(coverageOf(ELATION_PACK), /can gain 100% of Aha/).status).toBe("not-played");
     expect(record.sentences.filter(s => s.owner === "Yao Guang").map(s => s.status)).toEqual(["partial", "partial"]);
     const fake = { ...pack.info!["Yao Guang"], abilities: [{ group: "Off Field", list: [{ name: "Missing", types: ["Talent"], effect: "Gains 999 Punchline." }] }] };
     expect(coverageOf({ ...pack, info: { ...pack.info, "Yao Guang": fake } }).sentences.find(s => s.owner === "Yao Guang")!.status).toBe("not-played");

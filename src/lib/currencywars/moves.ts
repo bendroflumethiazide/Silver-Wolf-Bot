@@ -375,7 +375,9 @@ function whyUnread(sen: string, types: string): string {
   if (/"Summon" Bond/i.test(sen) || /^Summon\b/i.test(types)) return 'only with the "Summon" Bond active, which the reader does not check';
   if (/\bHeight\b/.test(sen)) return "depends on Height, which is not tracked";
   if (/Super Break/i.test(sen)) return "Super Break DMG is not modelled";
-  if (/Elation DMG|Punchline|Certified Banger|\bAha\b/i.test(sen)) return "Elation DMG: played by the Elation engine";
+  // Not a claim that anything plays it. Until stage 2's defect 5 this read "played by the Elation engine" for every
+  // sentence with one of these words, whoever the character was. The move reader only knows that it plays none of it.
+  if (/Elation DMG|Punchline|Certified Banger|\bAha\b/i.test(sen)) return "Elation DMG, which is no move of the move reader: the coverage record says per sentence whether a typed Elation handler plays it";
   if (/(?:enemy|target|their|its)(?:'s)? (?:current |Max )?HP|of the (?:enemy|target)/i.test(sen)) return "based on the enemy's HP";
   if (/recorded|Records/i.test(sen)) return "releases recorded DMG";
   if (/of the (?:Skill|Ultimate|Basic ATK)(?:'s)? DMG multiplier|of the original DMG/i.test(sen)) return "a share of another hit's DMG, in a form the reader does not place";
@@ -512,7 +514,9 @@ function compile(info: CwCharInfo, stars: number, place: "on" | "off", cost?: nu
     // read that wording as "all enemies" and played it as the whole Ultimate, main target included.
     if (rowHits.length && rowHits.every((h) => h.target === "adjacent" || h.target === "others")) out.moves.push({ kind: "extra", name: a.name, hits: rowHits, text: rowSentences[0], ultOnly: rowKind === "ultimate" });
     else if (rowHits.length) { out.moves.push({ kind: rowKind, name: a.name, hits: rowHits, text: a.name, averaged }); for (const x of rowSentences) used.add(x); }
-    const spd = new RegExp(`acts at ${NUM} SPD`, "i").exec(a.effect);
+    // Both wordings the pages use: "X acts at 160% SPD" and "X takes action at 160% SPD". The second was not read
+    // until stage 2 (Trailblazer (Elation), The Dahlia and Mydei Off-Field acted at 100% SPD).
+    const spd = new RegExp(`(?:acts|takes action) at ${NUM} SPD`, "i").exec(a.effect);
     if (spd) out.spdMult = Math.max(out.spdMult ?? 0, starPct(spd[1], stars));
     const en = /(?:Skill|Basic ATK|this (?:ability|attack)) regenerates (\d+) Energy/i.exec(a.effect);
     if (en && /Skill|Basic/i.test(types + a.effect.slice(0, 60))) out.energy = Number(en[1]);
