@@ -15,12 +15,10 @@
  * 4. Eligibility. A plan the parser does not read changes nothing: not the pick, not a node, not a fight of the run
  *    that follows. A plan it reads must show: at the pick, or in the run played on from it (every node's ledger, every
  *    fight's input and outcome), against the same control. A plan that shows nowhere is a claim without behaviour.
- * 5. Fights. The plans whose whole wording is a stat for the squad ("The ally squad gains N% …") are held to the fight
- *    a run assembles: every fighter is given the stated amount, and none without the plan.
+ * 5. Fights. Compare squad grants at combat entry, including position and character-cost restrictions.
  *
- * What this does not do: it does not work out the amount of every standing rule (a rule that changes shops, offers or
- * a fight's course is shown to act, at the moment it first acts, and not held to a number here). The tests of each
- * such rule are in currencywars-run.test.ts and the settlement oracle; the stage document lists which is which.
+ * This first ledger covers the pick and elapsed-node grants. Standing rules (shops, offers or the course of
+ * a fight) are traced separately. A difference in the trace alone does not verify its amount.
  *
  * Offline it runs on the two fixture packs. With CW_PACK set to an approved snapshot it runs on every plan of it.
  * It imports the run's public transitions and nothing of the parser's internals; a test at the end holds it to that.
@@ -61,7 +59,11 @@ const NEUTRAL = { name: "Audit: no environment", effect: "" };
 /** A run at its first node with the plan just picked, through the transition the app uses. */
 function picked(pack: CwPack, plan: Plan, rank = "A0-1"): RunState {
   const start = newRun(pack, "audit", rank);
-  if (plan.kind === "environment") return chooseEnvironment({ ...start, offers: { ...start.offers, environments: [{ name: plan.name, effect: plan.effect }] } }, pack, 0);
+  if (plan.kind === "environment") {
+    // Index Funds list the eligible cards and picture the starting equipment on the offer itself.
+    const offer = { ...pack.environments?.find(e => e.name === plan.name), name: plan.name, effect: plan.effect };
+    return chooseEnvironment({ ...start, offers: { ...start.offers, environments: [offer] } }, pack, 0);
+  }
   const base = chooseEnvironment({ ...start, offers: { ...start.offers, environments: [NEUTRAL] } }, pack, 0);
   const card = { ...plan.card!, name: plan.name, effect: plan.effect };
   // `free`: the card adds no difficulty, with the plan or with the control.
@@ -97,60 +99,214 @@ const total = (m: Record<string, number>) => Object.values(m).reduce((n, x) => n
 // --------------------------------------------------------------------------------------------- the wording, read here
 
 /**
- * What a plan gives at once, read from its sentences. A sentence counts when it opens with a verb of giving and every
- * part of it is one of the forms below; any other sentence is left unread, and the ledgers it speaks of are then
- * `open`: nothing exact is expected of them.
+ * Start every field at zero. A standing rule in the same sentence never excuses a missing
+ * payment or a payment made at the pick instead of at the trigger.
  */
-interface Reading {
-  gold: number; exp: number; free: number; cap?: number; named: Record<string, number>; basics: number; emblems: number; ofCost: Record<string, number>;
-  /** "After N Node(s), obtains…": the same forms, due N nodes after the pick. */
-  later: { nodes: number; named: Record<string, number> }[];
-  open: Set<"gold" | "exp" | "free" | "bag" | "units">;
-  read: number; sentences: number;
+interface Grant {
+  gold: number; exp: number; free: number; cap?: number; hp: number; maxHp: number; tp: number;
+  named: Record<string, number>; basics: number; emblems: number; advanced: number; privileged: number;
+  ofCost: Record<string, number>; bond?: string; half?: string; dps?: boolean; peppy?: number;
 }
-const GIVES = /^(?:Immediately )?(?:Obtains?|Gains?|Gets?|Receives?|Starts? with) (.+?)\.?$/;
-const LATER = /^After (?:entering )?(\d+) (?:new )?Node\(s\), (?:obtains?|gains?) (.+?)\.?$/;
-/** Words that make a grant depend on something: such a sentence is not a plain grant. */
-const DEPENDS = /\b(?:when|whenever|each|every|per|if|next|until|during|chance|after|before|while|for each|at the|instead|can|will|then)\b/i;
+const blank = (): Grant => ({ gold: 0, exp: 0, free: 0, hp: 0, maxHp: 0, tp: 0,
+  named: {}, basics: 0, emblems: 0, advanced: 0, privileged: 0, ofCost: {} });
+const GIVES = /^(?:(?:Immediately|Instantly|Additionally) )?(?:Obtains?|Gains?|Gets?|Receives?|Starts? with|Grants?) (.+?)\.?$/i;
+const LATER = /^After (?:entering )?(\d+) (?:new )?Node(?:\(s\)|s), (?:obtains?|gains?) (?:another )?(.+?)\.?$/i;
 function parts(list: string): string[] { return list.split(/,\s*(?:and\s+)?|\s+and\s+/).map((p) => p.trim()).filter(Boolean); }
-function reading(effect: string): Reading {
-  const r: Reading = { gold: 0, exp: 0, free: 0, named: {}, basics: 0, emblems: 0, ofCost: {}, later: [], open: new Set(), read: 0, sentences: 0 };
-  // A page closes a quoted name inside the sentence's full stop or comma: "Red Gem." and "Emblem," are those names.
-  const text = effect.replace(/"([^"]*?)([,.])"/g, "\"$1\"$2");
-  for (const sentence of text.split(/(?<=[.!])\s+/).map((s) => s.trim()).filter(Boolean)) {
-    r.sentences++;
-    const take = (list: string, into: Pick<Reading, "named">, plain: boolean): boolean => {
-      const got: (() => void)[] = [];
-      for (const part of parts(list)) {
-        let m: RegExpExecArray | null;
-        if ((m = /^(\d+) Gold Coin(?:\(s\)|s)?$/.exec(part)) && plain) got.push(() => { r.gold += Number(m![1]); });
-        else if ((m = /^(\d+) EXP$/.exec(part)) && plain) got.push(() => { r.exp += Number(m![1]); });
-        else if ((m = /^the interest cap increases to (\d+)$/.exec(part)) && plain) got.push(() => { r.cap = Number(m![1]); });
-        else if ((m = /^(\d+) free (?:reset|refresh)\(?(?:es|s)?\)?$/.exec(part)) && plain) got.push(() => { r.free += Number(m![1]); });
-        else if ((m = /^(?:(\d+)|an?) "([^"]+)"$/.exec(part))) got.push(() => { into.named[m![2]] = (into.named[m![2]] ?? 0) + Number(m![1] ?? 1); });
-        else if ((m = /^(\d+) (?:piece\(s\) of )?random basic equipment$/.exec(part)) && plain) got.push(() => { r.basics += Number(m![1]); });
-        else if ((m = /^(\d+) random Emblem\(s\)$/.exec(part)) && plain) got.push(() => { r.emblems += Number(m![1]); });
-        else if ((m = /^(\d+) random (\d)-cost character\(s\)$/.exec(part)) && plain) got.push(() => { r.ofCost[m![2]] = (r.ofCost[m![2]] ?? 0) + Number(m![1]); });
-        else return false;
-      }
-      got.forEach((g) => g());
-      return got.length > 0;
-    };
-    const now = GIVES.exec(sentence), then = LATER.exec(sentence);
-    if (now && !DEPENDS.test(now[1]) && take(now[1], r, true)) { r.read++; continue; }
-    if (then && !DEPENDS.test(then[2])) { const due = { nodes: Number(then[1]), named: {} as Record<string, number> }; if (take(then[2], due, false)) { r.later.push(due); r.read++; continue; } }
-    const cap = /^Your maximum Interest is increased to (\d+) Gold Coins\.?$/.exec(sentence);
-    if (cap) { r.cap = Number(cap[1]); r.read++; continue; }
-    // Another plan drawn at random gives whatever that plan gives.
-    if (/investment environment|Investment Strateg/i.test(sentence)) for (const k of ["gold", "exp", "free", "bag", "units"] as const) r.open.add(k);
-    // Not read here: whatever the sentence speaks of is left open.
-    if (/Gold|interest|sell|sold|price|value/i.test(sentence)) r.open.add("gold");
-    if (/EXP|level/i.test(sentence)) r.open.add("exp");
-    if (/refresh|reset/i.test(sentence)) r.open.add("free");
-    if (/equipment|Emblem|Box|Ore|Gem|Projector|Token|item|"|weapon|Furnace|Wrench|Dice|Card|Contract|suppl|Peppy/i.test(sentence)) r.open.add("bag");
-    if (/character|star|cost|"|Peppy|member|Contract|team|Protagonist/i.test(sentence)) r.open.add("units");
+function reading(plan: Plan, pack: CwPack, before: Ledger) {
+  const r = blank();
+  const later: { nodes: number; grant: Grant; repeat?: boolean }[] = [];
+  let coinClause: string | undefined;
+  const add = (map: Record<string, number>, key: string, n: number) => { map[key] = (map[key] ?? 0) + n; };
+  function take(list: string, into: Grant) {
+    for (const raw of parts(list)) {
+      const part = raw.replace(/^(?:immediately )?(?:gains?|receives?|obtains?) /i, "");
+      let m: RegExpExecArray | null;
+      if ((m = /^(\d+) Gold Coin(?:\(s\)|s)?$/i.exec(part))) {
+        into.gold += +m[1];
+        if (into === r) coinClause = part;
+      } else if ((m = /^(\d+) (?:EXP|Experience)$/i.exec(part))) into.exp += +m[1];
+      else if ((m = /^the interest cap increases to (\d+)$/i.exec(part))) into.cap = +m[1];
+      else if ((m = /^(\d+) (?:free )?(?:Store )?(?:reset|refresh)(?:\(es\)|\(s\)|es|s)?$/i.exec(part))) into.free += +m[1];
+      else if ((m = /^(\d+) squad HP$/i.exec(part))) into.hp += +m[1];
+      else if ((m = /^(?:(\d+) (?:squad )?)?Max HP$/i.exec(part))) into.maxHp += Number(m[1] ?? into.hp);
+      else if ((m = /^(\d+) "Trailblaze Power"$/.exec(part))) into.tp += +m[1];
+      else if (/^(?:a|1) (?:cute )?"?Peppy"?\b/i.test(part)) {
+        into.peppy = /three random/i.test(part) ? 3 : Number(/(\d+) permanently attached/.exec(part)?.[1] ?? 0);
+        into.emblems += into.peppy;
+        add(into.named, "Peppy", 1);
+      } else if ((m = /^(?:(\d+|an?|one) )?"([^"]+)"$/.exec(part))) {
+        const n = Number(m[1]) || 1;
+        if (m[2] === "Disassembly Wrench" && before.bag["Precision Disassembly Wrench"]) into.gold += n;
+        else if (m[2] === "Emblem Codex") into.emblems += n; // ASSUMED random opening
+        else add(into.named, m[2], n);
+      } else if ((m = /^(\d+) (?:piece\(s\) of )?(?:random )?(?:basic equipment|basic weapon(?:\(s\)| Box\(es\)))$/i.exec(part))) into.basics += +m[1];
+      else if ((m = /^(\d+) piece\(s\) of advanced equipment$/i.exec(part))) into.advanced += +m[1];
+      else if ((m = /^(\d+) random privileged equipment$/i.exec(part))) into.privileged += +m[1];
+      else if ((m = /^(\d+|a) random Emblem(?:\(s\))?$/i.exec(part))) into.emblems += Number(m[1]) || 1;
+      else if ((m = /^(\d+|a) (?:random |more )?(?:(\d)-star )?(\d)-cost (damage-dealing )?character(?:\(s\)|s)?$/i.exec(part))) {
+        add(into.ofCost, m[3], (Number(m[1]) || 1) * 3 ** (Number(m[2] ?? 1) - 1));
+        if (m[4]) into.dps = true;
+      } else if ((m = /^(\d+) Employment Contract: Cost (\d)$/i.exec(part))) add(into.ofCost, m[2], +m[1]);
+      else if ((m = /^1 of every (\d)-cost character$/i.exec(part))) {
+        for (const c of pack.characters) if (c.cost === +m[1]) add(into.named, c.name, 1);
+      } else if (part === "a Gold Crystal Ore") add(into.named, "Gold Crystal Ore", 1);
+    }
   }
-  return r;
+  const text = plan.effect.replace(/"([^"]*?)([,.])"/g, '"$1"$2');
+  for (const sentence of text.split(/(?<=[.!])\s+/).map(s => s.trim().replace(/\.$/, ""))) {
+    let m: RegExpExecArray | null;
+    if ((m = LATER.exec(sentence))) {
+      const grant = blank();
+      take(m[2], grant);
+      if (m[2].includes("other half")) grant.half = r.half;
+      later.push({ nodes: +m[1], grant });
+    } else if ((m = /^Each time after entering (\d+) Node\(s\), obtains (.+)/.exec(sentence))) {
+      const grant = blank();
+      take(m[2], grant);
+      later.push({ nodes: +m[1], grant, repeat: true });
+    } else if ((m = /^After that, obtain (.+)/.exec(sentence))) {
+      const grant = blank();
+      take(m[1], grant);
+      later.push({ nodes: +/next (\d+) Node/.exec(text)![1], grant });
+    } else if ((m = /^(Gains .+equipment), and gains (.+equipment) after (\d+) Nodes/.exec(sentence))) {
+      take(m[1], r);
+      const grant = blank();
+      take(m[2], grant);
+      later.push({ nodes: +m[3], grant });
+    } else if (/^Your maximum Interest/.test(sentence)) r.cap = +/to (\d+)/.exec(sentence)![1];
+    else if (/^You no longer gain Interest/.test(sentence)) r.cap = 0;
+    else if ((m = /^Loses (\d+) Squad HP/.exec(sentence))) r.hp -= +m[1];
+    else if ((m = /^Gains a crystal ore worth (\d+)\//.exec(sentence))) add(r.named, "Crystal Ore (" + m[1] + " Gold Coins)", 1);
+    else if ((m = /respectively, gain (\d+),/.exec(sentence))) r.free += +m[1];
+    else if ((m = /^Gets a duplicate .* receive (\d+) EXP/.exec(sentence))) r.exp += +m[1];
+    else if ((m = /^Obtaining this item grants (\d+) Experience/.exec(sentence))) r.exp += +m[1];
+    else if ((m = /^Obtain half of the members of "([^"]+)"/.exec(sentence))) r.half = m[1];
+    else if ((m = /^Obtain (\d+) random (.+) characters$/.exec(sentence))) r.bond = m[2];
+    else if ((m = /^(?:Now|Immediately) and (?:at the start of each plane|every time you enter a new Node), (.+)/.exec(sentence))) take(m[1], r);
+    else if ((m = /^Now and for the next (\d+) time\(s\).*gain (\d+) Gold/.exec(sentence))) {
+      r.gold = +m[2];
+      for (let nodes = 1; nodes <= +m[1]; nodes++) later.push({ nodes, grant: { ...blank(), gold: r.gold } });
+    } else if ((m = /^(?:Changes max level to \d+, gains|Gains a random Gold Investment Strategy and) (.+)/.exec(sentence))) take(m[1], r);
+    else if ((m = /^Immediately gains (\d+ Gold Coin\(s\)), and gains .* each time/.exec(sentence))) take(m[1], r);
+    else if ((m = GIVES.exec(sentence)) && !/\b(?:when|whenever|after|upon|each|for every|that can be deployed|until|during|instead)\b/i.test(m[1]))
+      take(m[1].replace(/, but only lasts .+$/, ""), r);
+  }
+  if (plan.name in HOUSE_RULES) r.gold += HOUSE_RULES[plan.name];
+  if (plan.name === "Blue Ocean") r.gold += num(plan, /gain (\d+) Gold/);
+  if (plan.name === "Inequivalent Exchange") { r.gold = before.hp - before.gold; r.hp = Math.max(1, before.gold) - before.hp; }
+  if (plan.name === "Peppy's Cameo" || plan.name === "What a Diamond") {
+    add(r.named, "Peppy", 1);
+    if (plan.name === "What a Diamond") add(r.named, "Wealth Gem", 1);
+  }
+  if (plan.name === "Free Market") { add(r.named, "Basic Weapon Box", r.basics); r.basics = 0; }
+  if (plan.name === "Hyperinflation" || plan.name === "Bare Minimum") {
+    const nodes = num(plan, /(\d+) Node/);
+    const swap = plan.name === "Hyperinflation";
+    if (swap) r.gold = -before.gold;
+    later.push({ nodes, grant: { ...blank(), gold: swap ? before.gold + num(plan, /plus (\d+)/) : num(plan, /gains (\d+) Gold/) } });
+  }
+  return { now: r, later, coinClause };
+}
+
+function members(pack: CwPack, bond: string) {
+  const listed = pack.bonds.filter(b => b.name.split(": ")[0] === bond).flatMap(b => b.members);
+  return pack.characters.filter(c => c.cost <= 5 && (listed.includes(c.name) || pack.info?.[c.name]?.bonds.includes(bond))).map(c => c.name);
+}
+
+/** Check the complete multiset. A consumable or an arbitrary name ending in Emblem cannot stand in for equipment. */
+function checkItems(pack: CwPack, delta: Ledger["bag"], want: Grant, label: string) {
+  const rest = minus(delta, want.named);
+  const kinds = { basics: 0, emblems: 0, advanced: 0, privileged: 0 };
+  for (const [name, n] of Object.entries(rest)) {
+    expect(n, label + " missing " + name).toBeGreaterThan(0);
+    const eq = pack.equipment;
+    if (eq?.basic.some(b => b.name === name)) kinds.basics += n;
+    else if (eq?.emblems?.some(e => e.name === name)) kinds.emblems += n;
+    else if (eq?.advanced.some(a => a.name === name)) kinds.advanced += n;
+    else if (eq?.advanced.some(a => a.name + ": Privilege" === name)) kinds.privileged += n;
+    else throw Error(label + " unexpected item " + name);
+  }
+  expect(kinds, label).toEqual({ basics: want.basics, emblems: want.emblems, advanced: want.advanced, privileged: want.privileged });
+}
+
+function checkUnits(pack: CwPack, delta: Ledger["copies"], costs: Ledger["costs"], want: Grant, label: string) {
+  const byCost: Record<string, number> = {};
+  for (const [name, n] of Object.entries(delta)) {
+    const cost = name === "Peppy" ? 0 : pack.characters.find(c => c.name === name)?.cost;
+    expect(cost, label + " " + name).toBeDefined();
+    if (want.dps) expect(pack.info?.[name]?.roles, label).toContain("DPS");
+    expect(n, label + " missing " + name).toBeGreaterThan(0);
+    byCost[cost!] = (byCost[cost!] ?? 0) + n;
+  }
+  expect(costs, label).toEqual(byCost);
+  expect(costs, label).toEqual(want.ofCost);
+}
+
+/** Random draws can vary in name. The snapshot defines their eligible sets. */
+function checkPick(pack: CwPack, plan: Plan, before: Ledger, state: RunState) {
+  const after = ledger(state);
+  const { now: want } = reading(plan, pack, before);
+  const label = plan.name;
+  const copies = minus(after.copies, before.copies);
+  const cost = (name: string, n: number) => {
+    const c = name === "Peppy" ? 0 : pack.characters.find(x => x.name === name)!.cost;
+    want.ofCost[c] = (want.ofCost[c] ?? 0) + n;
+  };
+  if (label in HOUSE_RULES) expect(effectCoverage(pack, label, plan.effect).applied.join(" ")).toMatch(/house rule: the wiki gives no amount/);
+  if (label === "Blue Ocean" || label === "Visionary") {
+    const nested = label === "Blue Ocean" ? state.environment! : state.strategies[1];
+    if (label === "Visionary") expect(state.strategies[1].rarity).toBe("Gold");
+    const child = plansOf(pack).find(p => p.kind === plan.kind && p.name === nested.name && (p.kind === "environment" || p.rarity === "Gold"))!;
+    expect(child.name).not.toBe(label);
+    // Compare with the selected plan alone. Its own independent ledger is checked in this same loop.
+    expect({ ...after, gold: after.gold - want.gold }, label).toEqual(ledger(picked(pack, child)));
+    return;
+  }
+  if (label === "Talent Reserve" || label === "Full Promotion") {
+    // The former replaces all starters, the latter promotes each fielded starter by one cost.
+    const expected: Record<string, number> = {};
+    if (label === "Talent Reserve") {
+      expected[num(plan, /random (\d)-cost/)] = num(plan, /with (\d+) random/);
+      if (after.copies["Silver Wolf LV.999"]) want.named["Hacking Console Lv. 1"] = 1;
+    } else {
+      for (const u of units(newRun(pack, "audit", "A0-1"))) {
+        const c = Math.min(5, u.cost + 1);
+        expected[c] = (expected[c] ?? 0) + 1;
+      }
+    }
+    checkUnits(pack, after.copies, after.costs, { ...blank(), ofCost: expected }, label);
+  } else {
+    for (const [name, n] of Object.entries(want.named)) {
+      if (name !== "Peppy" && !pack.characters.some(c => c.name === name)) continue;
+      expect(copies[name], label + " " + name).toBe(n);
+      cost(name, n);
+      delete want.named[name];
+    }
+    const star = /(?:a|\d+) random (\d)-star \d-cost/i.exec(plan.effect);
+    if (star) {
+      const recipients = [...units(state), ...(state.waiting ?? [])].filter(u => u.name in copies);
+      expect(recipients.length, label).toBeGreaterThan(0);
+      for (const u of recipients) expect(u.stars, label).toBeGreaterThanOrEqual(+star[1]);
+    }
+    const index = pack.environments?.find(e => e.name === label && e.name.endsWith("Index Funds"));
+    if (index || want.half || want.bond) {
+      const pool = index?.cards ?? members(pack, want.half ?? want.bond!);
+      expect(total(copies), label).toBe(index ? 1 : want.half ? Math.ceil(pool.length / 2) : num(plan, /Obtain (\d+)/));
+      for (const [name, n] of Object.entries(copies)) {
+        expect(pool, label).toContain(name);
+        if (want.half) expect(n, label).toBe(1);
+        cost(name, n);
+      }
+      if (index) want.named = tally(index.items!);
+    }
+    checkUnits(pack, copies, minus(after.costs, before.costs), want, label);
+  }
+  if (want.peppy !== undefined) expect(units(state).find(u => u.name === "Peppy" && u.npc)?.items, label).toHaveLength(want.peppy);
+  checkItems(pack, minus(after.bag, before.bag), want, label);
+  expect({ ...after, bag: {}, costs: {}, copies: {} }, label).toEqual({
+    gold: before.gold + want.gold, exp: before.exp + want.exp, free: before.free + want.free, cap: want.cap ?? before.cap,
+    hp: before.hp + want.hp, maxHp: before.maxHp + want.maxHp, tp: before.tp + want.tp, bag: {}, costs: {}, copies: {},
+  });
 }
 
 // --------------------------------------------------------------------------------------------- the run, played on
@@ -249,103 +405,276 @@ for (const [label, pack0] of PACKS) {
   const key = (p: Plan) => `${p.kind} · ${p.name}${p.rarity ? ` (${p.rarity})` : ""}`;
 
   describe(`Currency Wars stage 2: what every investment does, against its own wording (${label}, ${plans.length} plans)`, () => {
+    it("conditions cannot pay on selection, including a future instalment of an immediate grant", () => {
+      const start = picked(pack, control(plans[0]));
+      for (const effect of [
+        "For every 17 Squad HP lost, gain 6 Gold Coins.",
+        "At the start of a Node, if the bench is empty, gain 7 EXP.",
+        "At the beginning of the next 2 Nodes, gain 6 Gold Coins.",
+      ]) {
+        expect(ledger(given(start, pack, effect)), effect).toEqual(ledger(start));
+        expect(effectCoverage(pack, CONTROL, effect).status).toBe("none");
+        const mixed = "Gain 8 Gold Coins. " + effect;
+        expect(ledger(given(start, pack, mixed))).toEqual({ ...ledger(start), gold: start.gold + 8 });
+        expect(effectCoverage(pack, CONTROL, mixed).status).toBe("partial");
+      }
+    });
+
+    it("a plain Peppy has no Emblem, and a simultaneous HP increase can fill the new maximum", () => {
+      const start = picked(pack, control(plans[0]));
+      const pet = given(start, pack, "Obtain a cute Peppy.");
+      expect(units(pet).find(u => u.name === "Peppy")?.items).toEqual([]);
+      const healed = given(start, pack, "Gain 7 squad HP and 7 Max HP.");
+      expect([healed.hp, maxHpOf(healed)]).toEqual([start.hp + 7, maxHpOf(start) + 7]);
+    });
+
+    if (label === "snapshot") it("mixed plans distinguish immediate grants from the clauses the run omits", () => {
+      const omissions: Record<string, RegExp> = {
+        "Massive Layoffs": /sells all/i, "Victories After Victories": /earn.*gold/i,
+        "Peppy's Stroll": /stroll/i, "Peppy's Stroll+": /stroll/i,
+        "Regular Benefits": /each time.*Node/i, "Military Supply Chain": /next.*Node/i,
+      };
+      for (const [name, omitted] of Object.entries(omissions)) {
+        const plan = plans.find(p => p.name === name)!;
+        const mine = picked(pack, plan), base = picked(controlPackOf(pack, plan), control(plan));
+        if (name === "Victories After Victories") expect(mine.streak).toBe(num(plan, /streak to (\d+)/));
+        if (name.startsWith("Peppy's Stroll")) {
+          const hits = (s: RunState) => buildFight(s, pack, teamPower(s, pack), "Combat", () => 0.5).input.allies.map(f => f.hit);
+          expect(hits(mine)).toEqual(hits(base));
+        }
+        if (name === "Regular Benefits") expect(advance(mine, pack).gold).toBe(mine.gold);
+        const coverage = effectCoverage(pack, name, plan.effect);
+        expect(coverage.status, name).toBe("partial");
+        expect(coverage.missing.join(" "), name).toMatch(omitted);
+      }
+    });
+
     it("the control changes nothing, and a plan gives at once exactly what its sentences say", () => {
+      const bare = ledger(newRun(pack, "audit", "A0-1"));
       const wrong: string[] = [];
-      let exact = 0, held = 0;
+      let changed = 0;
       for (const plan of plans) {
-        const before = ledger(picked(controlPackOf(pack, plan), control(plan))), after = ledger(picked(pack, plan));
-        const r = reading(plan.effect);
-        for (const [name, k] of Object.entries(r.named)) {
-          // The wiki's rule, restated: a Disassembly Wrench obtained while a Precision Disassembly Wrench is held is 1 Gold Coin instead.
-          if (name === "Disassembly Wrench" && before.bag["Precision Disassembly Wrench"]) { r.gold += k; delete r.named[name]; }
-          // ASSUMED by the simulator and said in the plan's label: an Emblem Codex is opened at once into a random Emblem (the player would choose).
-          if (name === "Emblem Codex") { r.emblems += k; delete r.named[name]; }
-        }
-        // The owner's house rule, said in the plan's label and in the gaps document: an Owlbert gives 999 Gold Coins, the wiki giving no amount.
-        if (plan.name in HOUSE_RULES) { r.gold += HOUSE_RULES[plan.name]; r.open.delete("gold"); expect(effectCoverage(pack0, plan.name, plan.effect).applied.join(" "), plan.name).toMatch(/house rule: the wiki gives no amount/); }
-        const bag = minus(after.bag, before.bag), copies = minus(after.copies, before.copies), costs = minus(after.costs, before.costs);
-        const say = (what: string, got: unknown, want: unknown) => { if (JSON.stringify(got) !== JSON.stringify(want)) wrong.push(`${key(plan)}: ${what} ${JSON.stringify(got)}, the wording gives ${JSON.stringify(want)}`); else held++; };
-        if (!r.open.has("gold")) say("Gold", after.gold - before.gold, r.gold);
-        if (!r.open.has("exp")) say("EXP", after.exp - before.exp, r.exp);
-        if (!r.open.has("free")) say("free refreshes", after.free - before.free, r.free);
-        // The interest cap is the stated one, or the control's.
-        if (!r.open.has("gold")) say("interest cap", after.cap, r.cap ?? before.cap);
-        // A named thing is a character of the roster (a one-star copy) or something in the bag.
-        const isUnit = (name: string) => pack.characters.some((c) => c.name === name);
-        const namedUnits = Object.fromEntries(Object.entries(r.named).filter(([n]) => isUnit(n))), namedItems = Object.fromEntries(Object.entries(r.named).filter(([n]) => !isUnit(n)));
-        if (!r.open.has("units")) {
-          // Named characters by name; "N random C-cost character(s)" by cost; nobody else.
-          const named = Object.fromEntries(Object.entries(copies).filter(([n]) => n in namedUnits));
-          say("named characters", named, namedUnits);
-          const others = { ...costs };
-          for (const [n, k] of Object.entries(namedUnits)) { const c = String(pack.characters.find((x) => x.name === n)!.cost); others[c] = (others[c] ?? 0) - k; if (!others[c]) delete others[c]; }
-          say("characters of a cost", others, r.ofCost);
-        }
-        if (!r.open.has("bag")) {
-          const named = Object.fromEntries(Object.entries(bag).filter(([n]) => n in namedItems));
-          say("named items", named, namedItems);
-          // Whatever else arrives is the random basic equipment and the Emblems the wording counts.
-          const rest = Object.entries(bag).filter(([n]) => !(n in namedItems));
-          const emblems = total(Object.fromEntries(rest.filter(([n]) => /Emblem$/.test(n)))), basics = total(Object.fromEntries(rest.filter(([n]) => !/Emblem$/.test(n))));
-          say("random Emblems", emblems, r.emblems);
-          say("random basic equipment", basics, r.basics);
-        }
-        if (r.read === r.sentences && !r.open.size) exact++;
+        const before = ledger(picked(controlPackOf(pack, plan), control(plan)));
+        expect(before, key(plan)).toEqual(bare);
+        const state = picked(pack, plan);
+        try { checkPick(pack, plan, before, state); }
+        catch (err) { wrong.push(key(plan) + " " + (err as Error).message); }
+        if (JSON.stringify(ledger(state)) !== JSON.stringify(before)) changed++;
       }
-      REPORT.push(`${label}: ${plans.length} plans; ${exact} whose every sentence is read here as a grant; ${held} ledger checks held`);
+      REPORT.push(`${label}: ${plans.length} complete pick ledgers, ${changed} changed`);
       expect(wrong).toEqual([]);
-      // The control against the bare run: nothing is given by picking a plan as such.
-      for (const kind of ["environment", "strategy"] as const) {
-        const as = (rarity: Card["rarity"]): Plan => ({ kind, name: CONTROL, effect: "", rarity, card: { ...(pack.strategies ?? [])[0], rarity } });
-        const none = ledger(picked(pack, as("Silver"))), other = ledger(picked(pack, as(kind === "strategy" ? "Gold" : "Silver")));
-        expect(none).toEqual(other);
-      }
     }, 600_000);
 
     it("7 more Gold Coins on the page are 7 more Gold in the run, and nothing else", () => {
       let n = 0;
       for (const plan of plans) {
-        const r = reading(plan.effect);
-        const said = /(\d+) Gold Coin/.exec(plan.effect);
-        if (!r.gold || r.open.has("gold") || !said) continue;
-        const more = { ...plan, effect: plan.effect.replace(said[0], `${Number(said[1]) + 7} Gold Coin`) };
+        const { coinClause } = reading(plan, pack, ledger(newRun(pack, "audit", "A0-1")));
+        if (!coinClause) continue;
+        const more = { ...plan, effect: plan.effect.replace(coinClause, coinClause.replace(/^\d+/, v => String(+v + 7))) };
         const a = ledger(picked(pack, plan)), b = ledger(picked(pack, more));
         expect({ ...b, gold: b.gold - 7 }, key(plan)).toEqual(a);
         n++;
       }
       REPORT.push(`${label}: ${n} plans held to the amount control`);
-      if (label === "snapshot") expect(n).toBeGreaterThan(20);
+      expect(n).toBeGreaterThan(label === "snapshot" ? 20 : 0);
     }, 600_000);
 
-    it("\"After N Node(s), obtains…\" gives nothing before the Nth node and exactly the stated things from it", () => {
-      let n = 0;
-      for (const plan of plans) {
-        const r = reading(plan.effect);
-        if (!r.later.length || r.read !== r.sentences) continue;
-        // Node by node: the bag of the run with the plan, less the bag of the control's run.
-        const walk = (p: Plan, pack: CwPack) => { let s = picked(pack, p); const bags: Record<string, number>[] = [ledger(s).bag]; for (let g = 0; g < 200 && s.phase !== "over" && bags.length < 12; g++) {
-          if (s.phase === "result") { s = advance(s, pack); bags.push(ledger(s).bag); }
-          else if (s.phase === "prep") s = battle(s, pack);
-          else if (s.phase === "strategy") s = pickStrategy({ ...s, offers: { ...s.offers, strategies: [LATER] } }, pack, 0);
-          else if (s.phase === "supply") s = skipSupply(s, pack);
-          else if (s.phase === "encounter") s = { ...s, phase: "prep", encounter: "easy" };
-          else if (s.phase === "teaBreak") s = pickTea(s, pack, 0);
-          else if (s.phase === "plotArmor") s = s.plotArmor!.current!.uid === undefined ? chooseProtagonist(s, pack, eligible(s)[0].uid) : choosePlotArmor(s, pack, 0);
-          else break;
-        } return bags; };
-        const mine = walk(plan, pack), base = walk(control(plan), controlPackOf(pack, plan));
-        const now = Object.fromEntries(Object.entries(r.named).filter(([name]) => !pack.characters.some((c) => c.name === name)));
-        for (let i = 0; i < Math.min(mine.length, base.length); i++) {
-          const want = { ...now };
-          for (const due of r.later) if (i >= due.nodes) for (const [name, k] of Object.entries(due.named)) want[name] = (want[name] ?? 0) + k;
-          const got = minus(mine[i], base[i]);
-          expect(Object.fromEntries(Object.entries(got).filter(([name]) => name in want)), `${key(plan)}, ${i} node(s) after the pick`).toEqual(want);
+    it("a copied Emblem must already be owned and basic equipment cannot substitute for it", () => {
+      const start = picked(pack, control(plans[0]));
+      const emblem = pack.equipment!.emblems![0].name, basic = pack.equipment!.basic[0].name;
+      const effect = plans.find(p => p.name === "Copy")?.effect ?? "Gain a duplicate of an Emblem you already own.";
+      for (const bag of [[basic], [basic, emblem]]) {
+        const next = given({ ...start, bag }, pack, effect);
+        expect(minus(tally(next.bag), tally(bag))).toEqual(bag.includes(emblem) ? { [emblem]: 1 } : {});
+      }
+      expect(() => checkItems(pack, { [basic]: 1 }, { ...blank(), emblems: 1 }, "wrong kind")).toThrow();
+      expect(() => checkItems(pack, { [emblem]: 1 }, { ...blank(), basics: 1 }, "wrong kind")).toThrow();
+      expect(() => checkItems(pack, { "Audit Emblem": 1 }, { ...blank(), emblems: 1 }, "unknown")).toThrow();
+    });
+
+    if (label === "snapshot") it("environment countdowns include the first node entered, before any victory can shorten them", () => {
+      // Use advance to isolate the node clock from extra ticks on wins.
+      expect(plans.map(p => p.name)).toEqual(expect.arrayContaining(["Heroic Entrance", "Gift of Destiny"]));
+      for (const plan of plans.filter(p => p.name === "Heroic Entrance" || p.name === "Gift of Destiny")) {
+        const due = num(plan, /after (\d+) Node/);
+        const hero = plan.name === "Heroic Entrance";
+        let s = picked(pack, plan), normal = picked(pack, control(plan));
+        for (let i = 1; i <= due + 1; i++) {
+          const msg = plan.name + " entry " + i;
+          const a = ledger(s), b = ledger(normal);
+          const expected = blank();
+          if (hero && i >= due) {
+            const stars = num(plan, /(\d)-star/);
+            expected.ofCost[num(plan, /(\d)-cost/)] = 3 ** (stars - 1);
+          } else if (!hero && i < due) expected.named["Surprise Box"] = 1;
+          else if (!hero) {
+            // ASSUMED contents (rules.ts), absent from the page.
+            expected.gold = 30;
+            expected.named = tally(["Prismatic Crystal Ore", "Gold Crystal Ore", "Privilege Weapon Box"]);
+          }
+          expect(a.gold - b.gold, msg).toBe(expected.gold);
+          checkItems(pack, minus(a.bag, b.bag), expected, msg);
+          checkUnits(pack, minus(a.copies, b.copies), minus(a.costs, b.costs), expected, msg);
+          s = advance(s, pack);
+          normal = advance(normal, pack);
         }
-        expect(Math.min(mine.length, base.length), key(plan)).toBeGreaterThan(Math.max(...r.later.map((d) => d.nodes)));
+      }
+    });
+
+    it("After N Node(s) pays on entry N, with the whole inventory checked before and afterwards", () => {
+      let n = 0;
+      const bare = ledger(newRun(pack, "audit", "A0-1"));
+      const candidates = label === "snapshot" ? plans : [
+        { ...plans.find(p => p.kind === "strategy")!, name: "Audit reserve",
+          effect: 'Gain 2 Gold Coins. After 2 Nodes, obtain 1 more 4-cost character and 1 "Folding Knife".' },
+      ];
+      for (const plan of candidates) {
+        const { later } = reading(plan, pack, bare);
+        if (!later.length) continue;
+        const refresh = /gains another refresh/.test(plan.effect);
+        // Keep the original twelve samples including the pick. A longer countdown extends the walk.
+        const last = Math.max(11, ...later.map(d => d.nodes * (d.repeat ? 2 : 1) + 1));
+        const walk = (p: Plan, data: CwPack) => {
+          // Exclude compound interest from the payment comparison. The unmodified cap is checked at selection.
+          const start = picked(data, p);
+          // Keep both boards alive for the full walk, including a pick that costs HP.
+          let s: RunState = { ...start, hp: start.hp + 500, maxHp: maxHpOf(start) + 500, interestCap: 0 };
+          // Match the extra Strategy pick and its RNG step on the other side of a banked refresh.
+          if (refresh && p.name === CONTROL) s = given(s, data, "");
+          if (refresh && p.name !== CONTROL) {
+            expect(s.offers.strategyMeta?.refreshes).toBe(num(plan, /with (\d+) refresh/));
+            expect(s.bankedStrategyRefreshes).toEqual([{ at: later[0].nodes, n: 1 }]);
+          }
+          const steps = [];
+          for (let g = 0; g < 200 && s.phase !== "over" && steps.length < last; g++) {
+            const prev = s;
+            if (s.phase === "result") s = advance(s, data);
+            else if (s.phase === "prep") s = battle(s, data);
+            else if (s.phase === "strategy") s = pickStrategy({ ...s, offers: { ...s.offers, strategies: [LATER] } }, data, 0);
+            else if (s.phase === "supply") s = skipSupply(s, data);
+            else if (s.phase === "encounter") s = { ...s, phase: "prep", encounter: "easy" };
+            else if (s.phase === "teaBreak") s = pickTea(s, data, 0);
+            else if (s.phase === "plotArmor") s = s.plotArmor!.current!.uid === undefined ? chooseProtagonist(s, data, eligible(s)[0].uid) : choosePlotArmor(s, data, 0);
+            else throw Error(key(p) + " stalled at " + s.phase);
+            // Supply can advance directly. Count actual node entries, including plane boundaries.
+            if (s.plane !== prev.plane || s.node !== prev.node)
+              steps.push({ from: ledger(prev), to: ledger(s), kind: nodeKind(s), at: [s.plane, s.node], refreshes: s.offers.strategyMeta?.refreshes });
+          }
+          expect(steps, key(p)).toHaveLength(last);
+          return steps;
+        };
+        const mine = walk(plan, pack), base = walk(control(plan), controlPackOf(pack, plan));
+        const pickedLedger = ledger(picked(pack, plan));
+        const initial = minus(pickedLedger.bag, bare.bag);
+        let previous = pickedLedger;
+        let gold = pickedLedger.gold - bare.gold;
+        for (const [i, step] of mine.entries()) {
+          const node = i + 1, msg = key(plan) + " node " + node;
+          const other = base[i];
+          expect(step.at, msg).toEqual(other.at);
+          expect(step.from.copies, msg).toEqual(previous.copies);
+          expect(step.from.gold - other.from.gold, msg).toBe(gold);
+          previous = step.to;
+          const due = later.find(d => d.repeat ? node % d.nodes === 0 : node === d.nodes);
+          const want = due?.grant ?? blank();
+          if (plan.name === "Batch Recruitment" && step.kind === "Boss")
+            want.ofCost[num(plan, /Upon entering a Boss Node, obtain \d+ more (\d)-cost/)] = num(plan, /Upon entering a Boss Node, obtain (\d+)/);
+          gold += want.gold;
+          if (refresh && (node === 2 || node === 10)) {
+            // First Strategy node before the credit matures and first one afterwards.
+            expect(step.refreshes! - other.refreshes!, msg).toBe(node < later[0].nodes ? 0 : 1);
+          }
+          // Compare before and after each transition so a grant at settlement cannot masquerade as a node grant.
+          expect(minus(step.from.bag, other.from.bag), msg).toEqual(initial);
+          const delta = minus(minus(step.to.bag, other.to.bag), initial);
+          checkItems(pack, delta, want, msg);
+          for (const [name, count] of Object.entries(delta)) initial[name] = (initial[name] ?? 0) + count;
+          for (const field of ["gold", "exp", "free", "cap", "hp", "maxHp", "tp"] as const)
+            expect(step.to[field] - step.from[field] - (other.to[field] - other.from[field]), msg + " " + field).toBe(want[field] ?? 0);
+          const copies = minus(minus(step.to.copies, step.from.copies), minus(other.to.copies, other.from.copies));
+          const costs = minus(minus(step.to.costs, step.from.costs), minus(other.to.costs, other.from.costs));
+          if (want.half) {
+            // A starter who was not in the first draw still belongs to the other half.
+            const first = minus(pickedLedger.copies, bare.copies);
+            const rest = members(pack, want.half).filter(name => !first[name]);
+            expect(copies, msg).toEqual(tally(rest));
+            expect(costs, msg).toEqual(tally(rest.map(name => String(pack.info![name].cost))));
+          } else checkUnits(pack, copies, costs, want, msg);
+        }
         n++;
       }
+      expect(n).toBe(label === "snapshot" ? 21 : 1);
       REPORT.push(`${label}: ${n} plans held to the timing of a later grant`);
     }, 600_000);
+
+    it("the squad grants reach the stated fighters on entering combat", () => {
+      // Inventory the unconditional amounts, separately from any extra conditions on the same page.
+      // The numbers are read here in page order, including both channels of each Blessing.
+      const cases = [
+        "Lucky One", "Supply Chain: Prismatic", "Integrated Combat", "Lucky Dodge EX", "Cost of Expansion",
+        "Star Rating Suppression", "Lucky Star Blessing", "Folding Knife Blessing", "Peace Pistol Blessing",
+        "Strength in Numbers", "Supply Chain Creation: Gold", "Trauma Team", "Hit Where It Hurts: Gold",
+        "Elite Talent Investment", "Overflowing Luck", "Hope of the Team", "Lucky Spray", "Intern Development Plan",
+      ];
+      const tested = label === "snapshot" ? cases.map(name => plans.find(p => p.name === name)!) :
+        [{ ...plans.find(p => p.kind === "strategy")!, name: "Lucky Spray", effect: "All allies gain 25% Lucky Strike DMG." }];
+      let fighters = 0;
+      for (const plan of tested) {
+        const [a, b] = [...plan.effect.matchAll(/(\d+)%/g)].map(m => +m[1] / 100);
+        const assemble = (p: Plan, data: CwPack) => {
+          const s = staffed(picked(data, p), data, []);
+          // Include both costs picked out by the two cost-specific plans.
+          if (label === "snapshot") {
+            const one = data.characters.find(c => c.cost === 1 && data.info?.[c.name]?.field !== "off")!;
+            s.on[0] = { ...s.on[0]!, name: one.name, cost: one.cost };
+          }
+          const team = teamPower(s, data);
+          const fight = buildFight(s, data, team, "Combat", () => 0.5).input;
+          return fight.allies.filter(f => f.initial);
+        };
+        const mine = assemble(plan, pack), base = assemble(control(plan), controlPackOf(pack, plan));
+        expect(mine.map(f => f.name)).toEqual(base.map(f => f.name));
+        expect(new Set(mine.map(f => f.place))).toEqual(new Set(["on", "off"]));
+        let benefited = 0;
+        for (const [i, f] of mine.entries()) {
+          const old = base[i], msg = plan.name + " " + f.name;
+          const held = (delta: number, amount: number) => expect(delta, msg).toBeCloseTo(amount, 9);
+          const strength = f.initial!.strength - old.initial!.strength, dmg = f.initial!.dmg - old.initial!.dmg;
+          const hp = (f.maxHp - old.maxHp) / (800 + 200 * f.cost);
+          switch (plan.name) {
+            case "Lucky Spray": held(f.luckyDmg - old.luckyDmg, a); break;
+            case "Lucky Star Blessing": held(f.spd - old.spd, b); held(f.lucky - old.lucky, a); break;
+            case "Folding Knife Blessing": held(strength, f.place === "on" ? a : 0); held(dmg, b); break;
+            case "Peace Pistol Blessing":
+              held(strength, f.place === "off" ? a : 0);
+              held((f.energy ?? 0) - (old.energy ?? 0), num(plan, /(\d+) initial Energy/));
+              break;
+            case "Integrated Combat": held(f.mit - old.mit, a); held(dmg, a); break;
+            case "Cost of Expansion": held(f.mit - old.mit, a); break;
+            case "Lucky One": case "Lucky Dodge EX": case "Hit Where It Hurts: Gold": case "Overflowing Luck":
+              held(f.lucky - old.lucky, a); break;
+            case "Supply Chain Creation: Gold": case "Star Rating Suppression": held(f.spd - old.spd, a); break;
+            case "Supply Chain: Prismatic": case "Strength in Numbers": held(strength, a); break;
+            case "Trauma Team": held(dmg, a); held(hp, -b); break;
+            case "Hope of the Team": held(dmg, i === 0 ? a : 0); held(hp, i === 0 ? b : 0); break;
+            case "Elite Talent Investment": case "Intern Development Plan": {
+              const eligible = f.cost === num(plan, /(\d)-Cost/);
+              held(strength, eligible ? a : 0);
+              held(dmg, eligible && plan.effect.includes("DMG Amplification") ? a : 0);
+              if (eligible) benefited++;
+              break;
+            }
+            default: throw Error(msg);
+          }
+          fighters++;
+        }
+        if (/\d-Cost/.test(plan.effect)) {
+          expect(benefited, plan.name).toBeGreaterThan(0);
+          expect(benefited, plan.name).toBeLessThan(mine.length);
+        }
+      }
+      REPORT.push(label + ": " + tested.length + " stat plans, " + fighters + " fighters");
+    }, 60_000);
 
     it("a plan the parser does not read changes nothing, and one it reads shows at the pick or in the run played on", () => {
       const silent: string[] = [], loud: string[] = [], where: Record<string, number> = {};
