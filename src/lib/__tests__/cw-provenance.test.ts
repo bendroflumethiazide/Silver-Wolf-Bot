@@ -76,28 +76,43 @@ ${cost === undefined ? "" : "|energy1 = " + cost}
 
   it("keeps separate provenance for the three generic values", () => {
     expect(GENERIC_ENERGY).toMatchObject({
-      start: { status: "ASSUMED", value: 0.5, source: expect.stringMatching(/only stated basis.*code comment.*main game/) },
-      perAction: { status: "ASSUMED", value: 30, source: expect.stringMatching(/No stated source/) },
-      perHitTaken: { status: "ASSUMED", value: 10, source: expect.stringMatching(/No stated source/) },
+      // Stage 3 (defect 1): the values of stages 1 and 2 (0.5, 30, 10) were set for the doubled countdowns. Each new
+      // value keeps the old one's stated basis and writes its own arithmetic beside it.
+      start: { status: "ASSUMED", value: 0.8, source: expect.stringMatching(/only stated basis.*code comment.*main game.*0\.5 \+ 30\/100 = 0\.8/) },
+      perAction: { status: "ASSUMED", value: 60, source: expect.stringMatching(/No stated source.*30 × 2 = 60/) },
+      perHitTaken: { status: "ASSUMED", value: 20, source: expect.stringMatching(/No stated source.*10 × 2 = 20/) },
     });
   });
 
-  it("starts half full, gains 30 per own action and 10 per incoming hit", () => {
+  // Stage 3: the thresholds below are the stage 3 generic values' (0.8 of the cost, 60, 20); stage 2's were 0.5, 30, 10
+  // (cost 120: 59/60 at the start, 29/30 after one action, 49/50 under an attack at 80).
+  it("starts at 0.8 of the cost, gains 60 per own action and 20 per incoming hit", () => {
     const p = profileOf(page(120), "Welt", 1, "on");
     expect(p.ult?.cost).toBe(120);
-    expect([first(p, 59), first(p, 60)]).toEqual([200, 100]);
-    expect([first(p), first(p, 29), first(p, 30)]).toEqual([300, 300, 200]);
-    expect([first(p, 49, true), first(p, 50, true)]).toEqual([200, 100]);
+    // 0.8 × 120 = 96: the turn at 100 opens with the Ultimate from 24 more; otherwise 96 + 60 fills it for the next.
+    expect([first(p, 23), first(p, 24)]).toEqual([200, 100]);
+    expect(first(p)).toBe(200);
+    // An enemy hit at 80 gives 20: 96 + 20 + 4 = 120.
+    expect([first(p, 3, true), first(p, 4, true)]).toEqual([200, 100]);
+    // A cost of 400 (the cap) separates the gain per action: 320 at the start, 380 after one action, 440 after two.
+    const big = profileOf(page(400), "Welt", 1, "on");
+    expect(big.ult?.cost).toBe(400);
+    expect([first(big, 79), first(big, 80)]).toEqual([200, 100]);
+    expect([first(big), first(big, 19), first(big, 20)]).toEqual([300, 300, 200]);
   });
 
   it("uses the listed cost and gain, including an explicit zero gain", () => {
     const p = profileOf(page(160, 20), "Welt", 1, "on");
     expect(p).toMatchObject({ ult: { cost: 160 }, energyPerAction: 20 });
-    expect([first(p), first(p, 59), first(p, 60)]).toEqual([500, 300, 200]);
+    // 0.8 × 160 = 128, then the listed 20 per action and never the generic 60: 148 after one action, 168 after two.
+    // (Stage 2: 80 at the start, so 500 with nothing more and 59/60 for the second turn.)
+    expect([first(p), first(p, 11), first(p, 12)]).toEqual([300, 300, 200]);
+    expect([first(p, 31), first(p, 32)]).toEqual([200, 100]);
     const zero = profileOf(page(160, 0), "Welt", 1, "on");
     expect(zero.energyPerAction).toBe(0);
-    expect(first(zero, 79)).toBeUndefined();
-    expect(first(zero, 80)).toBe(100);
+    // A listed zero gains nothing: only a start of 128 + 32 fills it (stage 2: 80 + 80).
+    expect(first(zero, 31)).toBeUndefined();
+    expect(first(zero, 32)).toBe(100);
   });
 
   it("keeps a listed zero cost distinct from an absent one without guessing a casting rule", () => {
@@ -109,7 +124,8 @@ ${cost === undefined ? "" : "|energy1 = " + cost}
     expect(first(p, 400)).toBeUndefined();
     const typical = profileOf(absent, "Welt", 1, "on");
     expect(typical.ult?.cost).toBe(120);
-    expect(first(typical)).toBe(300);
+    // 96 at the start, 156 after one action (stage 2: 60, 90, 120, so 300).
+    expect(first(typical)).toBe(200);
   });
 
   it("does not turn a listed zero into the Elation stand-in Ultimate", () => {

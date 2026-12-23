@@ -107,9 +107,12 @@ describe("battle engine: the fight decides the result", () => {
   });
   it("Energy fills as a character acts and their Ultimate fires when it's full", () => {
     const tl = simulateFight({ allies: [fa("Caster", 10, 1, { profile: { ult: { cost: 120, aoe: true } } })], enemies: [fe("Dummy", 1e6)], limit: 300, reviveCost: 15, boss: false, flat: true }, createRng("u"));
-    // Starts at 60 (half), +30 per action: full after 2 actions → Ultimate on the 3rd turn, and again 4 turns later.
-    expect(tl.ultimates).toBe(1);
-    expect(tl.events.find((e) => e.kind === "ultimate")!.t).toBeCloseTo(150, 0);
+    // Stage 3 generic Energy (0.8 of the cost, 60 per action, 20 per hit taken). A turn every 50. Starts at 96, 156
+    // after the first action: the 2nd turn (100) opens with the Ultimate (36 left), its action and the Dummy's hit at
+    // 100 give 116. The 3rd turn's action: 176, so the 4th (200) opens with it (56), its action 116, the hit at 225
+    // 136, and the 5th (250) opens with it again. (Stage 2's 60 / 30 / 10 cast once, on the 3rd turn at 150.)
+    expect(tl.ultimates).toBe(3);
+    expect(tl.events.filter((e) => e.kind === "ultimate").map((e) => e.t)).toEqual([100, 200, 250]);
   });
   it("a kit is normalised against the real fight: same total DMG as a plain attacker when the fight lasts the countdown", () => {
     for (const profile of [{ ult: { cost: 100, aoe: false } }, { ramp: { per: 0.2, max: 1 } }, { dot: { share: 0.5, turns: 2 } }]) {

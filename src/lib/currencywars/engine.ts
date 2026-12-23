@@ -302,6 +302,13 @@ export interface EnemyIn {
 export interface FightIn {
   delayedReturns?: boolean;
   earlyPush?: boolean;
+  /**
+   * The generic Energy fallbacks this fight is played with (fight/energy.ts GENERIC_ENERGY when absent, which is every
+   * fight the run, the odds, the advisor and the kit sizing assemble). Stated values still win over it. A fight written
+   * by hand states it when its arithmetic was worked out with another set (stage 3: the stage 1 values), so that the
+   * test keeps checking what it was written for and not the generic Energy.
+   */
+  genericEnergy?: Readonly<{ start: number; perAction: number; perHitTaken: number }>;
   allies: FighterIn[];
   enemies: EnemyIn[];
   /** Countdown in Action Value (null = none). */
@@ -382,6 +389,8 @@ const LABEL: Partial<Record<DamagePath, string>> = { "follow-up": "Follow-Up ATK
 
 export function simulateFight(input: FightIn, rng: () => number): FightOut {
   const X = ENGINE_ASSUMED;
+  // The generic Energy: GENERIC_ENERGY's values, unless the input states the set it is played with (FightIn.genericEnergy).
+  const NRG = { ...X.energy, ...input.genericEnergy };
   const affix = new Set(input.affixes ?? []);
   const events: TlEvent[] = [];
   const turns: { t: number; id: string }[] = [];
@@ -483,7 +492,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     };
     units.push({ id: allyId(i), name: f.name, side: "ally", maxHp: Math.round(f.maxHp), cost: f.cost, stars: f.stars, place: f.place, idle: !!f.idle, summon: f.summon && isAha ? { ...f.summon, spd: Math.round(elation!.ahaSpd) } : f.summon && kit ? { ...f.summon, spd: Math.round(f.summon.spd) } : f.summon });
     // ASSUMED starting share (fight/energy.ts) plus any initial Energy from equipment and rules.
-    return { i, f, id: allyId(i), hp: f.maxHp, shield: 0, energy: (ultCost ? ultCost * X.energy.start : 0) + (f.energy ?? 0), ultCost, amp: 1, next: first(), acts: 0, ramp: 0, frozen: 0,
+    return { i, f, id: allyId(i), hp: f.maxHp, shield: 0, energy: (ultCost ? ultCost * NRG.start : 0) + (f.energy ?? 0), ultCost, amp: 1, next: first(), acts: 0, ramp: 0, frozen: 0,
       shut: (affix.has("Frontend Shutdown") && f.place === "on") || (affix.has("Backend Shutdown") && f.place === "off"), stalled: false, burn: [], gap,
       // The time to its first turn after it arrives, drawn here like every actor's. A summon with no SPD takes none,
       // and neither does one that is only on the Action Order in a state the fight does not keep (`waits`).
@@ -1135,7 +1144,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     // it is not changed here, because fights outside this task (an Astral Express test among them) are played with it.
     const stated = p.energyPerAttack !== undefined || (p.energyPerAction !== undefined && !!p.elation?.abilities.length);
     if (stated) { if (moved) { if (p.energyPerAttack) energize(a, p.energyPerAttack); if (p.energyPerAction) energize(a, p.energyPerAction); } }
-    else energize(a, p.energyPerAction ?? X.energy.perAction);
+    else energize(a, p.energyPerAction ?? NRG.perAction);
     // Energy for allies, a heal, the shield of every third action, an advance: in that order (as in stage 1).
     ab.emit({ on: "turn-end", actor: a.id });
     a.acts++;
@@ -1163,7 +1172,7 @@ export function simulateFight(input: FightIn, rng: () => number): FightOut {
     }
     a.hp -= dmg;
     if (dmg > 0) lostHp(a);
-    energize(a, X.energy.perHitTaken);
+    energize(a, NRG.perHitTaken);
     if (affix.has("Heavy Footfall")) a.next += a.gap * 0.08;
     if (affix.has("Magma Bombardment")) a.burn.push({ dmg: a.f.maxHp * 0.12, turns: 3, from: e, attack: at });
     if (a.hp <= 0) {

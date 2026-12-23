@@ -306,3 +306,216 @@ Vitest, on this computer. 7 repeats per cell, run twice; the cells give the medi
 
 Whether a worker is needed is decided in the 'page' task. It runs the same harness on its code for the 'after'
 numbers.
+
+## Energy: Ultimates on the corrected countdowns (defect 1)
+
+### The paths, rechecked
+
+`fight/energy.ts` `GENERIC_ENERGY` holds the generic fallbacks. Each is ASSUMED, and its source and arithmetic stand
+beside it. `engine.ts` reads them in four places, and every one of them was left as it was:
+
+- **The start:** at fight assembly, the cost × `start`, plus the character's own Energy (equipment, rules).
+- **Per own action:** after the move. A stated gain per attack, or per action, an explicit zero included, replaces
+  the generic gain. It is never added to it.
+- **Per incoming hit:** `perHitTaken` for each enemy hit.
+- **Before an action:** the Ultimate check, at the start of an own turn.
+
+The cap (`energyRoom`: 400, or the cost when that is more), the listed costs, the stated values and the cast order are
+unchanged. No enemy was tuned.
+
+### The inputs (STAGE2_PACK, s0–s99, five ranks, arranged, on the values of stage 2)
+
+Measured with `CW_ENERGY_INPUTS=.cw-data/energy-inputs-before.json` (`cw-stage3-energy.test.ts`) on the calibration
+player's real fights. Of 45,759 fighter-fights, 9,186 belong to a holder of an Ultimate.
+
+- **Costs:** every listed cost is 100. That is the fixture's default for a page with an Ultimate (Topaz & Numby and
+  Feixiao On-Field; Cipher, Hysilens and the Trailblazer (Elation) Off-Field). The offline roster has no spread of
+  costs to take a median from.
+- **Actions per fight:** a holder acts less than once per fight on the corrected countdowns.
+
+  | Node | 100 AV | 125 AV | 150 AV | 180 AV |
+  | --- | --- | --- | --- | --- |
+  | Combat | 0.84 | 0.93 | 0.94 | – |
+  | Strategy | 0.81 | 0.89 | 0.97 | – |
+  | Encounter | 0.82 | 0.89 | 0.92 | – |
+  | Boss | – | – | 0.82 | 0.89 |
+
+  The column is the countdown that is left after affixes.
+- **Hits and length:** 0.49–1.21 incoming hits per fight. Fights end at 98.6–126.8 AV.
+
+At SPD 100 a character's first turn is at 100 AV, and the Ultimate is checked before the move. So the gain of the first
+action cannot lead to a cast in the same fight. Only the start and the hits taken before that turn decide a first
+Ultimate. On the stage 2 values that was 50 + 10 per hit, against a cost of 100.
+
+### The values
+
+No observation of real fights arrived. The question was asked twice (`act_7f9689a0a9` and earlier) and expired both
+times. So the values map 2.0.1's Energy onto the halved clock: the same share of the fight gives the same Energy.
+Each is the smallest change that does this. None was fitted to a target.
+
+| Value | Stage 2 | Stage 3 | Arithmetic |
+| --- | --- | --- | --- |
+| `start` | 0.5 | 0.8 | 0.5 + 30/100. On 2.0.1's doubled clock the second turn followed one action's 30; on the halved clock that turn is the first. 100 is every listed cost on the offline roster. On a real roster this is to be recomputed as 30 / its median listed cost. |
+| `perAction` | 30 | 60 | 30 × 2. The countdown was halved and SPD was not, so one action is twice the share of the fight it was. |
+| `perHitTaken` | 10 | 20 | 10 × 2. Half as many incoming hits per fight. |
+
+`FightIn.genericEnergy` is a new optional input. When it is absent the fight uses `GENERIC_ENERGY`, and no fight that
+the run, the odds, the advisor or the kit sizing assembles sets it. A hand-written test fight that was worked out with
+another set states that set, so the test keeps checking what it was written for.
+
+### Results (STAGE2_PACK, s0–s99, 100 runs per cell, 95% Wilson intervals)
+
+`calibration-stage3-energy.json` holds three versions of the code:
+
+- `stage3-start`: the code this task started from, `e4cefc2`;
+- `stage3-energy`: the same code with the values above;
+- `v2.0.1`: 2.0.1's runs from `calibration-stage3-before.json`.
+
+`stage3-start` and `stage3-energy` were each played twice. The two files of each were byte-identical, and the summary
+merges them. Every run completed: 100 of 100 in every cell.
+
+`stage3-start` gives the same table as the "now" column of `calibration-stage3-before.json` (`4eb808d`).
+
+```sh
+mkdir -p .cw-data/head && git archive e4cefc2 src/lib | tar -x -C .cw-data/head
+CW_CALIBRATE=STAGE2_PACK CW_CAL_CODE=.cw-data/head/src/lib/currencywars CW_CAL_LABEL=stage3-start CW_CALIBRATE_OUT=.cw-data/cal3s-a.json $V -t local
+CW_CALIBRATE=STAGE2_PACK CW_CAL_LABEL=stage3-energy CW_CALIBRATE_OUT=.cw-data/cal3e-a.json $V -t local
+# (and again into cal3s-b / cal3e-b); cal2-v201.json is cal2-a.json with only its v2.0.1| runs
+CW_CAL_SUMMARY=src/lib/__tests__/fixtures/cw/calibration-stage3-energy.json CW_CAL_INPUTS=.cw-data/cal3s-a.json,.cw-data/cal3s-b.json,.cw-data/cal3e-a.json,.cw-data/cal3e-b.json,.cw-data/cal2-v201.json CW_CAL_ABOUT="…" $V -t summary
+```
+
+#### Ultimates per fight (Combat / Strategy / Encounter / Boss; all non-Reward fights in brackets)
+
+| Rank | Start, arranged | Energy, arranged | 2.0.1, arranged |
+| --- | --- | --- | --- |
+| A0-1 | 0 / 0 / – / 0 (0) | 0.15 / 0.24 / – / 0.37 (0.21) | 0.42 / 0.35 / – / 1.15 (0.55) |
+| A2-1 | 0 / 0 / 0 / 0 (0) | 0.40 / 0.45 / 0.44 / 0.50 (0.44) | 0.58 / 0.53 / 0.53 / 1.15 (0.67) |
+| A4-1 | 0 / 0 / 0 / 0 (0) | 0.42 / 0.47 / 0.49 / 0.51 (0.46) | 0.62 / 0.56 / 0.55 / 1.06 (0.67) |
+| A6-1 | 0.01 / 0.01 / 0 / 0 (0) | 0.41 / 0.47 / 0.49 / 0.57 (0.47) | 0.66 / 0.62 / 0.66 / 1.10 (0.73) |
+| A8-1 | 0.01 / 0.01 / 0.01 / 0 (0.01) | 0.52 / 0.58 / 0.63 / 0.65 (0.58) | 0.68 / 0.72 / 0.78 / 1.11 (0.78) |
+
+| Rank | Start, unarranged | Energy, unarranged | 2.0.1, unarranged |
+| --- | --- | --- | --- |
+| A0-1 | 0 (0) | 0.14 / 0.18 / – / 0.33 (0.19) | 0.38 / 0.36 / – / 1.09 (0.51) |
+| A2-1 | 0 (0) | 0.35 / 0.43 / 0.41 / 0.39 (0.39) | 0.53 / 0.49 / 0.51 / 1.07 (0.62) |
+| A4-1 | 0 (0) | 0.34 / 0.42 / 0.44 / 0.43 (0.40) | 0.53 / 0.53 / 0.56 / 1.02 (0.63) |
+| A6-1 | 0 (0) | 0.39 / 0.46 / 0.44 / 0.46 (0.43) | 0.58 / 0.61 / 0.64 / 1.00 (0.67) |
+| A8-1 | 0.01 (0.01) | 0.46 / 0.49 / 0.52 / 0.50 (0.48) | 0.57 / 0.67 / 0.71 / 1.01 (0.69) |
+
+#### Clear rates
+
+| Rank | Start, arranged | Energy, arranged | 2.0.1, arranged | Start, unarranged | Energy, unarranged | 2.0.1, unarranged |
+| --- | --- | --- | --- | --- | --- | --- |
+| A0-1 | 99% (95–100) | 99% (95–100) | 85% (77–91) | 97% (92–99) | 94% (88–97) | 50% (40–60) |
+| A2-1 | 99% (95–100) | 96% (90–98) | 67% (57–75) | 91% (84–95) | 86% (78–91) | 38% (29–48) |
+| A4-1 | 88% (80–93) | 85% (77–91) | 47% (38–57) | 75% (66–82) | 70% (60–78) | 26% (18–35) |
+| A6-1 | 64% (54–73) | 54% (44–63) | 26% (18–35) | 57% (47–66) | 46% (37–56) | 15% (9–23) |
+| A8-1 | 35% (26–45) | 32% (24–42) | 8% (4–15) | 31% (23–41) | 29% (21–39) | 2% (1–7) |
+
+#### Countdown left at the end, arranged (average AV left / average countdown)
+
+| Rank | Start: Combat / Boss | Energy: Combat / Boss | 2.0.1: Combat / Boss |
+| --- | --- | --- | --- |
+| A0-1 | 18.8 / 125, 61.9 / 160 | 19.5 / 125, 58.2 / 160 | 20.3 / 251, 29.2 / 321 |
+| A2-1 | 15.1 / 125, 56.8 / 160 | 15.4 / 125, 52.3 / 160 | 15.0 / 251, 22.6 / 322 |
+| A4-1 | 12.7 / 125, 54.5 / 160 | 13.3 / 125, 51.4 / 160 | 11.8 / 251, 16.8 / 323 |
+| A6-1 | 9.9 / 126, 49.4 / 162 | 10.3 / 126, 46.6 / 162 | 10.7 / 257, 14.0 / 326 |
+| A8-1 | 7.8 / 127, 45.8 / 163 | 7.5 / 128, 41.4 / 164 | 6.8 / 261, 12.0 / 332 |
+
+The committed summary has the unarranged policy, the Strategy and Encounter columns, and the per-plane rates.
+
+#### What these show
+
+- **The cast rate is restored in part.** Per non-Reward fight it rose from 0–0.01 to 0.19–0.58.
+  - Arranged, that is 38% of 2.0.1's rate at A0-1 and 64–74% at A2–A8. Unarranged, it is 37% and 63–70%.
+  - Boss fights recover least: 0.33–0.65 per fight against 2.0.1's 1.00–1.15. 2.0.1's Boss countdowns were about
+    320 AV, with room for later turns; today's are about 160.
+  - A0-1 recovers least of the ranks. Why was not measured.
+- **Clear rates fell by 0–11 points** (A6-1 arranged: 64% → 54%). They did not rise, though there are more Ultimates.
+  - The kit sizing (`profileFactor`) normalises a kit against a plain attacker in its reference fight. That fight now
+    casts more, so an Ultimate holder's hit is made smaller. In the golden fights the holders' `hit` falls by up to a
+    third: Welt at `main-strategy-p1`, 525.9 → 355.9.
+  - Whether the reference fight now credits more Ultimates than the run's fights reach was not measured here.
+  - That is a balance question for the tuning task. It is not tuned here: neither the kit sizing nor the enemies.
+- **The countdown left** moved by at most 0.7 AV on Combat. Boss fights end 2.8–4.5 AV sooner (arranged).
+- **Boss versus Combat** is almost unchanged. Arranged, every plane's Boss is still won more often than its Combat
+  nodes, except Plane 3 at A2-1 (87% against 88%).
+
+### Tests and records, and why each changed
+
+New, in `cw-stage3-energy.test.ts`. With 0.5 / 30 / 10 put back, 8 of its 11 offline tests fail, and so do the four
+`cw-provenance` tests (12 in all). The three replay and `genericEnergy` tests pass on either set, by design.
+
+- **A STAGE2_PACK board** (Feixiao and Topaz & Numby, P1's first Combat node, A0-1): Topaz & Numby casts at 100. The
+  run's fight is the one assembled again from the same tick, and on the stage 1 set the same fight casts nothing.
+- **Exact boundaries**, one point either side:
+  - the start, for costs of 100, 160 and 480;
+  - the gain per action, at a cost of 480;
+  - one and two incoming hits, at costs of 100 and 120;
+  - the Ultimate before the action.
+- **What a character states still wins:**
+  - a stated gain per action of 10 casts on the third turn, not the second;
+  - a stated zero gains nothing (only the start, equipment Energy and hits fill it);
+  - a stated gain per attack is the only gain of the move.
+- **Replay and the knob:** the same board, input and seed replay exactly, and so does a whole run. An absent
+  `genericEnergy` is `GENERIC_ENERGY`.
+
+Corrected, because they encoded the superseded values. Each keeps what it protects:
+
+- **`cw-provenance`, Energy sources (4 tests):** values 0.8 / 60 / 20, with their arithmetic in the source.
+  - The thresholds are recomputed: cost 120 at 23/24 (start) and 3/4 under one hit; cost 160 with a stated 20 at
+    11/12 and 31/32; a stated zero at 31/32; the typical 120 at 200.
+  - A cost of 400 was added. At 120 the start alone passes the cost after one action, so only 400 separates the gain
+    per action (19/20).
+- **`cw-run-combat`, "Energy fills as a character acts":** 3 Ultimates at 100, 200 and 250, worked out in the comment.
+  The stage 2 values gave 1, at 150.
+- **`cw-fight-kitsize`, "separates the last turn and first Ultimate":** the supplied pair 49.99 / 50.01 becomes
+  19.99 / 20.01. It is the same boundary, moved with the start (80 of 100).
+
+Hand-written fights whose subject is not the generic Energy now play the stage 1 set, `STAGE1_ENERGY`
+(`fixtures/cw/energy.ts`) through `atStage1`. Their timings were worked out with it. This covers:
+
+- the `play` helpers of `cw-fight-sentences`, `cw-fight-summons`, `cw-fight-timeline`, `cw-fight-team-effects`,
+  `cw-fight-elation` and `cw-elation-characters`;
+- the witness boards of `cw-coverage-claims` (`play`);
+- every stage 2 case (`scenarios-stage2.ts` `fight`).
+
+The run's own fight in the claims audit (`assembled`) still plays the generic Energy. Beside those:
+
+- **`cw-elation-characters` defect 5:** `GENERIC_ENERGY.perAction.value === 30` becomes `STAGE1_ENERGY.perAction`,
+  which is the set its `play` uses.
+- **`cw-coverage-claims`:**
+  - the audit's import list gains `./fixtures/cw/energy`, a fixture of written values;
+  - one board is added where a claim may show: a slow owner (`{ spd: -0.75, limit: 800 }`), with three attacks of the
+    squad between two of the owner's turns. Ledger's "up to 2 times per turn" was shown by the run's fight alone, and
+    on the stage 3 values that fight no longer reaches it.
+- **`scenarios.ts`, `main-affix-time-assassin`:** tick 6 becomes 7. At tick 6, Welt's Ultimate at 99 AV now defeats
+  the Time Assassin before its first turn, and the board no longer shows what it is for. This is used by `cw-countdown`
+  ("the run charges a fight that ran out once") and by two oracle refusals. Tick 7 is the next tick with both Assassins
+  acting.
+- **`cw-report-oracle`:**
+  - "Evanescia On-Field, alone of Elation" moves to `main-combat-p1-elite`. At `main-strategy-p1`, Feixiao's Ultimate
+    now ends the fight at 99.9, before Aha's first Instant at 100.
+  - The stage 2 cohort gains s13 without buying. None of its four runs fields Cipher any more, and s13 is the first
+    such run that does.
+  - Its counts become 83 fights, 57 won and 26 lost. The same four runs alone have the same 72 fights, now 55 won
+    and 17 lost (stage 2: 59 and 13).
+  - The restated stage 1 values are kept, and their comments say which fights state them.
+
+Re-recorded:
+
+- **`golden-stage2.json`:** the 61 records gain `input.genericEnergy` (the stage 1 set) and nothing else. Every fight
+  is byte-identical.
+- **`golden-fights.json`:** 51 differences, all from the generic Energy (and the tick of `main-affix-time-assassin`).
+  - Every scenario keeps its result except `engine-boss-phases-instant`. That case is now won at 384.4 of 450, still
+    in the last 100 AV and with its Ultimate Instant at 381.9.
+  - The kit sizing shrinks the holders' hits (see above).
+  - "since 2.0.1" now lists `engine-boss-phases-instant` as moved.
+- **`clear-rates-stage3.json`:** the PACK cohorts are unchanged (12 of 40 with buying, 0 without). The fight odds
+  moved a little: their average win went from 0.605 to 0.607, and 28 of 48 boards are still above one half. The team
+  lab's average win went from 0.594 to 0.573. In `golden-fights.json`, the report's chance at `main-ftl-no-4star-page`
+  went from 2.5% to 35%.
+- **`boards-stage3.json`:** the STAGE2_PACK cohort with buying clears 36 of 40 (37 before). Without buying it still
+  clears none, with different nodes reached.
+- The frozen files are untouched: `baseline-2.0.1.json`, the 2.0.1 saves and the stage 1 and stage 2 measurement
+  files. Their tests pass. No PACK seed pin moved.

@@ -17,10 +17,11 @@ import type { Hit } from "../currencywars/moves";
 import { avLeftAt, hpAt, penaltyAt, turnOrder, turnsOf, type Timeline } from "../currencywars/timeline";
 import { createRng } from "../warp/simulator";
 import { fa, fe, waves5 } from "./fixtures/cw/packs";
+import { atStage1 } from "./fixtures/cw/energy";
 
 const DIR = fileURLToPath(new URL("./fixtures/cw/", import.meta.url));
 const hit = (mult: number, target: Hit["target"], count = 1): Hit => ({ mult, target, count, stat: "ATK", raw: mult });
-const play = (input: FightIn, seed: string): FightOut => simulateFight(input, createRng(seed));
+const play = (input: FightIn, seed: string): FightOut => simulateFight(atStage1(input), createRng(seed));
 const brutes = (n: number, hp: number, atk: number, spd = 100) => Array.from({ length: n }, (_, i) => fe(`Brute ${i}`, hp, { atk, spd }));
 
 /** Paths whose damage lands later than the attack that applied it. */
