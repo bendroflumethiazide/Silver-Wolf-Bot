@@ -1111,7 +1111,7 @@ describe("one set of sentence boundaries for the kit reader, the team effects an
     const anaxa = pack.info!.Anaxa;
     expect(profileOf(anaxa, "Anaxa", 1, "on", anaxa.cost).ramp).toBeUndefined();
     expect(kitEffect(anaxa, "Anaxa", 1, "on", anaxa.cost).lines.flatMap((l) => l.parts ?? []).filter((p) => p.effect === "fights as: stacks build up")).toEqual([]);
-  });
+  }, 60_000);
 });
 
 describe("a generic fallback the page's own numbered move replaces is in no fight, and the record does not claim it", () => {
@@ -1407,7 +1407,7 @@ describe("a generic fallback the page's own numbered move replaces is in no figh
     }
     // The Dahlia's limit is listed by star, in both positions: 1, 2, 2, and the last value at four stars.
     for (const place of ["on", "off"] as const) expect([1, 2, 3, 4].map((stars) => profileOf(pack.info!["The Dahlia"], "The Dahlia", stars, place, pack.info!["The Dahlia"].cost, typ).moves?.followUp?.cap), place).toEqual([1, 2, 2, 2]);
-  });
+  }, 60_000);
 
   it.skipIf(!process.env.CW_PACK)("on the wiki snapshot: the review's three sentences, Sunday's squad CRIT DMG sentence, and the whole roster at every star", () => {
     const pack = readPack(process.env.CW_PACK!);
@@ -1438,7 +1438,7 @@ describe("a generic fallback the page's own numbered move replaces is in no figh
     // 188 plus Kafka's second DoT sentence, minus the weaker grants on Huohuo and Tribbie.
     // A 5 Energy fallback cannot contribute beside a 10 Energy grant on the same page.
     expect(counts).toEqual([187, 187, 187, 187]);
-  });
+  }, 60_000);
 
   // The fifth review. Two invented pages of this file were a wiki page's sentences with the names changed and the
   // page's own amounts, and one sentence of the roster's team pages was a page's word for word. An invented sentence

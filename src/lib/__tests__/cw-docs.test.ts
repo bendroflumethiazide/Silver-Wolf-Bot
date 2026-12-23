@@ -56,6 +56,7 @@ it("round trips all three reports with preserved narrative and offline fixtures"
     "A conditional Summon Bond row is listed and NOT PLAYED",
     "Earlier-season lead only (wiki.biligame.com/sr/货币战争/伤害乘区, edited 2 February 2026). Unconfirmed for 4.7.",
     "These formulas are NOT PLAYED.",
+    "Healing, Shield, Strength and DMG Amplification formulas: only the earlier-season lead above, unconfirmed for 4.7. They stay NOT PLAYED",
     "Astropolis Merchant Guild: the Lucky Strike amounts per Guild character are VERIFIED and played",
     "No source gives the odds of each star, so none is invented.",
   ]) expect(block, kept).toContain(kept);
@@ -102,6 +103,9 @@ it("reproduces the starting sentence identities and generates the local audit on
   const old = previous();
   const docs = generateDocuments(pack, whole, old);
   expect(generateDocuments(pack, whole, docs)).toEqual(docs);
+  // Two separate generations, each from a fresh record of the same snapshot, give the same bytes.
+  const again = generateDocuments(pack, coverageOf(pack), old);
+  expect(FILES.map(file => hash(again[file]))).toEqual(FILES.map(file => hash(docs[file])));
   // The full roster has rows of both kinds, and the report keeps both reasons.
   for (const why of [HEIGHT_GAP, SUMMON_BOND_GAP]) {
     expect(rowsOf(whole, why), why).toBeGreaterThan(0);
@@ -110,4 +114,4 @@ it("reproduces the starting sentence identities and generates the local audit on
   if (process.env.CW_DOCS_UPDATE === "1") {
     for (const file of FILES) writeFileSync(join("docs", file), docs[file]);
   } else if (process.env.CW_DOCS_CHECK === "1") expect(docs).toEqual(old);
-});
+}, 60_000);

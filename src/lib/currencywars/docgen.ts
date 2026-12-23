@@ -78,6 +78,7 @@ function gaps(record: CoverageRecord): string {
     "", "Gaps kept open at the end of stage 2",
     "Height is not tracked: an amount that grows with Height is NOT PLAYED, and Emblem passives use the ASSUMED Height of 1.",
     "A conditional Summon Bond row is listed and NOT PLAYED: no reader knows whether the Bond is active for that row.",
+    "Healing, Shield, Strength and DMG Amplification formulas: only the earlier-season lead above, unconfirmed for 4.7. They stay NOT PLAYED, and no 4.7 value is assumed for them.",
     "Astropolis Merchant Guild: the Lucky Strike amounts per Guild character are VERIFIED and played, with ASSUMED amounts at 2 and 3 stars.",
     "NOT PLAYED there: levels counted by 3-star Guild characters, the Experience per paid refresh, the free refresh per node,",
     "the Guild character in the Store, the Treasury, and the sale of Store characters upgraded to 2, 3 or 4 stars at the 1-star price.",

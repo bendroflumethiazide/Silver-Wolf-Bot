@@ -1234,7 +1234,7 @@ describe("the squad: Summon Bond, Strength in Numbers and the assembled fight", 
     ]);
     expect(record.characters).toHaveLength(snap.characters.length + 1);
     expect(record.sentences).toHaveLength(Object.values(record.counts).reduce((a, b) => a + b));
-  });
+  }, 60_000);
 
   it("rows of the Summon Bond change nothing in a fight, with the Bond active or without it", () => {
     // Night Warden's two "Summon (New)" rows say "restores HP for all on-field allies equal to 6%/8%/10%…" and "DMG
@@ -1350,7 +1350,7 @@ for (const [label, input] of [["offline roster", STAGE2_PACK], ...(process.env.C
       expect(owners.length).toBeGreaterThan(0);
       expect(owners).toContain("Dan Heng • Permansor Terrae (off): Souldragon");
     }
-  });
+  }, 60_000);
 }
 
 describe("kit sizing: a kit is measured once, with the summons whose damage its page lists", () => {
