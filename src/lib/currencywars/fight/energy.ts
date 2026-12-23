@@ -7,11 +7,12 @@
  * Stage 3 (defect 1): stage 2 halved every countdown to the game's (Combat 150/125/100, Boss 180/150/150 Action Value)
  * and left the SPD of allies and enemies as it was, so a fight now holds half the actions and half the incoming hits it
  * did. The values were still the ones chosen for the doubled clock, and Ultimates almost vanished (0 to 0.01 per fight
- * on STAGE2_PACK). Measured on the calibration player's fights (cw-stage3-energy.test.ts, CW_ENERGY_INPUTS): a
- * character acts 0.8 to 0.97 times per fight, its first turn near 100 AV, and checks its Ultimate before acting, so
- * the gain of its first action cannot reach a cast in the same fight. The values below map 2.0.1's Energy over a fight
- * onto the halved clock: the same share of the countdown gives the same Energy. No value comes from a real fight: no
- * observation of real Currency Wars fights was available (asked twice through propose_action, no answer).
+ * on STAGE2_PACK). Measured on the calibration player's fights (cw-stage3-energy.test.ts, CW_ENERGY_INPUTS; Frozen
+ * turns and enemy damage that gives no Energy left out): a holder of an Ultimate acts 0.81 to 0.97 times per fight, its
+ * first turn near 100 AV, and checks its Ultimate before acting. So the gain of its first action usually cannot reach
+ * a cast in the same fight: 22 of 9,186 such fighter-fights had a second action. The values below map 2.0.1's Energy
+ * over a fight onto the halved clock: the same share of the countdown gives the same Energy. No value comes from a
+ * real fight: no observation of real Currency Wars fights was available (asked twice through propose_action, no answer).
  */
 export const GENERIC_ENERGY = {
   start: {

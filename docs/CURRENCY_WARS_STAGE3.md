@@ -325,8 +325,26 @@ unchanged. No enemy was tuned.
 
 ### The inputs (STAGE2_PACK, s0–s99, five ranks, arranged, on the values of stage 2)
 
-Measured with `CW_ENERGY_INPUTS=.cw-data/energy-inputs-before.json` (`cw-stage3-energy.test.ts`) on the calibration
-player's real fights. Of 45,759 fighter-fights, 9,186 belong to a holder of an Ultimate.
+Measured with `cw-stage3-energy.test.ts` on the calibration player's real fights, played by the code this task started
+from (`e4cefc2`):
+
+```sh
+CW_ENERGY_INPUTS=.cw-data/energy-inputs-start.json CW_ENERGY_CODE=.cw-data/head/src/lib/currencywars node --import data:text/javascript,globalThis.__dirname=process.cwd() node_modules/vitest/vitest.mjs run --configLoader runner src/lib/__tests__/cw-stage3-energy.test.ts -t "records costs"
+```
+
+Of 45,759 fighter-fights, 9,186 belong to a holder of an Ultimate.
+
+The counts are of what gives Energy (`actionTimes` and `energyHitTimes`; two offline tests check them against the
+engine's casts):
+
+- an **action** is an own turn on which the character acts. A Frozen turn is recorded as a turn but gives no action
+  and no Energy. There was one Frozen turn in these fights.
+- an **incoming hit** is an enemy attack that reaches the character (effect `<enemy>:enemy`). A Burn tick (Magma
+  Bombardment) or a Self-Defense strike back is enemy damage that gives no Energy. Holders took 159 of those, and all
+  fighters 285, beside 9,430 attacks.
+
+The first version of this section counted every turn and every enemy damage event. It said 0.49–1.21 hits per fight;
+the action means did not change at two decimals.
 
 - **Costs:** every listed cost is 100. That is the fixture's default for a page with an Ultimate (Topaz & Numby and
   Feixiao On-Field; Cipher, Hysilens and the Trailblazer (Elation) Off-Field). The offline roster has no spread of
@@ -340,12 +358,15 @@ player's real fights. Of 45,759 fighter-fights, 9,186 belong to a holder of an U
   | Encounter | 0.82 | 0.89 | 0.92 | – |
   | Boss | – | – | 0.82 | 0.89 |
 
-  The column is the countdown that is left after affixes.
-- **Hits and length:** 0.49–1.21 incoming hits per fight. Fights end at 98.6–126.8 AV.
+  The column is the countdown that is left after affixes. Of the 9,186 holder fights, 1,158 had no action, 8,006 had
+  one and 22 had two (20 of them at Boss nodes).
+- **Hits and length:** 0.48–1.19 Energy-granting hits per fight, on average by node kind and countdown. Fights end
+  at 98.6–126.8 AV on average.
 
-At SPD 100 a character's first turn is at 100 AV, and the Ultimate is checked before the move. So the gain of the first
-action cannot lead to a cast in the same fight. Only the start and the hits taken before that turn decide a first
-Ultimate. On the stage 2 values that was 50 + 10 per hit, against a cost of 100.
+At SPD 100 a character's first turn is at 100 AV, and the Ultimate is checked before the move. So in the usual case
+the gain of the first action cannot lead to a cast in the same fight: only 22 of 9,186 holder fights had a second
+action. The start and the hits taken before the first turn are what decide a first Ultimate. On the stage 2 values
+that was 50 + 10 per hit, against a cost of 100.
 
 ### The values
 
@@ -437,14 +458,23 @@ The committed summary has the unarranged policy, the Strategy and Encounter colu
     third: Welt at `main-strategy-p1`, 525.9 → 355.9.
   - Whether the reference fight now credits more Ultimates than the run's fights reach was not measured here.
   - That is a balance question for the tuning task. It is not tuned here: neither the kit sizing nor the enemies.
-- **The countdown left** moved by at most 0.7 AV on Combat. Boss fights end 2.8–4.5 AV sooner (arranged).
+- **The countdown left** moved by at most 0.7 AV on Combat. On Boss fights, arranged, 2.8–4.6 fewer AV are left at the
+  end, penalties included, out of an average countdown that moved by 0.6 AV at most (A0-1: 61.9 → 58.2 of 160.0).
 - **Boss versus Combat** is almost unchanged. Arranged, every plane's Boss is still won more often than its Combat
   nodes, except Plane 3 at A2-1 (87% against 88%).
 
 ### Tests and records, and why each changed
 
-New, in `cw-stage3-energy.test.ts`. With 0.5 / 30 / 10 put back, 8 of its 11 offline tests fail, and so do the four
-`cw-provenance` tests (12 in all). The three replay and `genericEnergy` tests pass on either set, by design.
+New, in `cw-stage3-energy.test.ts`. With 0.5 / 30 / 10 put back, 10 of its 13 offline tests fail, and so do the four
+`cw-provenance` tests (14 in all). The three replay and `genericEnergy` tests pass on either set, by design.
+
+- **The measurement's counts** (added after review): two hand fights check `actionTimes` and `energyHitTimes` against
+  the engine. Energy worked out from those counts alone gives the casts the engine made.
+  - A fight with falls under Cryogenic Hibernation has 6 turns but 2 actions, and 7 Energy-granting hits among 14
+    enemy damage events. It casts at 600; counting every turn and every enemy hit would put the cast at 200.
+  - A fight under Magma Bombardment and Self-Defense, with a stated zero per action, casts at 400. Counting the Burn
+    ticks and the strikes back would put it at 300.
+  - Both are worked out with the stage 3 start, so they fail on the stage 2 values too.
 
 - **A STAGE2_PACK board** (Feixiao and Topaz & Numby, P1's first Combat node, A0-1): Topaz & Numby casts at 100. The
   run's fight is the one assembled again from the same tick, and on the stage 1 set the same fight casts nothing.
@@ -506,11 +536,69 @@ Re-recorded:
 
 - **`golden-stage2.json`:** the 61 records gain `input.genericEnergy` (the stage 1 set) and nothing else. Every fight
   is byte-identical.
-- **`golden-fights.json`:** 51 differences, all from the generic Energy (and the tick of `main-affix-time-assassin`).
-  - Every scenario keeps its result except `engine-boss-phases-instant`. That case is now won at 384.4 of 450, still
-    in the last 100 AV and with its Ultimate Instant at 381.9.
-  - The kit sizing shrinks the holders' hits (see above).
-  - "since 2.0.1" now lists `engine-boss-phases-instant` as moved.
+- **`golden-fights.json`:** every one of the 48 scenario records changed, and one of the 10 engine cases. The other 9
+  engine cases and both whole runs are unchanged. There are three shared causes:
+  - **The kit sizing.** The generic Energy reaches a fight's input in one place only: `profileFactor`
+    (fight/assemble.ts:44), whose reference fights are played by `simulateFight`. Where a scenario's input changed, it
+    changed only in the `hit` of some of its allies. The exception is `main-affix-time-assassin`, whose tick changed
+    (below); `main-ftl-no-4star-page`'s input did not change at all.
+    - Holders of an Ultimate keep 0.37–0.99 of their hit: Welt 0.65–0.70 (525.9 → 355.9 at 1 star), Serval 0.68,
+      Kafka 0.97, and Feixiao 0.37–0.39 in some scenarios but 0.99 in others (2072.8 → 814.2 or → 2057.2).
+    - Kits without one keep 0.96–1.00.
+    - Why Feixiao's share depends on the scenario (its kit-size reference differs by node and board) was not traced.
+  - **New Ultimates** in the fight itself, from the generic Energy.
+  - **The shared generator.** A fight that draws differently also moves what `battle()` draws from the same generator
+    after it (the ore rolls, run.ts:2665). The odds' trials (`report.chance`) are fights too.
+
+  By scenario:
+  - **Input only.** Only the allies' `hit` changed; fight, report and state after are byte-identical:
+    `main-strategy-p1`, `main-boss-p3-rewards`, `main-revive35-falls`, `main-star-shifting`, `main-natural-3star`,
+    `main-ftl-4star-page`, `main-summons-dot-quintet`, `main-overkill`, `elation-silver-wolf-mmr`,
+    `elation-bond5-boss-early-win` and `express-forward4-spd`. Every attack of an ally whose `hit` changed is one of
+    three kinds (checked event by event):
+    - not dealt at all: the ally does not attack before the end;
+    - a killing blow, whose recorded amount is the HP that was left (Welt's 375 at `main-strategy-p1`, Feixiao's three
+      1817s at `main-overkill`);
+    - Elation DMG, which the Elation tables size and not `hit` (Silver Wolf LV.999 and Aventurine • Waveflair at 53
+      and 55).
+  - **Smaller hits, no new Ultimate, the same result.** The amounts dealt, and with them `dealt`, `cleared` and the
+    events, change; some fights also end a moment later or earlier (`main-boss-p1`, `main-boss-p3`):
+    `main-combat-p1`, `main-combat-p1-elite`, `main-encounter-easy`, `main-encounter-hard`, `main-boss-p1`,
+    `main-boss-p3`, `main-wrong-placement`, `main-store-stats`, `main-quintet-level2`, `main-twin-dragons`,
+    `main-belobog-robot`, `main-adjacent-kit`, `main-affix-showdown-boss`, `main-affix-showdown-encounter`,
+    `main-affix-brawl-combat`, `main-affix-jail`, `main-affix-lead-by-example`, `elation-pearl`, `elation-bond3-aha1`,
+    `elation-bond5-aha2`, `elation-malevolent-smirk`, `express-warp`, `express-forward2-fuel-rail`,
+    `express-forward2-early-win`, `express-whistle`, `express-whistle-only` and `express-forward2-boss`. The Elation
+    ones also change `report.elation`: the Elation DMG follows the hits.
+  - **`main-ore-on-kill`**, in that group as well: 3 ores become 2, though the kills (5, at the same moments), the end
+    (98.9) and the Ultimates (none) did not change. Welt's smaller hit (1817 → 1730) no longer defeats e2 at 96, so
+    a hit of Kafka's finishes it, and e3 also takes two hits instead of one. The fight has 8 hits instead of 6.
+    - Each hit's amount draws a spread from the generator (engine.ts:688), and the ore rolls after the fight use the
+      same generator (run.ts:2604 and 2665).
+    - So the rolls fall on other draws: White and Blue instead of Blue, White and Blue.
+  - **New Ultimates:**
+    - `main-reward-p1`, 0 → 1;
+    - `main-boss-p3-loss`, 0 → 1 (lost either way, cleared 10.2% → 10.6%);
+    - `main-affix-brawl-boss`, 0 → 1 (won at 192 instead of 160.5 of 200; not traced further);
+    - `main-lucky-items`, 0 → 1 (won at 95.7 instead of 98.9);
+    - `main-affix-lost-luck`, 0 → 2;
+    - `elation-sparkle-laughter`, 0 → 1;
+    - `engine-boss-phases-instant`, 1 → 3: Ace (cost 120, SPD +30%) is the only holder, and the fight is now won at
+      384.4 of 450, still in the last 100 AV and with its Ultimate Instant at 381.9.
+  - **`elation-yao-guang`:** Feixiao (cost 100) starts at 80. The enemy hit at 95 brings him to 100, so he casts at
+    his first turn (99).
+    - The Ultimate and the hits after it at 99 defeat all three enemies of wave 1, and the first of wave 2 falls
+      at 100: 4 kills instead of 2, and 90.7% cleared instead of 53.3%. The fight is still lost.
+    - Squad HP lost on a loss is the base plus the base × the share not cleared (run.ts:2617): 15 → 11. So the state
+      after has 89 HP instead of 85.
+  - **`main-affix-time-assassin`:** its tick moved from 6 to 7 (see above), so the enemies' names and rolls are those
+    of tick 7. Welt casts at 99 and Feixiao at 100, 2 enemies are defeated instead of 1 (35.6% cleared), and Squad HP
+    lost is 10 instead of 11 (90 HP after). The Time Assassin still takes 7 AV and the Squad Life Assassin 2 Squad HP.
+  - **The odds only:** `main-ftl-no-4star-page`'s fight, input and state after are unchanged, but its 40 odds trials
+    are other fights, in some of which the squad now casts: the chance went from 2.5% to 35%. `report.chance` also
+    moved, beside the fight, at `main-encounter-hard`, `main-quintet-level2`, `main-twin-dragons`,
+    `main-adjacent-kit` and `express-whistle`.
+  - "since 2.0.1" now lists `engine-boss-phases-instant` as moved: cleared, dealt, end, kills, ultimates and won.
 - **`clear-rates-stage3.json`:** the PACK cohorts are unchanged (12 of 40 with buying, 0 without). The fight odds
   moved a little: their average win went from 0.605 to 0.607, and 28 of 48 boards are still above one half. The team
   lab's average win went from 0.594 to 0.573. In `golden-fights.json`, the report's chance at `main-ftl-no-4star-page`
