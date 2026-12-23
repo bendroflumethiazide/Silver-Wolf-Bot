@@ -208,6 +208,24 @@ export const UNCHECKED = "This simulator has not been checked against real Curre
 
 const pct = (x: number) => `${Math.round(x)}%`;
 
+type Factors = ReturnType<typeof enemyStrengthOf>["factors"];
+const STAT = { atk: "ATK", hp: "HP", spd: "SPD" } as const;
+
+/** One enemy stat boost and where it comes from (enemies.ts boostOrigin): the wiki's own row, or what the simulator
+ * made of it. The HP one is the boost before the ASSUMED exponent; `hpPair` adds what the fight applies. */
+export function boostLabel(f: Factors, k: keyof typeof STAT): string {
+  const o = f.origin, used = `${STAT[k]} +${pct(f.boost[k])}`;
+  switch (o.source[k]) {
+    case "listed": return `${used} on the wiki`;
+    case "corrected": return `${used} (the wiki lists +${pct(o.listed![k])}; corrected by the simulator, ASSUMED)`;
+    case "between": return `${used} (between the wiki's levels ${o.from} and ${o.to}, ASSUMED)`;
+    case "beyond": return `${used} (past the wiki's last level ${o.from}, extended, ASSUMED)`;
+    case "first": return `${used} (the wiki's first level, ${o.to}, ASSUMED)`;
+    case "none": return `${used} (no wiki table in this data, ASSUMED)`;
+  }
+}
+export const hpPair = (f: Factors) => `${boostLabel(f, "hp")}, +${pct(f.appliedHp)} applied (ASSUMED)`;
+
 /** What a report's strength, enemy and win chance are. A report from 3.0.0 on (`estimates`) replayed its fight
  * knowing the Trotter result (run.ts battle → fightOdds with knownTrotter); a 2.0.1 report is shown as it was saved. */
 export function reportBasis(r: NonNullable<RunState["last"]>): string {
@@ -219,16 +237,21 @@ export function reportBasis(r: NonNullable<RunState["last"]>): string {
   return `The result is the one fight that was played. Win chance: the share of ${ODDS_TRIALS} simulated replays of this fight won, all ${r.trotter ? "with Trotters, as this fight had them" : "without Trotters, as this fight had none"}. ${enemy}`;
 }
 
-/** Before a fight: how the enemy and win chance are estimated. Rendered in Simple Mode too (collapsed). */
-function EstimateNotes({ factors: f, enemy, fights }: { factors: ReturnType<typeof enemyStrengthOf>["factors"]; enemy: number; fights: ReturnType<typeof fightOdds> | null }) {
+/** Before a fight: how the enemy and win chance are estimated. Rendered in Simple Mode too (collapsed). `fights` is null
+ * when nothing was simulated: a Reward node (always cleared) or a board with nobody deployed. */
+function EstimateNotes({ factors: f, enemy, fights, kind }: { factors: Factors; enemy: number; fights: ReturnType<typeof fightOdds> | null; kind: NodeKind }) {
   return (
     <div className="text-[11px] text-faint">
       <p data-testid="estimates-disclaimer">Simulator estimates. {UNCHECKED}</p>
       <details>
         <summary className="cursor-pointer text-muted">How these estimates work</summary>
         <ul className="mt-1 list-disc space-y-0.5 pl-4">
-          <li>Win chance: the share of {ODDS_TRIALS} simulated replays of this fight won{fights ? ` (${Math.round(fights.win * ODDS_TRIALS)} of ${ODDS_TRIALS})` : ""}. Each replay plays the next fight turn by turn in this simulator with different luck, and rolls any Trotter chance on its own, because the real roll stays hidden until the battle. The fight report replays it again knowing whether Trotters came.</li>
-          <li>Enemy {Math.round(enemy)}: what this simulator expects of a typical board at this node, scaled by enemy difficulty level {f.level}. The wiki&apos;s stat boosts for that level: ATK +{pct(f.boost.atk)} and SPD +{pct(f.boost.spd)} as listed; <span data-testid="hp-boost">HP +{pct(f.boost.hp)} on the wiki, +{pct(f.appliedHp)} applied (ASSUMED)</span>, because the wiki&apos;s boost is applied as (1 + boost)^{ENEMY_ASSUMED.hpExponent}: this simulator&apos;s economy does not grow strength the way the real game does. Enemy base ATK, SPD and the HP split between enemies are ASSUMED too.</li>
+          {kind === "Reward"
+            ? <li data-testid="win-basis">A Reward node is always cleared: its 100% is the node&apos;s rule, not a simulated estimate.</li>
+            : fights
+              ? <li data-testid="win-basis">Win chance: the share of {ODDS_TRIALS} simulated replays of this fight won ({Math.round(fights.win * ODDS_TRIALS)} of {ODDS_TRIALS}). Each replay plays the next fight turn by turn in this simulator with different luck, and rolls any Trotter chance on its own, because the real roll stays hidden until the battle. The fight report replays it again knowing whether Trotters came.</li>
+              : <li data-testid="win-basis">No win chance yet: nobody is deployed, so there is no fight to simulate. Deploy at least one character.</li>}
+          <li>Enemy {Math.round(enemy)}: what this simulator expects of a typical board at this node, scaled by enemy difficulty level {f.level}. Its stat boosts: {boostLabel(f, "atk")}; {boostLabel(f, "spd")}; <span data-testid="hp-boost">{hpPair(f)}</span>. The HP boost is applied as (1 + boost)^{ENEMY_ASSUMED.hpExponent}, because this simulator&apos;s economy does not grow strength the way the real game does. Enemy base ATK, SPD and the HP split between enemies are ASSUMED too.</li>
           <li>{UNCHECKED} Treat every number here as this simulator&apos;s guess.</li>
         </ul>
       </details>
@@ -403,7 +426,8 @@ export function RunSim({ pack }: { pack: CwPack }) {
 
   const tp = useMemo(() => (run ? teamPower(run, pack) : null), [run, pack]);
   // The win chance is the share of simulated fights won (the engine replays this fight with different luck).
-  const fights = useMemo(() => (run && tp && run.phase === "prep" && nodeKind(run) !== "Reward" ? fightOdds(run, pack, ODDS_TRIALS, tp) : null), [run, pack, tp]);
+  // Null when nothing is simulated: a Reward node, or nobody deployed (fightOdds would return without playing a trial).
+  const fights = useMemo(() => (run && tp && run.phase === "prep" && nodeKind(run) !== "Reward" && deployed(run).length > 0 ? fightOdds(run, pack, ODDS_TRIALS, tp) : null), [run, pack, tp]);
   const tsrLevel = useMemo(() => (run ? placedBondStates(run, pack).find((b) => b.bond.name === TSR_BOND)?.count ?? 0 : 0), [run, pack]);
   const collection = useCollection(run);
   const simple = useSimple();
@@ -633,17 +657,17 @@ export function RunSim({ pack }: { pack: CwPack }) {
             {prep && (
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                 <span>Next: <b className="text-text">{NODE_LABEL[kind]}</b>{run.nodeOpponent ? ` vs ${run.nodeOpponent}` : ""}{kind !== "Reward" && av ? ` · countdown ${av} Action Value (${cycleText(av)})` : ""}{run.encounter ? ` (${run.encounter})` : ""}</span>
-                {tp && <span>Strength <b className="text-text">{Math.round(tp.power)}</b>{tp.bonus > 0 && <span className="text-cyan"> (+{Math.round(tp.bonus * 100)}% bonds)</span>} vs enemy <b className="text-text">{Math.round(enemy)}</b> · win chance ≈ <b className={chance >= 0.6 ? "text-ok" : chance >= 0.4 ? "text-amber-300" : "text-bad"}>{Math.round(chance * 100)}%</b>{fights ? <span className="text-faint"> of {ODDS_TRIALS} simulated fights</span> : null}</span>}
+                {tp && <span>Strength <b className="text-text">{Math.round(tp.power)}</b>{tp.bonus > 0 && <span className="text-cyan"> (+{Math.round(tp.bonus * 100)}% bonds)</span>} vs enemy <b className="text-text">{Math.round(enemy)}</b> · {kind === "Reward" ? <>Reward node: always cleared</> : fights ? <>win chance ≈ <b className={chance >= 0.6 ? "text-ok" : chance >= 0.4 ? "text-amber-300" : "text-bad"}>{Math.round(chance * 100)}%</b><span className="text-faint"> of {ODDS_TRIALS} simulated fights</span></> : <span className="text-amber-200">no win chance: deploy at least one character</span>}</span>}
               </div>
             )}
-            {opposition && tp && kind !== "Reward" && (() => {
+            {opposition && tp && (() => {
               const f = opposition.factors;
               const idle = tp.idle.length;
               return (<>
-                <Verbose>
-                  <p data-testid="enemy-line" className="text-[11px] text-faint">Enemy difficulty level {f.level} ({f.rank}{f.fromStrategies ? `, +${f.fromStrategies} from Strategies` : ""}): ATK +{Math.round(f.boost.atk)}% · HP +{Math.round(f.boost.hp)}% on the wiki, +{Math.round(f.appliedHp)}% applied (ASSUMED) · SPD +{Math.round(f.boost.spd)}%{weakened > 0 ? <span className="text-emerald-300"> · Weakened by the Cracking Chip: enemy Max HP, DMG and SPD −{Math.round(weakened * 100)}%</span> : null}{fights ? ` · in ${ODDS_TRIALS} simulated fights, each rolling any Trotter chance itself: ${Math.round(fights.win * 100)}% won, ${Math.round(fights.cleared * 100)}% cleared on average, ${fights.falls.toFixed(1)} knock-downs` : ""}{idle ? <span className="text-rose-300"> · {idle} idle (wrong position, no strength there)</span> : null}</p>
-                </Verbose>
-                <EstimateNotes factors={f} enemy={enemy} fights={fights} />
+                {kind !== "Reward" && <Verbose>
+                  <p data-testid="enemy-line" className="text-[11px] text-faint">Enemy difficulty level {f.level} ({f.rank}{f.fromStrategies ? `, +${f.fromStrategies} from Strategies` : ""}): {boostLabel(f, "atk")} · {hpPair(f)} · {boostLabel(f, "spd")}{weakened > 0 ? <span className="text-emerald-300"> · Weakened by the Cracking Chip: enemy Max HP, DMG and SPD −{Math.round(weakened * 100)}%</span> : null}{fights ? ` · in ${ODDS_TRIALS} simulated fights, each rolling any Trotter chance itself: ${Math.round(fights.win * 100)}% won, ${Math.round(fights.cleared * 100)}% cleared on average, ${fights.falls.toFixed(1)} knock-downs` : ""}{idle ? <span className="text-rose-300"> · {idle} idle (wrong position, no strength there)</span> : null}</p>
+                </Verbose>}
+                <EstimateNotes factors={f} enemy={enemy} fights={fights} kind={kind} />
               </>);
             })()}
             {prep && (() => {
@@ -681,7 +705,9 @@ export function RunSim({ pack }: { pack: CwPack }) {
                 ) : (
                   <>
                     <p className="text-muted">Next fight ({NODE_LABEL[advice.report.next]}): <b className="text-text">{Math.round(advice.report.now.win * 100)}%</b> win chance{advice.report.now.fight && advice.report.now.win < 1 ? `, ${Math.round(advice.report.now.cleared * 100)}% of the enemy cleared on average` : ""}. Each option below was tried on a copy of your board and the fight replayed with the same luck.</p>
-                    {advice.report.now.fight && <p data-testid="advisor-trials" className="mt-0.5 text-[11px] text-faint">The advisor&apos;s own {advice.report.trials} simulated replays, the same luck for every option, so its win chance can differ from the {ODDS_TRIALS}-fight one above.</p>}
+                    {advice.report.now.fight && <p data-testid="advisor-trials" className="mt-0.5 text-[11px] text-faint">{advice.report.node !== run.node
+                      ? `This is a ${NODE_LABEL[kind]} node, so the advisor looks ahead to the next fight, the ${NODE_LABEL[advice.report.next]} node P${run.plane + 1}-${advice.report.node + 1}: its own ${advice.report.trials} simulated replays of that fight, the same luck for every option. The strip above is about this node.`
+                      : `The advisor's own ${advice.report.trials} simulated replays, the same luck for every option, so its win chance can differ from the ${ODDS_TRIALS}-fight one above.`} {UNCHECKED}</p>}
                     {advice.report.list.length ? (
                       <ul className="mt-1.5 space-y-1">
                         {advice.report.list.map((a) => (

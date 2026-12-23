@@ -42,8 +42,9 @@ export const adviceEffect = (a: Advice) => (a.winGain >= 0.01 ? `+${Math.round(a
  * win chance for the board as it is can differ from the preparation strip's (ODDS_TRIALS replays, `…:odds:…` seeds).
  */
 export const ADVISOR_TRIALS = 24;
-/** `trials`: the replays behind `now` and every option. */
-export interface AdviceReport { now: Outlook; next: NodeKind; list: Advice[]; tips: string[]; trials: number }
+/** `trials`: the replays behind `now` and every option. `node`: the node (on this plane) whose fight they replay, which is
+ * a later node than the board's when the board stands at a Reward node (fightAhead). */
+export interface AdviceReport { now: Outlook; next: NodeKind; node: number; list: Advice[]; tips: string[]; trials: number }
 
 /** The node whose fight the advice is about: this one, or the next fight when this node has none. */
 function fightAhead(s: RunState): { state: RunState; kind: NodeKind } {
@@ -112,7 +113,7 @@ export function advise(s: RunState, pack: CwPack, n = ADVISOR_TRIALS): AdviceRep
   // One suggestion per purpose, best first; nothing that makes the fight worse.
   const best = new Map<string, Advice>();
   for (const a of list.filter((x) => x.gain > 0.4).sort((x, y) => y.gain - x.gain)) { const key = a.id.startsWith("equip-") ? `equip-${a.id.split("-")[1]}` : a.id; if (!best.has(key)) best.set(key, a); }
-  return { now, next: ahead.kind, list: [...best.values()].slice(0, 6), tips: tips(s), trials: n };
+  return { now, next: ahead.kind, node: ahead.state.node, list: [...best.values()].slice(0, 6), tips: tips(s), trials: n };
 }
 
 /** Plain reminders that need no simulation. */

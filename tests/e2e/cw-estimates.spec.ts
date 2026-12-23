@@ -130,7 +130,7 @@ async function useAdvisor(page: Page) {
   await tools.getByRole("button", { name: "Ask the advisor" }).click();
   const advisor = page.getByRole("region", { name: "Advisor" });
   await expect(advisor).toContainText(/Next fight \(.+\): \d+% win chance/);
-  await expect(advisor.getByTestId("advisor-trials")).toHaveText(`The advisor's own 24 simulated replays, the same luck for every option, so its win chance can differ from the ${TRIALS}-fight one above.`);
+  await expect(advisor.getByTestId("advisor-trials")).toHaveText(`The advisor's own 24 simulated replays, the same luck for every option, so its win chance can differ from the ${TRIALS}-fight one above. ${UNCHECKED}`);
   const doIt = advisor.getByRole("button", { name: "Do it" });
   // The hard board on this seed always has suggestions (the strong board has none: it wins every replay).
   const options = await doIt.count();

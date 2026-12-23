@@ -1,4 +1,5 @@
 import type { EnemyIn, FighterIn, Profile, simulateFight } from "../engine";
+import { GENERIC_ENERGY } from "./energy";
 import { measuredSummon } from "./summons";
 
 /** ASSUMED capacity. Room for about 100 characters in both positions at four stars plus
@@ -13,6 +14,14 @@ interface Reference {
   energy?: number;
 }
 
+type Board = Required<Reference> & { limit: number };
+interface Estimate {
+  /** Expected Ultimates per reference countdown. */
+  casts: number;
+  /** Damage relative to a plain attacker over the same countdown. */
+  factor: number;
+}
+
 /** ASSUMED 2.0.1 reference. Measure a kit against three plain attackers at the same SPD.
  * Unit hits and oversized HP keep the comparison running through the countdown. The boss
  * flag selects the enemy shape only. Ultimate Instant stays off in both shapes.
@@ -21,7 +30,7 @@ interface Reference {
  * the subject's part is what the character and those summons deal (the fight fields the summons from the profile,
  * after the four allies). A summon on the ASSUMED helper share, and one that deals a healing tally, is not part of
  * the measured kit: neither is sized from the kit's Strength-based hit, so it is left out of the reference fight. */
-function measure(play: typeof simulateFight, whole: Profile, ref: Required<Reference> & { limit: number }): number {
+export function referenceSample(play: typeof simulateFight, whole: Profile, ref: Board): Estimate {
   const { limit, spd, boss, enemySpd, energy } = ref;
   const kept = whole.summons?.filter(measuredSummon);
   // A kit is sized without its team effects (fight/teamEffects.ts; `profileFactor` takes them out before it gets here):
@@ -45,15 +54,50 @@ function measure(play: typeof simulateFight, whole: Profile, ref: Required<Refer
   const plain = (out.dealt[1] + out.dealt[2] + out.dealt[3]) / 3;
   // Everything after the four allies is a summon of the subject (the plain attackers have none).
   const subject = out.dealt[0] + out.dealt.slice(4).reduce((n, x) => n + x, 0);
-  return plain > 0 ? Math.max(0.25, subject / plain) : 1;
+  return { casts: out.ultimates, factor: plain > 0 ? Math.max(0.25, subject / plain) : 1 };
 }
 
-export function createKitSizeCache(play: typeof simulateFight) {
+/** ASSUMED. Price a fractional Ultimate at the difference between two actual kit outputs.
+ * Between neighbouring opening budgets L and H, the expected casts per countdown are
+ * casts(L) + (casts(H) - casts(L)) * (energy - L) / (H - L). Apply the same weights to
+ * the whole output, including any summon or Counter the extra cast sets off. This also
+ * works when the number is unchanged but the cast came earlier. The engine supplies
+ * both samples, so listed gains, including zero, the cap and the pre-action check apply.
+ *
+ * One incoming hit is the smallest generic Energy increment. Use it as the interval,
+ * retaining exact zero bonus. For turn order interpolate both speeds over ten SPD
+ * points (a tenth of base speed, the gap between normal and Elite enemies). Otherwise
+ * a tiny speed change can put that hit on the other side of the Ultimate check.
+ * Only the estimate is fractional. No played fighter receives the sampled stats. */
+const SPD_STEP = 10;
+function interpolate(x: number, step: number, sample: (at: number) => Estimate): Estimate {
+  const lower = Math.floor(x / step) * step;
+  const a = sample(lower);
+  if (x === lower) return a;
+  const b = sample(lower + step);
+  const weight = (x - lower) / step;
+  return {
+    casts: a.casts + (b.casts - a.casts) * weight,
+    factor: a.factor + (b.factor - a.factor) * weight,
+  };
+}
+
+export function estimateKit(play: typeof simulateFight, profile: Profile, ref: Board): Estimate {
+  // Ally SPD is a bonus fraction, enemy SPD is in points.
+  return interpolate(ref.spd * 100, SPD_STEP, (bonus) =>
+    interpolate(ref.enemySpd, SPD_STEP, (enemySpd) => {
+      const sample = (energy: number) => referenceSample(play, profile, { ...ref, spd: bonus / 100, enemySpd, energy });
+      return profile.ult ? interpolate(ref.energy, GENERIC_ENERGY.perHitTaken.value, sample) : sample(ref.energy);
+    }));
+}
+
+// Use the same exclusions, normalization and FIFO when comparing estimators.
+export function createKitSizeCache(play: typeof simulateFight, estimate = estimateKit) {
   const factors = new Map<string, number>();
 
   function profileFactor(whole: Profile | undefined, ctx: Reference): number {
     if (!whole) return 1;
-    // Sized without its team effects (see `measure`): a profile that holds nothing else is a plain attacker.
+    // Sized without its team effects: a profile that holds nothing else is a plain attacker.
     const profile: Profile = { ...whole };
     delete profile.effects;
     // A record of the squad's damage (fight/damageAbilities.ts) is not sized from the kit's own hit: measured with it,
@@ -61,7 +105,7 @@ export function createKitSizeCache(play: typeof simulateFight) {
     delete profile.record;
     if (!Object.keys(profile).length) return 1;
     // ASSUMED existing defaults for a missing countdown, enemy SPD and extra Energy.
-    // Even a fractional change can cross a turn or Ultimate boundary. Key exactly what we play.
+    // Cache the weighted result under the exact request, never under a neighbouring sample.
     const ref = {
       limit: ctx.limit ?? 200, spd: ctx.spd, boss: ctx.boss,
       enemySpd: ctx.enemySpd ?? 100, energy: ctx.energy ?? 0,
@@ -69,7 +113,7 @@ export function createKitSizeCache(play: typeof simulateFight) {
     const key = JSON.stringify([profile, ref]);
     const hit = factors.get(key);
     if (hit !== undefined) return hit;
-    const factor = measure(play, profile, ref);
+    const { factor } = estimate(play, profile, ref);
     // Deterministic FIFO. Reads leave the insertion order alone.
     if (factors.size === KIT_SIZE_CAPACITY) factors.delete(factors.keys().next().value!);
     factors.set(key, factor);

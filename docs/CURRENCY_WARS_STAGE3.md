@@ -624,12 +624,25 @@ of its own.
     because the real roll stays hidden until the battle. The fight report replays it again knowing whether Trotters
     came;
   - **the enemy**: what this simulator expects of a typical board at this node, scaled by the enemy difficulty level.
-    The wiki's ATK and SPD boosts are applied as listed. The HP boost is shown twice, side by side: "HP +66% on the
-    wiki, +20% applied (ASSUMED)", because it is applied as (1 + boost)^`ENEMY_ASSUMED.hpExponent` (0.36). Enemy base
-    ATK, SPD and the HP split are named as ASSUMED too;
+    Each stat boost says where it comes from (`boostOrigin` in enemies.ts, returned by `enemyFactors` as `origin`):
+    - "on the wiki" only when the wiki has a row for this level and plane and the fight uses it unchanged;
+    - "the wiki lists +657%; corrected by the simulator, ASSUMED" when `enemyBoost` replaced the row's value (its ATK
+      typo rule, or a row that dips below the level before it: 4.7's A6-7 and A6-8 on Planes 2 and 3);
+    - "between the wiki's levels L and H", "past the wiki's last level L, extended", "the wiki's first level" or "no
+      wiki table in this data", each ASSUMED, when there is no row to show.
+
+    The HP boost is followed by what the fight applies: "HP +66% on the wiki, +20% applied (ASSUMED)", because it is
+    applied as (1 + boost)^`ENEMY_ASSUMED.hpExponent` (0.36). Enemy base ATK, SPD and the HP split are named as
+    ASSUMED too;
   - the disclaimer again.
-- **The enemy line** (hidden in Simple Mode, as before) shows the same HP pair, and "in 40 simulated fights, each
-  rolling any Trotter chance itself: Z% won, …% cleared on average, … knock-downs".
+- **The enemy line** (hidden in Simple Mode, as before) shows the same three labelled boosts, and "in 40 simulated
+  fights, each rolling any Trotter chance itself: Z% won, …% cleared on average, … knock-downs".
+- **When nothing is simulated** the page says so instead of showing replay numbers:
+  - with nobody deployed, `fightOdds` returns without playing a trial and `battle()` refuses to start. The strip says
+    "no win chance: deploy at least one character", the explanation says there is no fight to simulate, and the enemy
+    line gives no replay figures. Before the review fix it showed "0% of 40 simulated fights" and "100% cleared";
+  - on a Reward node the strip says "Reward node: always cleared", and the explanation says that 100% is the node's
+    rule, not an estimate. The disclaimer and the explanation are shown on Reward nodes too (before, they were not).
 - **The fight report** keeps "Estimated strength · vs · estimated win chance" and adds one line. For a 3.0.0 report
   (`estimates: true`): the result is the one fight that was played; the win chance is the share of 40 simulated
   replays won, all with Trotters (or all without), as this fight had them (or had none). The enemy is "the same as
@@ -639,7 +652,10 @@ of its own.
   its win chance can differ from the 40-fight one above." On the browser test's hard board the strip said 3% and
   the advisor 0%; on a 1-star Boss board 43% and 29%. Before, the page gave two different win chances with no word
   on why. `advisor.ts` now names the count `ADVISOR_TRIALS` (24, unchanged) and reports it as
-  `AdviceReport.trials`. No advice changed.
+  `AdviceReport.trials`, and the node it replays as `AdviceReport.node`. No advice changed. On a Reward node the
+  advisor replays the next fight (`fightAhead`), so the panel says so instead: "This is a Reward node, so the advisor
+  looks ahead to the next fight, the Strategy + Combat node P2-3: its own 24 simulated replays of that fight…". The
+  panel's line ends with the disclaimer.
 - **"How this simulator works"** says the same about the win chance and the HP exponent, and ends with the
   disclaimer.
 
@@ -655,6 +671,13 @@ The layout and styles are the page's own: the same text sizes and colours as the
   - the strip's strength, enemy and chance, and the explanation's enemy, level and "N of 40", equal
     `teamPower`, `enemyStrengthOf` and `fightOdds`;
   - in Simple Mode the enemy line is gone, while the disclaimer, the HP pair and the explanation are there;
+  - a corrected row (an invented A3-2 row below A3-1) is labelled with the wiki's own number and "corrected by the
+    simulator, ASSUMED", never "on the wiki", and keeps its applied HP. In-between and extended levels, and a data
+    pack without the table, are labelled ASSUMED;
+  - with nobody deployed, no simulated fights are claimed;
+  - on a Reward node followed by Supply and Strategy (the layout of `cw-stage3-odds.test.ts`), the strip says the
+    node is always cleared and the disclaimer is there in Simple Mode. The advisor names the Strategy node it looks
+    ahead to (`advise().node` 2) and does not compare itself with a 40-fight estimate;
   - the advisor's rendered win chance and count equal `advise()`'s;
   - **the page's enemy and the report agree** on seed `odds2` (no Trotters: equal) and `odds0` (Trotters: × 0.6). The
     report's chance equals `fightOdds(…, knownTrotter)`, and its line names the condition and the page's enemy;
@@ -733,9 +756,12 @@ These run at CPU throttling 1× (this computer) and 4× (Chromium's emulation of
 No `estimates.worker.ts` was added. My yardsticks are the usual web ones, not a project rule: a task over 50 ms
 counts as a Long Task, and a response within 200 ms counts as good. The measurements against them:
 
-- **The win chance**, recomputed on every board change, never made a Long Task at 1×. At 4× its longest task was
-  124 ms, and every change finished within 201 ms. It is the call that runs often, and it stays inside both
-  yardsticks.
+- **The win chance**, recomputed on every board change, never made a Long Task at 1×. At 4× it does not stay
+  inside the yardsticks: its longest task was 124 ms (a Long Task; the median 64–101 ms) and the slowest change
+  finished in 201 ms, 1 ms over. The moved board and the new number are drawn together in the same render, so on
+  the emulated slow device a move shows up about a fifth of a second late. That is noticeable but short. Moving
+  the win chance to a worker would show the board sooner and the number later, at the cost below; at these sizes
+  I judged that not worth it.
 - **The advisor** runs only when asked. At 1× it blocked for 57–106 ms per click. At 4× it blocked for 300–461 ms:
   over 200 ms, under half a second. Its answer appears when the block ends. Nothing is animating in between, and
   nothing else on the page needs the thread then.

@@ -2,12 +2,12 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { RunSim, UNCHECKED } from "../../components/currencywars/RunSim";
+import { boostLabel, hpPair, RunSim, UNCHECKED } from "../../components/currencywars/RunSim";
 import { SimpleProvider } from "../../components/currencywars/simple";
 import { kvGet, kvSet } from "../db";
 import { advise, ADVISOR_TRIALS } from "../currencywars/advisor";
 import { ESCAPADE_ASSUMED } from "../currencywars/escapade";
-import { enemyFactors, enemyStrengthOf, fightOdds, nodeKind, ODDS_TRIALS, teamPower, type RunState } from "../currencywars/run";
+import { enemyFactors, enemyStrengthOf, fightOdds, nodeKind, ODDS_TRIALS, RULES, teamPower, type RunState } from "../currencywars/run";
 import { loadSavedRun } from "../currencywars/savedRun";
 import type { CwPack } from "../currencywars/sim";
 import { P47 } from "./fixtures/cw/packs";
@@ -103,7 +103,82 @@ describe("the estimates the preparation page shows", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Ask the advisor" }));
     const region = await screen.findByRole("region", { name: "Advisor" });
     expect(region.textContent).toContain(`): ${Math.round(report.now.win * 100)}% win chance`);
-    expect(text("advisor-trials")).toBe(`The advisor's own ${ADVISOR_TRIALS} simulated replays, the same luck for every option, so its win chance can differ from the ${ODDS_TRIALS}-fight one above.`);
+    expect(report.node).toBe(s.node);
+    expect(text("advisor-trials")).toBe(`The advisor's own ${ADVISOR_TRIALS} simulated replays, the same luck for every option, so its win chance can differ from the ${ODDS_TRIALS}-fight one above. ${UNCHECKED}`);
+  });
+
+  it("tells the wiki's row from the simulator's correction of it, and keeps the applied HP", async () => {
+    // Review of the page task: a row below the level before it (4.7: A6-7 Plane 2 lists HP +657%) is replaced by
+    // enemyBoost, and the page called the replacement the wiki's. Here an invented row, A3-2, dips below A3-1.
+    const dip = { id: "A3-2", rank: "A3 Cobalt Silver", planes: [{ atk: 5, hp: 50, spd: 3 }, { atk: 6, hp: 60, spd: 3 }, { atk: 7, hp: 70, spd: 4 }], difficulty: 25, effects: [] };
+    const pack: CwPack = { ...SP, difficulty: [...(SP.difficulty ?? []), dip] };
+    const s = { ...board("odds2"), rank: "A3-2" };
+    const f = enemyFactors(s, pack);
+    const wiki = dip.planes[s.plane];
+    expect(f.origin.listed).toEqual(wiki);
+    expect(f.origin.source).toEqual({ atk: "corrected", hp: "corrected", spd: "corrected" });
+    expect(f.boost.hp).toBeGreaterThan(wiki.hp);
+    const pair = `HP +${Math.round(f.boost.hp)}% (the wiki lists +${wiki.hp}%; corrected by the simulator, ASSUMED), +${Math.round(f.appliedHp)}% applied (ASSUMED)`;
+    expect(hpPair(f)).toBe(pair);
+    await mount(s, pack);
+    await screen.findByTestId("enemy-line");
+    expect(text("hp-boost")).toBe(pair);
+    expect(text("enemy-line")).toContain(`ATK +${Math.round(f.boost.atk)}% (the wiki lists +${wiki.atk}%; corrected by the simulator, ASSUMED)`);
+    expect(text("enemy-line")).not.toContain(`HP +${Math.round(f.boost.hp)}% on the wiki`);
+  });
+
+  it("names extended, in-between and missing boosts as ASSUMED, never as the wiki's", async () => {
+    const s = board("odds2");
+    // Strategies add levels the table has no row for.
+    const between = enemyFactors({ ...s, extraDifficulty: 2 }, SP);
+    expect(between.origin.source.hp).toBe("between");
+    expect(boostLabel(between, "hp")).toMatch(/^HP \+\d+% \(between the wiki's levels \d+ and \d+, ASSUMED\)$/);
+    const beyond = enemyFactors({ ...s, extraDifficulty: 500 }, SP);
+    expect(beyond.origin.source.atk).toBe("beyond");
+    expect(boostLabel(beyond, "atk")).toMatch(/^ATK \+\d+% \(past the wiki's last level \d+, extended, ASSUMED\)$/);
+    // An older data pack without the table.
+    const bare: CwPack = { ...SP, difficulty: undefined };
+    const none = enemyFactors(s, bare);
+    expect(none.origin.source).toEqual({ atk: "none", hp: "none", spd: "none" });
+    await mount(s, bare);
+    await screen.findByTestId("enemy-line");
+    expect(text("hp-boost")).toBe(`HP +${Math.round(none.boost.hp)}% (no wiki table in this data, ASSUMED), +${Math.round(none.appliedHp)}% applied (ASSUMED)`);
+    expect(text("enemy-line")).not.toContain("on the wiki");
+  });
+
+  it("claims no simulated fights while nobody is deployed", async () => {
+    // Review of the page task: with every character on the bench the strip said 40 simulated fights, 0% won, 100% cleared.
+    const s0 = board("odds2");
+    const all = [...s0.on, ...s0.off].filter(Boolean);
+    const s: RunState = { ...s0, on: s0.on.map(() => null), off: s0.off.map(() => null), bench: [...all, ...Array(9).fill(null)].slice(0, 9) };
+    expect(all.length).toBeGreaterThan(0);
+    await mount(s, SP, true);
+    await screen.findByTestId("estimates-disclaimer");
+    const line = screen.getByText(/vs enemy/).closest("span")!.textContent!;
+    expect(line).toContain("no win chance: deploy at least one character");
+    expect(line).not.toMatch(/simulated fights|win chance ≈/);
+    expect(text("win-basis")).toBe("No win chance yet: nobody is deployed, so there is no fight to simulate. Deploy at least one character.");
+    expect(screen.queryByText(/of 40\)/)).toBeNull();
+  });
+
+  it("on a Reward node before a Strategy node, says the advisor looks ahead and keeps the disclaimer", async () => {
+    // Review of the page task: the advisor forecast the Strategy fight and claimed to differ from a 40-fight estimate
+    // that a Reward node does not have; the disclaimer and the explanation were not shown on a Reward node.
+    const s0 = board("odds2");
+    const s: RunState = { ...s0, node: 0, layout: RULES.planes.map((p, i) => (i === s0.plane ? ["Reward", "Supply", "Strategy", "Combat", "Boss"] : [...p])) };
+    expect(nodeKind(s)).toBe("Reward");
+    const report = advise(s, SP);
+    expect([report.next, report.node, report.now.fight]).toEqual(["Strategy", 2, true]);
+    await mount(s, SP, true);
+    await screen.findByTestId("estimates-disclaimer");
+    expect(text("estimates-disclaimer")).toBe(`Simulator estimates. ${UNCHECKED}`);
+    expect(screen.getByText(/vs enemy/).closest("span")!.textContent).toContain("Reward node: always cleared");
+    expect(text("win-basis")).toBe("A Reward node is always cleared: its 100% is the node's rule, not a simulated estimate.");
+    fireEvent.click(screen.getByRole("button", { name: "Ask the advisor" }));
+    const region = await screen.findByRole("region", { name: "Advisor" });
+    expect(region.textContent).toContain(`(Strategy + Combat): ${Math.round(report.now.win * 100)}% win chance`);
+    expect(text("advisor-trials")).toBe(`This is a Reward node, so the advisor looks ahead to the next fight, the Strategy + Combat node P${s.plane + 1}-3: its own ${ADVISOR_TRIALS} simulated replays of that fight, the same luck for every option. The strip above is about this node. ${UNCHECKED}`);
+    expect(text("advisor-trials")).not.toContain(`${ODDS_TRIALS}-fight`);
   });
 
   it("states plainly that the simulator has not been checked against real fights", () => {
