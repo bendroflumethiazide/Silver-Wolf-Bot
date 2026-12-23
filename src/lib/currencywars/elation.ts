@@ -159,6 +159,25 @@ export const ELATION_KITS: Record<string, ElationKit> = {
   Sparkle: { pid: 0, canElationSkill: false, punchOnce: [10, 20, 30, 40] },
 };
 
+// The table adds one hit whenever the owner holds Certified Banger. Check the trigger and every clause, since
+// a chance or a further condition can be separated from the hit by "and". An ordinary hit may have its own %.
+function bangerHitPercent(text: string, clause: string, stars: number) {
+  const held = /^When in possession of "Certified Banger(?:,"|",) /i;
+  if (!held.test(text)) return undefined;
+  const hit = /^(?:additionally )?deals ((?:\d+(?:\.\d+)?%\/)*\d+(?:\.\d+)?%) (?:[a-z]+ )?(?:Elation )?DMG(?: to the (?:target|attacked enemy targets))?\.?$/i;
+  let amount: string | undefined;
+  for (const part of clausesOf(text)) {
+    const match = hit.exec(part.replace(held, ""));
+    if (!match) return undefined;
+    if (/\bElation DMG\b/i.test(part)) {
+      if (part !== clause || amount !== undefined) return undefined;
+      amount = match[1];
+    }
+  }
+  const selected = amount?.split("/")[stars - 1];
+  return selected === undefined ? undefined : Number.parseFloat(selected);
+}
+
 /**
  * What the engine demonstrably plays of one clause of a sentence, for a character of the table above. A claim needs
  * the triggering action and the selected value to be the ones the engine uses: `ultPunch` is in the table and
@@ -168,7 +187,7 @@ export const ELATION_KITS: Record<string, ElationKit> = {
 export function elationTableClaim(owner: string, types: string, text: string, clause: string, stars: number): { claimId: string; reason: string } | undefined {
   const kit = ELATION_KITS[owner];
   if (!kit) return undefined;
-  const points = clause.match(/(\d+(?:\/\d+)*) Punchline/i)?.[1].split("/")[stars - 1];
+  const points = clause.match(/([\d.]+(?:\/[\d.]+)*) Punchline\b/i)?.[1].split("/")[stars - 1];
   if (points && /Basic ATK/i.test(text) && Number(points) === kit.punchOnAction?.[stars - 1])
     return { claimId: "punch-action", reason: "The listed Punchline gain runs after the turn move, even when the attack type is unspecified." };
   if (points && /Ultimate/i.test(types) && /extra turn/i.test(clause) && Number(points) === kit.ultAhaTurn?.[stars - 1])
@@ -176,22 +195,16 @@ export function elationTableClaim(owner: string, types: string, text: string, cl
   if (points && /Ultimate/i.test(types) && Number(points) === kit.punchOnce?.[stars - 1])
     return { claimId: "punch-once", reason: "The first Ultimate gives Punchline once. The field condition is not checked." };
   // The fight plays the table's numbers, so a clause is claimed only while the page lists the same number for the star.
-  const listed = (pattern: RegExp) => { const found = clause.match(pattern)?.[1].split("/")[stars - 1]; return found === undefined ? undefined : Number.parseFloat(found); };
   const allyPunch = kit.punchPerAllyAttack && Number(points) === starOf(kit.punchPerAllyAttack, stars);
-  const allyBanger = kit.bangerPerAllyAttack && listed(/([\d.]+(?:\/[\d.]+)*) (?:points? )?of "Certified Banger/i) === starOf(kit.bangerPerAllyAttack, stars);
+  const banger = clause.match(/([\d.]+(?:\/[\d.]+)*) (?:points? )?of "Certified Banger\b/i)?.[1].split("/")[stars - 1];
+  const allyBanger = kit.bangerPerAllyAttack && Number(banger) === starOf(kit.bangerPerAllyAttack, stars);
   // A clause that lists both resources is claimed only when both numbers are the table's.
-  const punchIn = /Punchline/.test(clause), bangerIn = /Certified Banger/.test(clause);
+  const punchIn = /Punchline/i.test(clause), bangerIn = /Certified Banger/i.test(clause);
   if (/ally squad uses an attack/i.test(text) && (punchIn || bangerIn) && (!punchIn || allyPunch) && (!bangerIn || allyBanger))
     return { claimId: "elation-ally", reason: "Only qualifying ally attack notifications grant the resource." };
   if (kit.bangerOnAction && /Basic ATK/i.test(types) && clause.includes("Gains " + kit.bangerOnAction + " points of \"Certified Banger"))
     return { claimId: "banger-action", reason: "Granted on the owner's turn move with a cap. Other grant conditions remain separate." };
-  // The number compared is the damage amount itself ("deals N% <Type> Elation DMG"), not the first percentage of the
-  // clause: a chance of the table's size is no claim. A sentence with a chance or a further condition is not what the
-  // fight plays (it adds the hit whenever Certified Banger is held), so it is not claimed either. The whole sentence is
-  // looked at: the record splits "has a 50% chance and deals…" into two clauses, and the second alone reads clean.
-  const bangerDealt = listed(/\bdeals ((?:[\d.]+%\/)*[\d.]+%) (?:[A-Z][a-z]+ )?Elation DMG\b/);
-  const conditional = /\bchance\b|\bif\b|\bwhile\b|\bafter\b|\bevery\b|\bonce\b|\bup to\b|\bHP\b/i.test(text.replace(/^When in possession of "Certified Banger,?",?/i, ""));
-  if (kit.bangerHit && /Certified Banger/.test(text) && /Basic ATK/i.test(types) && !conditional && bangerDealt === starOf(kit.bangerHit, stars))
+  if (kit.bangerHit && /Basic ATK/i.test(types) && bangerHitPercent(text, clause, stars) === starOf(kit.bangerHit, stars))
     return { claimId: "banger-hit", reason: "Only the weakest enemy receives the extra hit." };
   if (/Elation Skill/.test(types) && kit.canElationSkill) {
     const pct = clause.match(/Elation DMG equal to ([\d./%]+)%/i)?.[1].split("/")[stars - 1];
