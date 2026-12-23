@@ -79,7 +79,8 @@ describe("battle engine: the fight decides the result", () => {
     const pad = <T,>(list: T[], n: number): (T | null)[] => [...list, ...Array<null>(n).fill(null)].slice(0, n);
     const rule = (name: string) => ({ name, effect: "", rarity: "Silver" as const, planes: [1, 2, 3] });
     const s: RunState = {
-      ...SCENARIOS.find((x) => x.name === "main-combat-p1")!.state(), seed: "settle:0", rank: "A3-1", plane: 0, node: 8, hp: 50, gold: 50, affixes: ["Boss Enhancement"],
+      // Stage 3 kit sizing: settle:0 now loses. The next one-fall win preserves both exact payments.
+      ...SCENARIOS.find((x) => x.name === "main-combat-p1")!.state(), seed: "settle:2", rank: "A3-1", plane: 0, node: 8, hp: 50, gold: 50, affixes: ["Boss Enhancement"],
       on: pad([unit(1, "Welt", 1)], 4), off: pad([unit(2, "Natasha", 3), unit(3, "Luocha", 3)], 6), strategies: [rule("Surplus Value"), rule("Cost Control")],
     };
     const after = battle(s, SP);

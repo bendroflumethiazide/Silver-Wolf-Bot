@@ -4,13 +4,14 @@
  * VERIFIED where listed on the HSR Wiki: card Energy costs ("energy" in the infobox). The
  * engine fills Energy as they act and casts it when full. What the kit does (hits all enemies, DoT, Follow-Up ATK,
  * Counter, stacks, Toughness, heals, shields, Energy, action advance, HP cost, Execute) is read from the ability
- * text in kits.ts. How strong each piece is uses KIT_ACTIONS (assumed) and is then normalised by
- * engine.profileFactor, so the character's total DMG stays their wiki Strength.
+ * text in kits.ts. The ASSUMED kit size converts Strength into a hit size using
+ * engine.profileFactor. The actual fight can deal more or less than the reference.
  */
 import { abilityCard, groupFor } from "./abilities";
 import { elationPageOf } from "./elation";
 import { elationAttackEnergy } from "./fight/elationAbilities";
 import { ENERGY_ASSUMED, energyCostOf } from "./fight/energy";
+import { ENEMY_ASSUMED } from "./enemies";
 import { summonDefs } from "./fight/summons";
 import { describeTeamEffect } from "./fight/teamEffects";
 import { namesOthers } from "./fight/targets";
@@ -134,8 +135,16 @@ export const shapeDropped = (p: Profile, shape: KitShape): string =>
   : shape === "dot" ? "the DoT the page gives numbers for is the one played"
   : "the finished profile does not have it";
 
-/** The reference fight every kit is measured in: one boss, the whole 300 Action Value, no SPD bonus. */
-const REF = { limit: 300, spd: 0, boss: true } as const;
+/** ASSUMED shared single-target comparison. Planes 2 and 3 give a Boss 150 AV
+ * (the former 300 was doubled). Keep the same clock and speed for every page
+ * so the pack medians do not depend on the current node, affixes or purchases.
+ * Midway between normal and Boss speed, the estimate samples both turn
+ * orders at base SPD. An exact tie always lets the caster go first and
+ * misses every Ultimate that needs a hit before the only action. */
+const REF = {
+  limit: 150, spd: 0, boss: true,
+  enemySpd: (ENEMY_ASSUMED.spd.normal + ENEMY_ASSUMED.spd.boss) / 2,
+} as const;
 const kitPower = (pack: PackLike, info: CwCharInfo, name: string, stars: number, place: "on" | "off", cost?: number) => profileFactor(profileOf(info, name, stars, place, cost, typicalMoves(pack)), REF);
 
 interface Typical { one: number; growth: Map<string, number[]> }
