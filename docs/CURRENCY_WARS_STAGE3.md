@@ -228,3 +228,81 @@ section was written. Without an answer:
 
 - the Energy task picks its values from the listed Ultimate costs and the countdowns, and labels them ASSUMED;
 - the Express cap stays as it is.
+
+## Page timings, before
+
+### What is timed
+
+The page has two heavy calls on its own thread (`RunSim.tsx`):
+
+- On every change of the board in preparation it computes `teamPower`, then the win chance:
+  `fightOdds(run, pack, ODDS_RUNS = 40, tp)`.
+- "Ask the advisor" calls `advise(run, pack)`, which replays the fight 24 times for every option it considers.
+
+`src/lib/__tests__/cw-stage3-timing.test.ts` times exactly these calls. The odds time includes `teamPower`, as the page
+computes both on the same change. Timing is used only in the test, never in the simulation.
+
+The board is `timingBoard()`, the same every time:
+
+- on `STAGE2_PACK`;
+- the first four characters by name that can stand On-Field, and the first six of the rest that can stand Off-Field;
+- all 2-star;
+- each wears one basic item, and the On-Field four also wear an advanced one;
+- two basic items in the bag;
+- level 10, 20 gold.
+
+Two boards are timed:
+
+- the usual one: A0-1, the first Combat node of Plane 2;
+- a harder node: A8-1, the Plane 3 Boss.
+
+Each call is timed two ways:
+
+- **cold**: the kit-size cache emptied (`resetKitSizeCache`) and a fresh copy of the pack, so the caches keyed by the
+  pack's objects (moves, kits, Elation pages) start empty too;
+- **warm**: the same call again on the same board and pack.
+
+The always-on part of the test checks that the board is reproducible, has 4 + 6 equipped characters at the right
+node, and that cold and warm give the same odds and advice. The timing itself runs only with `CW_TIMING=1`:
+
+```sh
+CW_TIMING=1 CW_TIMING_REPEATS=7 CW_TIMING_OUT=.cw-data/timing-before.json node --import data:text/javascript,globalThis.__dirname=process.cwd() node_modules/vitest/vitest.mjs run --configLoader runner src/lib/__tests__/cw-stage3-timing.test.ts
+```
+
+### Results on the code at `4eb808d`
+
+`git diff 4eb808d -- src/lib/currencywars src/components src/app` was empty when these ran. Node v26.13.1 under
+Vitest, on this computer. 7 repeats per cell, run twice; the cells give the median / the maximum in milliseconds.
+
+| Board | Call | First pass | Second pass |
+| --- | --- | --- | --- |
+| A0-1, Plane 2, Combat | odds, cold | 20.0 / 28.8 | 40.5 / 106.6 |
+| A0-1, Plane 2, Combat | odds, warm | 9.0 / 11.2 | 15.3 / 28.9 |
+| A0-1, Plane 2, Combat | advisor, cold | 96.3 / 111.5 | 184.8 / 276.4 |
+| A0-1, Plane 2, Combat | advisor, warm | 77.8 / 87.0 | 135.2 / 263.6 |
+| A8-1, Plane 3, Boss | odds, cold | 20.2 / 31.0 | 26.6 / 42.8 |
+| A8-1, Plane 3, Boss | odds, warm | 11.1 / 16.3 | 15.6 / 22.3 |
+| A8-1, Plane 3, Boss | advisor, cold | 102.1 / 117.5 | 141.9 / 161.4 |
+| A8-1, Plane 3, Boss | advisor, warm | 88.4 / 99.9 | 121.7 / 142.9 |
+
+**What this shows:**
+
+- **The win chance** blocks the page for about 10–40 ms at the median on every board change. The longest single call
+  was 107 ms.
+- **The advisor** blocks for about 80–185 ms per click. The longest was 276 ms.
+- **Cold is slower than warm**, but by less than twice.
+- **The second pass was 1.3 to 2 times slower than the first.** Nothing in the code or the board differed between
+  them, and the answers were identical. My partner was working on the same computer at the time, so read the
+  spread as this machine's noise.
+
+**Limits:**
+
+- These are Node times in a test runner, not browser times on the page. A phone is likely slower. That is not measured.
+- Both fights are won on every trial and end early: at about 92 and 98 Action Value. A board that fights to the end
+  of its countdown makes longer fights. These boards do not give an upper bound for such fights.
+- The advisor listed no option on either board, because none gains more than 0.4. It still replays the fight for
+  every option it considers, which is what is timed.
+- `STAGE2_PACK`, not the real 60-character roster: no snapshot was available (see "The snapshot" above).
+
+Whether a worker is needed is decided in the 'page' task. It runs the same harness on its code for the 'after'
+numbers.
