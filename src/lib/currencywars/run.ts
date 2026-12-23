@@ -511,7 +511,25 @@ function smelt(s: RunState, pack: CwPack, item: string, rng: () => number): stri
 
 // --------------------------------------------------------------------------------------------- effects
 
-const CONDITIONAL = /^(when|after|each|every|if|upon|whenever|in |during|at the start of (each|every|a node)|at the beginning of the next|the first|for each|for every)/i;
+const CONDITIONAL = /^(when|after|each|every|if|upon|whenever|in |during|at the end of combat|at the start of (each|every|a node)|at the beginning of the next|the first|for each|for every)/i;
+
+// These clauses promise more than the immediate grant. Report just the
+// unsupported part when it shares a sentence with a payment or a discount.
+// In particular Index Funds choose the starting card, but shop odds never
+// weight members of a particular Bond.
+const UNREAD_CLAUSES = [
+  /drop rate (?:of|for) .+/i, /the clumsy Peppy sometimes .+/i,
+  /refresh the Store when you level up.+/i, /open a Store with \d+ unique [^,]+/i,
+  /this equipment provides an additional .+/i, /"Whatever Dice" will randomly select .+/i,
+  /"(?:Peace Pistol|Weapon Master)" provides .+/i, /all unused "Staff Projector".+/i,
+  /Encounter Node rewards are multiplied .+/i, /sets win streak reward .+/i,
+  /increases enemy difficulty by N,.+/i, /changes max level to \d+/i,
+  /your Bond can only be activated .+/i, /the next .+character (?:purchased|you purchase).+/i,
+  /Aha Equipment can be equipped .+/i, /every time you enter a new Node, obtain \d+ free refresh[^,]*/i,
+  /It provides massive stats and (\d+ Gold Coins?)/i, /invalidates the rightmost enemy affix .+/i,
+  /"Xianzhou Fleet" has a .+chance .+/i, /the "Energy" Bond's activated .+/i,
+  /for the next \d+ Node\(s\), you will only have .+/i, /gains .+for every .+character\(s\) purchased/i,
+];
 
 /**
  * Apply the parts of an Environment/Strategy text the simulator understands; returns what it applied.
@@ -573,7 +591,7 @@ export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => n
     if (!part) return;
     const m = /^(\d+|an?|one|two|three|four|five|six)\s+(.*)$/i.exec(part);
     const n = toNum(m?.[1]);
-    let desc = (m ? m[2] : part).replace(/^(?:piece\(s\)|pieces?) of /i, "").trim();
+    let desc = (m ? m[2] : part).replace(/^(random )?(?:piece\(s\)|pieces?) of /i, "$1").trim();
     const starM = /^(\d)-star\s+(.*)$/i.exec(desc);
     const stars = (starM ? Math.min(3, Number(starM[1])) : 1) as 1 | 2 | 3;
     if (starM) desc = starM[2];
@@ -817,6 +835,8 @@ export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => n
 
   // Conditional sentences nothing above handled: report them instead of dropping them.
   for (const sen of sentences) {
+    const omitted = UNREAD_CLAUSES.find(re => re.test(sen))?.exec(sen);
+    if (omitted) { skipped.push((omitted[1] ?? omitted[0]).replace(/[.!]$/, "")); continue; }
     if (consumed.has(sen) || seen.has(sen) || KNOWN.some((re) => re.test(sen)) || UNMODELLED.test(sen)) continue;
     if (CONDITIONAL.test(sen) || /\b(upon|once|until|whenever|each time|every time)\b/i.test(sen)) { const t = sen.replace(/[.!]$/, ""); skipped.push(t.length > 90 ? `${t.slice(0, 89).trimEnd()}…` : t); }
   }
@@ -1129,7 +1149,7 @@ function tickSurprise(s0: RunState, by: number): RunState {
   return log({ ...s, gold: s.gold + r.gold, bag: [...s.bag.filter((_, k) => k !== i), ...r.items] }, `Gift of Destiny: the Surprise Box opens: +${r.gold} gold, ${r.items.join(", ")}.`);
 }
 
-function ruleAfterFight(s0: RunState, pack: CwPack, ctx: { kind: NodeKind; won: boolean; avLeft: number; idle: number; bonds: number; groupBonds: number; last: boolean; falls: number; maxPower: number }, record: RecordPayment): RunState {
+function ruleAfterFight(s0: RunState, pack: CwPack, ctx: { kind: NodeKind; won: boolean; avLeft: number; zeroDamage: number; bonds: number; groupBonds: number; last: boolean; falls: number; maxPower: number }, record: RecordPayment): RunState {
   let s = s0;
   const say = (source: string, line: string) => { record(source, s); s = log(s, line); };
   if (ctx.kind !== "Reward" && ctx.won) { s = tickSurprise(s, 1); record("Gift of Destiny", s); }
@@ -1150,7 +1170,7 @@ function ruleAfterFight(s0: RunState, pack: CwPack, ctx: { kind: NodeKind; won: 
     if (owns(s, "Interastral Peace Insurance")) { s = heal(s, 10); record("Interastral Peace Insurance", s); }
     if (owns(s, "Surplus Value") && ctx.won && ctx.avLeft > 0) { const g = Math.min(4, Math.floor(ctx.avLeft / 30)); if (g) { s = { ...s, gold: s.gold + g }; say("Surplus Value", `Surplus Value: +${g} gold.`); } }
     if (owns(s, "Cost Control") && ctx.won && ctx.avLeft > 0) { const h = Math.min(8, Math.floor(ctx.avLeft / 10)); if (h) { s = heal(s, h); record("Cost Control", s); } }
-    if (owns(s, "Hype Squad") && ctx.idle >= 2) { s = levelUp(s, Math.floor(ctx.idle / 2), record, "Hype Squad"); say("Hype Squad", `Hype Squad: +${Math.floor(ctx.idle / 2)} XP.`); }
+    if (owns(s, "Hype Squad") && ctx.zeroDamage >= 2) { s = levelUp(s, Math.floor(ctx.zeroDamage / 2), record, "Hype Squad"); say("Hype Squad", `Hype Squad: +${Math.floor(ctx.zeroDamage / 2)} XP.`); }
     if (owns(s, "Don't Underestimate Our Bond") && ctx.bonds >= 8 && !ruleN(s, "dub")) s = setRule(s, "dub", 1);
     if (owns(s, "Lifetime Employment")) { const bind = (u: Unit | null) => (u && !u.npc ? { ...u, bound: true } : u); s = { ...s, on: s.on.map(bind), off: s.off.map(bind) }; }
   }
@@ -1177,6 +1197,8 @@ function ruleCtx(s: RunState, pack: CwPack, units: CombatUnit[], av: number, nod
     // Rules read the enemies (a Boss-class enemy, the number of waves), never the node's type (rules.ts CombatCtx).
     units, av, boss: node.bossEnemy, waves: node.waves, bonds: bonds.length, sharedBonds: bonds.filter((b) => b.bond.category === "Faction" || b.bond.category === "School").length, summons,
     enemyStar: 1 + 0.9 * (g / (totalNodes - 1)), since: (n) => ruleSince(s, n),
+    // Combat Power and Diamonds Are Eternal accumulate per character on node entry.
+    num: key => ruleN(s, key),
     itemGain: (u, k) => {
       // Equipment reads the node's type (combat.ts ItemCtx).
       const ctx = { place: u.place, stars: u.stars, node: node.kind, boss: encounterOrBossNode(node.kind) };
@@ -1670,7 +1692,10 @@ export function pickSupply(s0: RunState, pack: CwPack, index: number): RunState 
   for (const x of extra) {
     const [s2, u2] = makeUnit(next, x.name, x.cost, x.stars ?? 1);
     const got = gain(s2, u2);
-    next = got ? log({ ...got, bag: x.item ? [...got.bag, x.item] : got.bag }, `Supply bonus: ${x.name}${x.item ? ` with ${x.item}` : ""}.`) : log({ ...s2, bag: x.item ? [...s2.bag, x.item] : s2.bag }, `Supply bonus: ${x.name} couldn't join (bench full); kept ${x.item || "nothing"}.`);
+    const bonus = x.items ?? (x.item ? [x.item] : []);
+    next = log(withItems(got ?? s2, bonus), got
+      ? `Supply bonus: ${x.name}${bonus.length ? " with " + bonus.join(", ") : ""}.`
+      : `Supply bonus: ${x.name} couldn't join (bench full); kept ${bonus.join(", ") || "nothing"}.`);
   }
   // Value Investing: 2 more copies of its character after each Supply.
   const value = next.ruleText?.value;
@@ -2634,7 +2659,10 @@ export function battle(s0: RunState, pack: CwPack): RunState {
   const finalNode = s.plane === RULES.planes.length - 1 && s.node === nodeKinds(s.plane, s).length - 1;
   // What is left on the countdown at the end, penalties included: the battle clock's own sum (0 when the fight had no countdown or ran out).
   const avLeft = combat.avLeft ?? 0;
-  s = ruleAfterFight(s, pack, { kind, won, avLeft: won ? avLeft : 0, idle: tp.idle.length + deployed(s).filter((u) => u.npc).length, bonds: tp.bonds.length, groupBonds: tp.bonds.filter((b) => b.bond.category === "Faction" || b.bond.category === "School").length, last: finalNode, falls: combat.falls, maxPower: Math.max(0, ...tp.per.map((p) => p.offense)) }, record);
+  // Player characters are assembled first, before helpers and the Express. Only
+  // characters in the fight qualify, including those who never got to attack.
+  const zeroDamage = combat.dealt.slice(0, tp.per.length).filter(d => d === 0).length;
+  s = ruleAfterFight(s, pack, { kind, won, avLeft: won ? avLeft : 0, zeroDamage, bonds: tp.bonds.length, groupBonds: tp.bonds.filter((b) => b.bond.category === "Faction" || b.bond.category === "School").length, last: finalNode, falls: combat.falls, maxPower: Math.max(0, ...tp.per.map((p) => p.offense)) }, record);
   // Advantage Layout after-fight effects.
   // Safety first: at 0 HP the run is over unless the Safety Mechanism catches it; healing never revives.
   if (adv.includes("safety") && s.hp <= 0 && !(s.advantageUsed ?? []).includes("safety")) s = log({ ...s, hp: 1, advantageUsed: [...(s.advantageUsed ?? []), "safety"] }, "Safety Mechanism: squad HP stays at 1.");
