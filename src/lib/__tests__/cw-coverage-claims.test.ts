@@ -46,6 +46,7 @@ import { buildFight, chooseEnvironment, newRun, nodeKinds, teamPower, type RunSt
 import type { CwPack } from "../currencywars/sim";
 import { readPack } from "../../../scripts/cw-coverage-input";
 import { fa, fe } from "./fixtures/cw/packs";
+import { atStage1 } from "./fixtures/cw/energy";
 import { ELATION_PACK, STAGE2_PACK, STAGE2_SYNTHETIC } from "./fixtures/cw/roster-stage2";
 import { DAMAGE_PAGES, KIT_PAGES, TABLE_PAGES } from "./fixtures/cw/scenarios-stage2";
 
@@ -144,7 +145,7 @@ function play(pack: CwPack, who: string, place: "on" | "off", info: CwCharInfo, 
   let drawn = 0;
   // Every draw is 0.5 unless the board lists its own first draws: a random target among five enemies is then the
   // third (index floor(0.5 × 5)), and a base chance below 100% succeeds only when it is above 50%.
-  return simulateFight(input, () => board.draws?.[drawn++] ?? 0.5);
+  return simulateFight(atStage1(input), () => board.draws?.[drawn++] ?? 0.5);
 }
 
 /**
@@ -826,7 +827,11 @@ const SHOWN: Board[] = (() => {
     // out before their own Ultimate), and beside one a few Energy short of the Ultimate (a small gain then moves it).
     { guardUlt: 350, energy: 0 }, ...[94, 88, 76, 64, 58].map((energy): Board => ({ guardUlt: 350, energy })),
     // Long fights: a Follow-Up ATK that waits for eight attacks of the squad is launched once in 800 Action Value.
-    { limit: 800 }, { limit: 800, guardUlt: 350 }, { limit: 1600, energy: 0 }];
+    { limit: 800 }, { limit: 800, guardUlt: 350 }, { limit: 1600, energy: 0 },
+    // A slow owner (a turn every 400 AV): the squad attacks three times between two of the owner's turns, so that a
+    // count per turn can run out. Added in stage 3: Ledger's "up to 2 times per turn" was shown by the run's fight
+    // alone, and with the stage 3 generic Energy that fight no longer reaches it.
+    { spd: -0.75, limit: 800 }];
   // And every board a witness above was given (at 1 star): what one page's claim needs to show, another page's may too.
   for (const w of WITNESSES) for (const b of [w.board, w.edge?.board]) if (b && !b.stars && !all.some((x) => JSON.stringify(x) === JSON.stringify(b))) all.push(b);
   return all;
@@ -2014,7 +2019,7 @@ describe("Currency Wars stage 2: this audit is independent of what it audits", (
     const imports = [...source.matchAll(/^import [^;]*? from "([^"]+)";$/gm)].map((m) => m[1]);
     expect(imports.sort()).toEqual([
       "../../../scripts/cw-coverage-input", "../currencywars/coverage", "../currencywars/engine", "../currencywars/parse", "../currencywars/profiles", "../currencywars/run", "../currencywars/sim",
-      "./fixtures/cw/packs", "./fixtures/cw/roster-stage2", "./fixtures/cw/scenarios-stage2", "node:fs", "node:url", "vitest",
+      "./fixtures/cw/energy", "./fixtures/cw/packs", "./fixtures/cw/roster-stage2", "./fixtures/cw/scenarios-stage2", "node:fs", "node:url", "vitest",
     ]);
     // Types only from the page parser and the pack; from the fight, only the function that plays one.
     expect(source).toMatch(/import type \{ CwCharInfo \} from "\.\.\/currencywars\/parse";/);

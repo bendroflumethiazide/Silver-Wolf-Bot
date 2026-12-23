@@ -25,6 +25,7 @@ import { buildFight, infoOf, teamPower, type RunState } from "../currencywars/ru
 import type { CwPack } from "../currencywars/sim";
 import { createRng } from "../warp/simulator";
 import { at47, fa, fe, P47 } from "./fixtures/cw/packs";
+import { atStage1 } from "./fixtures/cw/energy";
 import { STAGE2_PACK, STAGE2_SYNTHETIC, TWIN_DRAGONS } from "./fixtures/cw/roster-stage2";
 
 const HP = MOVES_ASSUMED.statRatio.HP;
@@ -47,7 +48,7 @@ const roster = (name: string, place: "on" | "off", hit: number, extra: Partial<F
 /** Walls: Boss-class Toughness (10 actions to break, more than any fight here makes on one of them), and no attack unless asked. */
 const wall = (n: number, extra: Parameters<typeof fe>[2] = {}) => Array.from({ length: n }, (_, i) => fe(`W${i}`, 1e9, { atk: 0, spd: 50, boss: true, ...extra }));
 const play = (allies: FighterIn[], enemies = wall(3), more: Partial<FightIn> = {}): FightOut =>
-  simulateFight({ allies, enemies, limit: 200, reviveCost: 15, boss: false, flat: true, ...more }, createRng("summons"));
+  simulateFight(atStage1({ allies, enemies, limit: 200, reviveCost: 15, boss: false, flat: true, ...more }), createRng("summons"));
 const r2 = (x: number) => Math.round(x * 100) / 100;
 /**
  * Evernight of the offline roster with another Talent, under her own name or another owner's. The Talent's sentences

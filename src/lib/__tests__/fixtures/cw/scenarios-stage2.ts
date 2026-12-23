@@ -14,6 +14,7 @@ import type { CwAbility, CwCharInfo } from "../../../currencywars/parse";
 import { profileFor, profileOf, profileSummary } from "../../../currencywars/profiles";
 import { createRng } from "../../../warp/simulator";
 import { fa, fe } from "./packs";
+import { STAGE1_ENERGY } from "./energy";
 import type { AhaState } from "../../../currencywars/elation";
 import { ELATION_PACK, STAGE2_PACK, STAGE2_SYNTHETIC } from "./roster-stage2";
 import { canon, plainFight, pretty, type Json } from "./scenarios";
@@ -39,7 +40,12 @@ const synthetic = (name: string, stars: 1 | 2 | 3, place: "on" | "off", hitSize:
 };
 const own = (name: string, hitSize: number, profile: Profile, extra: Partial<FighterIn> = {}): FighterIn => fa(name, hitSize, 0, { profile, ...extra });
 const line = (n: number, hp: number, extra: Parameters<typeof fe>[2] = {}, wave = 1) => Array.from({ length: n }, (_, i) => fe(`Foe ${wave}.${i + 1}`, hp, { atk: 120, wave, ...extra }));
-const fight = (allies: FighterIn[], enemies: FightIn["enemies"], more: Partial<FightIn> = {}): FightIn => ({ allies, enemies, limit: 400, reviveCost: 15, boss: false, ...more });
+/**
+ * Every case states the generic Energy it was written with (stage 3): the stage 1 set (fixtures/cw/energy.ts). Its
+ * timings and its `about` were worked out with it (an Ultimate at 100 from half the cost, `energy: -50` to start from
+ * none), and its subject is a clause of a page, not the generic Energy, which cw-provenance and cw-stage3-energy test.
+ */
+const fight = (allies: FighterIn[], enemies: FightIn["enemies"], more: Partial<FightIn> = {}): FightIn => ({ allies, enemies, limit: 400, reviveCost: 15, boss: false, genericEnergy: STAGE1_ENERGY, ...more });
 
 /** A character with the kit the Elation pages of roster-stage2.ts give them (ELATION_PACK). */
 const elationKit = (name: string, stars: 1 | 2 | 3, place: "on" | "off", hitSize: number, extra: Partial<FighterIn> = {}): FighterIn => {

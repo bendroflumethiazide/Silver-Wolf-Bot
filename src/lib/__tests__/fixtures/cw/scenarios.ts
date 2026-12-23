@@ -268,7 +268,9 @@ export const SCENARIOS: Scenario[] = [
   sc("main-affix-lost-luck", "main", "the same board under Lost Luck", () => ({ rank: "A2-1", plane: 0, node: 5, ...lucky(), extra: { affixes: ["Lost Luck"] } })),
   sc("main-affix-lead-by-example", "main", "Lead by Example", () => ({ rank: "A2-1", plane: 0, node: 5, ...squadB(), extra: { affixes: ["Lead by Example"] } })),
   // Tick 6 is a roll on which the Time Assassin spawns (it has a 50% chance); the early board lets both assassins attack.
-  sc("main-affix-time-assassin", "main", "Time Assassin and Squad Life Assassin at a Combat node: countdown and Squad HP lost to their attacks, and a fall", () => ({ rank: "A2-1", plane: 0, node: 3, ...squadA(), extra: { affixes: ["Time Assassin", "Squad Life Assassin"], tick: 6 } })),
+  // Tick 7 (stage 3): at tick 6, with the stage 3 generic Energy, Welt's Ultimate at 99 AV defeats the Time Assassin
+  // before its first turn, and the board no longer shows what it is for. Tick 7 is the next one whose fight has both.
+  sc("main-affix-time-assassin", "main", "Time Assassin and Squad Life Assassin at a Combat node: countdown and Squad HP lost to their attacks, and a fall", () => ({ rank: "A2-1", plane: 0, node: 3, ...squadA(), extra: { affixes: ["Time Assassin", "Squad Life Assassin"], tick: 7 } })),
   sc("main-ore-on-kill", "main", "settlement: an ore chance per defeated enemy", () => ({ plane: 0, node: 3, ...squadB(), extra: { oreOnKill: 0.5 } })),
 
   // ---- (b) Elation: no Express

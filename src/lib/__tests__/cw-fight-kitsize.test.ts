@@ -21,10 +21,12 @@ describe("reference measurements (defect 13)", () => {
   it("separates the last turn and first Ultimate on either side of the old rounded keys", () => {
     const ctx = { limit: 300, spd: 0, boss: false };
     // Three actions just above base SPD, two just below. At 110 AV the caster
-    // gets only one turn and starts at 50 Energy plus the supplied amount.
+    // gets only one turn and starts at 80 Energy (GENERIC_ENERGY.start, 0.8 × the cost of 100) plus the supplied
+    // amount, so it casts before that turn when the amount is at least 20. (Stage 1's start was half the cost, and the
+    // pair was 49.99 / 50.01: the same boundary, moved with the start.)
     for (const [low, high] of [
       [{ ...ctx, spd: -0.001 }, { ...ctx, spd: 0.001 }],
-      [{ ...ctx, limit: 110, energy: 49.99 }, { ...ctx, limit: 110, energy: 50.01 }],
+      [{ ...ctx, limit: 110, energy: 19.99 }, { ...ctx, limit: 110, energy: 20.01 }],
     ]) {
       const a = profileFactor(caster, low), b = profileFactor(caster, high);
       expect(a).not.toBe(b);

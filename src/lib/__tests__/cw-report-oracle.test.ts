@@ -655,7 +655,8 @@ interface PageFacts {
    * Energy: the cost of the Ultimate; what an attack gives when the page states a fixed gain (`perAttack`, for the turn
    * move and the Ultimate); what a turn gives otherwise (`perTurn`: the generic 30, ASSUMED, for a page that states
    * none); what an enemy's hit on the holder gives (`perHit`: the generic 10, ASSUMED); and whether Energy and
-   * Certified Banger give each other (at most `swap` at a time).
+   * Certified Banger give each other (at most `swap` at a time). The generic values are the stage 1 set, which every
+   * stage 2 case states (scenarios-stage2.ts `fight`, FightIn.genericEnergy) since stage 3 changed GENERIC_ENERGY.
    */
   energy?: { cost: number; perAttack?: number; perTurn?: number; perHit?: number; swap?: number };
 }
@@ -682,7 +683,7 @@ const ENERGY_GIVEN: Record<string, Record<string, number>> = { "s2-elation-trail
 /**
  * The rules, restated. A character who takes part in Aha Instants starts with 20 Certified Banger; a grant of
  * Certified Banger counts for the 2 turn moves of its holder after the one it was given in or after; an Ultimate's
- * Energy starts at half its cost, and a character keeps at most 400 Energy, or the cost of their own Ultimate when
+ * Energy starts at half its cost (the stage 1 set the stage 2 cases state), and a character keeps at most 400 Energy, or the cost of their own Ultimate when
  * that is more (Evanescia's 480).
  */
 const BANGER = { start: 20, moves: 2 }, ENERGY_AT_START = 0.5, ENERGY_KEPT = 400;
@@ -2163,10 +2164,12 @@ describe("the report against an independent reading of the events", () => {
   it("the stage 2 fixture cohort: runs on the stage 2 roster are reported and paid from their events, battle by battle", () => {
     // Four of the cohort's forty runs (cw-stage2-measurements.test.ts plays all forty for the clear rate): seeds s0 to
     // s2 with the buying policy and s0 without. Their squads have the kits stage 2 changed, which no run on PACK has.
+    // And, since stage 3, s13 without the buying policy: with the stage 3 generic Energy none of the four fields Cipher
+    // any more, and s13 is the first seed whose run without buying does (11 fights).
     const t = newTally();
     const names = new Set<string>();
     const kept: { won?: RunState; lost?: RunState; twins?: RunState } = {};
-    for (const [seed, smart] of [["s0", true], ["s1", true], ["s2", true], ["s0", false]] as const) {
+    for (const [seed, smart] of [["s0", true], ["s1", true], ["s2", true], ["s0", false], ["s13", false]] as const) {
       let n = 0;
       const end = playOn(STAGE2_PACK, seed, smart, (after, before) => {
         check(`stage 2 roster ${seed}${smart ? "" : " passive"} #${++n}`, before, after, STAGE2_PACK, t);
@@ -2179,7 +2182,10 @@ describe("the report against an independent reading of the events", () => {
       });
       expect(end.result, seed).not.toBeNull();
     }
-    expect([t.fights, t.wins, t.losses, t.kinds]).toEqual([72, 59, 13, { Reward: 18, Strategy: 11, Combat: 33, Boss: 10 }]);
+    // Stage 3: the four runs of stage 2 still have the same 72 fights at the same nodes, now 55 won and 17 lost (stage 2:
+    // 59 and 13), because the stage 3 generic Energy changes who casts when; s13 without buying adds 11 (2 won, 9 lost).
+    // What this test checks is that each is reported from its events.
+    expect([t.fights, t.wins, t.losses, t.kinds]).toEqual([83, 57, 26, { Reward: 20, Strategy: 13, Combat: 39, Boss: 11 }]);
     met(t, "kills", "Reward gold", "Streak", "Interest", "Base income", "Squad HP charged", "Uncleared node", "countdown ran out", "Action Value left", "Boss node: one Boss enemy", "Elite enemies", "Ultimate Instant");
     // The kits of stage 2 fought in them: memosprites as units of their own, a Counter kit, Elation pages, team effects.
     for (const name of ["Evernight", "Evey", "Hyacine", "Little Ica", "Castorice", "Netherwing", "Robin • Summeretto", "Summer Songbirds", "Yunli", "Black Swan", "Jiaoqiu", "Cipher", "Evanescia", "Topaz & Numby"]) expect([...names], name).toContain(name);
@@ -2227,7 +2233,9 @@ describe("the report against an independent reading of the events", () => {
       ["the Trailblazer On-Field, alone of Elation", board("main-combat-p1", [unit(1, TB, 2), unit(2, "Feixiao")], [unit(3, "Natasha")]), [], null],
       ["the Trailblazer Off-Field behind Sparxie", board("main-combat-p1-elite", [unit(1, "Sparxie", 2), unit(2, "Feixiao", 2)], [unit(3, TB, 2)]), [TB, "Sparxie"], ["Sparxie"]],
       ["Evanescia Off-Field, alone of Elation", board("main-combat-p1-elite", [unit(1, "Feixiao"), unit(2, "Welt")], [unit(3, EV, 2)]), [EV], null],
-      ["Evanescia On-Field, alone of Elation", board("main-strategy-p1", [unit(1, EV, 2), unit(2, "Feixiao")], [unit(3, "Natasha")]), [], null],
+      // At the Elite Combat node (stage 3): at the Strategy node of stage 2, Feixiao's Ultimate, which the stage 3 generic
+      // Energy brings to his first turn, ends the fight at 99.9 AV, before Aha's first Instant at 100.
+      ["Evanescia On-Field, alone of Elation", board("main-combat-p1-elite", [unit(1, EV, 2), unit(2, "Feixiao")], [unit(3, "Natasha")]), [], null],
       ["both, at a Boss node", board("main-boss-p1", [unit(1, TB), unit(2, "Welt")], [unit(4, EV), unit(5, "Natasha")]), [EV], null],
       // With the Express: the Trailblazer is a Trailblaze Silver Rail member, and the Express fights beside Aha.
       ["the Trailblazer on an Express board", board("express-forward2-boss", [unit(1, "Welt"), unit(2, "Himeko • Nova"), unit(5, TB)], [unit(3, "March 7th (The Hunt)"), unit(4, "Sunday")]), [], null],

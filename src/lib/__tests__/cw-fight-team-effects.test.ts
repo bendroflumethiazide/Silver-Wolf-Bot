@@ -28,10 +28,11 @@ import type { CwPack } from "../currencywars/sim";
 import { createRng } from "../warp/simulator";
 import { readPack } from "../../../scripts/cw-coverage-input";
 import { fa, fe } from "./fixtures/cw/packs";
+import { atStage1 } from "./fixtures/cw/energy";
 import { STAGE2_PACK, STAGE2_SYNTHETIC } from "./fixtures/cw/roster-stage2";
 
 const flat = (allies: FightIn["allies"], enemies: FightIn["enemies"], limit: number, more: Partial<FightIn> = {}): FightIn => ({ allies, enemies, limit, reviveCost: 15, boss: false, flat: true, ...more });
-const play = (input: FightIn, seed = "team") => simulateFight(input, createRng(seed));
+const play = (input: FightIn, seed = "team") => simulateFight(atStage1(input), createRng(seed));
 /** [time, amount] of every hit from one unit (to one unit, through one effect), in order. */
 const hits = (out: FightOut, from: string, to?: string, effect?: string) => out.events.filter((e) => e.kind === "hit" && e.from === from && (!to || e.to === to) && (!effect || e.effect === effect)).map((e) => [e.t, Math.round(e.amount! * 1e6) / 1e6]);
 const feed = (out: FightOut, about: RegExp) => out.events.filter((e) => e.kind === "boon" && about.test(e.text ?? "")).map((e) => `${e.t} ${e.text}`);

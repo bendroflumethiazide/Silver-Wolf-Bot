@@ -1,8 +1,32 @@
-/** Generic fallbacks only. A character's own Currency Wars values take priority. */
+/**
+ * Generic fallbacks only. A character's own Currency Wars values take priority (a stated gain per action or per attack,
+ * an explicit zero included; equipment and rule Energy; a listed cost). Where they apply, in engine.ts: the start at
+ * fight assembly, `energize` after an own action and after each incoming hit, the cap (`energyRoom`), and the
+ * Ultimate check at the start of an own turn, before the action.
+ *
+ * Stage 3 (defect 1): stage 2 halved every countdown to the game's (Combat 150/125/100, Boss 180/150/150 Action Value)
+ * and left the SPD of allies and enemies as it was, so a fight now holds half the actions and half the incoming hits it
+ * did. The values were still the ones chosen for the doubled clock, and Ultimates almost vanished (0 to 0.01 per fight
+ * on STAGE2_PACK). Measured on the calibration player's fights (cw-stage3-energy.test.ts, CW_ENERGY_INPUTS; Frozen
+ * turns and enemy damage that gives no Energy left out): a holder of an Ultimate acts 0.81 to 0.97 times per fight, its
+ * first turn near 100 AV, and checks its Ultimate before acting. So the gain of its first action usually cannot reach
+ * a cast in the same fight: 22 of 9,186 such fighter-fights had a second action. The values below map 2.0.1's Energy
+ * over a fight onto the halved clock: the same share of the countdown gives the same Energy. No value comes from a
+ * real fight: no observation of real Currency Wars fights was available (asked twice through propose_action, no answer).
+ */
 export const GENERIC_ENERGY = {
-  start: { value: 0.5, status: "ASSUMED", source: "Half the Ultimate cost. The only stated basis was a historical code comment comparing it with the main game." },
-  perAction: { value: 30, status: "ASSUMED", source: "No stated source for the gain per action." },
-  perHitTaken: { value: 10, status: "ASSUMED", source: "No stated source for the gain per hit taken." },
+  start: {
+    value: 0.8, status: "ASSUMED",
+    source: "Half the Ultimate cost (the stage 1 value, whose only stated basis was a historical code comment comparing it with the main game), plus the generic gain of the one action that came before 2.0.1's second turn: on the halved countdown that turn is the first, so its gain is counted from the start. 0.5 + 30/100 = 0.8, where 100 is the cost every Ultimate lists on the offline roster (STAGE2_PACK) and the Elation stand-in's cost. On a real roster, recompute 30 / its median listed cost.",
+  },
+  perAction: {
+    value: 60, status: "ASSUMED",
+    source: "No stated source for the gain per action. 2.0.1's 30, doubled: the countdown was halved and SPD was not, so one action is twice the share of the fight it was (30 × 2 = 60).",
+  },
+  perHitTaken: {
+    value: 20, status: "ASSUMED",
+    source: "No stated source for the gain per hit taken. 2.0.1's 10, doubled for the same reason: half as many incoming hits per fight (10 × 2 = 20).",
+  },
 } as const;
 
 export const ENERGY_ASSUMED = {
