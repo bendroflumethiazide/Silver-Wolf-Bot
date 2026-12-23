@@ -24,6 +24,7 @@ import { conditionalHit, DAMAGE_ASSUMED, DAMAGE_NOT_PLAYED, DAMAGE_STAT_RATIO, E
 import type { OppositionContext } from "../currencywars/fight/opposition";
 import { resolveSquad, type SquadContext } from "../currencywars/fight/squad";
 import { readElationPage } from "../currencywars/fight/elationAbilities";
+import { kitEffect } from "../currencywars/kits";
 import { MOVES_ASSUMED, moveEnergyOf, moveSet, unplayableHit } from "../currencywars/moves";
 import type { CwAbility, CwCharInfo } from "../currencywars/parse";
 import { profileOf, profileSummary, TYPICAL_KIT, typicalKitReason, typicalMoves } from "../currencywars/profiles";
@@ -1491,11 +1492,23 @@ describe.skipIf(!process.env.CW_PACK)("on the wiki snapshot", () => {
     // The record: every clause above is claimed by its sentence.
     expect([claimed("Welt", "off", "skill-multiplier-extra"), claimed("Yunli", "off", "gear-threshold"), claimed("Hysilens", "off", "dot-burst"), claimed("Tribbie", "off", "zone-additional"),
       claimed("Tribbie", "on", "points-hits"), claimed("Ashveil", "off", "mark-follow-up"), claimed("Blade", "on", "hp-loss-tally"), claimed("Cipher", "off", "damage-record")]).toEqual([1, 2, 1, 1, 1, 1, 4, 6]);
-    // Evaluated and NOT PLAYED, each with its own reason: Mortenax Blade's state for the most equipped character (both
-    // positions), Rappa's Break DMG at the third hit, Castorice's Joint ATK.
+    // Neither the equipment state nor the third-hit Break DMG is played. Each sentence also supplies a
+    // separate approximation. Check both parts, including the original reason for the unsupported effect.
+    for (const place of ["on", "off"] as const) {
+      const name = "Mortenax Blade", info = pack.info![name];
+      const clause = rec.sentences.find(s => s.owner === name && s.place === place && s.text.includes("most equipment"))!;
+      expect(clause.effects[0]).toMatchObject({ status: "partial", claimId: "kit-approximation", reason: expect.stringContaining(DAMAGE_NOT_PLAYED.mostEquipped("Blade Quenching")) });
+      expect(clause.effects[0].reason).toContain("squad DMG");
+      const cut = { ...info, abilities: info.abilities!.map(g => ({ ...g, list: g.list.map(a => ({ ...a, effect: a.effect.replace(clause.text, "") })) })) };
+      const bonus = (page: CwCharInfo) => kitEffect(page, name, 1, place, info.cost).squad.dmg ?? 0;
+      expect(bonus(info) - bonus(cut)).toBeCloseTo((0.5 + 0.3) / 3, 12);
+    }
+    const rider = rec.sentences.find(s => s.owner === "Rappa" && s.text.includes("third hit"))!;
+    expect(rider.place).toBe("off");
+    expect(rider.effects[0]).toMatchObject({ status: "partial", claimId: "kit-approximation", reason: expect.stringContaining(DAMAGE_NOT_PLAYED.breakRider) });
+    expect(rider.effects[0].reason).toContain("breaks Toughness faster");
+    expect(of("Rappa", "off").breaker).toBe(2);
     const why = (owner: string, reason: string) => rec.sentences.filter((x) => x.owner === owner && x.status === "not-played" && x.effects.some((e) => e.reason === reason)).map((x) => x.place);
-    expect(why("Mortenax Blade", DAMAGE_NOT_PLAYED.mostEquipped("Blade Quenching"))).toEqual(["on", "off"]);
-    expect(why("Rappa", DAMAGE_NOT_PLAYED.breakRider)).toEqual(["off"]);
     expect(why("Castorice", DAMAGE_NOT_PLAYED.jointAttack)).toEqual(["on"]);
     // Tribbie's Follow-Up ATK kept for enemies that arrive later: NOT PLAYED in both positions (no invented page holds the sentence).
     expect(why("Tribbie", "A Follow-Up ATK that finds no enemy standing is not launched and is not kept for the next wave: the fight has no launch that waits for a target.")).toEqual(["on", "off"]);
