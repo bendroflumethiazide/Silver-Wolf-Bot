@@ -1435,8 +1435,9 @@ describe("a generic fallback the page's own numbered move replaces is in no figh
     expect(beatified.map((x) => x.effects.map((e) => e.reason))).toEqual([["ASSUMED kit approximation · squad CRIT DMG"]]);
     // The roster: at every star, a sentence claimed as a kit approximation changes what the fight is assembled from.
     const counts = [1, 2, 3, 4].map((stars) => { const r = claimedForNothing(pack, stars); expect(r.bad, `${stars} stars`).toEqual([]); return r.checked; });
-    // The original 144 plus 44 sentences previously missed by the record, including shared kit effects.
-    expect(counts).toEqual([188, 188, 188, 188]);
+    // 188 plus Kafka's second DoT sentence, minus the weaker grants on Huohuo and Tribbie.
+    // A 5 Energy fallback cannot contribute beside a 10 Energy grant on the same page.
+    expect(counts).toEqual([187, 187, 187, 187]);
   });
 
   // The fifth review. Two invented pages of this file were a wiki page's sentences with the names changed and the
