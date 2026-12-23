@@ -2,8 +2,8 @@
  * The data check: everything in a downloaded wiki pack is read once into a catalogue and checked, so a change on the
  * wiki (a renamed item, a new wording, a slip in a table) shows up when you press Update, not in the middle of a run.
  *
- * Every Investment Environment and Strategy is run through the same parser a run uses and recorded with what it does
- * and what it can't; characters, equipment, recipes, Bonds, rank steps and opponents are cross-checked against each other.
+ * Each Investment Environment and Strategy records what the run parser recognises.
+ * Characters, equipment, recipes, Bonds, rank steps and opponents are cross-checked against each other.
  * "problem" means something would misbehave in a run; "note" is a known limit of the wiki data.
  */
 import { enemyBoost } from "./enemies";
@@ -26,7 +26,7 @@ export interface Catalog {
     environments: number; strategies: number; full: number; partly: number; none: number;
     bonds: number; bondLevels: number; ranks: number; corrected: number; opponents: number;
   };
-  /** What each Investment does in a run, by `name|rarity` ("env" for Environments). */
+  /** What the run parser recognises, by `name|rarity` ("env" for Environments). */
   plans: Map<string, EffectCoverage>;
   notes: DataNote[];
 }
@@ -156,7 +156,7 @@ export function catalogOf(pack: CwPack): Catalog {
     if (e.recipe) recipes++;
   }
 
-  // ---- Investment Environments and Strategies: what each does in a run
+  // ---- Investment Environments and Strategies
   const plans = new Map<string, EffectCoverage>();
   let full = 0, partly = 0, none = 0;
   const list = [...(pack.environments ?? []).map((e) => ({ ...e, rarity: null as string | null })), ...(pack.strategies ?? [])];
@@ -169,8 +169,13 @@ export function catalogOf(pack: CwPack): Catalog {
     try { cov = effectCoverage(pack, p.name, p.effect); }
     catch (err) { say("problem", "Investments", `${p.name} can't be read (${(err as Error).message}).`); continue; }
     plans.set(planKey(p.name, p.rarity), cov);
-    if (cov.status === "full") full++; else if (cov.status === "partial") { partly++; say("note", "Investments", `${p.name}${p.rarity ? ` (${p.rarity})` : ""} is read in part by the run parser. Not simulated: ${stop(cov.missing.join("; "))}`); }
-    else { none++; say("note", "Investments", `${p.name}${p.rarity ? ` (${p.rarity})` : ""} is not simulated: ${stop(cov.missing.join("; "))}`); }
+    if (cov.status === "full") full++;
+    else {
+      if (cov.status === "partial") partly++; else none++;
+      const plan = p.rarity ? `${p.name} (${p.rarity})` : p.name;
+      const reading = cov.status === "partial" ? "read part of" : "could not read";
+      say("note", "Investments", `The run parser ${reading} ${plan}. Unread: ${stop(cov.missing.join("; "))}`);
+    }
     // A grant that names something the data doesn't have would silently give nothing.
     for (const sen of p.effect.replace(/"([^"]*?)([,.])"/g, '"$1"$2').split(/(?<=[.!])\s+/)) {
       if (!/^(Obtains?|Gains?|Gets?|Receives?|Immediately)/i.test(sen) || /\b(after|when|each|every|upon|if|whenever)\b/i.test(sen)) continue;

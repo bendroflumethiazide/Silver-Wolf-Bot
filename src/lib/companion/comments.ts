@@ -127,18 +127,18 @@ export const LATEST_UPDATE = { version: "2.0.1", title: "Currency Wars 2.0 Rewor
 export function latestUpdateComment(): Comment {
   return {
     mood: "hyped",
-    line: `Latest update: ${LATEST_UPDATE.title}|2.0.1: I said 19 characters had no damage numbers. Wrong. 11 of them did. Reading 9 of those now|Evey fights. Firefly's Ultimate scales with Break Effect. Boothill hits broken targets harder|Enemies got about 14% more HP so it isn't easier|Rebuilt the battles. Every move uses the real numbers from the wiki now|200% to all enemies means 200% to all enemies. Follow-ups, counters, entry hits|Drag stuff. Characters, items, shop cards. Ctrl+Z if you mess up|Ask the advisor. It replays the next fight and tells you what actually helps|Team builder has a test bench. Win rates per plane before you commit|Share a seed link. Daily challenge too. Same run for everyone|New Data check button. It reads everything you download and tells you what's off|It already caught the wiki hiding two character pages from me. Fixed|Still labelled where I had to assume. Go break it`,
+    line: `Latest update: ${LATEST_UPDATE.title}|2.0.1: I said 19 characters had no damage numbers. Wrong. 11 of them did. Reading 9 of those now|Evey fights. Firefly's Ultimate scales with Break Effect. Boothill hits broken targets harder|Enemies got about 14% more HP so it isn't easier|Rebuilt the battles. Check the roster audit to see which wiki numbers your team actually uses|It flags the parts I had to assume and the ones that don’t play|Drag stuff. Characters, items, shop cards. Ctrl+Z if you mess up|Ask the advisor. It replays the next fight and tells you what actually helps|Team builder has a test bench. Win rates per plane before you commit|Share a seed link. Daily challenge too. Same run for everyone|New Data check button. It checks your download and tells you what's off|It already caught the wiki hiding two character pages from me. Fixed|Still labelled where I had to assume. Go break it`,
     facts: [
       `Version ${LATEST_UPDATE.version}: ${LATEST_UPDATE.title}.`,
       "2.0.1: the move reader now also plays memosprite skills (Evernight, Robin • Summeretto), Firefly's Break Effect formula, True DMG as a share of a hit (Cyrene, Huohuo, Aglaea), Boothill's Break DMG on broken targets, a partner's follow-up (Cerydra), March 7th (The Hunt)'s three-hit attack and extra hits after each attack (Anaxa, Aventurine). 50 of 60 characters now fight with their own damage numbers (41 before). Enemy HP was raised about 14% so clear rates stay where they were.",
-      "Still not played: 30 damage sentences and 68 buff sentences with amounts on character pages. docs/CURRENCY_WARS_MISSING_AND_ASSUMED.txt in the repository lists every one, with every assumed number.",
-      "Battle core 2: each character's moves are compiled from the ability rows on their wiki page, with the multipliers for their star level, targets (one, adjacent, all, random, split), hit counts, Follow-Up ATK, counters, DoT and entry hits.",
+      "The roster audit shows which effects are played, partly played or missing from fights. See docs/CURRENCY_WARS_MISSING_AND_ASSUMED.txt for gaps and assumptions.",
+      "Battle core 2 reads supported moves from wiki ability rows, including star multipliers, targets and hit counts. A typical attack can fill in for a move the page leaves out.",
       "Board tools: drag and drop for characters, items and shop cards; Undo (Ctrl+Z); strongest line-up; an advisor that measures each option by replaying the next fight.",
       "Team builder test bench: win rate, share cleared and falls for a team on every plane, at a chosen rank and level.",
       "Challenge links and a daily challenge: a seed and rank give everyone the same run.",
-      "Data check: every plan is read by the run's own parser and every character, item, recipe, Bond and rank step is cross-checked when data is downloaded.",
+      "Data check runs each downloaded plan through the run parser and cross-checks characters, items, recipes, Bonds and rank steps.",
       "All 60 character pages load (two that redirect were missed before); Index Funds give the characters and equipment the wiki shows; Imploding Singularity uses the wiki's numbers.",
-      "The run parser reads every Investment Environment and nearly every Strategy; what it reads in part or not at all is tagged in the Investments tab and the Data check. Reading a plan is not a tested fight.",
+      "Investments and Data check show how much of each plan the run parser reads. Even a full reading doesn’t prove every effect works in a fight.",
     ],
     action: { label: "Play Currency Wars", href: LATEST_UPDATE.href },
   };

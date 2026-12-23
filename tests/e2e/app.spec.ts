@@ -337,6 +337,9 @@ test("Currency Wars: download, play a run, browse items", async ({ page }) => {
   await expect(page.getByText("Hits harder.")).toBeVisible();
   await page.getByRole("tab", { name: "Investments" }).click();
   await expect(page.getByText("Fixture Armory")).toBeVisible();
+  const plan = (name: string) => page.getByRole("listitem").filter({ has: page.getByText(name, { exact: true }) });
+  await expect(plan("Gold Plan A").getByText("Read in full by the run parser")).toHaveAttribute("title", /does not show that every effect fires as written/);
+  await expect(plan("Gold Plan C").getByText("Not read", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Prismatic", exact: true }).click();
   await expect(page.getByText("Gold Plan A")).toHaveCount(0);
   await page.getByRole("tab", { name: "Team builder" }).click();
@@ -458,8 +461,8 @@ test("Currency Wars tools: challenge link, drag and drop, undo, strongest line-u
   await check.click();
   const report = page.locator("#cw-data-check");
   // The row says whose reading the counts are: the run parser's, not a tested fight (3.0 stage 2; it said "fully simulated").
-  await expect(report.getByText(/read in full by the run parser/)).toBeVisible();
-  await expect(report.getByText(/fully simulated/)).toHaveCount(0);
+  await expect(report.getByText(/read in full by the run parser · \d+ partly read · \d+ not read/)).toBeVisible();
+  await expect(report.getByText(/(?:fully|partly) simulated/i)).toHaveCount(0);
   await expect(report.getByText(/with a wiki page/)).toBeVisible();
   await report.getByRole("button", { name: "Close" }).click();
   await expect(report).toHaveCount(0);
