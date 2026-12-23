@@ -26,6 +26,11 @@ const inventory = (record: CoverageRecord) => ({
   inventory: { memoAndHelper: record.inventory.memoAndHelper, others: record.inventory.others.map(shortId) },
 });
 
+const HEIGHT_GAP = "Height is not tracked.", SUMMON_BOND_GAP = "The conditional Summon Bond row has no verified execution path.";
+const rowsOf = (record: CoverageRecord, why: string) => record.sentences.filter(s => s.effects.some(e => e.status === "not-played" && e.reason === why)).length;
+/** The gaps report numbers each reason once, on a line of its own. */
+const reasonListed = (gaps: string, why: string) => gaps.split("\n").some(line => /^\d+\. /.test(line) && line.replace(/^\d+\. /, "") === why);
+
 it("round trips all three reports with preserved narrative and offline fixtures", () => {
   const pack = STAGE2_PACK;
   const record = coverageOf(pack);
@@ -41,6 +46,22 @@ it("round trips all three reports with preserved narrative and offline fixtures"
   expect(once[ROSTER]).toContain(record.counts.partial + " partly played");
   expect(once[GAPS]).toContain("1,106");
   expect(once[GAPS]).toContain("NOT PLAYED");
+  // What a regeneration must keep saying whatever the pack holds (the end of stage 2): the classifications, the open
+  // stage 1 assumptions, Height, the Summon Bond rows, the earlier-season formula lead and the Astropolis gap.
+  const block = once[GAPS].slice(0, once[GAPS].indexOf("CW GENERATED END"));
+  for (const kept of [
+    "VERIFIED identifies HSR Wiki evidence. ASSUMED identifies a simulator reading or another source.",
+    "Stage 1 assumptions remain open unless explicitly resolved.",
+    "Height is not tracked: an amount that grows with Height is NOT PLAYED",
+    "A conditional Summon Bond row is listed and NOT PLAYED",
+    "Earlier-season lead only (wiki.biligame.com/sr/货币战争/伤害乘区, edited 2 February 2026). Unconfirmed for 4.7.",
+    "These formulas are NOT PLAYED.",
+    "Astropolis Merchant Guild: the Lucky Strike amounts per Guild character are VERIFIED and played",
+    "No source gives the odds of each star, so none is invented.",
+  ]) expect(block, kept).toContain(kept);
+  // A roster with such rows lists each under its own reason, and one without them lists neither (the full roster
+  // has both: the test below).
+  for (const why of [HEIGHT_GAP, SUMMON_BOND_GAP]) expect(reasonListed(once[GAPS], why), why).toBe(rowsOf(record, why) > 0);
   expect(once[PLANS]).toContain("| Silver | 1 |");
   expect(() => generateDocuments(pack, record, { ...once, [GAPS]: once[GAPS].replace("CW GENERATED END", "") })).toThrow(/markers/);
 });
@@ -81,6 +102,11 @@ it("reproduces the starting sentence identities and generates the local audit on
   const old = previous();
   const docs = generateDocuments(pack, whole, old);
   expect(generateDocuments(pack, whole, docs)).toEqual(docs);
+  // The full roster has rows of both kinds, and the report keeps both reasons.
+  for (const why of [HEIGHT_GAP, SUMMON_BOND_GAP]) {
+    expect(rowsOf(whole, why), why).toBeGreaterThan(0);
+    expect(reasonListed(docs[GAPS], why), why).toBe(true);
+  }
   if (process.env.CW_DOCS_UPDATE === "1") {
     for (const file of FILES) writeFileSync(join("docs", file), docs[file]);
   } else if (process.env.CW_DOCS_CHECK === "1") expect(docs).toEqual(old);

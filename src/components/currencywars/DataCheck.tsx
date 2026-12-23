@@ -28,7 +28,8 @@ export function DataCheckPanel({ pack, onClose }: { pack: CwPack; onClose: () =>
   const facts: [string, string][] = [
     ["Characters", `${n.characters} · ${n.withPage} with a wiki page loaded · ${n.withNumbers} with damage numbers the simulator plays`],
     ["Equipment", `${n.basic} basic · ${n.advanced} advanced · ${n.emblems} Emblems · ${n.recipes} recipes that work`],
-    ["Investments", `${plans} plans · ${n.full} fully simulated · ${n.partly} partly · ${n.none} not`],
+    // The run parser's reading of each plan (run.ts effectCoverage), approximations included: not a tested fight.
+    ["Investments", `${plans} plans · ${n.full} read in full by the run parser · ${n.partly} partly · ${n.none} not`],
     ["Bonds", `${n.bonds} Bonds · ${n.bondLevels} levels`],
     ["Ranks", `${n.ranks} rank steps${n.corrected ? ` · ${n.corrected} values smoothed` : ""}`],
     ["Opponents", `${n.opponents}`],

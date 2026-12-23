@@ -1,5 +1,5 @@
 <!-- CW GENERATED BEGIN -->
-Currency Wars 4.7 · Honkai: Star Rail Wiki (Fandom) · 2026-12-18T15:11:38.790Z · 1★ · 60 characters
+Currency Wars 4.7 · Honkai: Star Rail Wiki (Fandom) · 2026-12-18T18:19:33.487Z · 1★ · 61 characters
 
 # Currency Wars investment coverage
 
@@ -9,7 +9,7 @@ The run parser checks each plan. Recognition includes approximations and conditi
 |---|---:|---:|---:|---:|
 | Environment | 72 | 72 | 0 | 0 |
 | Silver | 76 | 76 | 0 | 0 |
-| Gold | 113 | 109 | 0 | 4 |
+| Gold | 113 | 110 | 0 | 3 |
 | Prismatic | 109 | 108 | 0 | 1 |
 
 ## Unresolved plans and approximations
@@ -28,7 +28,7 @@ See Data check for the source text and the individual omissions in your download
 | Market Chaos | Gold | full | 1 | 0 | the forced refreshes are free refreshes for that node |
 | Market Vitality | Gold | full | 1 | 0 | 2% per level above 2 |
 | Role Model: Gold | Gold | full | 1 | 0 | the top dealer is the strongest unit before the fight |
-| Strength Through Setbacks | Gold | none | 0 | 1 |  |
+| Strength Through Setbacks | Gold | full | 1 | 0 | ASSUMED: +5% of the Counter the fight plays for the Counter King per stack; 99 is the number of stacks; nothing is added outside a fight |
 | Talent Bundle | Gold | none | 0 | 1 |  |
 | Talent Bundle+ | Gold | none | 0 | 1 |  |
 | Talent Bundle++ | Gold | none | 0 | 1 |  |
@@ -48,6 +48,7 @@ See Data check for the source text and the individual omissions in your download
 | Tactical Eyepiece+ | Prismatic | full | 2 | 0 | as squad Energy |
 | Tactical Eyepiece++ | Prismatic | full | 2 | 0 | as squad Energy |
 | Volley of Arrows | Prismatic | full | 1 | 0 | base DMG size assumed |
+| Intern Development Plan | Silver | full | 2 | 0 | where the text leaves the item unnamed ("Unknown") it is taken to be the Intern Projector (ASSUMED name, hsr.nanoka.cc) |
 | Perfect Start | Silver | full | 1 | 0 | counts for half of each fight |
 | Role Model: Silver | Silver | full | 1 | 0 | the top dealer is the strongest unit before the fight |
 | Sucker Punch | Silver | full | 1 | 0 | base DMG size assumed |

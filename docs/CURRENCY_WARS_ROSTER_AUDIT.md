@@ -1,103 +1,104 @@
 <!-- CW GENERATED BEGIN -->
-Currency Wars 4.7 · Honkai: Star Rail Wiki (Fandom) · 2026-12-18T15:11:38.790Z · 1★ · 60 characters
+Currency Wars 4.7 · Honkai: Star Rail Wiki (Fandom) · 2026-12-18T18:19:33.487Z · 1★ · 61 characters
 
 # Currency Wars roster audit
 
 Count each sentence once per available position and cost variant at the selected star. Mixed effects count once as partly played. Conditions that change play count even without an amount. Descriptions and missing pages are separate.
 The 2026-12-03 roster counted 1,119 lines. The gaps list counted 1,106 because it excluded the 13 lines in Dan Heng • Imbibitor Lunae’s unavailable off-field table. Neither total measures behavioral coverage.
 
-7 played, 361 partly played, 691 NOT PLAYED and 113 descriptions.
+10 played, 443 partly played, 618 NOT PLAYED and 112 descriptions.
 
 | Character · position · cost | Played | Partly | NOT PLAYED | Description | Data or kit note |
 |---|---:|---:|---:|---:|---|
-| Anaxa · On · 1-cost | 0 | 1 | 3 | 0 |  |
-| Black Swan · Off · 1-cost | 0 | 8 | 8 | 1 |  |
+| Anaxa · On · 1-cost | 0 | 0 | 4 | 0 | Generic kit of typical size. The page lists no damage amount in a form the simulator plays. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is one generic hit on the weakest enemy. An Ultimate is cast at the card's 140 Energy: the generic one, worth 3 ordinary hits (ASSUMED), on the weakest enemy. |
+| Black Swan · Off · 1-cost | 1 | 6 | 9 | 1 |  |
 | Boothill · On · 1-cost | 0 | 3 | 2 | 0 |  |
 | Cerydra · Off · 1-cost | 0 | 2 | 14 | 3 |  |
-| Evernight · On · 1-cost | 0 | 0 | 3 | 0 | Typical kit for missing ordinary damage amounts. |
-| Evernight · Off · 1-cost | 0 | 4 | 9 | 1 |  |
-| Fugue · On · 1-cost | 0 | 9 | 5 | 1 | Typical kit for missing ordinary damage amounts. |
+| Evernight · On · 1-cost | 0 | 0 | 3 | 0 | Generic kit of typical size. The page lists no damage amount in a form the simulator plays. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is one generic hit on the weakest enemy. An Ultimate is cast at the card's 240 Energy: the generic one, worth 3 ordinary hits (ASSUMED), shared out over every enemy. |
+| Evernight · Off · 1-cost | 0 | 8 | 5 | 1 |  |
+| Fugue · On · 1-cost | 0 | 9 | 5 | 1 | Generic kit of typical size. The page lists no damage amount in a form the simulator plays. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is one generic hit on the weakest enemy. An Ultimate is cast at the card's 130 Energy: the generic one, worth 3 ordinary hits (ASSUMED), on the weakest enemy. |
 | Fugue · Off · 1-cost | 1 | 10 | 3 | 2 |  |
 | Guinaifen · On · 1-cost | 1 | 3 | 1 | 0 |  |
 | Guinaifen · Off · 1-cost | 1 | 5 | 2 | 1 |  |
-| Jing Yuan · On · 1-cost | 0 | 1 | 11 | 1 |  |
-| Jing Yuan · Off · 1-cost | 0 | 4 | 11 | 2 |  |
-| Lingsha · On · 1-cost | 0 | 7 | 2 | 1 |  |
-| Lingsha · Off · 1-cost | 0 | 11 | 3 | 3 |  |
+| Jing Yuan · On · 1-cost | 0 | 6 | 6 | 1 |  |
+| Jing Yuan · Off · 1-cost | 0 | 7 | 8 | 2 |  |
+| Lingsha · On · 1-cost | 0 | 6 | 3 | 1 |  |
+| Lingsha · Off · 1-cost | 0 | 9 | 5 | 3 |  |
 | March 7th (The Hunt) · Off · 1-cost | 0 | 4 | 9 | 2 |  |
 | Pearl · Off · 1-cost | 0 | 3 | 21 | 4 |  |
-| Sparxie · On · 1-cost | 0 | 1 | 2 | 0 | Typical kit for missing ordinary damage amounts. |
+| Sparxie · On · 1-cost | 0 | 1 | 2 | 0 | Generic kit of typical size. The page lists no damage amount in a form the simulator plays. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is one generic hit on the weakest enemy. An Ultimate is cast at the card's 160 Energy: the generic one, worth 3 ordinary hits (ASSUMED), on the weakest enemy. |
 | Sparxie · Off · 1-cost | 1 | 2 | 18 | 6 |  |
-| Topaz & Numby · On · 1-cost | 0 | 4 | 7 | 1 |  |
+| Topaz & Numby · On · 1-cost | 0 | 5 | 6 | 1 |  |
 | Topaz & Numby · Off · 1-cost | 0 | 6 | 5 | 2 |  |
-| Welt · On · 1-cost | 0 | 3 | 8 | 0 |  |
+| Welt · On · 1-cost | 0 | 2 | 9 | 0 |  |
 | Welt · Off · 1-cost | 0 | 6 | 10 | 2 |  |
-| Bailu · Off · 2-cost | 0 | 5 | 7 | 1 | Typical kit for missing ordinary damage amounts. |
-| Evanescia · On · 2-cost | 0 | 1 | 19 | 2 |  |
-| Evanescia · Off · 2-cost | 1 | 5 | 27 | 4 |  |
+| Bailu · Off · 2-cost | 0 | 5 | 7 | 1 | Generic kit of typical size. The page lists no damage amount in a form the simulator plays. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is one generic hit on the weakest enemy. No Ultimate is cast: the card lists no Energy cost, and nothing else on the page triggers one. |
+| Evanescia · On · 2-cost | 0 | 9 | 11 | 2 |  |
+| Evanescia · Off · 2-cost | 1 | 16 | 16 | 4 |  |
 | Firefly · On · 2-cost | 0 | 2 | 2 | 1 |  |
-| Hysilens · On · 2-cost | 0 | 3 | 2 | 1 |  |
-| Hysilens · Off · 2-cost | 0 | 7 | 10 | 3 |  |
-| Mydei · On · 2-cost | 0 | 0 | 4 | 0 | Typical kit for missing ordinary damage amounts. |
-| Mydei · Off · 2-cost | 0 | 5 | 11 | 1 |  |
+| Hysilens · On · 2-cost | 0 | 1 | 4 | 1 |  |
+| Hysilens · Off · 2-cost | 0 | 6 | 11 | 3 |  |
+| Mydei · On · 2-cost | 0 | 0 | 4 | 0 | Generic kit of typical size. The page lists no damage amount in a form the simulator plays. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is one generic hit on the weakest enemy. An Ultimate is cast at the card's 160 Energy: the generic one, worth 3 ordinary hits (ASSUMED), on the weakest enemy. |
+| Mydei · Off · 2-cost | 0 | 7 | 9 | 1 |  |
 | Natasha · Off · 2-cost | 1 | 5 | 6 | 2 |  |
-| Robin · On · 2-cost | 0 | 4 | 7 | 1 |  |
-| Robin • Summeretto · On · 2-cost | 0 | 2 | 10 | 0 | Typical kit for missing ordinary damage amounts. |
-| Robin • Summeretto · Off · 2-cost | 0 | 6 | 25 | 3 |  |
-| Sparkle · On · 2-cost | 0 | 2 | 5 | 0 | Typical kit for missing ordinary damage amounts. |
-| Sunday · On · 2-cost | 0 | 0 | 5 | 1 | Typical kit for missing ordinary damage amounts. |
-| Sunday · Off · 2-cost | 0 | 4 | 8 | 3 | Typical kit for missing ordinary damage amounts. |
-| The Herta · On · 2-cost | 0 | 1 | 7 | 0 | Typical kit for missing ordinary damage amounts. |
-| Yunli · On · 2-cost | 0 | 6 | 4 | 0 |  |
-| Yunli · Off · 2-cost | 0 | 5 | 7 | 1 |  |
+| Robin · On · 2-cost | 0 | 7 | 4 | 1 |  |
+| Robin • Summeretto · On · 2-cost | 0 | 1 | 11 | 0 | Generic kit of typical size. The Currency Wars page modifies the normal kit without giving its damage amounts: it names abilities of that kit and says what changes about them, and the normal kit's own amounts are not Currency Wars data, so none is used. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is one generic hit on the weakest enemy. An Ultimate is cast at the card's 140 Energy: the generic one, worth 3 ordinary hits (ASSUMED), on the weakest enemy. |
+| Robin • Summeretto · Off · 2-cost | 0 | 4 | 27 | 3 | Generic kit of typical size. The page lists no damage amount in a form the simulator plays. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is one generic hit on the weakest enemy. An Ultimate is cast at the card's 140 Energy: the generic one, worth 3 ordinary hits (ASSUMED), on the weakest enemy. |
+| Sparkle · On · 2-cost | 0 | 3 | 4 | 0 | Generic kit of typical size. The page lists no damage amount in a form the simulator plays. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is one generic hit on the weakest enemy. An Ultimate is cast at the card's 110 Energy: the generic one, worth 3 ordinary hits (ASSUMED), on the weakest enemy. |
+| Sunday · On · 2-cost | 0 | 2 | 3 | 1 | Generic kit of typical size. The page lists no damage amount in a form the simulator plays. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is one generic hit on the weakest enemy. An Ultimate is cast at the card's 130 Energy: the generic one, worth 3 ordinary hits (ASSUMED), on the weakest enemy. |
+| Sunday · Off · 2-cost | 0 | 4 | 8 | 3 | Generic kit of typical size. The page lists no damage amount in a form the simulator plays. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is one generic hit on the weakest enemy. An Ultimate is cast at the card's 130 Energy: the generic one, worth 3 ordinary hits (ASSUMED), on the weakest enemy. |
+| The Herta · On · 2-cost | 0 | 1 | 7 | 0 | Generic kit of typical size. The page lists no damage amount in a form the simulator plays. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is one generic hit on the weakest enemy. An Ultimate is cast at the card's 220 Energy: the generic one, worth 3 ordinary hits (ASSUMED), on the weakest enemy. |
+| Yunli · On · 2-cost | 0 | 7 | 3 | 0 |  |
+| Yunli · Off · 2-cost | 0 | 6 | 5 | 2 |  |
 | Castorice · On · 3-cost | 0 | 2 | 13 | 0 |  |
-| Castorice · Off · 3-cost | 0 | 4 | 14 | 1 |  |
-| Cipher · Off · 3-cost | 0 | 6 | 13 | 4 |  |
-| Feixiao · On · 3-cost | 0 | 5 | 17 | 0 |  |
-| Fu Xuan · Off · 3-cost | 0 | 4 | 4 | 2 |  |
-| Jiaoqiu · On · 3-cost | 0 | 3 | 5 | 0 |  |
-| Jingliu · On · 3-cost | 0 | 3 | 12 | 0 |  |
-| Jingliu · Off · 3-cost | 0 | 4 | 13 | 1 |  |
+| Castorice · Off · 3-cost | 0 | 6 | 12 | 1 |  |
+| Cipher · Off · 3-cost | 1 | 16 | 4 | 2 |  |
+| Feixiao · On · 3-cost | 0 | 6 | 16 | 0 |  |
+| Fu Xuan · Off · 3-cost | 0 | 5 | 3 | 2 |  |
+| Jiaoqiu · On · 3-cost | 0 | 5 | 3 | 0 |  |
+| Jingliu · On · 3-cost | 0 | 6 | 9 | 0 |  |
+| Jingliu · Off · 3-cost | 0 | 6 | 11 | 1 |  |
 | Luocha · On · 3-cost | 0 | 3 | 6 | 0 |  |
-| Luocha · Off · 3-cost | 0 | 6 | 1 | 1 | Typical kit for missing ordinary damage amounts. |
+| Luocha · Off · 3-cost | 0 | 6 | 1 | 1 | Generic kit of typical size. The page lists no damage amount in a form the simulator plays. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is one generic hit on the weakest enemy. No Ultimate is cast: the card lists no Energy cost, and nothing else on the page triggers one. |
 | Rappa · Off · 3-cost | 0 | 7 | 9 | 2 |  |
-| Silver Wolf LV.999 · On · 3-cost | 0 | 0 | 9 | 0 | Typical kit for missing ordinary damage amounts. |
+| Silver Wolf LV.999 · On · 3-cost | 0 | 0 | 9 | 0 | Generic kit of typical size. The page lists no damage amount in a form the simulator plays. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is one generic hit on the weakest enemy. An Ultimate is cast at the card's 60 Energy: the generic one, worth 3 ordinary hits (ASSUMED), on the weakest enemy. |
 | The Dahlia · On · 3-cost | 0 | 4 | 3 | 0 |  |
-| The Dahlia · Off · 3-cost | 0 | 8 | 8 | 4 |  |
-| Trailblazer (Elation) · On · 3-cost | 0 | 0 | 8 | 1 | Typical kit for missing ordinary damage amounts. |
-| Trailblazer (Elation) · Off · 3-cost | 0 | 2 | 20 | 3 |  |
-| Yao Guang · Off · 3-cost | 1 | 5 | 19 | 3 |  |
-| Acheron · On · 4-cost | 0 | 0 | 3 | 0 | Typical kit. The Currency Wars page modifies her normal kit without giving its damage amounts. |
-| Aventurine · On · 4-cost | 0 | 6 | 4 | 0 |  |
-| Aventurine · Off · 4-cost | 0 | 10 | 13 | 3 |  |
-| Aventurine • Waveflair · On · 4-cost | 0 | 1 | 8 | 1 | Typical kit for missing ordinary damage amounts. |
-| Blade · On · 4-cost | 0 | 4 | 10 | 0 |  |
-| Blade · Off · 4-cost | 0 | 8 | 9 | 2 |  |
+| The Dahlia · Off · 3-cost | 0 | 9 | 7 | 4 |  |
+| Trailblazer (Elation) · On · 3-cost | 0 | 4 | 4 | 1 | Generic kit of typical size. The page lists no damage amount in a form the simulator plays. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is one generic hit on the weakest enemy. An Ultimate is cast at the card's 160 Energy: the generic one, worth 3 ordinary hits (ASSUMED), on the weakest enemy. |
+| Trailblazer (Elation) · Off · 3-cost | 0 | 12 | 10 | 3 |  |
+| Yao Guang · Off · 3-cost | 1 | 6 | 18 | 3 |  |
+| Acheron · On · 4-cost | 0 | 0 | 3 | 0 | Generic kit of typical size. The Currency Wars page modifies the normal kit without giving its damage amounts: it names abilities of that kit and says what changes about them, and the normal kit's own amounts are not Currency Wars data, so none is used. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is one generic hit on the weakest enemy. No Ultimate is cast: the card lists 9, which is not an Energy cost (a cost is 40 to 480; a smaller number is a count the fight does not keep), and nothing else on the page triggers one. |
+| Aventurine · On · 4-cost | 0 | 4 | 6 | 0 |  |
+| Aventurine · Off · 4-cost | 0 | 9 | 14 | 3 |  |
+| Aventurine • Waveflair · On · 4-cost | 0 | 1 | 8 | 1 | Generic kit of typical size. The page lists no damage amount in a form the simulator plays. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is one generic hit on the weakest enemy. An Ultimate is cast at the card's 130 Energy: the generic one, worth 3 ordinary hits (ASSUMED), on the weakest enemy. |
+| Blade · On · 4-cost | 0 | 7 | 7 | 0 |  |
+| Blade · Off · 4-cost | 0 | 7 | 10 | 2 |  |
 | Cyrene · On · 4-cost | 0 | 2 | 8 | 0 |  |
 | Hanya · Off · 4-cost | 0 | 5 | 3 | 2 |  |
-| Himeko • Nova · On · 4-cost | 0 | 4 | 6 | 1 | Typical kit for missing ordinary damage amounts. |
-| Huohuo · Off · 4-cost | 0 | 9 | 9 | 2 | Typical kit for missing ordinary damage amounts. |
-| Hyacine · On · 4-cost | 0 | 2 | 4 | 0 | Typical kit for missing ordinary damage amounts. |
-| Hyacine · Off · 4-cost | 0 | 8 | 16 | 2 | Typical kit for missing ordinary damage amounts. |
-| Mortenax Blade · On · 4-cost | 0 | 0 | 1 | 0 | Typical kit for missing ordinary damage amounts. |
-| Mortenax Blade · Off · 4-cost | 0 | 5 | 6 | 6 |  |
-| Serval · On · 4-cost | 0 | 5 | 4 | 0 |  |
-| Tribbie · On · 4-cost | 0 | 1 | 10 | 0 |  |
-| Tribbie · Off · 4-cost | 0 | 8 | 11 | 2 |  |
+| Himeko • Nova · On · 4-cost | 0 | 4 | 6 | 1 | Generic kit of typical size. The page lists no damage amount in a form the simulator plays. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is one generic hit on the weakest enemy. An Ultimate is cast at the card's 150 Energy: the generic one, worth 3 ordinary hits (ASSUMED), on the weakest enemy. |
+| Huohuo · Off · 4-cost | 0 | 9 | 9 | 2 | Generic kit of typical size. The page lists no damage amount in a form the simulator plays. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is one generic hit on the weakest enemy. An Ultimate is cast at the card's 140 Energy: the generic one, worth 3 ordinary hits (ASSUMED), on the weakest enemy. |
+| Hyacine · On · 4-cost | 0 | 2 | 4 | 0 | Generic kit of typical size. The page lists no damage amount in a form the simulator plays. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is one generic hit on the weakest enemy. An Ultimate is cast at the card's 140 Energy: the generic one, worth 3 ordinary hits (ASSUMED), on the weakest enemy. |
+| Hyacine · Off · 4-cost | 0 | 12 | 12 | 2 | Generic kit of typical size. The page lists no damage amount in a form the simulator plays. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is one generic hit on the weakest enemy. An Ultimate is cast at the card's 140 Energy: the generic one, worth 3 ordinary hits (ASSUMED), on the weakest enemy. |
+| Mortenax Blade · On · 4-cost | 0 | 0 | 1 | 0 | Generic kit of typical size. The page lists no damage amount in a form the simulator plays. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is one generic hit on the weakest enemy. An Ultimate is cast at the card's 160 Energy: the generic one, worth 3 ordinary hits (ASSUMED), on the weakest enemy. |
+| Mortenax Blade · Off · 4-cost | 0 | 6 | 5 | 6 |  |
+| Serval · On · 4-cost | 0 | 3 | 6 | 0 |  |
+| Tribbie · On · 4-cost | 0 | 8 | 3 | 0 |  |
+| Tribbie · Off · 4-cost | 0 | 15 | 4 | 2 |  |
 | Aglaea · On · 5-cost | 0 | 1 | 8 | 0 |  |
-| Ashveil · Off · 5-cost | 0 | 12 | 7 | 3 |  |
-| Clara · On · 5-cost | 0 | 3 | 2 | 0 |  |
-| Clara · Off · 5-cost | 0 | 7 | 3 | 2 |  |
-| Dan Heng • Imbibitor Lunae · On · 5-cost | 0 | 7 | 6 | 0 |  |
-| Jade · Off · 5-cost | 0 | 6 | 7 | 4 |  |
-| Kafka · On · 5-cost | 0 | 4 | 4 | 0 |  |
+| Ashveil · Off · 5-cost | 0 | 13 | 7 | 2 |  |
+| Clara · On · 5-cost | 0 | 2 | 3 | 0 |  |
+| Clara · Off · 5-cost | 0 | 4 | 6 | 2 |  |
+| Dan Heng • Imbibitor Lunae · On · 5-cost | 0 | 4 | 9 | 0 |  |
+| Dan Heng • Permansor Terrae · Off · 5-cost | 0 | 4 | 6 | 1 | Not in the roster: "Twin Dragons' Call" summons him Off-Field while Dan Heng • Imbibitor Lunae fights. His rows are the ability group named after him on Dan Heng • Imbibitor Lunae's page. |
+| Jade · Off · 5-cost | 1 | 6 | 6 | 4 |  |
+| Kafka · On · 5-cost | 0 | 5 | 3 | 0 |  |
 | King Pom-Pom · Off · 5-cost | 0 | 5 | 1 | 3 |  |
-| Phainon · On · 5-cost | 0 | 0 | 3 | 0 | Typical kit for missing ordinary damage amounts. |
+| Phainon · On · 5-cost | 0 | 0 | 3 | 0 | Generic kit of typical size. The page lists no damage amount in a form the simulator plays. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is one generic hit on the weakest enemy. No Ultimate is cast: the card lists 12, which is not an Energy cost (a cost is 40 to 480; a smaller number is a count the fight does not keep), and nothing else on the page triggers one. |
 | Phainon · Off · 5-cost | 0 | 3 | 3 | 1 |  |
-| Xueyi · On · 5-cost | 0 | 9 | 10 | 0 |  |
-| Aeon ★ Aha · On · 4-cost | 0 | 0 | 5 | 0 | Typical kit for missing ordinary damage amounts. |
-| Aeon ★ Aha · On · 5-cost | 0 | 0 | 5 | 0 | Typical kit for missing ordinary damage amounts. |
-| Aeon ★ Aha · On · 7-cost | 0 | 0 | 5 | 0 | Typical kit for missing ordinary damage amounts. |
+| Xueyi · On · 5-cost | 0 | 10 | 9 | 0 |  |
+| Aeon ★ Aha · On · 4-cost | 0 | 0 | 5 | 0 | Generic kit of typical size. The page lists no damage amount in a form the simulator plays. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is the generic attack on every enemy, each for the area share of one ordinary hit. No Ultimate is cast: the card lists 8, which is not an Energy cost (a cost is 40 to 480; a smaller number is a count the fight does not keep), and nothing else on the page triggers one. |
+| Aeon ★ Aha · On · 5-cost | 0 | 0 | 5 | 0 | Generic kit of typical size. The page lists no damage amount in a form the simulator plays. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is the generic attack on every enemy, each for the area share of one ordinary hit. No Ultimate is cast: the card lists 8, which is not an Energy cost (a cost is 40 to 480; a smaller number is a count the fight does not keep), and nothing else on the page triggers one. |
+| Aeon ★ Aha · On · 7-cost | 0 | 0 | 5 | 0 | Generic kit of typical size. The page lists no damage amount in a form the simulator plays. ASSUMED size: the character's damage is this page's Strength, counted as a kit of median size and grown by star like the kits of the same cost that list amounts. No move and no amount of another page is used. Each turn is the generic attack on every enemy, each for the area share of one ordinary hit. No Ultimate is cast: the card lists 8, which is not an Energy cost (a cost is 40 to 480; a smaller number is a count the fight does not keep), and nothing else on the page triggers one. |
 
 Open Roster audit in the app for source sentences, component effects and reasons. The gaps report indexes the same sentences by position.
 

@@ -19,12 +19,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { simulateFight } from "../currencywars/engine";
-import { battle, buildFight, nodeKind, step, teamPower, type BattleReport, type RunState } from "../currencywars/run";
+import { chooseProtagonist, eligible } from "../currencywars/plotArmor";
+import { advance, battle, buildFight, chooseEnvironment, choosePlotArmor, newRun, nodeKind, pickStrategy, pickSupply, pickTea, skipSupply, step, teamPower, type BattleReport, type RunState } from "../currencywars/run";
 import type { CwPack } from "../currencywars/sim";
 import type { Timeline } from "../currencywars/timeline";
-import { autoplay, P47, PACK, play47 } from "./fixtures/cw/packs";
+import { autoplay, P47, PACK, play47, prepare } from "./fixtures/cw/packs";
 import { SCENARIOS, SP, WHOLE_RUNS } from "./fixtures/cw/scenarios";
-import { ELATION_PACK } from "./fixtures/cw/roster-stage2";
+import { ELATION_PACK, STAGE2_PACK } from "./fixtures/cw/roster-stage2";
 import { buildStage2, type Stage2Record } from "./fixtures/cw/scenarios-stage2";
 
 // The rules, restated. These are the 2.0.1 numbers; the oracle must not read them from the code it checks.
@@ -136,7 +137,9 @@ function checkRecord(label: string, tl: Timeline) {
   for (const u of own) {
     const owner = units.get(u.summon!.owner!);
     expect(owner?.side === "ally" && !owner.summon, `${label}: ${u.name} has no owner among the squad's characters`).toBe(true);
-    expect(tl.units.filter((x) => x.summon && x.name === u.name).length, `${label}: ${u.name} is fielded more than once`).toBe(1);
+    // Once per owner: a squad that fields two copies of a character has one such unit for each (a run on the stage 2
+    // roster does; the rule used to count by name alone and refused that fight, corrected with the fixture cohort).
+    expect(tl.units.filter((x) => x.summon?.owner === u.summon!.owner && x.name === u.name).length, `${label}: ${u.name} is fielded more than once`).toBe(1);
     expect(u.summon!.kind === "memosprite" || u.summon!.kind === "summon", `${label}: ${u.name} is neither a summon nor a memosprite`).toBe(true);
   }
   const arrived = new Map<string, number>(), held = new Map<string, number>(), extras = new Map<string, number[]>();
@@ -2137,6 +2140,77 @@ describe("the report against an independent reading of the events", () => {
     expect(t.fights).toBeGreaterThan(60);
     expect(t.rolls, "rolls after a fight that the oracle made itself").toBeGreaterThan(30);
   }, 120_000);
+
+  /**
+   * packs.ts autoplay on another pack: the same choices in the same order (the first option everywhere, the easy
+   * Encounter, and the buying policy before each fight when `smart`).
+   */
+  function playOn(pack: CwPack, seed: string, smart: boolean, onBattle: (after: RunState, before: RunState) => void): RunState {
+    let s = newRun(pack, seed, "A0-1");
+    for (let guard = 0; guard < 600 && s.phase !== "over"; guard++) {
+      if (s.phase === "environment") s = chooseEnvironment(s, pack, 0);
+      else if (s.phase === "teaBreak") s = pickTea(s, pack, 0);
+      else if (s.phase === "plotArmor") s = s.plotArmor!.current!.uid === undefined ? chooseProtagonist(s, pack, eligible(s)[0].uid) : choosePlotArmor(s, pack, 0);
+      else if (s.phase === "strategy") s = pickStrategy(s, pack, 0);
+      else if (s.phase === "supply") { const n = pickSupply(s, pack, 0); s = n.phase === "supply" ? skipSupply(n, pack) : n; }
+      else if (s.phase === "encounter") s = { ...s, phase: "prep", encounter: "easy" };
+      else if (s.phase === "result") s = advance(s, pack);
+      else { if (smart) s = prepare(s, pack); const before = s; s = battle(s, pack); onBattle(s, before); }
+    }
+    return s;
+  }
+
+  it("the stage 2 fixture cohort: runs on the stage 2 roster are reported and paid from their events, battle by battle", () => {
+    // Four of the cohort's forty runs (cw-stage2-measurements.test.ts plays all forty for the clear rate): seeds s0 to
+    // s2 with the buying policy and s0 without. Their squads have the kits stage 2 changed, which no run on PACK has.
+    const t = newTally();
+    const names = new Set<string>();
+    const kept: { won?: RunState; lost?: RunState; twins?: RunState } = {};
+    for (const [seed, smart] of [["s0", true], ["s1", true], ["s2", true], ["s0", false]] as const) {
+      let n = 0;
+      const end = playOn(STAGE2_PACK, seed, smart, (after, before) => {
+        check(`stage 2 roster ${seed}${smart ? "" : " passive"} #${++n}`, before, after, STAGE2_PACK, t);
+        const units = after.last!.timeline?.units ?? [];
+        for (const u of units) if (u.side === "ally") names.add(u.name);
+        const memos = units.filter((u) => u.summon?.kind === "memosprite");
+        if (after.last!.won && memos.length && nodeKind(before) === "Combat") kept.won ??= before;
+        if (!after.last!.won && nodeKind(before) !== "Reward") kept.lost ??= before;
+        if (new Set(memos.map((u) => u.name)).size < memos.length) kept.twins ??= before;
+      });
+      expect(end.result, seed).not.toBeNull();
+    }
+    expect([t.fights, t.wins, t.losses, t.kinds]).toEqual([72, 59, 13, { Reward: 18, Strategy: 11, Combat: 33, Boss: 10 }]);
+    met(t, "kills", "Reward gold", "Streak", "Interest", "Base income", "Squad HP charged", "Uncleared node", "countdown ran out", "Action Value left", "Boss node: one Boss enemy", "Elite enemies", "Ultimate Instant");
+    // The kits of stage 2 fought in them: memosprites as units of their own, a Counter kit, Elation pages, team effects.
+    for (const name of ["Evernight", "Evey", "Hyacine", "Little Ica", "Castorice", "Netherwing", "Robin • Summeretto", "Summer Songbirds", "Yunli", "Black Swan", "Jiaoqiu", "Cipher", "Evanescia", "Topaz & Numby"]) expect([...names], name).toContain(name);
+
+    // Payouts and refusals on those fights. Each wrong settlement agrees with itself, as in the last test of this file.
+    type Wrong = (after: RunState, report: BattleReport) => void;
+    const copy = (s: RunState): RunState => structuredClone(s);
+    let refused = 0;
+    const refuses = (name: string, by: RegExp, before: RunState | undefined, wrong: Wrong) => {
+      expect(before, `${name}: the runs have such a fight`).toBeDefined();
+      const after = battle(before!, STAGE2_PACK);
+      check(`${name}, as settled`, before!, copy(after), STAGE2_PACK, newTally());
+      const bad = copy(after);
+      wrong(bad, bad.last!);
+      let said = "";
+      try { check(name, before!, bad, STAGE2_PACK, newTally()); } catch (e) { said = (e as Error).message; }
+      expect(said, `the oracle accepted: ${name}`).toMatch(by);
+      refused++;
+    };
+    const memo = (r: BattleReport) => r.timeline!.units.find((u) => u.summon?.kind === "memosprite")!;
+    refuses("a kill left out of the count of a fight with a memosprite", /counts/, kept.won, (_, r) => { r.combat!.kills -= 1; });
+    refuses("a memosprite's hits written as its owner's", /the effect belongs to someone else/, kept.won, (_, r) => { const m = memo(r); for (const e of r.timeline!.events) if (e.kind === "hit" && e.from === m.id) e.from = m.summon!.owner; });
+    refuses("a second memosprite for the same owner", /is fielded more than once/, kept.won, (_, r) => { const m = memo(r); r.timeline!.units.push({ ...m, id: `a${r.timeline!.units.filter((u) => u.side === "ally").length}` }); });
+    refuses("a memosprite that arrives twice", /arrives twice/, kept.won, (_, r) => { const at = r.timeline!.events.findIndex((e) => e.kind === "summon"); r.timeline!.events.splice(at + 1, 0, { ...r.timeline!.events[at] }); r.timeline!.events.forEach((e, k) => { e.seq = k; }); });
+    refuses("a streak bonus paid twice", /gold, source by source/, kept.won, (s, r) => { r.payments!.push({ source: "Streak", gold: 1 }); s.gold += 1; });
+    refuses("one Squad HP less charged for a lost node", /Squad HP lost/, kept.lost, (s, r) => { r.hpLost -= 1; s.hp += 1; const p = r.payments!.find((x) => x.hp !== undefined && x.hp < 0); if (p) p.hp! += 1; });
+    refuses("a lost node reported as won", /result/, kept.lost, (_, r) => { r.won = true; });
+    // Two copies of a character each field their own memosprite: accepted as settled, and refused when one is given the other's owner.
+    refuses("two memosprites of one name given to one owner", /is fielded more than once/, kept.twins, (_, r) => { const twins = r.timeline!.units.filter((u) => u.summon?.kind === "memosprite"); const same = twins.filter((u) => u.name === twins.find((x) => twins.filter((y) => y.name === x.name).length > 1)!.name); same[1].summon!.owner = same[0].summon!.owner; });
+    expect(refused).toBe(8);
+  }, 180_000);
 
   it("a fight that a page's Elation abilities alone make an Elation fight is reported and paid from its events (defect 5)", () => {
     const TB = "Trailblazer (Elation)", EV = "Evanescia";
