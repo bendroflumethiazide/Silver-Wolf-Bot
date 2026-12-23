@@ -10,20 +10,39 @@ The checks by Codex (the test split, odds, kit size and the independent check) a
 
 `scripts/cw-calibrate.ts` holds a scripted player and the sums over its runs. `src/lib/__tests__/cw-calibration.test.ts`
 tests the player offline. Behind environment variables it also plays cohorts on a local snapshot, a step that is never
-part of a normal test run. The player:
+part of a normal test run.
 
-- Before every fight, takes the first option of any pending choice (Good Fortune Token, Exclusive Endorsement, Aha's
-  template).
-- Follows the test fixtures' buying policy, unchanged (`prepare` in `fixtures/cw/packs.ts`):
-  - buys Experience while below level 8 and holding at least the Experience cost + 6 gold;
-  - buys every Store slot that leaves at least 4 gold;
+The player starts from the test fixtures' buying policy (`prepare` in `fixtures/cw/packs.ts`). That fixture stays as
+it is, because the cohorts pinned by earlier stages use it. Codex's review of the first version found five ways in
+which it was a poor stand-in for a player, and the calibration player corrects them:
+
+- the starting Disassembly Wrench, first in the bag, was refused and stopped all equipment;
+- an ore that paid only equipment was thrown away;
+- a refused Experience purchase (Struggle Protocol at 6 HP) looped forever;
+- the 4-gold reserve was checked against one copy's price, not a 2-star offer's;
+- a choice or a Plot Armor selection opened while preparing was still pending at the fight.
+
+The player:
+
+- **In preparation**, first takes the first option of any pending choice: Good Fortune Token, Exclusive Endorsement
+  or Aha's template. A fight starts only from preparation with nothing pending. If preparing opens a choice or a
+  selection, that is resolved and the board prepared again.
+- **Prepares** (`prepareWith`). Every step counts only if the game accepted it, which shows as the run's tick moving.
+  The player:
+  - buys Experience while below level 8 and holding at least the Experience cost + 6 gold. It stops at the first
+    refusal, and passes the pack, so Promotion Quota works;
+  - buys every Store offer that leaves at least 4 gold at its full price. A 2-star offer costs 3 copies;
+  - opens every Crystal Ore that opens;
   - moves bench characters to a free slot of their wiki position;
-  - opens every Crystal Ore;
-  - equips items from the bag on the first deployed character holding fewer than 3.
-- Takes the first option of every other choice: Environment, Tea Break, Plot Armor, Strategy and Supply. It plays
+  - hands out each bag item to the first deployed character, On-Field first, who takes it:
+    - equipment is worn;
+    - a Good Fortune Token, a Privilege Card or an Imagenae Plot Armor is used;
+    - a weapon box opens on its first option;
+    - wrenches, the Smelting Furnace, projectors, garden items and timers are kept, not used.
+- **Takes the first option** of every other choice: Environment, Tea Break, Plot Armor, Strategy and Supply. It plays
   every Encounter easy.
-- Has three policies:
-  - **arranged**: the above, then `autoArrange` before every fight;
+- **Has three policies:**
+  - **arranged**: the above, with `autoArrange` before the equipment is handed out and again after;
   - **unarranged**: the above, without `autoArrange`;
   - **passive**: buys nothing. It is kept apart from "unarranged" and is not in the tables below.
 
@@ -40,14 +59,20 @@ What is counted:
 The offline tests check:
 
 - The player replays the same run from the same pack, seed, rank and policy.
-- On `PACK` the "unarranged" and "passive" runs are identical, state for state, to the fixtures' `autoplay(seed)` and
-  `autoplay(seed, …, false)`.
-- `autoArrange` runs once before each fight in "arranged" and never in "unarranged".
+- "passive" is, state for state, the fixtures' `autoplay(seed, …, false)` on `PACK`.
+- "arranged" fights exactly the board `autoArrange` made; "unarranged" never calls it.
+- In whole runs on two rosters (`STAGE2_PACK` and the 4.7 pack `P47`), both policies, every fight starts from
+  preparation with nothing pending, and every run finishes.
+- One regression for each of the five defects above. Each sets the fixtures' `prepare` beside the calibration player
+  where that shows the defect.
+  - Each regression was checked by putting its defect back into the player: every time, it failed.
+  - The Struggle Protocol test also checks that the player stops at 6 HP.
 - Both ways of counting agree on real fights.
 - Penalties come off the countdown left.
 - A run whose fight cannot start stops there and counts as a run, not as a completed one.
 - The 95% Wilson intervals are correct.
 - A stopped batch resumes without playing a run twice.
+- Results files of one snapshot merge run by run, and two files that disagree on a run are refused.
 
 ### Commands
 
@@ -60,26 +85,39 @@ V='node --import data:text/javascript,globalThis.__dirname=process.cwd() node_mo
 # 2.0.1's code, from its tag (0a6eecc), once:
 mkdir -p .cw-data/v201 && git archive v2.0.1 src/lib | tar -x -C .cw-data/v201
 # Today's code and 2.0.1's on the same roster (CW_CALIBRATE=<snapshot.json>, or STAGE2_PACK for the offline roster):
-CW_CALIBRATE=STAGE2_PACK CW_CALIBRATE_OUT=.cw-data/cal-s2a.json $V -t local
-CW_CALIBRATE=STAGE2_PACK CW_CAL_CODE=.cw-data/v201/src/lib/currencywars CW_CAL_LABEL=v2.0.1 CW_CALIBRATE_OUT=.cw-data/cal-s2a.json $V -t local
+CW_CALIBRATE=STAGE2_PACK CW_CALIBRATE_OUT=.cw-data/cal2-a.json $V -t local
+CW_CALIBRATE=STAGE2_PACK CW_CAL_CODE=.cw-data/v201/src/lib/currencywars CW_CAL_LABEL=v2.0.1 CW_CALIBRATE_OUT=.cw-data/cal2-a.json $V -t local
 # Filters: CW_CAL_RANKS=A0-1,A2-1  CW_CAL_SEEDS=s0-s99 (also tune0-tune99, v0-v99)  CW_CAL_POLICIES=arranged,unarranged,passive
-# The committed summary from one or more results files:
-CW_CAL_SUMMARY=src/lib/__tests__/fixtures/cw/calibration-stage3-before.json CW_CAL_INPUTS=.cw-data/cal-s2a.json CW_CAL_ABOUT="…" $V -t summary
+# The committed summary from one or more results files (runs of one snapshot are merged; a disagreement is an error):
+CW_CAL_SUMMARY=src/lib/__tests__/fixtures/cw/calibration-stage3-before.json CW_CAL_INPUTS=.cw-data/cal2-a.json,.cw-data/cal2-b.json CW_CAL_ABOUT="…" $V -t summary
 ```
 
 On `STAGE2_PACK`, at the default five ranks, both policies and seeds s0–s99, a run takes 0.07–0.08 s on today's code
-and 0.04 s on 2.0.1's. 1,000 runs take 73–77 s and 40 s.
+and 0.04 s on 2.0.1's. 1,000 runs take 75–78 s and 42–43 s.
 
-The whole table was played twice, into `cal-s2a.json` and `cal-s2b.json`. The 2,000 runs were identical one for one,
-and so were the two tables.
+The whole table was played twice, into `cal2-a.json` and `cal2-b.json`. The 2,000 runs were identical one for one,
+and so were the two tables. The committed summary merges both files, which would have failed on any difference.
+
+**Limits:**
+
+- One long batch printed Vitest's "Timeout calling onTaskUpdate". The batch is one long synchronous test. Its results
+  had been saved and were complete, and the command exited 0.
+- No run was left incomplete, and the player took no pending choice on this roster: none arises in these runs.
+  The choice and selection paths are covered by the offline regressions.
+- The numbers of the first version, before Codex's review, are superseded. That player under-equipped every squad,
+  and fixing it raised every clear rate. For example, 2.0.1 unarranged at A0-1 went from 34% to 50%.
 
 ### The snapshot
 
 No snapshot was in this worktree or any other on this computer. The one memory names
-(`261223-a97ada/claude/.cw-data/…`, sha256 `a3f088c3…`) is gone. Acquisition was requested once through
-`propose_action` (`act_888eb42cb6`, the existing "acquire dated CW snapshot" test with `CW_ACQUIRE=approved`). It was
-**still waiting for the human when this section was written**, so every number below is on `STAGE2_PACK`, the offline
-roster that has ability pages.
+(`261223-a97ada/claude/.cw-data/…`, sha256 `a3f088c3…`) is gone.
+
+- The first acquisition request (`act_888eb42cb6`, the existing "acquire dated CW snapshot" test with
+  `CW_ACQUIRE=approved`) expired unanswered.
+- It was asked once more as `act_72d47be8a7`. That request was **still waiting for the human when this section was
+  written**.
+
+So every number below is on `STAGE2_PACK`, the offline roster that has ability pages.
 
 **Not measured on the real 60-character roster**, and so not reproduced:
 
@@ -94,11 +132,11 @@ second table.
 
 | Rank | Now, arranged | 2.0.1, arranged | Now, unarranged | 2.0.1, unarranged |
 | --- | --- | --- | --- | --- |
-| A0-1 | 96% (90–98) | 74% (65–82) | 92% (85–96) | 34% (25–44) |
-| A2-1 | 91% (84–95) | 58% (48–67) | 79% (70–86) | 25% (18–34) |
-| A4-1 | 75% (66–82) | 31% (23–41) | 66% (56–75) | 11% (6–19) |
-| A6-1 | 52% (42–62) | 15% (9–23) | 39% (30–49) | 5% (2–11) |
-| A8-1 | 27% (19–36) | 4% (2–10) | 24% (17–33) | 0% (0–4) |
+| A0-1 | 99% (95–100) | 85% (77–91) | 97% (92–99) | 50% (40–60) |
+| A2-1 | 99% (95–100) | 67% (57–75) | 91% (84–95) | 38% (29–48) |
+| A4-1 | 88% (80–93) | 47% (38–57) | 75% (66–82) | 26% (18–35) |
+| A6-1 | 64% (54–73) | 26% (18–35) | 57% (47–66) | 15% (9–23) |
+| A8-1 | 35% (26–45) | 8% (4–15) | 31% (23–41) | 2% (1–7) |
 
 Every run completed: 100 of 100 in every cell.
 
@@ -106,23 +144,28 @@ Every run completed: 100 of 100 in every cell.
 
 | Rank | Now: Combat / Strategy / Encounter / Boss | 2.0.1: Combat / Strategy / Encounter / Boss |
 | --- | --- | --- |
-| A0-1 | 0 / 0 / – / 0 | 0.38 / 0.36 / – / 0.91 |
-| A2-1 | 0 / 0 / 0 / 0.003 | 0.56 / 0.50 / 0.45 / 0.99 |
-| A4-1 | 0.002 / 0.003 / 0.007 / 0.004 | 0.60 / 0.55 / 0.52 / 0.98 |
-| A6-1 | 0.002 / 0.004 / 0.008 / 0 | 0.64 / 0.59 / 0.61 / 0.99 |
-| A8-1 | 0.006 / 0.008 / 0.009 / 0 | 0.66 / 0.69 / 0.67 / 0.94 |
+| A0-1 | 0 / 0 / – / 0 | 0.42 / 0.35 / – / 1.15 |
+| A2-1 | 0 / 0 / 0 / 0 | 0.58 / 0.53 / 0.53 / 1.15 |
+| A4-1 | 0.002 / 0.003 / 0.003 / 0 | 0.62 / 0.56 / 0.55 / 1.06 |
+| A6-1 | 0.005 / 0.007 / 0.004 / 0 | 0.66 / 0.62 / 0.66 / 1.10 |
+| A8-1 | 0.008 / 0.008 / 0.009 / 0.005 | 0.68 / 0.72 / 0.78 / 1.11 |
 
-Averaged over all non-Reward fights, arranged, it is 0 to 0.006 now and 0.48 to 0.71 in 2.0.1. Unarranged gives the
-same picture: 0 to 0.006 now, 0.52 to 0.69 in 2.0.1. A0-1 has no Encounter column because the player meets no
-Encounter there.
+Averaged over all non-Reward fights:
+
+| Policy | Now | 2.0.1 |
+| --- | --- | --- |
+| Arranged | 0 to 0.007 | 0.55 to 0.78 |
+| Unarranged | 0 to 0.006 | 0.51 to 0.69 |
+
+A0-1 has no Encounter column because the player meets no Encounter there.
 
 #### Countdown left at the end, arranged (average Action Value left / average countdown)
 
 | Rank | Now: Combat | Now: Boss | 2.0.1: Combat | 2.0.1: Boss |
 | --- | --- | --- | --- | --- |
-| A0-1 | 18.0 / 125 | 59.2 / 160 | 19.8 / 251 | 21.1 / 321 |
-| A4-1 | 11.4 / 125 | 54.1 / 161 | 11.3 / 253 | 12.0 / 324 |
-| A8-1 | 7.1 / 128 | 45.4 / 164 | 7.1 / 263 | 9.9 / 334 |
+| A0-1 | 18.8 / 125 | 61.9 / 160 | 20.3 / 251 | 29.2 / 321 |
+| A4-1 | 12.7 / 125 | 54.5 / 160 | 11.8 / 251 | 16.8 / 323 |
+| A8-1 | 7.8 / 127 | 45.8 / 163 | 6.8 / 261 | 12.0 / 332 |
 
 2.0.1's countdowns are about twice today's. This is the doubled clock that stage 2 corrected (defect 10).
 
@@ -130,28 +173,38 @@ Encounter there.
 
 | Rank | Now: P1 Combat / Boss | P2 | P3 | 2.0.1: P1 Combat / Boss | P2 | P3 |
 | --- | --- | --- | --- | --- | --- | --- |
-| A0-1 | 83% / 97% | 81% / 98% | 94% / 100% | 95% / 86% | 52% / 62% | 67% / 22% |
-| A4-1 | 59% / 91% | 55% / 96% | 69% / 93% | 68% / 65% | 32% / 36% | 36% / 9% |
-| A8-1 | 35% / 75% | 30% / 93% | 54% / 83% | 38% / 34% | 20% / 19% | 30% / 20% |
+| A0-1 | 83% / 98% | 91% / 100% | 98% / 100% | 96% / 92% | 63% / 88% | 75% / 47% |
+| A4-1 | 62% / 94% | 67% / 98% | 79% / 94% | 74% / 69% | 38% / 43% | 50% / 32% |
+| A8-1 | 39% / 77% | 39% / 92% | 56% / 84% | 40% / 39% | 24% / 33% | 33% / 13% |
 
-The committed summary has the fight counts and the other ranks.
+The committed summary has the fight counts and the other ranks. Few runs reach Plane 3 at A8-1: 38 Boss fights
+today, 16 in 2.0.1.
 
 ### What these show, and how they compare with the brief
 
-- **Ultimates have almost vanished.** This is reproduced on this roster: at most 0.009 per fight at any rank and
-  node kind today, against 0.36 to 0.99 in 2.0.1. The brief's real-roster figures (0.89 → 0.02 at A0-1) say the same.
-  Today's few casts are in Encounter and Strategy fights more than in Combat ones, and rise with the rank. I have not
-  traced which Energy source gives them.
-- **Boss nodes are easier than the Combat nodes before them.** This is reproduced: today every plane's Boss win rate
-  is above its Combat rate at every rank (P2 at A8-1: 93% against 30%). A Boss fight ends with 45–59 of its 160 Action
-  Value left, against 7–18 of 125 for Combat. In 2.0.1 Boss fights ended as close to the end of their clock as Combat
-  fights did, and from Plane 2 on were as hard or harder.
+- **Ultimates have almost vanished.** This is reproduced on this roster: below 0.01 per fight at any rank and node
+  kind today, against 0.35 to 1.15 in 2.0.1. The brief's real-roster figures (0.89 → 0.02 at A0-1) say the same.
+  - Today's few casts rise with the rank.
+  - I have not traced which Energy source gives them.
+- **Boss nodes are easier than the Combat nodes before them.** This is reproduced. Today every plane's Boss win rate
+  is above its Combat rate at every rank (P2 at A8-1: 92% against 39%).
+  - A Boss fight today ends with 46–62 of its 160 Action Value left, against 8–19 of 125 for Combat.
+  - In 2.0.1 the picture was mixed, and Boss fights did not stand out the same way:
+    - Plane 1's Boss was won a little less often than its Combat nodes, by 1–13 points (92% against 96% at A0-1, 55%
+      against 68% at A6-1, 39% against 40% at A8-1);
+    - Plane 2's Boss was easier than its Combat nodes at every rank but A6-1, by 5–25 points (A0-1 88% against 63%,
+      A4-1 43% against 38%; A6-1 29% against 30%);
+    - Plane 3's Boss was harder, by 15–28 points, among the runs that got there.
+    - Its Boss fights ended with 12–29 of about 320–330 Action Value left, against 7–20 of about 250–260 for Combat:
+      a similar share of the clock.
   - **Survivor bias:** the per-plane rates are for the runs that got there, so later planes have fewer, stronger
-    boards. Plane 1 has no such bias: all 100 runs fight its Boss. There, Boss is easier than Combat by 14 to 40 points.
+    boards. Plane 1 has no such bias: all 100 runs fight its Boss.
+    - There, today's Boss is easier than Combat by 15 to 38 points at every rank.
+    - In 2.0.1 it was 1 to 13 points harder.
 - **Clear rates are not comparable with the brief's table.** `STAGE2_PACK` is a test roster with pages, not the real
   one: 23 characters, each with a fixture page written for stage 2's reader. 2.0.1's reader never
   saw those pages.
-  - On it, today's code clears far more than 2.0.1's: 96% against 74% at A0-1, 27% against 4% at A8-1. On the real
+  - On it, today's code clears far more than 2.0.1's: 99% against 85% at A0-1, 35% against 8% at A8-1. On the real
     roster the brief measured the two at the same level (99% against 100%, 69% against 74% at A4-1).
   - I have not measured why they differ here. A likely reason, not verified, is that stage 2's reader reads much more
     of these pages than 2.0.1's did.
@@ -165,10 +218,13 @@ The committed summary has the fight counts and the other ranks.
 
 ### Questions for the human
 
-Both were asked once, through `propose_action`, at the start of the stage:
+Both were first asked through `propose_action` at the start of the stage:
 
 - `act_cd631eaf09`: from a 4.7 recording, Ultimates and countdown left in ordinary Plane 1 and Plane 2 Combat nodes.
 - `act_2d838d859d`: should the Express cap (`EXPRESS_ASSUMED.expressCap` 1.5) limit Forward IV?
 
-No answer had arrived when this section was written. Without one, the Energy task picks its values from the listed
-Ultimate costs and the countdowns and labels them ASSUMED, and the Express cap stays as it is.
+Both expired unanswered. They were asked once more, together, as `act_7f9689a0a9`, which was still waiting when this
+section was written. Without an answer:
+
+- the Energy task picks its values from the listed Ultimate costs and the countdowns, and labels them ASSUMED;
+- the Express cap stays as it is.

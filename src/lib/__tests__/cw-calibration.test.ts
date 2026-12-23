@@ -1,8 +1,9 @@
 /**
  * The calibration player (scripts/cw-calibrate.ts), offline, and its gated runner.
  *
- * Offline: the player replays from its seed, plays the fixtures' buying policy unchanged, counts Ultimates and the
- * countdown left as the fight records them, and keeps runs that did not finish apart from finished ones.
+ * Offline: the player replays from its seed, counts only what the game accepted, starts fights only from preparation
+ * with nothing pending, counts Ultimates and the countdown left as the fight records them, and keeps runs that did not
+ * finish apart from finished ones.
  *
  * Gated runner (never part of a normal run; it reads a local snapshot and writes only under .cw-data or CW_CALIBRATE_OUT):
  *   CW_CALIBRATE=<snapshot.json>          the dated wiki snapshot (never copied into the repository);
@@ -22,12 +23,13 @@ import { basename, dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
-  apiOf, avLeftOf, CURRENT, keyOf, playRun, PLAYER_RULES, POLICIES, RANKS, runBatch, seedsOf, summarize, tableOf, ultimatesOf, wilson,
-  type Policy, type Results, type RunApi, type RunRow,
+  apiOf, avLeftOf, CURRENT, keyOf, mergeResults, playFrom, playRun, PLAYER_RULES, POLICIES, prepareWith, RANKS, runBatch, seedsOf, summarize, tableOf,
+  ultimatesOf, handlingOf, wilson, type Policy, type Results, type RunApi, type RunRow,
 } from "../../../scripts/cw-calibrate";
 import { readPack } from "../../../scripts/cw-coverage-input";
-import { battle, type RunState } from "../currencywars/run";
-import { autoplay, PACK } from "./fixtures/cw/packs";
+import { battle, openOre, type RunState } from "../currencywars/run";
+import type { CwPack } from "../currencywars/sim";
+import { at47, autoplay, P47, PACK, prepare } from "./fixtures/cw/packs";
 import { STAGE2_PACK } from "./fixtures/cw/roster-stage2";
 
 describe("calibration player", () => {
@@ -42,27 +44,127 @@ describe("calibration player", () => {
     }
   }, 60_000);
 
-  it("plays the fixtures' policy unchanged: unarranged is autoplay(), passive is autoplay(…, false)", () => {
-    for (const seed of ["s2", "s3"]) {
-      const fights: RunState[] = [];
-      const want = autoplay(seed, "A0-1", true, (after) => fights.push(after));
-      const got = playRun(CURRENT, PACK, seed, "A0-1", "unarranged");
-      expect(got.row.choices).toBe(0); // No pending choice on PACK, so taking the first one changes nothing here.
-      expect(JSON.stringify(got.state)).toBe(JSON.stringify(want));
-      expect(got.row.fights.map((f) => f.won)).toEqual(fights.map((s) => s.last!.won));
-      expect(JSON.stringify(playRun(CURRENT, PACK, seed, "A0-1", "passive").state)).toBe(JSON.stringify(autoplay(seed, "A0-1", false)));
-    }
+  it("passive buys nothing: it is the fixtures' autoplay(…, false)", () => {
+    for (const seed of ["s2", "s3"]) expect(JSON.stringify(playRun(CURRENT, PACK, seed, "A0-1", "passive").state)).toBe(JSON.stringify(autoplay(seed, "A0-1", false)));
   }, 60_000);
 
-  it("arranged differs from unarranged only by autoArrange before each fight", () => {
-    const seen: string[] = [];
-    const spy: RunApi = { ...CURRENT, autoArrange: (s, p) => { seen.push(`${s.plane}-${s.node}`); return CURRENT.autoArrange(s, p); } };
-    const { row } = playRun(spy, STAGE2_PACK, "s4", "A0-1", "arranged");
-    expect(seen.length).toBe(row.fights.length);
+  it("arranged fights the board autoArrange made; unarranged never calls it", () => {
+    let arranged: RunState | null = null, fights = 0;
+    const spy: RunApi = {
+      ...CURRENT,
+      autoArrange: (s, p) => (arranged = CURRENT.autoArrange(s, p)),
+      battle: (s, p) => { expect(s).toBe(arranged); fights++; return CURRENT.battle(s, p); },
+    };
+    expect(playRun(spy, STAGE2_PACK, "s4", "A0-1", "arranged").row.fights.length).toBe(fights);
+    expect(fights).toBeGreaterThan(5);
     const none: string[] = [];
     playRun({ ...CURRENT, autoArrange: (s) => { none.push("x"); return s; } }, STAGE2_PACK, "s4", "A0-1", "unarranged");
     expect(none).toEqual([]);
   }, 60_000);
+
+  it("starts every fight from preparation with nothing pending, and finishes the run (whole runs, both rosters)", () => {
+    for (const [pack, seeds] of [[STAGE2_PACK, ["s0", "s1", "s2", "s3"]], [P47, ["s0", "s1", "s2"]]] as const) for (const seed of seeds) for (const policy of ["arranged", "unarranged"] as const) {
+      const seen: string[] = [];
+      const spy: RunApi = { ...CURRENT, battle: (s, p) => { seen.push(`${s.phase}:${s.choices?.length ?? 0}`); return CURRENT.battle(s, p); } };
+      const { row } = playRun(spy, pack, seed, "A0-1", policy);
+      expect(row.phase).toBe("over");
+      expect(new Set(seen)).toEqual(new Set(["prep:0"]));
+    }
+  }, 120_000);
+});
+
+// Regressions from the review of the first version: each failed in it, and each holds the fixtures' prepare() up
+// against the calibration player, as the fixture stays as it is for the cohorts it pins.
+describe("the buying policy counts what the game accepted", () => {
+  const GEAR = ["Folding Knife", "Roller Skates"];
+
+  it("a starting wrench at the front of the bag no longer stops equipment from being handed out", () => {
+    const s = at47(["Kafka", "Welt"], { gold: 0, bag: ["Precision Disassembly Wrench", ...GEAR] });
+    expect(prepare(s, P47).bag).toEqual(s.bag); // The fixtures' policy: the wrench is refused, and nothing else is tried.
+    const out = prepareWith(CURRENT, s, P47);
+    expect(out.bag).toEqual(["Precision Disassembly Wrench"]);
+    expect([...out.on].flatMap((u) => u?.items ?? []).length).toBeGreaterThan(0);
+    // The wrench is kept, not used: it would take equipment off again.
+    expect(handlingOf(CURRENT, "Precision Disassembly Wrench")).toBe("keep");
+    expect(handlingOf(CURRENT, "Disassembly Wrench")).toBe("keep");
+  });
+
+  it("an ore that pays only equipment is opened and its equipment kept", () => {
+    const states = Array.from({ length: 200 }, (_, k) => at47([], { seed: `ore${k}`, gold: 0, bag: ["Prismatic Crystal Ore"] }));
+    const s = states.find((x) => { const n = openOre(x, P47, 0); return n.tick !== x.tick && n.bag.length >= x.bag.length && n.gold === x.gold; });
+    expect(s).toBeDefined();
+    const opened = openOre(s!, P47, 0);
+    expect(prepare(s!, P47).bag).toEqual(s!.bag); // The fixtures' policy throws such an opening away.
+    const out = prepareWith(CURRENT, s!, P47);
+    expect(out.stats.oresOpened).toBe((s!.stats.oresOpened ?? 0) + 1);
+    expect(out.bag).toEqual(opened.bag);
+    expect(out.bag.some((x) => /Crystal Ore/.test(x))).toBe(false);
+  });
+
+  it("a refused Experience purchase ends the buying (Struggle Protocol at 6 HP), and Struggle Protocol buys down to it", () => {
+    let calls = 0;
+    const counted: RunApi = { ...CURRENT, buyXp: (x, p) => { if (++calls > 50) throw Error("Experience bought in a loop"); return CURRENT.buyXp(x, p); } };
+    const struggle = (hp: number) => at47(["Kafka"], { level: 3, gold: 50, hp, shop: [], strategies: [{ name: "Struggle Protocol" } as never] });
+    const stuck = prepareWith(counted, struggle(6), P47);
+    expect([stuck.level, stuck.hp, calls]).toEqual([3, 6, 1]);
+    calls = 0;
+    const paid = prepareWith(counted, struggle(30), P47);
+    expect(paid.hp).toBeLessThanOrEqual(6);
+    expect(paid.hp).toBeGreaterThan(0);
+    expect(paid.gold).toBe(50);
+    expect(calls).toBeLessThan(50);
+  });
+
+  it("Experience is bought with the pack, so Promotion Quota works", () => {
+    const seen: unknown[] = [];
+    const spy: RunApi = { ...CURRENT, buyXp: (x, p) => { seen.push(p); return CURRENT.buyXp(x, p); } };
+    const s = at47(["Kafka"], { level: 3, gold: 20, strategies: [{ name: "Promotion Quota" } as never] });
+    const out = prepareWith(spy, s, P47);
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((p) => p === P47)).toBe(true);
+    expect(out.log.some((l) => l.startsWith("Promotion Quota:"))).toBe(true);
+  });
+
+  it("the 4-gold reserve is checked against the full price of a 2-star offer", () => {
+    const cost = P47.characters.find((c) => c.name === "Welt")!.cost;
+    const offer = (gold: number) => at47(["Kafka"], { gold, shop: [{ name: "Welt", cost, stars: 2 }] });
+    const short = prepareWith(CURRENT, offer(3 * cost + 3), P47);
+    expect(short.gold).toBe(3 * cost + 3);
+    expect(short.shop[0]).not.toBeNull();
+    const enough = prepareWith(CURRENT, offer(3 * cost + 4), P47);
+    expect(enough.gold).toBe(4);
+    expect([...enough.on, ...enough.off, ...enough.bench].some((u) => u?.name === "Welt" && u.stars === 2)).toBe(true);
+  });
+
+  /** Plays from a prepared state up to its first fight, then ends the run there. */
+  const toFirstFight = (pack: CwPack, s: RunState) => {
+    const seen: RunState[] = [];
+    const spy: RunApi = { ...CURRENT, battle: (x) => { seen.push(x); return { ...x, phase: "over" }; } };
+    return { ...playFrom(spy, pack, s, "unarranged"), seen };
+  };
+
+  it("a Good Fortune Token's choice, opened while preparing, is taken before the fight", () => {
+    const adv = P47.equipment!.advanced;
+    expect(adv.length).toBeGreaterThanOrEqual(2);
+    const TP: CwPack = { ...P47, equipment: { ...P47.equipment!, advanced: adv.map((a, i) => (i < 2 ? { ...a, users: [...a.users, "Kafka"] } : a)) } };
+    const s = at47(["Kafka"], { gold: 0, bag: ["Good Fortune Token"] });
+    expect(prepareWith(CURRENT, s, TP).choices).toHaveLength(1); // Preparing opens it, after the choice loop ran.
+    const { state, seen, choices } = toFirstFight(TP, s);
+    expect(choices).toBe(1);
+    expect(seen).toHaveLength(1);
+    expect([seen[0].phase, seen[0].choices?.length ?? 0]).toEqual(["prep", 0]);
+    expect(state.on[0]!.items).toContain(adv[0].name);
+  });
+
+  it("an Imagenae Plot Armor used while preparing is resolved before the fight", () => {
+    const s = at47(["Sparxie", "Evanescia"], { gold: 0, bag: ["Phantasmoon: Plot Armor"] });
+    expect(prepareWith(CURRENT, s, P47).phase).toBe("plotArmor");
+    const { state, seen } = toFirstFight(P47, s);
+    expect(seen).toHaveLength(1);
+    expect(seen[0].phase).toBe("prep");
+    expect(state.bag).not.toContain("Phantasmoon: Plot Armor");
+    expect(state.plotArmor?.holders.some((h) => h.uid === 500)).toBe(true);
+  });
 });
 
 describe("counting Ultimates and the countdown left", () => {
@@ -158,13 +260,22 @@ describe("summaries", () => {
     expect(runBatch(CURRENT, "now", PACK, results, opts, () => saves++)).toBe(0);
     expect(tableOf(results).now.passive["A0-1"]).toMatchObject({ seeds: "s0…s1 (2)", runs: 2, completed: 2 });
   }, 60_000);
+
+  it("merges results files of one snapshot run by run, and refuses two that disagree", () => {
+    const file = (sha256: string, runs: Record<string, RunRow>): Results => ({ format: 1, pack: { sha256, version: "4.7", characters: 0 }, runs });
+    const a = row({ seed: "s0", result: "cleared" }), b = row({ seed: "s1" });
+    const merged = mergeResults([file("x", { k0: a }), file("x", { k1: b, k0: a }), file("y", { k0: b })]);
+    expect(merged.map((m) => [m.pack.sha256, Object.keys(m.runs).sort()])).toEqual([["x", ["k0", "k1"]], ["y", ["k0"]]]);
+    expect(() => mergeResults([file("x", { k0: a }), file("x", { k0: b })])).toThrow(/disagree on k0/);
+  });
 });
 
 // --------------------------------------------------------------------------------------------- the gated runner
 
 /**
- * CW_CAL_SUMMARY=<target.json> with CW_CAL_INPUTS=<results.json>,… writes the committed summary: each results file's
- * table under its snapshot hash (STAGE2_PACK for the offline roster), with the player's rules. Only derived numbers.
+ * CW_CAL_SUMMARY=<target.json> with CW_CAL_INPUTS=<results.json>,… writes the committed summary: the runs of the files
+ * on one snapshot merged (mergeResults: disjoint batches add up, a disagreeing duplicate is an error), each snapshot's
+ * table under its hash (STAGE2_PACK for the offline roster), with the player's rules. Only derived numbers.
  */
 const SUMMARY = process.env.CW_CAL_SUMMARY;
 describe.runIf(!!SUMMARY)("calibration summary (CW_CAL_SUMMARY)", () => {
@@ -172,10 +283,7 @@ describe.runIf(!!SUMMARY)("calibration summary (CW_CAL_SUMMARY)", () => {
     const inputs = list(process.env.CW_CAL_INPUTS, []);
     if (!inputs.length) throw Error("Set CW_CAL_INPUTS to the results files");
     const rosters: Record<string, unknown> = {};
-    for (const file of inputs) {
-      const r = JSON.parse(readFileSync(resolve(file), "utf8")) as Results;
-      rosters[r.pack.sha256] = { pack: r.pack, table: tableOf(r) };
-    }
+    for (const r of mergeResults(inputs.map((file) => JSON.parse(readFileSync(resolve(file), "utf8")) as Results))) rosters[r.pack.sha256] = { pack: r.pack, table: tableOf(r) };
     const doc = { format: 1, about: process.env.CW_CAL_ABOUT ?? "", player: PLAYER_RULES, rosters };
     writeFileSync(resolve(SUMMARY!), JSON.stringify(doc, null, 1) + "\n");
   });
@@ -188,8 +296,9 @@ async function codeFrom(dir: string | undefined): Promise<{ api: RunApi; label: 
   if (!dir) return { api: CURRENT, label: process.env.CW_CAL_LABEL ?? "now" };
   const root = resolve(dir);
   const run = await import(/* @vite-ignore */ pathToFileURL(resolve(root, "run.ts")).href);
-  const plotArmor = await import(/* @vite-ignore */ pathToFileURL(resolve(root, "plotArmor.ts")).href);
-  return { api: apiOf(run, plotArmor), label: process.env.CW_CAL_LABEL ?? basename(root) };
+  const mod = (file: string) => import(/* @vite-ignore */ pathToFileURL(resolve(root, file)).href);
+  const [plotArmor, escapade, items] = await Promise.all([mod("plotArmor.ts"), mod("escapade.ts"), mod("specialItems.ts")]);
+  return { api: apiOf(run, plotArmor, escapade, items), label: process.env.CW_CAL_LABEL ?? basename(root) };
 }
 
 describe.runIf(!!SNAPSHOT)("calibration on a local snapshot (CW_CALIBRATE)", () => {

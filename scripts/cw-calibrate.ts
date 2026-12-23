@@ -2,14 +2,20 @@
  * Currency Wars calibration (3.0, stage 3): a scripted player plays whole runs, and the runs are summed up by rank,
  * plane and node kind. The tuning of stage 3 and its independent check read these numbers.
  *
- * The player is the buying policy of the test fixtures (fixtures/cw/packs.ts `prepare`, unchanged), written here
- * against a set of run functions instead of one import, so the same player can play the current code and, for the
- * starting table, the code of 2.0.1 extracted from its tag. Policies:
- * - "arranged": the buying policy, then `autoArrange` before every fight.
+ * The player is written against a set of run functions instead of one import, so the same player can play the current
+ * code and, for the starting table, the code of 2.0.1 extracted from its tag. Policies:
+ * - "arranged": the buying policy (`prepareWith`), with `autoArrange` before equipment is handed out and again after.
  * - "unarranged": the buying policy alone (bought characters go to a free slot of their wiki position).
- * - "passive": no buying at all (the fixtures' `smart = false`). Kept apart from "unarranged" on purpose.
+ * - "passive": no buying, no equipment, no ores (the fixtures' `smart = false`). Kept apart from "unarranged".
  * In every policy the first option of every choice is taken (Environment, Tea Break, Plot Armor, Strategy, Supply,
- * and the pending choices of a Good Fortune Token, Exclusive Endorsement and Aha), and every Encounter is played easy.
+ * and the pending choices of a Good Fortune Token, Exclusive Endorsement and Aha), every Encounter is played easy,
+ * and a fight is only started from preparation with no choice pending (see `playFrom`).
+ *
+ * The buying policy starts from the fixtures' `prepare` (fixtures/cw/packs.ts, which stays as it is for the pinned
+ * cohorts) and corrects what made it a poor stand-in for a player (stage 3 review): every action counts only when the
+ * game took it (the tick moved), so a refused Experience purchase cannot loop and an ore that pays only equipment is
+ * kept; the gold reserve is checked against the full price of a 2- or 3-star offer; and equipment is handed out item by
+ * item to whoever can take it, so an unusable tool at the front of the bag no longer stops it.
  *
  * Nothing here reads the clock or Math.random: the same pack, seed, rank and policy always give the same run.
  * The wiki snapshot is read from a path by the caller (cw-calibration.test.ts) and never written anywhere.
@@ -18,6 +24,8 @@ import type { RunState } from "../src/lib/currencywars/run";
 import type { CwPack } from "../src/lib/currencywars/sim";
 import * as current from "../src/lib/currencywars/run";
 import * as plot from "../src/lib/currencywars/plotArmor";
+import * as escapade from "../src/lib/currencywars/escapade";
+import * as special from "../src/lib/currencywars/specialItems";
 
 export type Policy = "arranged" | "unarranged" | "passive";
 export const POLICIES: readonly Policy[] = ["arranged", "unarranged", "passive"];
@@ -39,43 +47,91 @@ export interface RunApi {
   pickChoice(s: S, pack: CwPack, i: number): S;
   advance(s: S, pack: CwPack): S;
   battle(s: S, pack: CwPack): S;
-  buyXp(s: S): S;
+  buyXp(s: S, pack: CwPack): S;
   buy(s: S, pack: CwPack, i: number): S;
   moveUnit(s: S, from: Spot, to: Spot): S;
   openOre(s: S, pack: CwPack, i: number): S;
   equip(s: S, pack: CwPack, bagIndex: number, spot: Spot): S;
-  deployed(s: S): { uid: number; items: string[] }[];
   autoArrange(s: S, pack: CwPack): S;
+  boxOptions(s: S, pack: CwPack, box: string): string[];
+  openBox(s: S, pack: CwPack, bagIndex: number, pick: string): S;
+  specialItem(name: string): { use?: string } | undefined;
 }
 
 /** The current code's run functions. */
-export const CURRENT: RunApi = { ...current, chooseProtagonist: plot.chooseProtagonist, eligible: plot.eligible } as unknown as RunApi;
+export const CURRENT: RunApi = {
+  ...current, chooseProtagonist: plot.chooseProtagonist, eligible: plot.eligible, boxOptions: escapade.boxOptions, openBox: escapade.openBox, specialItem: special.specialItem,
+} as unknown as RunApi;
 
-/** A run module loaded from elsewhere (2.0.1's run.ts and plotArmor.ts). */
-export const apiOf = (run: Record<string, unknown>, plotArmor: Record<string, unknown>): RunApi =>
-  ({ ...run, chooseProtagonist: plotArmor.chooseProtagonist, eligible: plotArmor.eligible }) as unknown as RunApi;
+/** Run modules loaded from elsewhere (2.0.1's run.ts, plotArmor.ts, escapade.ts and specialItems.ts). */
+export const apiOf = (run: Record<string, unknown>, plotArmor: Record<string, unknown>, esc: Record<string, unknown>, items: Record<string, unknown>): RunApi =>
+  ({ ...run, chooseProtagonist: plotArmor.chooseProtagonist, eligible: plotArmor.eligible, boxOptions: esc.boxOptions, openBox: esc.openBox, specialItem: items.specialItem }) as unknown as RunApi;
 
-/** fixtures/cw/packs.ts `prepare`, line for line, on the given run functions. */
-export function prepareWith(api: RunApi, s: S, pack: CwPack): S {
-  while (s.level < 8 && s.gold >= s.xpCost + 6) { const n = api.buyXp(s); if (n === s) break; s = n; }
-  s.shop.forEach((slot, i) => { if (slot && s.gold - slot.cost >= 4) s = api.buy(s, pack, i); });
+/** The game took the action: every accepted action moves the tick, and a refusal only leaves a note. */
+const took = (before: S, after: S) => after.tick !== before.tick;
+const copies = (stars: number | undefined) => (stars === 2 ? 3 : stars === 3 ? 9 : 1);
+const isOre = (item: string) => /Crystal Ore/.test(item);
+const LIMIT = 60;
+
+/**
+ * What the player does with a bag item. Equipment (anything without a special use, and special items worn as equipment)
+ * is worn; a Good Fortune Token, a Privilege Card and an Imagenae Plot Armor are used on a character, as they give or
+ * improve what a character holds; a box is opened on its first option. Wrenches and the Smelting Furnace (they take
+ * equipment off or reroll it), projectors, garden items and timers are left alone. Ores are opened separately.
+ */
+export function handlingOf(api: RunApi, item: string): "wear" | "use" | "box" | "keep" {
+  if (isOre(item)) return "keep";
+  const use = api.specialItem(item)?.use;
+  if (!use || use === "equip") return "wear";
+  if (use === "token" || use === "privilege" || use === "plotArmor") return "use";
+  if (use === "box") return "box";
+  return "keep";
+}
+
+/** The deployed characters, On-Field first, as spots (Peppy and other non-characters are left out). */
+const targets = (s: S): Spot[] => (["on", "off"] as const).flatMap((zone) => s[zone].flatMap((u, index) => (u && !u.npc ? [{ zone, index }] : [])));
+
+/** The buying policy, before a fight. Every step counts only what the game accepted. */
+export function prepareWith(api: RunApi, s: S, pack: CwPack, arrange = false): S {
+  // Experience while below level 8 and holding the cost + 6. `pack` goes along, as on the page (Promotion Quota reads it).
+  for (let g = 0; g < LIMIT && s.level < 8 && s.gold >= s.xpCost + 6; g++) { const n = api.buyXp(s, pack); if (!took(s, n)) break; s = n; }
+  // Every Store offer that leaves at least 4 gold at its full price (a 2-star offer costs three copies).
+  for (let i = 0; i < s.shop.length; i++) {
+    const slot = s.shop[i];
+    if (!slot || s.gold - slot.cost * copies(slot.stars) < 4) continue;
+    const n = api.buy(s, pack, i);
+    if (took(s, n)) s = n;
+  }
+  // Every ore that opens; one that cannot (a full bench) is passed over.
+  for (let g = 0, from = 0; g < LIMIT; g++) {
+    const i = s.bag.findIndex((x, k) => k >= from && isOre(x));
+    if (i < 0) break;
+    const n = api.openOre(s, pack, i);
+    if (took(s, n)) { s = n; from = 0; } else from = i + 1;
+  }
+  // Bench characters to a free slot of their wiki position (Off-Field pages Off-Field, the rest On-Field).
   for (let i = 0; i < s.bench.length; i++) {
     const u = s.bench[i];
-    if (!u || !pack.info![u.name]) continue;
-    const zone = pack.info![u.name].field === "off" ? "off" : "on";
+    if (!u || !pack.info?.[u.name]) continue;
+    const zone = pack.info[u.name].field === "off" ? "off" : "on";
     const free = s[zone].findIndex((x) => !x);
     if (free >= 0) s = api.moveUnit(s, { zone: "bench", index: i }, { zone, index: free });
   }
-  for (let g = 0; g < 20; g++) { const i = s.bag.findIndex((x) => /Crystal Ore/.test(x)); if (i < 0) break; const n = api.openOre(s, pack, i); if (n.bag.length >= s.bag.length && n.gold === s.gold) break; s = n; }
-  for (let g = 0; g < 20; g++) {
-    const bi = s.bag.findIndex((x) => !/Crystal Ore/.test(x));
-    const target = api.deployed(s).find((u) => u.items.length < 3);
-    if (bi < 0 || !target) break;
-    const spot = (["on", "off"] as const).map((z) => ({ zone: z, index: s[z].findIndex((x) => x?.uid === target.uid) })).find((x) => x.index >= 0)!;
-    const n = api.equip(s, pack, bi, spot);
-    if (n.bag.length >= s.bag.length) break;
-    s = n;
+  if (arrange) s = api.autoArrange(s, pack);
+  // Equipment, item by item, to the first deployed character who takes it. Stops when nothing more is taken, or when
+  // an item opens a choice or a selection (Good Fortune Token, Imagenae): those are resolved before the fight.
+  for (let g = 0; g < LIMIT && s.phase === "prep" && !s.choices?.length; g++) {
+    let next: S | null = null;
+    for (let i = 0; i < s.bag.length && !next; i++) {
+      const how = handlingOf(api, s.bag[i]);
+      if (how === "keep") continue;
+      if (how === "box") { const first = api.boxOptions(s, pack, s.bag[i])[0]; const n = first ? api.openBox(s, pack, i, first) : s; if (took(s, n)) next = n; continue; }
+      for (const spot of targets(s)) { const n = api.equip(s, pack, i, spot); if (took(s, n)) { next = n; break; } }
+    }
+    if (!next) break;
+    s = next;
   }
+  if (arrange && s.phase === "prep") s = api.autoArrange(s, pack);
   return s;
 }
 
@@ -108,13 +164,18 @@ export function avLeftOf(r: Report): number | null {
   return Math.max(0, limit - (played.at(-1)?.t ?? 0) - penalty);
 }
 
-const GUARD = 600;
-/** Plays one run to its end (or GUARD steps) with the policy; returns the final state and every fight. */
-export function playRun(api: RunApi, pack: CwPack, seed: string, rank: string, policy: Policy): { state: S; row: RunRow } {
-  let s = api.newRun(pack, seed, rank);
+const GUARD = 1500;
+/**
+ * Plays from a state to the run's end (or GUARD steps). In preparation the player first resolves pending choices, then
+ * prepares; if preparing opened a choice or a selection, that is resolved and the board prepared again, so a fight only
+ * starts from preparation with nothing pending. A step the game refuses leaves the run where it is, incomplete.
+ */
+export function playFrom(api: RunApi, pack: CwPack, start: S, policy: Policy): { state: S; fights: FightRow[]; choices: number } {
+  let s = start;
   const fights: FightRow[] = [];
-  let choices = 0;
+  let choices = 0, stalls = 0;
   for (let guard = 0; guard < GUARD && s.phase !== "over"; guard++) {
+    const was = s;
     if (s.phase === "environment") s = api.chooseEnvironment(s, pack, 0);
     else if (s.phase === "teaBreak") s = api.pickTea(s, pack, 0);
     else if (s.phase === "plotArmor") s = s.plotArmor!.current!.uid === undefined ? api.chooseProtagonist(s, pack, api.eligible(s)[0].uid) : api.choosePlotArmor(s, pack, 0);
@@ -122,19 +183,31 @@ export function playRun(api: RunApi, pack: CwPack, seed: string, rank: string, p
     else if (s.phase === "supply") { const n = api.pickSupply(s, pack, 0); s = n.phase === "supply" ? api.skipSupply(n, pack) : n; }
     else if (s.phase === "encounter") s = { ...s, phase: "prep", encounter: "easy" };
     else if (s.phase === "result") s = api.advance(s, pack);
+    else if (s.phase !== "prep") break;
+    else if (s.choices?.length) { s = api.pickChoice(s, pack, 0); choices++; }
     else {
-      // A pending choice (Good Fortune Token, Exclusive Endorsement, Aha's template): the first option.
-      for (let g = 0; g < 10 && s.choices?.length; g++) { const n = api.pickChoice(s, pack, 0); if (n === s) break; s = n; choices++; }
-      if (policy !== "passive") s = prepareWith(api, s, pack);
-      if (policy === "arranged") s = api.autoArrange(s, pack);
+      if (policy !== "passive") {
+        const n = prepareWith(api, s, pack, policy === "arranged");
+        if (n.choices?.length || n.phase !== "prep") { s = n; continue; }
+        s = n;
+      }
       const before = s;
       s = api.battle(s, pack);
       const r = s.last;
-      if (s.tick !== before.tick && r) fights.push({ plane: before.plane, kind: r.kind, won: r.won, ults: ultimatesOf(r), avLeft: avLeftOf(r), limit: r.timeline?.limit ?? null, ...(r.trotter && { trotter: true }) });
-      // A fight that did not start (nothing deployed): the run cannot go on, and is left incomplete.
-      else break;
+      if (took(before, s) && r) fights.push({ plane: before.plane, kind: r.kind, won: r.won, ults: ultimatesOf(r), avLeft: avLeftOf(r), limit: r.timeline?.limit ?? null, ...(r.trotter && { trotter: true }) });
     }
+    // Nothing the game accepted (a fight that cannot start, a choice it refuses): the run cannot go on. A step that
+    // changes the phase or the pending choices counts as progress even without a tick (an Encounter's difficulty).
+    if (s === was) break;
+    stalls = !took(was, s) && s.phase === was.phase && (s.choices?.length ?? 0) === (was.choices?.length ?? 0) && s.encounter === was.encounter ? stalls + 1 : 0;
+    if (stalls >= 3) break;
   }
+  return { state: s, fights, choices };
+}
+
+/** Plays one whole run with the policy; returns the final state and every fight. */
+export function playRun(api: RunApi, pack: CwPack, seed: string, rank: string, policy: Policy): { state: S; row: RunRow } {
+  const { state: s, fights, choices } = playFrom(api, pack, api.newRun(pack, seed, rank), policy);
   return { state: s, row: { seed, rank, policy, result: s.result ?? null, phase: s.phase, plane: s.plane, node: s.node, hp: s.hp, choices, fights } };
 }
 
@@ -195,6 +268,23 @@ export const keyOf = (code: string, policy: Policy, rank: string, seed: string) 
 export interface Results { format: 1; pack: { sha256: string; version: string; characters: number }; runs: Record<string, RunRow> }
 
 /**
+ * Results files of the same snapshot, merged run by run. A run present in more than one file must be the same run;
+ * a different result for the same key is an error, never a silent overwrite.
+ */
+export function mergeResults(files: Results[]): Results[] {
+  const by = new Map<string, Results>();
+  for (const f of files) {
+    const into = by.get(f.pack.sha256);
+    if (!into) { by.set(f.pack.sha256, { ...f, runs: { ...f.runs } }); continue; }
+    for (const [key, row] of Object.entries(f.runs)) {
+      if (into.runs[key] && JSON.stringify(into.runs[key]) !== JSON.stringify(row)) throw Error(`Two results files disagree on ${key} (snapshot ${f.pack.sha256})`);
+      into.runs[key] = row;
+    }
+  }
+  return [...by.values()];
+}
+
+/**
  * Plays every (policy, rank, seed) not already in `results` for code `code`, calling `save` after each run so a long
  * batch can stop and resume. Returns how many runs it played.
  */
@@ -212,9 +302,9 @@ export function runBatch(api: RunApi, code: string, pack: CwPack, results: Resul
 
 /** What a committed summary says about the player, written out once so every summary file carries the same words. */
 export const PLAYER_RULES = [
-  "Before every fight: take the first option of any pending choice (Good Fortune Token, Exclusive Endorsement, Aha's template).",
-  "Policy 'arranged' and 'unarranged' then run the fixtures' buying policy (fixtures/cw/packs.ts prepare): buy Experience while below level 8 and gold >= the Experience cost + 6; buy every Store slot that leaves at least 4 gold; move bench characters to a free slot of their wiki position (Off-Field pages to Off-Field, others On-Field); open every Crystal Ore; equip bag items on the first deployed character with fewer than 3 items.",
-  "Policy 'arranged' then calls autoArrange. Policy 'unarranged' does not. Policy 'passive' buys nothing.",
+  "In preparation: take the first option of any pending choice (Good Fortune Token, Exclusive Endorsement, Aha's template) before anything else, and again after preparing; a fight starts only from preparation with nothing pending.",
+  "Policies 'arranged' and 'unarranged' then prepare (scripts/cw-calibrate.ts prepareWith): buy Experience while below level 8 and holding the Experience cost + 6 gold; buy every Store offer that leaves at least 4 gold at its full price (3 copies for a 2-star offer); open every Crystal Ore that opens; move bench characters to a free slot of their wiki position (Off-Field pages Off-Field, others On-Field); hand out each bag item to the first deployed character (On-Field first) who takes it: equipment is worn, a Good Fortune Token, Privilege Card or Imagenae Plot Armor is used, a weapon box opens on its first option; wrenches, the Smelting Furnace, projectors, garden items and timers are kept. Only actions the game accepts count.",
+  "Policy 'arranged' calls autoArrange before handing out equipment and again after. Policy 'unarranged' never does. Policy 'passive' does none of the preparing.",
   "Every other choice takes its first option: Environment, Tea Break, Plot Armor (first eligible protagonist, first option), Strategy, Supply (first pick, else skip). Every Encounter is played easy.",
   "Ultimates per fight count casts by a character (report.combat.ultimates, or Ultimate events with an actor); Ultimate Instant is never counted. Countdown left includes penalties. Reward fights have no countdown and are left out of 'nonReward'.",
 ] as const;
