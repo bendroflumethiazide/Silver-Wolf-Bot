@@ -91,3 +91,84 @@ independent PACK seed list in the core test untouched.
 - Coordinator check with recording disabled passed typecheck, lint and the full offline suite.
   All 60 files passed with 1,067 tests passing and 61 skipped. The two additional tests outside
   the split are the two live comparisons.
+
+## Odds, Trotters, lookahead and enemy strength
+
+Checked the merged starting code at `f01f103`. The simulator files still matched `4eb808d`.
+Ten regression cases failed before the changes. The separate Elation check already passed.
+
+- **Ordinary odds.** The page used 40 trials on the preparation tick and the report used 24
+  on the next tick. On `main-twin-dragons` this gave 6/40 and 2/24. Both now use
+  `ODDS_TRIALS` (40) and the same `seed:tick:odds:i` streams from preparation.
+  Explicit counts and the 30-trial defaults for `fightOdds` and `outlook` remain available.
+- **Hidden fights.** The real Trotter roll still uses `seed:trotter:postStepTick`. Bubble Wolf
+  goes first, followed on misses by Fantastic Fauna and the eligible Trotter Virus or Virus+
+  wearer. Each preview trial uses its own seed with `:trotter` appended. Its combat stream
+  remains independent. Advisor seeds depend on the run seed, plane, node and trial index,
+  so moving the tick with a candidate action keeps the same luck. Neither preview reads
+  the real Trotter stream.
+  - A report conditions all trials on the known result, including a miss. Consequently the
+    mixed preview and the conditional report can differ. With Fantastic Fauna on the
+    Twin Dragons board, `odds0` gave a Trotter fight. The old report had 5/24, the
+    new preview 15/40 and the new report 40/40. On `odds2` the roll missed and the
+    report went from 2/24 to 8/40. These are simulator results on the starting model.
+- **Lookahead.** After Reward, the advisor skips Supply and further Rewards. It now selects
+  the intervening Strategy fight before a later Combat. With no fight left on the plane,
+  it returns a no-fight outlook and no moves.
+- **Elation.** The first Elation hit on `elation-bond3-aha1` showed both Lucky Strike and
+  ordinary hits across 12 trials. Repeating the same indices reproduced the sequence.
+  Elation already drew inside each fight and needed no engine change.
+- **Enemy strength.** The page omitted the rule multiplier. The report omitted weakening
+  and the GM HP setting. Both now use the same calculation as the enemy HP budget before
+  per-enemy affixes. The page shows ordinary enemy strength while a Trotter is unknown.
+  The fight and report apply the actual Trotter multiplier. The HP calculation keeps the
+  original multiplication order to preserve floating-point results. The test combines
+  Precise Demolition, a level 3 Cracking Chip and 75% GM HP with both Trotter outcomes.
+  The fixture's +66% table HP boost gives about +20.02% applied HP at the existing
+  ASSUMED exponent of 0.36. Both percentages are available in `enemyFactors`.
+- **Planet of Entertainment.** With 180 gold, converting future nodes to Rewards can make
+  this Combat the last one, changing the Elite wave and strength. The preview now anticipates
+  this without changing the saved layout. Battle still performs the conversion on entry.
+
+### Golden changes and replay
+
+Only `golden-fights.json` changed. Every row below changed for the same reason. The report
+now samples the page's 40 preparation trials in place of 24 post-step trials. None of these
+boards needed a Trotter adjustment. The numbers are trials won.
+
+| Scenario | Old / 24 | New / 40 |
+| --- | ---: | ---: |
+| main-ftl-no-4star-page | 0 | 1 |
+| main-quintet-level2 | 0 | 1 |
+| main-twin-dragons | 2 | 6 |
+| main-adjacent-kit | 22 | 35 |
+| main-affix-jail | 0 | 1 |
+| elation-bond3-aha1 | 7 | 9 |
+| elation-malevolent-smirk | 10 | 16 |
+| express-warp | 1 | 1 |
+| express-whistle | 2 | 5 |
+| express-whistle-only | 2 | 6 |
+| run-s3-smart P1-3 | 8 | 13 |
+| run-s3-smart P1-4 | 2 | 4 |
+| run-s3-smart P1-6 | 4 | 0 |
+| run-s3-smart P1-7 | 0 | 3 |
+| run-s3-smart P1-9 | 2 | 7 |
+| run-s3-smart P2-1 | 2 | 5 |
+| run-s3-smart P2-2 | 4 | 2 |
+| run-s3-smart P2-7 | 19 | 34 |
+| run-s3-smart P3-1 | 8 | 10 |
+| run-s3-smart P3-4 | 0 | 7 |
+| run-s3-smart P3-5 | 8 | 4 |
+
+The only other diff was the final state digest of `run-s3-smart`. Substituting just the
+old P3-5 chance into the final report in memory restored the original digest. All fight
+digests, settlement fields, the stage 2 golden, both stage 3 live records and the frozen
+measurements stayed unchanged.
+
+For a separate before/after comparison, played every `SCENARIOS` board as given and again
+with Fantastic Fauna and Bubble Wolf's Trotters enabled. Then used `playRun` on `STAGE2_PACK`
+for both buying policies, s0–s9, A0-1 through A8-1 at even ranks. Hashed each post-battle
+state excluding only `last.chance` and `last.enemy`, plus the calibration rows. Both passes
+gave 1,893 fights including 37 Trotter fights, 100 completed runs and 74 clears. The SHA-256
+was `37304b0fb74336582bfc4c8a656b28f5f805547484c036d5fbaae0364b8063ad` on both passes.
+These offline checks cover replay and rewards. They do not measure the real wiki roster.

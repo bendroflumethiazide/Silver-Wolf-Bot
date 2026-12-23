@@ -5,11 +5,9 @@
  * Every number here comes from the simulator's own fights (engine.ts), so it is as right as the simulator is.
  * Each option is replayed with the same luck (the same random seeds), so the differences come from the move itself.
  */
-import { createRng } from "../warp/simulator";
-import { simulateFight } from "./engine";
 import { isOre, itemKind, combineResult } from "./items";
 import {
-  ASSUMED, autoArrange, buildFight, buy, buyXp, chooseEnvironment, combineBag, deployed, equip, newRun, nodeKind, nodeKinds, RULES, teamPower, teamSize, units, xpToNext,
+  ASSUMED, autoArrange, fightTrial, buy, buyXp, chooseEnvironment, combineBag, deployed, equip, newRun, nodeKind, nodeKinds, RULES, teamPower, teamSize, units, xpToNext,
   type NodeKind, type RunState, type Spot, type Unit,
 } from "./run";
 import type { CwPack } from "./sim";
@@ -22,8 +20,7 @@ export function outlook(s: RunState, pack: CwPack, n = 30, kind: NodeKind = node
   const tp = teamPower(s, pack);
   let win = 0, cleared = 0, falls = 0, end = 0, limit: number | null = null;
   for (let i = 0; i < n; i++) {
-    const rng = createRng(`advisor:${s.seed}:${s.plane}-${s.node}:${i}`);
-    const out = simulateFight(buildFight(s, pack, tp, kind, rng).input, rng);
+    const out = fightTrial(s, pack, tp, kind, `advisor:${s.seed}:${s.plane}-${s.node}:${i}`);
     if (out.won) win++;
     cleared += out.cleared; falls += out.falls; end += out.end; limit = out.limit;
   }
@@ -46,7 +43,7 @@ export interface AdviceReport { now: Outlook; next: NodeKind; list: Advice[]; ti
 function fightAhead(s: RunState): { state: RunState; kind: NodeKind } {
   const kinds = nodeKinds(s.plane, s);
   if (nodeKind(s) !== "Reward") return { state: s, kind: nodeKind(s) };
-  const next = kinds.findIndex((k, i) => i > s.node && (k === "Combat" || k === "Boss" || k === "Encounter"));
+  const next = kinds.findIndex((k, i) => i > s.node && k !== "Reward" && k !== "Supply");
   return next >= 0 ? { state: { ...s, node: next }, kind: nodeKind({ ...s, node: next }) } : { state: s, kind: "Reward" };
 }
 
