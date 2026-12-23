@@ -2182,10 +2182,10 @@ describe("the report against an independent reading of the events", () => {
       });
       expect(end.result, seed).not.toBeNull();
     }
-    // Stage 3: the four runs of stage 2 still have the same 72 fights at the same nodes, now 55 won and 17 lost (stage 2:
-    // 59 and 13), because the stage 3 generic Energy changes who casts when; s13 without buying adds 11 (2 won, 9 lost).
-    // What this test checks is that each is reported from its events.
-    expect([t.fights, t.wins, t.losses, t.kinds]).toEqual([83, 57, 26, { Reward: 20, Strategy: 13, Combat: 39, Boss: 11 }]);
+    // Stage 2 had 59 wins and 13 losses. Changing generic Energy gave 55 and 17,
+    // plus 2 and 9 for s13 without buying. The shorter kit reference and fractional
+    // cast estimates add two wins overall. Each report must still follow its events.
+    expect([t.fights, t.wins, t.losses, t.kinds]).toEqual([83, 59, 24, { Reward: 20, Strategy: 13, Combat: 39, Boss: 11 }]);
     met(t, "kills", "Reward gold", "Streak", "Interest", "Base income", "Squad HP charged", "Uncleared node", "countdown ran out", "Action Value left", "Boss node: one Boss enemy", "Elite enemies", "Ultimate Instant");
     // The kits of stage 2 fought in them: memosprites as units of their own, a Counter kit, Elation pages, team effects.
     for (const name of ["Evernight", "Evey", "Hyacine", "Little Ica", "Castorice", "Netherwing", "Robin • Summeretto", "Summer Songbirds", "Yunli", "Black Swan", "Jiaoqiu", "Cipher", "Evanescia", "Topaz & Numby"]) expect([...names], name).toContain(name);
