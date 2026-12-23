@@ -122,22 +122,19 @@ export function dataVersionComment(local: string | null, remote: string | null):
 }
 
 /** The newest app update. Silver Wolf announces it on the home page only. */
-export const LATEST_UPDATE = { version: "2.0.1", title: "Currency Wars 2.0 Rework", href: "/currency-wars" } as const;
+export const LATEST_UPDATE = { version: "3.0.0", title: "Currency Wars 3.0", href: "/currency-wars" } as const;
 
 export function latestUpdateComment(): Comment {
   return {
     mood: "hyped",
-    line: `Latest update: ${LATEST_UPDATE.title}|2.0.1: I said 19 characters had no damage numbers. Wrong. 11 of them did. Reading 9 of those now|Evey fights. Firefly's Ultimate scales with Break Effect. Boothill hits broken targets harder|Enemies got about 14% more HP so it isn't easier|Rebuilt the battles. Check the roster audit to see which wiki numbers your team actually uses|It flags the parts I had to assume and the ones that don’t play|Drag stuff. Characters, items, shop cards. Ctrl+Z if you mess up|Ask the advisor. It replays the next fight and tells you what actually helps|Team builder has a test bench. Win rates per plane before you commit|Share a seed link. Daily challenge too. Same run for everyone|New Data check button. It checks your download and tells you what's off|It already caught the wiki hiding two character pages from me. Fixed|Still labelled where I had to assume. Go break it`,
+    line: `Latest update: ${LATEST_UPDATE.title}|Tore the battles down and rebuilt them. Again|One clock now. It only goes forward. Every effect knows who owns it|Countdowns were twice as long as the game's. Bruh. Fixed|Combat, Strategy, Encounter and Boss nodes aren't the same fight anymore|Summons and memosprites take their own turns|Buffs and debuffs land when the page says, on who it says|Elation and Aha play out inside the fight. No more guessing from outside|Got a 2.0.1 save? It loads. If it can't, I tell u why and end it clean|Not checked against real Currency Wars fights yet. Anything I assumed says so|Go break it`,
     facts: [
       `Version ${LATEST_UPDATE.version}: ${LATEST_UPDATE.title}.`,
-      "2.0.1: the move reader now also plays memosprite skills (Evernight, Robin • Summeretto), Firefly's Break Effect formula, True DMG as a share of a hit (Cyrene, Huohuo, Aglaea), Boothill's Break DMG on broken targets, a partner's follow-up (Cerydra), March 7th (The Hunt)'s three-hit attack and extra hits after each attack (Anaxa, Aventurine). 50 of 60 characters now fight with their own damage numbers (41 before). Enemy HP was raised about 14% so clear rates stay where they were.",
-      "The roster audit shows which effects are played, partly played or missing from fights. See docs/CURRENCY_WARS_MISSING_AND_ASSUMED.txt for gaps and assumptions.",
-      "Battle core 2 reads supported moves from wiki ability rows, including star multipliers, targets and hit counts. A typical attack can fill in for a move the page leaves out.",
-      "Board tools: drag and drop for characters, items and shop cards; Undo (Ctrl+Z); strongest line-up; an advisor that measures each option by replaying the next fight.",
-      "Team builder test bench: win rate, share cleared and falls for a team on every plane, at a chosen rank and level.",
-      "Challenge links and a daily challenge: a seed and rank give everyone the same run.",
-      "Data check runs each downloaded plan through the run parser and cross-checks characters, items, recipes, Bonds and rank steps.",
-      "All 60 character pages load (two that redirect were missed before); Index Funds give the characters and equipment the wiki shows; Imploding Singularity uses the wiki's numbers.",
+      "3.0 battle core: a fight is assembled in one place and played on one forward-only clock, and every effect has an owner. Elation and Aha, the Express and the other helpers, targets, Lucky Strike, protection and overkill are played on the fight's timeline. Played battles settle the run; a run saved by 2.0.1 loads, or is explained and ended cleanly.",
+      "Characters and rules on the new core: countdowns follow the game (2.0.1's were doubled); a node's kind is kept apart from its enemy class; abilities share one execution path with corrected Counters and targets; every summon and memosprite acts on its own; team buffs and enemy debuffs have real timing and recipients; Trailblazer (Elation) and Evanescia are read from their own pages.",
+      "The simulator has not been checked against real Currency Wars fights. Values it had to choose are labelled ASSUMED; see docs/CURRENCY_WARS_MISSING_AND_ASSUMED.txt for gaps and assumptions.",
+      "The roster audit shows which effects are played, partly played or missing from fights.",
+      "Still here from 2.0: drag and drop with Undo (Ctrl+Z), the strongest line-up, the advisor that replays the next fight, the team test bench, challenge links and the daily challenge, and Data check.",
       "Investments and Data check show how much of each plan the run parser reads. Even a full reading doesn’t prove every effect works in a fight.",
     ],
     action: { label: "Play Currency Wars", href: LATEST_UPDATE.href },
