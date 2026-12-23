@@ -1057,21 +1057,22 @@ describe("Currency Wars stage 2: what the parser recognises is not called simula
   it("the Investments list labels the parser's status as reading, and says what that does not show", () => {
     // An investment's status in the record is the run parser's (run.ts effectCoverage), with no fight behind it.
     const source = readFileSync(fileURLToPath(new URL("../../components/currencywars/Investments.tsx", import.meta.url)), "utf8");
-    expect(source).toMatch(/full: \{ label: "Read by the simulator"/);
+    expect(source).toMatch(/full: \{ label: "Read in full by the run parser"/);
     expect(source).toMatch(/partial: \{ label: "Partly read"/);
-    expect(source).toMatch(/it does not show that every effect fires as written/);
+    expect(source).toMatch(/none: \{ label: "Not read"/);
+    expect(source).toMatch(/does not show that every effect fires as written/);
     expect(source).not.toMatch(/label: "(Simulated|Partly simulated|Played|Fully simulated)"/);
     // The counts above each list, and the Data check's row, are the parser's too and say so.
-    expect(source).toContain("read · ${c.partial} partly read · ${c.none} not simulated");
+    expect(source).toContain("read in full · ${c.partial} partly read · ${c.none} not read");
     expect(source).not.toMatch(/\} simulated ·|Run simulator:/);
     const check = readFileSync(fileURLToPath(new URL("../../components/currencywars/DataCheck.tsx", import.meta.url)), "utf8");
-    expect(check).toContain("${n.full} read in full by the run parser · ${n.partly} partly · ${n.none} not");
+    expect(check).toContain("${n.full} read in full by the run parser · ${n.partly} partly read · ${n.none} not read");
     expect(check).not.toMatch(/fully simulated/);
     // The home page's announcement (latestUpdateComment, shown by WolfComment) and the Data check's notes say the same.
     const comments = readFileSync(fileURLToPath(new URL("../companion/comments.ts", import.meta.url)), "utf8");
-    expect(comments).toContain("Reading a plan is not a tested fight.");
+    expect(comments).toContain("Even a full reading doesn’t prove every effect works in a fight.");
     const catalog = readFileSync(fileURLToPath(new URL("../currencywars/catalog.ts", import.meta.url)), "utf8");
-    expect(catalog).toContain("is read in part by the run parser. Not simulated: ");
+    expect(catalog).toContain("The run parser ${reading} ${plan}. Unread: ");
     // No Currency Wars surface says a plan or a strategy is fully or partly simulated on the parser's word.
     for (const file of [comments, catalog, source, check]) expect(file).not.toMatch(/(?:fully|partly) simulated/i);
     // The record itself gives an investment no status of the sentence kind: only the parser's, under that name.
