@@ -44,7 +44,7 @@ describe("position and component coverage (defect 6)", () => {
       // handler". Each position now shows its own reasons: what a typed handler plays and on which assumption, and
       // what stays NOT PLAYED (the Off-Field Ultimate's CRIT DMG).
       expect(screen.queryAllByText(/No Elation handler/)).toHaveLength(0);
-      expect(screen.getAllByText(/Dealt with each turn move while the character holds Certified Banger, at the listed 30%/).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/This position has no Elation Skill participation or other source of Certified Banger/).length).toBeGreaterThan(0);
       expect(screen.getAllByText(/The designated ally gains the listed 20 Certified Banger each time the Ultimate is cast/).length).toBeGreaterThan(0);
       expect(screen.getAllByText(/A fight has no CRIT DMG, and nothing stands in for it/).length).toBeGreaterThan(0);
       expect(screen.getAllByTitle(/hsr.nanoka.cc/)[0].textContent).toBe("ASSUMED");
@@ -139,7 +139,7 @@ describe("position and component coverage (defect 6)", () => {
     expect(TYPICAL_KIT.sized).toMatch(/^ASSUMED size: .*No move and no amount of another page is used\.$/);
     expect(record.characters.flatMap(c => c.views).filter(v => v.typical?.startsWith(TYPICAL_KIT.changes)).map(v => v.owner)).toEqual(acheron.map(() => "Acheron"));
     // The offline roster, sentence by sentence, after this task.
-    expect(record.counts).toEqual({ played: 3, partial: 27, "not-played": 18, description: 0 });
+    expect(record.counts).toEqual({ played: 3, partial: 25, "not-played": 20, description: 0 });
   });
 
   it("records the Counter as partial for what is still ASSUMED, not for a count or a target it no longer loses", () => {
@@ -263,11 +263,13 @@ describe("position and component coverage (defect 6)", () => {
     const four = coverageOf(pack, 4).sentences.filter(s => s.owner === "Trailblazer (Elation)" && /Elation DMG/.test(s.text));
     expect(four.length).toBeGreaterThan(0);
     expect(four.every(s => s.status === "not-played")).toBe(true);
-    // Wording alone (Elation DMG named without an amount) and participation alone (a Talent that names an Elation
-    // Skill the position does not list) are NOT PLAYED.
+    // A summary alone grants nothing. Naming the Skill establishes participation and starting
+    // Certified Banger, even though the stated bonus to the absent Skill does nothing.
     const alone = (from: typeof record, part: RegExp) => from.sentences.find(s => s.owner === "Evanescia" && s.place === "on" && part.test(s.text))!;
     expect(alone(record, /add Elation DMG/).status).toBe("not-played");
-    expect(alone(coverageOf(ELATION_PACK), /can gain 100% of Aha/).status).toBe("not-played");
+    expect(alone(coverageOf(ELATION_PACK), /can gain 100% of Aha/).effects[0]).toMatchObject({
+      status: "partial", claimId: "reader-input", reason: expect.stringContaining("Skill bonus is NOT PLAYED"),
+    });
     expect(record.sentences.filter(s => s.owner === "Yao Guang").map(s => s.status)).toEqual(["partial", "partial"]);
     const fake = { ...pack.info!["Yao Guang"], abilities: [{ group: "Off Field", list: [{ name: "Missing", types: ["Talent"], effect: "Gains 999 Punchline." }] }] };
     expect(coverageOf({ ...pack, info: { ...pack.info, "Yao Guang": fake } }).sentences.find(s => s.owner === "Yao Guang")!.status).toBe("not-played");

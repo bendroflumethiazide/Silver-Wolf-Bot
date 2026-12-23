@@ -953,7 +953,7 @@ describe("defect 5: the app says what is played and what is not, for both charac
       ["partial", "elation-gated-skill"], ["partial", "elation-highest-banger"],
       ["partial", "elation-attack-energy"], ["partial", "elation-attack-punchline"],
       ["partial", "elation-aura-elation"], ["partial", "elation-aura-dealt"],
-      ["not-played", null],
+      ["partial", "reader-input"],
     ]);
     expect(claims(TB, "off")).toEqual([
       ["partial", "compiled-damage"], ["partial", "elation-move-banger"],
@@ -994,7 +994,7 @@ describe("defect 5: the app says what is played and what is not, for both charac
     const bare = coverageOf(STAGE2_PACK).sentences.filter((s) => s.owner === EV && s.place === "on").flatMap((s) => s.effects);
     expect(bare.find((e) => /feed each other/.test(e.clause))).toMatchObject({ status: "not-played", reason: expect.stringMatching(/keeps Energy only for a position that casts an Ultimate/) });
     // The Talent that names an Elation Skill the position's page does not list.
-    expect(why(TB, "on", /can gain 100% of Aha/)).toMatchObject({ status: "not-played", reason: expect.stringMatching(/lists no Elation Skill with an amount/) });
+    expect(why(TB, "on", /can gain 100% of Aha/)).toMatchObject({ status: "partial", claimId: "reader-input", reason: expect.stringMatching(/lists no Elation Skill with an amount/) });
     // A fight shows the same: On-Field Evanescia's Ultimate and Energy do nothing for Elation (the state test above),
     // and no event of a fight with the Off-Field Trailblazer changes anyone's CRIT DMG or dispels anything.
     const out = play(elFight([fa("Sparxie", 100, 0, { stars: 2, maxHp: 1e9 }), fighter(TB, 1, "off", 4)]));

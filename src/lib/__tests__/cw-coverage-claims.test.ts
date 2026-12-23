@@ -11,10 +11,9 @@
  * the formula restated below (`ELATION_AMOUNTS`); a stat for the squad is witnessed in the fight a run assembles.
  *
  * Roster-wide, for every page of every pack:
- * - a clause with no claim, taken off its page, changes no fight (event for event, and what every unit ends with),
- *   unless the record marks it as read (`reads`: a usage note, an amount whose presence decides which stand-in is
- *   used), and then the page must indeed be read differently without it;
- * - every claim shows: its clauses taken off, or their numbers changed, change a fight or what the fight is given.
+ * - compare events and final unit states after removing each unclaimed clause. For a reader note
+ *   that marks a fallback, prove its effect separately and vary the unplayed amount in place.
+ * - every claim has a control on its own page, including clauses that share a witness category.
  * Neither check has a list of exceptions.
  *
  * Independence. This file plays a page the way the app does (profileOf, then simulateFight; newRun, buildFight) and
@@ -59,7 +58,7 @@ const PACKS: Partial<Record<PackName, CwPack>> = {
   fixture: STAGE2_PACK, elation: ELATION_PACK, synthetic: packOf(STAGE2_SYNTHETIC), damage: packOf(DAMAGE_PAGES), kit: packOf(KIT_PAGES), ...(SNAPSHOT && { snapshot: SNAPSHOT }),
 };
 const OFFLINE: PackName[] = ["fixture", "elation", "synthetic", "damage", "kit"];
-const STARS = [1, 2, 3, 4];
+const STARS = [1, 2, 3, 4] as const;
 
 // --------------------------------------------------------------------------------------------- the boards
 
@@ -120,11 +119,12 @@ function edit(info: CwCharInfo, text: string, swap?: readonly [string, string]):
   if (!found) throw new Error("the sentence is not on the page as the record words it");
   return { ...info, abilities };
 }
-function play(pack: CwPack, who: string, place: "on" | "off", info: CwCharInfo, board: Board = {}) {
+function play(pack: CwPack, who: string, place: "on" | "off", info: CwCharInfo, board: Board = {}, isolate?: (profile: NonNullable<FighterIn["profile"]>) => FighterIn["profile"]) {
   const stars = board.stars ?? 1;
   const typical = typicalMoves(pack);
   const paged = (name: string, at: "on" | "off", page: CwCharInfo, more: Partial<FighterIn> = {}): FighterIn => {
     const me = fa(name, 100, 0, { cost: page.cost, stars, place: at, maxHp: board.hp ?? HP, brk: name === who && board.brk ? 0 : -1, profile: profileOf(page, name, stars, at, page.cost, typical), ...more });
+    if (isolate && name === who) me.profile = isolate(me.profile!);
     // A summon's hit that the page sizes from Max HP is then the listed share of the Max HP given here.
     return me.profile?.summons?.length ? { ...me, summons: { base: board.summonBase ?? 0, mult: 1, hp: me.maxHp } } : me;
   };
@@ -176,7 +176,10 @@ function assembled(pack: CwPack, who: string, place: "on" | "off", info: CwCharI
     // The node's countdown ends about when the squad has acted once. The same fight is played on to 600 Action Value,
     // so that the enemies get their turns and what the squad is given against them can show.
     return { input, out: simulateFight({ ...input, limit: 600 }, () => draw ?? (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648) };
-  } finally { pack.info![who] = kept; }
+  } finally {
+    if (kept) pack.info![who] = kept;
+    else delete pack.info![who];
+  }
 }
 
 // --------------------------------------------------------------------------------------------- what a fight shows
@@ -267,7 +270,7 @@ interface Witness {
 
 const DAN = "Dan Heng • Imbibitor Lunae";
 const TB = "Trailblazer (Elation)";
-const ALL = "Foe 1, Foe 2, Foe 3, Foe 4, Foe 5";
+
 const TURNS = [100, 200, 300, 400];
 const E: Board = { elation: true };
 const hitsBy = (out: ReturnType<typeof play>, who: string) => { const id = out.units.find((u) => u.name === who)?.id; return out.events.filter((e) => e.kind === "hit" && e.from === id); };
@@ -606,6 +609,26 @@ const WITNESSES: Witness[] = [
     with: [[0, [["Foe 1", 60], ["Foe 1", 150], ["Foe 2", 60], ["Foe 3", 60], ["Foe 4", 60], ["Foe 5", 60]]]], without: [[0, each(60)]],
     why: "The same page, the other row: without the Technique's sentence only the Talent's 60 on each of the five enemies is dealt at the start." },
   // ------------------------------------------------------------------------------------------- read, not played as written
+  { id: "reader-input", on: "snapshot", who: "Aventurine", place: "off", has: "Unnerved", part: true, board: { ...E, energy: 1000, limit: 100 }, see: "hit|ultimate|Aventurine",
+    with: [[62.5, [["Foe 1", 600]]]], without: [[62.5, [["Foe 3", 600]]]],
+    why: "Off-Field at 160% SPD, the ready Ultimate deals 500% of DEF × 1.2 at 100 / 1.6. Without the target cue the draw of 0.5 chooses enemy three." },
+  { id: "reader-input", on: "snapshot", who: "Aglaea", place: "on", has: "base \"Combo Rate", part: true, board: { limit: 100 }, see: "hit|turn|Aglaea",
+    with: [[100, [["Foe 1", 265], ["Foe 1", 265 * .12 * 2.5 * .25]]]], without: [[100, [["Foe 1", 265], ["Foe 1", 265 * .12 * 2.5 * .10]]]],
+    why: "The ASSUMED ordinary attack at the roster median is (250 + 280) / 2 = 265. The middle pair is Imbibitor Lunae and Guinaifen (160 + 3 × 40). The extra share counts the mean of one and four stacks, 12% each, with the listed 25% Combo Rate or the 10% fallback." },
+  { id: "reader-input", on: "snapshot", who: "Phainon", place: "off", has: "consumes 4 point", part: true, board: { limit: 50 }, see: "hit|turn|Phainon",
+    with: [[100 / 2.4, [...rep(4 * 4, "Foe 3", 140), ...each(1400 / 5)]]], without: [[100 / 2.4, [...rep(4, "Foe 3", 140), ...each(1400 / 5)]]],
+    why: "Four random hits per point consumed, all draws of 0.5. Without the four-point cost the reader uses one group. The split final amount is independent." },
+  ...([["Brine Singer", 110, 100], ["Odds Reader", 120, 100], ["Coin Thief", 150, 140], ["Hysilens", 115, 100], ["Cipher", 150, 130]] as const).map(([who, hit, base], i): Witness => ({
+    id: "reader-input", on: i < 3 ? "synthetic" : "snapshot", who, place: "off", has: "Use during action.", board: { limit: 100 }, see: "hit|turn|Guard",
+    with: [[100, [["Foe 1", hit]]]], without: [[100, [["Foe 1", base]]]],
+    why: "Guard attacks after the first Skill. The listed increases of 10%, 20%, 10%, 15% and 20% add to 100, including any permanent 40% or 30% vulnerability. Without the cue only the permanent amount applies.",
+  })),
+  ...(["elation", "snapshot"] as const).flatMap(on => [TB, "Evanescia"].map((who): Witness => ({
+    id: "reader-input", on, who, place: "on", has: "can gain 100% of Aha", board: { ...E, limit: 1 }, see: "punchline||Aha",
+    with: [[0, [["", 1]]]], without: [[0, [["", 0]]]],
+    why: "One participant gives the squad one Punchline at entry and receives 20 Certified Banger. Without that line there are no participants. No Skill or Skill bonus is inferred.",
+    also: out => expect(out.events.find(e => e.kind === "punchline")?.text).toContain("20 Certified Banger each"),
+  }))),
   { id: "reader-input", on: "synthetic", who: "Choir Lead", place: "off", has: "will not enter her turn", part: true, see: "hit|helper|Summer Chorus",
     with: null, without: [[[97.2222, 131.9444, 166.6667, 201.3889, 236.1111], each(308)], [[270.8333, 305.5556, 340.2778, 375], each(338.8)]],
     why: "With the clause the page says its memosprite only acts while a state lasts that no fight keeps, so Summer Chorus is fielded and takes no turn: no hit of its own. Without the clause the readers find no such condition and it acts: summoned with the owner's first turn (62.5, at 160% SPD), at 180% of her SPD it acts every 100 / (1.6 x 1.8) = 34.7222, from 97.2222 on. Each action deals 200% of its Max HP, which is 70% of her 100,000, to each of five enemies: by the ASSUMED sizing of a Max HP amount (2.2 times the same share of ATK) 2 x 2.2 x 100 x 0.7 = 308. From its sixth action the enemies are Weakness Broken by its hits and take 10% more: 338.8. What the clause itself says, the wait for the state to end, is NOT PLAYED; the record says only that the readers take the summon's turns from it." },
@@ -622,8 +645,8 @@ const WITNESSES: Witness[] = [
     with: [[0, [["Foe 1", 17.6], ["Foe 1", 66], ["Foe 2", 17.6], ["Foe 2", 66], ["Foe 3", 17.6], ["Foe 3", 66], ["Foe 4", 17.6], ["Foe 4", 66], ["Foe 5", 17.6], ["Foe 5", 66]]]], without: null,
     why: "With the clause the row is read as hits when the fight starts: two amounts on each of the five enemies at moment 0. Without it the row gives no such hits. The record claims only that the readers take the hits at the start from the clause." },
   { id: "reader-input", on: "snapshot", who: DAN, place: "on", has: "After consuming more than 3", part: true, board: E, see: `hit|turn|${DAN}`,
-    with: [[TURNS, [["Foe 1", 250], ["Foe 2", 90], ["Foe 3", 90], ["Foe 4", 90], ["Foe 5", 90]]]], without: [[TURNS, [["Foe 1", 275], ["Foe 2", 90], ["Foe 3", 90], ["Foe 4", 90], ["Foe 5", 90]]]],
-    why: "With the clause the main target takes the listed 250 a turn; without it the readers take the next amount of the row for the main target, 275. The four other enemies take 90 either way. The clause decides which amount is read; its own condition (Skill Points consumed) is NOT PLAYED." },
+    with: [[TURNS, [["Foe 1", 250], ["Foe 2", 90], ["Foe 3", 90], ["Foe 4", 90], ["Foe 5", 90]]]], without: [[TURNS, [["Foe 1", 265], ["Foe 2", 90], ["Foe 3", 90], ["Foe 4", 90], ["Foe 5", 90]]]],
+    why: "With the clause the main target takes the listed 250 a turn; without it the readers take the median for the main target, (250 + 280) / 2 = 265. The four other enemies take 90 either way. The clause decides which amount is read; its own condition (Skill Points consumed) is NOT PLAYED." },
   // ------------------------------------------------------------------------------------------- Elation: the claims only real pages carry
   { id: "banger-action", on: "snapshot", who: "Pearl", place: "off", has: "Gains 15 points", swap: ["Gains 15", "Gains 30"], table: true, board: { ...E, limit: 200 }, see: "hit|elation|Pearl",
     with: [[62.5, [["Foe 1", 19.6364]]], [125, [["Foe 1", 22.3448]]], [187.5, [["Foe 1", 22.5155]]]], without: [[62.5, [["Foe 1", 19.6364]]], [125, [["Foe 1", 22.3448]]], [187.5, [["Foe 1", 22.5155]]]],
@@ -644,10 +667,23 @@ const WITNESSES: Witness[] = [
 
 type Part = Sentence["effects"][number];
 const RECORDS = new WeakMap<CwPack, Map<number, ReturnType<typeof coverageOf>>>();
+const OCCURRENCE = new WeakMap<Sentence, number>();
 function record(pack: CwPack, stars: number) {
   const of = RECORDS.get(pack) ?? new Map<number, ReturnType<typeof coverageOf>>();
   RECORDS.set(pack, of);
-  if (!of.has(stars)) of.set(stars, coverageOf(pack, stars));
+  if (!of.has(stars)) {
+    const audit = coverageOf(pack, stars);
+    const seen = new Map<string, number>();
+    for (const s of audit.sentences) {
+      // The same wording can recur within a single ability, e.g. two
+      // independent stacking notes on each of Evanescia's pages.
+      const key = s.id.slice(0, s.id.lastIndexOf("/")) + "|" + s.text;
+      const n = seen.get(key) ?? 0;
+      OCCURRENCE.set(s, n);
+      seen.set(key, n + 1);
+    }
+    of.set(stars, audit);
+  }
   return of.get(stars)!;
 }
 function sentenceOf(w: Pick<Witness, "id" | "who" | "place" | "has" | "board">, pack: CwPack): Sentence {
@@ -661,8 +697,9 @@ function sentenceOf(w: Pick<Witness, "id" | "who" | "place" | "has" | "board">, 
  * approximations with 34 reasons stood behind one Counter, 95 compiled damage clauses behind one Skill). A variant is:
  * - for a kit approximation, what the part reaches the fight through: a piece of the profile ("heal", "advance"…) or
  *   a stat every fighter of an assembled squad is given ("stat:dmg"…). The table below says which, part by part, and
- *   "every part of a kit approximation reaches the fight through its channel" holds it to that on every page;
- * - for "reader-input", what the readers take from the clause;
+ *   each source is also tested separately through its own field or its assembled squad stat;
+ * - for "reader-input", what the readers take from the clause and the move or position when it matters;
+ * - for "true-share", the source (a zone or a per-stack bonus);
  * - for compiled damage, the kind of row the clause stands in (a Basic ATK, a Skill, an Ultimate, a Talent…);
  * - for every other claim, the claim id.
  */
@@ -678,15 +715,55 @@ const KIT_CHANNEL: Record<string, string> = {
 const ALSO_KIT = " Also: ASSUMED kit approximation · ";
 const partsOf = (reason: string): string[] => (/ASSUMED kit approximation · ([^.]*?)(?:, from the amount|\.|$)/.exec(reason)?.[1] ?? "").split("; ").map((p) => p.replace(/^fights as: /, ""));
 const channelOf = (part: string) => KIT_CHANNEL[part] ?? `a part with no channel: "${part}"`;
+/** Bond-summoned Permansor has a group and card on Imbibitor Lunae's page, not a roster item. */
+function sourcePage(pack: CwPack, s: Sentence): CwCharInfo {
+  const page = pack.info?.[s.owner];
+  if (page) return page;
+  const parent = pack.info?.[DAN];
+  const group = parent?.abilities?.find(g => g.group === s.owner);
+  if (!group || !parent?.summaries?.[1]) throw new Error("Missing source for " + s.id);
+  return { ...parent, field: "off", abilities: [group], summaries: [parent.summaries[1]] };
+}
+
+/** Change just this occurrence, even when two abilities or positions quote the same words. */
+function sourceRow(info: CwCharInfo, s: Sentence) {
+  const groups = info.abilities!;
+  const group = groups.find(g => g.group.startsWith(s.cost + "-Cost")) ??
+    groups.find(g => (s.place === "off" ? /off/i : /on/i).test(g.group)) ?? groups[0];
+  const occurrence = Number(s.id.split("/").at(-2));
+  const row = group.list.filter(a => a.name === s.ability)[occurrence - 1];
+  if (!row?.effect.includes(s.text)) throw new Error("Ambiguous source " + s.id);
+  return row;
+}
+function changeClause(info: CwCharInfo, s: Sentence, e: Part, replacement = ""): CwCharInfo {
+  const row = sourceRow(info, s);
+  // The record appends a shared target to the first of two damage clauses.
+  const clause = s.text.includes(e.clause) ? e.clause : e.clause.replace(/ to all enemies\.$/, "");
+  let pos = row.effect.indexOf(s.text);
+  for (let n = OCCURRENCE.get(s) ?? 0; n > 0; n--) {
+    pos = row.effect.indexOf(s.text, pos + s.text.length);
+    if (pos < 0) throw new Error("Missing sentence " + s.id);
+  }
+  const at = s.text.indexOf(clause);
+  if (at < 0 || at !== s.text.lastIndexOf(clause)) throw new Error("Missing or ambiguous clause " + e.id);
+  const effect = (row.effect.slice(0, pos + at) + replacement + row.effect.slice(pos + at + clause.length))
+    .replace(/ {2,}/g, " ").replace(/ ?\n ?/g, "\n").trim();
+  return { ...info, abilities: info.abilities!.map(g => ({ ...g, list: g.list.map(a => a === row ? { ...a, effect } : a) })) };
+}
 function rowKind(pack: CwPack, s: Sentence): string {
-  const types = (pack.info?.[s.owner]?.abilities ?? []).flatMap((g) => g.list).find((a) => a.name === s.ability && a.effect.includes(s.text))?.types.join(" ") ?? "";
+  const types = sourceRow(sourcePage(pack, s), s).types.join(" ");
   return /Memosprite/i.test(types) ? "Memosprite" : /Elation Skill/i.test(types) ? "Elation Skill" : /Ultimate/i.test(types) ? "Ultimate" : /Talent/i.test(types) ? "Talent" : /Skill/i.test(types) ? "Skill" : /Basic ATK/i.test(types) ? "Basic ATK" : types || "no type";
 }
 function variantsOf(pack: CwPack, s: Sentence, e: Part): string[] {
   if (e.claimId === "kit-approximation") return partsOf(e.reason).map((p) => `kit-approximation|${channelOf(p)}`);
   // A clause with another claim that the kit reader also makes a piece of the profile of says so, and carries that variant too.
   const too = e.claimId && e.reason.includes(ALSO_KIT) ? partsOf(e.reason.slice(e.reason.indexOf(ALSO_KIT))).map((p) => `kit-approximation|${channelOf(p)}`) : [];
-  if (e.claimId === "reader-input") return [`reader-input|${/readers take (.*?) from this clause/.exec(e.reason)?.[1] ?? ""}`, ...too];
+  if (e.claimId === "true-share") return [`true-share|${/each stack/i.test(e.clause) ? "stack" : "zone"}`, ...too];
+  if (e.claimId === "reader-input") {
+    const what = /readers take (.*?) from this clause/.exec(e.reason)?.[1];
+    const detail = what === "the turn move's hits" ? s.owner : what === "the Ultimate's hits" ? s.place : "";
+    return [`reader-input|${what}${detail ? "|" + detail : ""}`, ...too];
+  }
   if (e.claimId === "compiled-damage") return [`compiled-damage|${rowKind(pack, s)}`, ...too];
   return e.claimId ? [e.claimId, ...too] : [];
 }
@@ -733,115 +810,738 @@ const SHOWN: Board[] = (() => {
 /** The boards a page can stand on: one that puts a second character beside the owner needs that character in the pack. */
 const boardsFor = (pack: CwPack, who: string) => SHOWN.map((b, i) => [b, i] as const).filter(([b]) => !b.beside || (b.beside[0] !== who && !!pack.info?.[b.beside[0]]));
 const forPack = (name: PackName, board: Board): Board => (name === "elation" || name === "snapshot" ? { ...board, elation: true } : board);
-/** The page with some clauses of some sentences taken off it, or with every number in them multiplied (doubled; or a tenth, for a limit that only shows when it is low). */
-function cutting(info: CwCharInfo, cuts: Map<string, string[]>, times = 0): CwCharInfo {
-  const doubled = times !== 0;
-  const twice = (clause: string) => clause.replace(/\d[\d,]*(?:\.\d+)?/g, (n) => String(Math.round(Number(n.replace(/,/g, "")) * times * 1e6) / 1e6));
-  return { ...info, abilities: (info.abilities ?? []).map((g) => ({ ...g, list: g.list.map((a) => {
-    let effect = a.effect;
-    for (const [text, clauses] of cuts) if (effect.includes(text)) effect = effect.replace(text, clauses.reduce((rest, c) => rest.replace(c, doubled ? twice(c) : ""), text));
-    return effect === a.effect ? a : { ...a, effect: effect.replace(/ {2,}/g, " ").replace(/ ?\n ?/g, "\n").trim() };
-  }) })) };
-}
+
 /** A fighter's stat in an assembled fight, by channel. */
 const statOf = (f: FighterIn, channel: string): number => channel === "dmg" ? f.initial?.dmg ?? 0 : channel === "mit" ? f.mit : channel === "lucky" ? f.lucky : channel === "luckyDmg" ? f.luckyDmg : channel === "spd" ? f.spd : f.maxHp;
 
 /**
- * A clause the record gives no claim. Taken off its page, it must change no fight on the boards above or in the fight a
- * run assembles: event for event, and in what every unit ends with. A clause marked `reads` is the exception the record
- * itself names (a usage note, an amount whose presence decides which stand-in is used): it has no claim, and the page
- * must indeed be read differently without it.
- */
+ * Removing a trigger or target can expose a generic fallback. Prove both sides and
+ * change just the unsupported amount in place. A new reader note cannot opt out. */
+function readerControl(pack: CwPack, s: Sentence, e: Part, info: CwCharInfo, cut: CwCharInfo) {
+  const stars = s.stars as typeof STARS[number];
+  const run = (page: CwCharInfo, b: Board) => play(pack, s.owner, s.place, page, { ...b, stars });
+  const pair = (b: Board, key: string, withIt: Seen, without: Seen) => {
+    for (const [page, expected] of [[info, withIt], [cut, without]] as const)
+      expect(digest(run(page, b))[key] ?? null, e.id).toEqual(listed(expected));
+  };
+  if (stars === 4 && s.owner === "Evanescia" && s.place === "on") {
+    // No fourth amount. Removing either the gate or the hit exposes the
+    // generic area turn (45% on each enemy) instead of one ordinary hit.
+    pair({ elation: true, limit: 100 }, "hit|turn|Evanescia", [[100, [["Foe 1", 100]]]], [[100, each(45)]]);
+  } else if (stars === 4 && s.owner === TB && s.place === "on") {
+    // The sentence ends with the trigger for the fixed 10 Energy. Cutting it
+    // also removes that trigger. Changing just the three listed Punchline
+    // amounts must have no effect at the unlisted fourth star.
+    const changed = changeClause(info, s, e, e.clause.replace("3/4/6", "7/8/9"));
+    expect(changed).not.toEqual(info);
+    const board = { elation: true, limit: 500 };
+    pair(board, "ultimate||" + TB, null, [[400, [["", 0]]]]);
+    expect(run(info, board).events).toEqual(run(changed, board).events);
+    expect(digest(run(info, board))["punchline||" + TB]).toBeUndefined();
+    return;
+  } else if (/No sentence.*Bait/.test(e.reason)) {
+    // There is no mark. Cutting the trigger alone exposes the generic every-third-attack
+    // Follow-Up. Cutting the damage instead removes the reason to size an ordinary turn
+    // from the median of the roster's listed moves.
+    const tier = Math.min(stars, 3) - 1;
+    if (/^After/.test(e.clause)) pair({ guardUlt: 350, limit: 300 }, "hit|follow-up|Ashveil", null, [[300, [["Foe 1", [300, 375, 3000][tier]]]]]);
+    else {
+      // Dan and Jade straddle the median. Adding Trailblazer and Evanescia
+      // puts Evanescia between them, below Dan at the last tier.
+      const other = pack === ELATION_PACK ? [300, 380, 540] : [320, 400, 3200];
+      const median = ([250, 312, 2500][tier] + other[tier]) / 2;
+      pair({ limit: 100 }, "hit|turn|Ashveil", [[100, [["Foe 1", median]]]], [[100, [["Foe 1", 100]]]]);
+    }
+  } else if (e.reads === "the generic DoT") {
+    // A 40% tick on the enemy's first turn after the application (50 AV steps).
+    const tick = stars === 1 ? 100 : 50;
+    pair({ foes: "attack", limit: tick }, "hit|dot|" + s.owner, null, [[tick, [["Foe 1", 40]]]]);
+  } else if (/Newbud/.test(e.reason)) {
+    // Without the unsupported row the named helper defaults to its star's ASSUMED share per 100 AV at 110 SPD.
+    const helper = s.owner === "Grave Keeper" ? "Wyrm" : "Netherwing";
+    pair({ summonBase: 100, limit: 100 }, "hit|helper|" + helper, null, [[10000 / 110, [["Foe 1", [12, 16, 22, 30][stars - 1] * 100 / 110]]]]);
+  } else if (s.owner === "Dan Heng • Permansor Terrae") {
+    // The Skill establishes the arrival cue, the action identifies the actor, and the
+    // last clause supplies the area. The Bondmate's ATK contributes zero.
+    const tier = Math.min(stars, 3) - 1;
+    const at = 10000 / [160, 200, 240][tier] + 10000 / [220, 280, 340][tier];
+    const hit = [100, 200, 400][tier];
+    pair({ limit: Math.ceil(at) }, "hit|helper|Souldragon", [[at, each(hit)]], /Additional DMG/.test(e.clause) ? [[at, [["Foe 1", hit]]]] : null);
+  } else {
+    for (const b of QUIET) expect(run(info, b).events, e.id).toEqual(run(cut, b).events);
+    if (stars === 1) expect(assembled(pack, s.owner, s.place, info).out.events, e.id).toEqual(assembled(pack, s.owner, s.place, cut).out.events);
+    return;
+  }
+  const probe = changeClause(info, s, e, e.clause.replace(/\d+(?:\.\d+)?(?=%)/g, "7"));
+  for (const b of QUIET) expect(run(probe, b).events, e.id).toEqual(run(info, b).events);
+}
+
 function unclaimed(name: PackName, pack: CwPack) {
   const loud: string[] = [], unread: string[] = [], marked: string[] = [];
   const base = new Map<string, string>();
   const once = (key: string, make: () => string) => { if (!base.has(key)) base.set(key, make()); return base.get(key)!; };
-  for (const s of record(pack, 1).sentences) {
-    const info = pack.info?.[s.owner];
-    if (!info) continue;
+  for (const stars of STARS) for (const s of record(pack, stars).sentences) {
+    const info = sourcePage(pack, s);
     for (const e of s.effects) {
       if (e.claimId) continue;
-      const at = `${s.owner} (${s.place}) · ${s.ability} · ${e.id}`;
-      const cut = cutting(info, new Map([[s.text, [e.clause]]]));
-      const changes = () => QUIET.some((b, i) => once(`${s.owner}|${s.place}|${i}`, () => events(pack, s.owner, s.place, info, forPack(name, b))) !== events(pack, s.owner, s.place, cut, forPack(name, b)))
-        || once(`${s.owner}|${s.place}|run`, () => fought(pack, s.owner, s.place, info)) !== fought(pack, s.owner, s.place, cut);
+      const at = `${stars}★ ${s.owner} (${s.place}) · ${s.ability} · ${e.id}`;
+      const cut = changeClause(info, s, e);
+      const key = `${s.owner}|${s.place}|${s.cost}|${stars}`;
+      const changes = () => QUIET.some((b, i) => once(`${key}|${i}`, () => events(pack, s.owner, s.place, info, forPack(name, { ...b, stars }))) !== events(pack, s.owner, s.place, cut, forPack(name, { ...b, stars })))
+        || stars === 1 && once(`${key}|run`, () => fought(pack, s.owner, s.place, info)) !== fought(pack, s.owner, s.place, cut);
       if (e.reads === undefined) { if (changes()) loud.push(at); continue; }
+      readerControl(pack, s, e, info, cut);
       marked.push(`${at} · ${e.reads}`);
       const typical = typicalMoves(pack);
-      const read = (page: CwCharInfo) => values([profileOf(page, s.owner, 1, s.place, s.cost, typical), assembled(pack, s.owner, s.place, page).input.allies.map((f) => [f.hit, f.spd, f.mit, f.lucky, f.luckyDmg, f.maxHp, f.initial])]);
+      const read = (page: CwCharInfo) => values([profileOf(page, s.owner, stars, s.place, s.cost, typical), stars === 1 && assembled(pack, s.owner, s.place, page).input.allies.map((f) => [f.hit, f.spd, f.mit, f.lucky, f.luckyDmg, f.maxHp, f.initial])]);
       if (read(info) === read(cut)) unread.push(at);
     }
   }
   return { loud, unread, marked };
 }
 
-type Group = { owner: string; place: "on" | "off"; cost: number; variant: string; cuts: Map<string, string[]> };
-/**
- * Whether a claim other than a kit approximation shows on a page: a fight on the boards above or the assembled one
- * changes when its clauses are taken off, or their numbers doubled or cut to a tenth, or it is a claim for a built-in
- * table and doubling the page's number makes the record drop it.
- */
-function shows(name: PackName, pack: CwPack, g: Group, base: Map<string, string>): boolean {
-  const once = (key: string, make: () => string) => { if (!base.has(key)) base.set(key, make()); return base.get(key)!; };
-  const info = pack.info![g.owner], id = g.variant.split("|")[0];
-  const differs = (page: CwCharInfo) => boardsFor(pack, g.owner).some(([b, i]) => once(`${g.owner}|${g.place}|${i}`, () => events(pack, g.owner, g.place, info, forPack(name, b))) !== events(pack, g.owner, g.place, page, forPack(name, b)))
-    || once(`${g.owner}|${g.place}|run`, () => fought(pack, g.owner, g.place, info)) !== fought(pack, g.owner, g.place, page);
-  if (differs(cutting(info, g.cuts))) return true;
-  const doubled = cutting(info, g.cuts, 2);
-  if (differs(doubled) || differs(cutting(info, g.cuts, 0.1))) return true;
-  const claims = (of: CwPack) => record(of, 1).sentences.filter((s) => s.owner === g.owner && s.place === g.place).flatMap((s) => s.effects).filter((e) => e.claimId === id).length;
-  return claims({ ...pack, info: { ...pack.info, [g.owner]: doubled } }) < claims(pack);
+const factor = (dmg: number) => 1 + dmg / (1 + dmg / 4);
+function flatFight(allies: FighterIn[], enemies: FightIn["enemies"], limit: number) {
+  return simulateFight({ allies, enemies, limit, boss: false, reviveCost: 15, flat: true }, () => 0.5);
 }
 
-/**
- * A claim, the other way round. For every page and position, the clauses that carry one variant are taken off together
- * (several sentences of a page can stand behind one piece of the profile). Then:
- * - a kit approximation must lose its channel: the piece of the profile is gone or different, or the stat is lower for
- *   a fighter of the assembled squad and higher for none;
- * - any other claim must show (`shows` above), on its page or on the fuller page of the same character in another pack.
- * What does neither is returned by variant.
- */
+/** Some sentences describe an invariant of an ability (one mark, no overflow,
+ * start-of-turn expiry). Remove its actual trigger too, not just the description. */
+function policy(pack: CwPack, s: Sentence, e: Part, info: CwCharInfo, cut: CwCharInfo): boolean {
+  const who = s.owner;
+  const profile = (page: CwCharInfo) => profileOf(page, who, 1, s.place, s.cost, typicalMoves(pack));
+  const key = (path: string) => "hit|" + path + "|" + who;
+  if (e.claimId === "summon-extra-turn" && /^uses .*Dew/.test(e.clause)) {
+    const short = who === "Maiden Night", helper = who === "Evernight" ? "Evey" : "Shade";
+    const n = short ? 16 : 24, at = 62.5 * n / 8;
+    const attack = (page: CwCharInfo) => digest(play(pack, who, s.place, page, { hp: 1000, limit: at }))["hit|helper|" + helper].filter(([t]) => t === at);
+    // 1,000 × 11% HP. The ordinary attack uses 50% plus 2.5% per point held.
+    // Dew spends all points for 12% to the target and, where listed, 6% to all.
+    const ordinary: Hit[] = [["Foe 1", 55], ...(short ? [] : rep(1, "Foe 1", 110 * 0.025 * (n - 8)))];
+    // After three ordinary turns the main target is broken and takes 10% more.
+    const dew: Hit[] = [["Foe 1", n * 110 * 0.12 * (short ? 1 : 1.1)], ...(short ? [] : each(n * 110 * 0.06, FOES.slice(1)))];
+    for (const page of [info, cut]) expect(attack(page), e.id).toEqual(listed([[at, [...ordinary, ...dew]]]));
+    expect(attack(edit(info, s.text, [n + " or more", "32 or more"])), e.id).toEqual(listed([[at, ordinary]]));
+    return true;
+  }
+  if (e.claimId === "team-effect" && /^This duration/.test(e.clause)) {
+    const dmg = who === "Robin" ? 0.5 : 0.4;
+    const guard = (page: CwCharInfo) => digest(play(pack, who, s.place, page, {}, p => ({ effects: p.effects })))["hit|turn|Guard"];
+    const duration = record(pack, 1).sentences.find(r => r.owner === who && /lasting for 3 turn/.test(r.text))!;
+    for (const page of [info, cut]) expect(guard(page), e.id).toEqual(listed([[[100, 200], [["Foe 1", 100 * factor(dmg)]]], [[300, 400], [["Foe 1", 100]]]]));
+    expect(guard(edit(info, duration.text, ["lasting for 3", "lasting for 2"])), e.id).toEqual(listed([[100, [["Foe 1", 100 * factor(dmg)]]], [[200, 300, 400], [["Foe 1", 100]]]]));
+    return true;
+  }
+  if (e.claimId === "team-effect" && /"Counter" Bond is active, instead/.test(e.clause)) {
+    const active = { ...pack, bonds: [{ name: "Counter", category: "School", members: pack.characters.map(c => c.name), summary: "", levels: [{ count: 2, tier: "silver", effect: "Counter King joins the fight." }] }] } as CwPack;
+    const slot = (p: CwPack, page: CwCharInfo) => {
+      const f = assembled(p, who, s.place, page).input.allies.find(f => f.name === who)!;
+      return digest(play(p, who, s.place, page, { limit: 100 }, () => ({ effects: f.profile?.effects })))["hit|turn|Guard"];
+    };
+    const bonus = [[100, "Foe 1", r4(100 * factor(who === "Pit King" ? 0.2 : 0.15))]];
+    expect(slot(active, info), e.id).toEqual([[100, "Foe 1", 100]]);
+    expect(slot(active, cut), e.id).toEqual(bonus);
+    expect(slot({ ...pack, bonds: [] }, info), e.id).toEqual(bonus);
+    return true;
+  }
+  if (e.claimId === "counter" && /no target to Counter/.test(e.clause)) {
+    // Guard kills the attacker. Draw .5 among three survivors picks the middle one.
+    const answer = (page: CwCharInfo) => digest(flatFight([
+      fa("Guard", 100, 0, { profile: { counter: { mult: 1, rule: { every: 1, victim: "ally", victimFrom: "page", fallback: "none" } } } }),
+      fa(who, 100, 0, { place: "off", profile: profile(page) }),
+    ], [fe("Small", 50, { atk: 10, spd: 200 }), ...FOES.slice(0, 3).map(n => fe(n, 1e9, { spd: 20 }))], 60))[key("counter")];
+    expect(answer(info), e.id).toEqual([[50, "Foe 1", 120], [50, "Foe 2", 240], [50, "Foe 3", 120]]);
+    expect(answer(cut), e.id).toBeUndefined();
+    return true;
+  }
+  if (e.claimId === "damage-record" && /^Overflow/.test(e.clause)) {
+    const ledger = who === "Ledger";
+    const tally = (page: CwCharInfo, hp: number) => digest(flatFight([
+      fa("Guard", 100, 0.25, { brk: -1 }), fa(who, 100, 0, { place: "off", energy: 1000, brk: -1, profile: { ...profile(page), effects: undefined, spdMult: 1 } }),
+    ], [fe("Big", 1e9), fe("Small", hp)], 100))[key("ultimate")];
+    for (const hp of [30, 60]) {
+      const [main, area, share, aimed, split] = ledger ? [200, 100, 0.3, 0.2, 0.6] : [280, 160, 0.2, 0.25, 0.75];
+      // Guard at 80 applies only hp to Small. Carried overkill is not recorded.
+      const before = 0.1 * hp + main * share;
+      for (const page of [info, cut]) expect(tally(page, hp), e.id).toEqual(listed([[100, [main, before * aimed, area, (before + area * share) * split].map(x => ["Big", x])]]));
+    }
+    return true;
+  }
+  if (e.claimId === "mark") {
+    const high = who === "Ledger" || who === "Cipher";
+    const moves = (page: CwCharInfo, initial: boolean) => {
+      const p = profile(page);
+      // Force two different targets. For a lowest-HP mark, Guard damages the
+      // other enemy at 50. For a highest-HP mark the Ultimate selects Small.
+      const guard = fa("Guard", 100, 1, { profile: { moves: { turn: [{ target: "random", count: 1, stat: "ATK", raw: 1, mult: 1 }] } } });
+      return flatFight([guard, fa(who, 100, 0, { place: "off", energy: high ? 1000 : 0, profile: { ...p, spdMult: 1, marks: initial ? p.marks : undefined } })],
+        [fe("Small", 10000), fe("Big", high ? 20000 : 10050)], 100).events.filter(x => x.kind === "boon" && x.from === "a1" && x.text?.includes("becomes the")).map(x => [x.t, x.to === "e0" ? "Small" : "Big", 0]);
+    };
+    const initial = high ? "Big" : "Small", next = high ? "Small" : "Big";
+    const switches = [[0, initial, 0], [100, next, 0], ...(high ? [[100, initial, 0]] : [])];
+    expect(moves(info, true), e.id).toEqual(switches);
+    if (/only takes effect/.test(e.clause)) {
+      expect(moves(cut, true), e.id).toEqual(switches);
+      expect(moves(info, false), e.id).toEqual(switches.slice(1));
+    } else expect(moves(cut, true), e.id).not.toContainEqual([/When there is no|highest Max HP/.test(e.clause) ? 0 : 100, /When there is no|highest Max HP/.test(e.clause) ? initial : next, 0]);
+    return true;
+  }
+  return false;
+}
+
+/** Same owner, position, cost and page. Only an explicit table witness can use a
+ * changed listing as its control, and its entire fight must stay the same. */
+function shows(name: PackName, pack: CwPack, s: Sentence, e: Part, info: CwCharInfo, cut: CwCharInfo, base: Map<string, string>) {
+  if (policy(pack, s, e, info, cut)) return true;
+  const once = (i: string | number, make: () => string) => {
+    const key = [s.owner, s.place, s.cost, i].join("|");
+    if (!base.has(key)) base.set(key, make());
+    return base.get(key)!;
+  };
+  const differs = (page: CwCharInfo) => boardsFor(pack, s.owner).some(([b, i]) =>
+    once(i, () => events(pack, s.owner, s.place, info, forPack(name, b))) !== events(pack, s.owner, s.place, page, forPack(name, b)))
+    || once("run", () => fought(pack, s.owner, s.place, info)) !== fought(pack, s.owner, s.place, page);
+  const scale = (n: number) => changeClause(info, s, e, e.clause.replace(/\d+(?:,\d{3})*(?:\.\d+)?/g, x => String(Number(x.replace(/,/g, "")) * n)));
+  const table = WITNESSES.find(w => w.table && w.id === e.claimId);
+  if (table) {
+    // Leave the other effects of a mixed clause untouched (Pearl has a separate Ice attack).
+    const doubled = e.claimId === "banger-action" ? changeClause(info, s, e, e.clause.replace(/\d+/, x => String(2 * Number(x)))) : scale(2);
+    const other = record({ ...pack, characters: [{ name: s.owner, cost: s.cost }], info: { ...pack.info, [s.owner]: doubled } }, 1);
+    const part = other.sentences.flatMap(row => row.effects).find(x => x.id === e.id);
+    return !!part && part.claimId !== e.claimId && !differs(doubled);
+  }
+  return differs(cut) || (/\d/.test(e.clause) && (differs(scale(2)) || differs(scale(0.1))));
+}
+
+/** Transfer only the source's actual profile field to the corresponding flat
+ * witness board, so a second effect in the same clause cannot make it pass. */
+function checkPiece(pack: CwPack, s: Sentence, e: Part, channel: string, positive: CwCharInfo, negative: CwCharInfo) {
+  const cases = WITNESSES.filter(w => w.id === "kit-approximation" && witnessed(w, PACKS[w.on]!) === "kit-approximation|" + channel);
+  expect(cases.length, e.id).toBeGreaterThan(0);
+  for (const w of cases) {
+    const board = { ...w.board };
+    let yes = w.with, no = w.without;
+    if (channel === "advance" && s.owner !== "Herald") {
+      // At AV 50 an immediate action or extra turn advances Guard by 35% of 100.
+      board.spd = 1;
+      board.limit = 99;
+      yes = [[65, [["Foe 1", 100]]]];
+      no = null;
+    }
+    if (channel === "energyGive") {
+      // Guard starts at 50, gets 30 from the first attack and two grants before
+      // the second turn. A grant to the squad is 5, to an ally 10.
+      const gain = e.reason.includes("Energy for the squad") ? 5 : 10;
+      board.guardUlt = 20 - 2 * gain;
+      board.limit = 200;
+      yes = [[200, [["", 0]]]];
+      no = null;
+    }
+    const run = (page: CwCharInfo, b: Board) => {
+      const p = profileOf(page, s.owner, 1, s.place, s.cost, typicalMoves(pack));
+      const value = p[channel as keyof typeof p];
+      const out = play(pack, w.who, w.place, PACKS[w.on]!.info![w.who], b, () => ({ [channel]: value }));
+      return digest(out)[w.see] ?? null;
+    };
+    expect(run(positive, board), e.id).toEqual(listed(yes));
+    expect(run(negative, board), e.id).toEqual(listed(no));
+    if (channel === "energyGive") expect(run(positive, { ...board, guardUlt: board.guardUlt! - 1 }), e.id).toBeNull();
+  }
+}
+
+/** Listed ATK rows, attack intervals and resource boundaries on every position.
+ * Isolate a source when another row would also grant Energy or advance a turn. */
+function ordinary(pack: CwPack, s: Sentence, e: Part) {
+  const info = sourcePage(pack, s), who = s.owner;
+  const star = s.stars as typeof STARS[number];
+  const run = (b: Board, isolate: NonNullable<Parameters<typeof play>[5]>) =>
+    digest(play(pack, who, s.place, info, { stars: star, limit: 100, ...b }, isolate));
+  const select = (text: string) => {
+    const amounts = text.replace(/[%,]/g, "").split("/").map(Number);
+    return amounts[Math.min(star, amounts.length) - 1];
+  };
+  if (e.claimId === "turn-speed") {
+    const speed = select(/([\d/%]+) SPD/.exec(e.clause)![1]);
+    const turn = run({ limit: 205 }, p => ({ spdMult: p.spdMult }));
+    expect(turn["hit|turn|" + who], e.id).toEqual(listed([[every(10000 / speed, 205), [["Foe 1", 100]]]]));
+  }
+  if (e.claimId === "energy-action") {
+    const amount = Number(/(\d+) Energy/.exec(e.clause)![1]);
+    for (const energy of [100 - amount, 99 - amount]) {
+      // Half a 200-cost Ultimate, then the starting bonus, then one move.
+      const fight = run({ energy, limit: 200 }, p => ({ energyPerAction: p.energyPerAction, ult: { cost: 200, aoe: false } }));
+      expect(fight["ultimate||" + who] ?? [], e.id).toEqual(energy + amount === 100 ? [[200, "", 0]] : []);
+    }
+  }
+  if (e.claimId === "follow-up-energy") {
+    const gain = Number(/(\d+) Energy/.exec(e.clause)![1]);
+    // Guard attacks once a turn. An ally Ultimate is needed only for the
+    // two Ultimate triggers. Remove ordinary Energy and the independent
+    // mark bonus so the first Follow-Up must pay the entire shortfall.
+    const guardUlt = ["Rocketeer", "Tribbie"].includes(who) ? 350 : undefined;
+    const at = who === "Aventurine" ? 700 : who === "Jade" ? 800 : 100;
+    const cut = changeClause(info, s, e);
+    for (const [page, energy, casts] of [[info, 100 - gain, true], [info, 99 - gain, false], [cut, 100 - gain, false]] as const) {
+      const d = digest(play(pack, who, s.place, page, { stars: star, guardUlt, energy, limit: at + 100 }, p => ({
+        abilities: p.abilities?.filter(a => a.id !== "mark:energy"), moves: p.moves,
+        energyPerAction: 0, ult: { cost: 200, aoe: false },
+      })));
+      expect(d["hit|follow-up|" + who]?.[0][0], e.id).toBe(at);
+      expect(d["ultimate||" + who] ?? [], e.id).toEqual(casts ? [[at + 100, "", 0]] : []);
+    }
+  }
+  if (e.claimId === "turn-one-atk" || e.claimId === "turn-adjacent-atk") {
+    const amount = select(/([\d.,/%]+%) of/.exec(e.clause)![1]);
+    const target = e.claimId === "turn-one-atk" ? "Foe 1" : "Foe 2";
+    const turn = run({}, p => ({ moves: { turn: p.moves!.turn } }));
+    expect(turn["hit|turn|" + who], e.id).toContainEqual([100, target, amount]);
+  }
+}
+
+/** Every listed summon must be fielded on its own page, including silent
+ * helpers. A repeated name in another pack cannot provide this evidence. */
+function firstAction(pack: CwPack, s: Sentence) {
+  const short = pack === STAGE2_PACK || pack === ELATION_PACK;
+  const who = s.owner, on = s.place === "on";
+  const one = (x: number): Hit[] => [["Foe 1", x]];
+  const pet: Hit[] = [["Foe 1", 240], ["Foe 2", 160]];
+  const lord = (n: number, size: number, splash = true): Hit[] => [
+    ...rep(n, "Foe 3", size), ...(splash ? [...rep(n, "Foe 2", size / 2), ...rep(n, "Foe 4", size / 2)] : []),
+  ];
+  const counter = (splash: boolean) => [...each(600), ...(splash ? [...each(300, FOES.slice(1)), ...each(300, FOES.slice(0, -1))] : [])];
+  // Generic helper: 12% of base 100 per 100 AV, at 110 SPD. Healing
+  // tally: five hits of 5 before 62.5, 20% of 25 per foe. Short page
+  // has three volleys before the first independent attack at 200.
+  const generic = one(12 * 100 / 110);
+  type First = [helper: string, at: number, hits: Hit[], path?: "counter"];
+  const cases: Record<string, First> = {
+    Evernight: ["Evey", short ? 50 : 62.5, one(0.5 * 110)],
+    "Dusk Maiden": ["Shade", 62.5, one(0.5 * 110)], "Maiden Night": ["Shade", 62.5, one(0.5 * 110)],
+    "Greedy Maiden": ["Glutton", 100, [...one(50), ...one(8 * 10)]],
+    "Robin • Summeretto": ["Summer Songbirds", 200, short ? each(200 * 2.2) : []],
+    Castorice: ["Netherwing", 200, short ? rep(6, "Foe 3", 100 * 2.2) : []],
+    "Choir Lead": ["Summer Chorus", 200, []], "Grave Keeper": ["Wyrm", 200, []],
+    Hyacine: ["Little Ica", short ? 200 : 62.5, each(short ? 15 : 5)],
+    "Dawn Medic": ["Little Mist", 62.5, each(5)], "Sky Medic": ["Little Cloud", 62.5, each(5)],
+    "Fog Warden": ["Cinder", 10000 / 90, each(100)],
+    "Mist Warden": ["Ember", 10000 / 90, [...each(75), ...rep(1, "Foe 3", 75)]],
+    Lingsha: ["Fuyuan", 10000 / 90, [...each(on ? 75 : 100), ...rep(1, "Foe 3", on ? 75 : 100)]],
+    "Pet Keeper": ["Pip", 10000 / 120, pet], "Topaz & Numby": ["Numby", on ? 125 : 10000 / 120, on ? one(150) : pet],
+    "Bolt General": ["Bolt-Lord", 10000 / 120, lord(3, 120, false)],
+    "Storm General": ["Thunder-Lord", 10000 / 120, lord(3, 120, false)],
+    "Surge Marshal": ["Volt-Lord", 100, lord(2, 120)],
+    "Jing Yuan": ["Lightning-Lord", 10000 / 120, lord(3, on ? 120 : 200)],
+    "Flare Captain": ["Blazer", 10000 / 110, generic], "Himeko • Nova": ["Starblazer", 10000 / 110, generic],
+    "Mech Ward": on ? ["Super Svarog", 10000 / 110, generic] : ["Super Svarog", 50, counter(false), "counter"],
+    Clara: on ? ["Super Svarog", 10000 / 110, generic] : ["Super Svarog", 50, counter(true), "counter"],
+    "Siege Ward": ["Golem", 50, counter(true), "counter"],
+    "Dan Heng • Permansor Terrae": ["Souldragon", 62.5 + 10000 / 220, each(100)],
+  };
+  const [helper, at, hits, path = "helper"] = cases[who];
+  const board: Board = { hp: 1000, summonBase: 100, foes: "attack", foeAtk: 5, limit: at + 0.001 };
+  const info = sourcePage(pack, s);
+  const out = play(pack, who, s.place, info, board);
+  expect(out.units.filter(u => u.summon).map(u => u.name), s.id).toEqual([helper]);
+  expect(digest(out)["hit|" + path + "|" + helper] ?? [], s.id).toEqual(listed([[at, hits]]));
+  const without = play(pack, who, s.place, info, board, p => ({ ...p, summons: undefined }));
+  expect(without.units.some(u => u.name === helper), s.id).toBe(false);
+}
+
+/** The same team-effect id covers different triggers and recipients.
+ * Keep the other fighters, the attack order and any summon in the control. */
+function teamCase(pack: CwPack, s: Sentence) {
+  const who = s.owner, info = sourcePage(pack, s);
+  const cast = who === "Sparkle" || who === "Jester Mask";
+  const run = (board: Board, enabled = true) => digest(play(pack, who, s.place, info, board, p => ({
+    effects: enabled ? p.effects : undefined, summons: p.summons, ult: cast ? p.ult : undefined,
+  })));
+  const guard = "hit|turn|Guard", own = "hit|turn|" + who;
+  const one = (amount: number): Hit[] => [["Foe 1", amount]];
+  if (who === "Ember Cook" || who === "Jiaoqiu") {
+    // One application per turn. Guard attacks after it, and the first enemy
+    // tick is at 500. Each pending DoT gets the additional share too.
+    const cook = who === "Ember Cook", cap = cook ? 4 : 5;
+    const bonus = (i: number) => (cook ? 10 : 12) + (cook ? 5 : 4) * Math.min(i, cap - 1);
+    for (const enabled of [true, false]) {
+      const d = run({ limit: 500, guardDot: true }, enabled);
+      expect(d[guard], s.id).toEqual(every(100, 500).map((at, i) => [at, "Foe 1", 100 + (enabled ? bonus(i) : 0)]));
+      expect(d["hit|dot|Guard"], s.id).toEqual(listed([[500, rep(5, "Foe 1", 50 + (enabled ? bonus(4) : 0))]]));
+    }
+    return;
+  }
+  const short = who === "Castorice" && pack !== SNAPSHOT;
+  if (who === "Maiden Night" || who === "Evernight" || short) {
+    const at = short ? 300 : 200, maiden = who === "Maiden Night";
+    for (const enabled of [true, false]) {
+      const d = run({ hp: 10000, limit: at }, enabled);
+      // Dew breaks the primary foe before the next turn. Netherwing acts
+      // after the two allies at AV 200 and applies only vulnerability.
+      const base = short ? 100 : 110;
+      const taken = enabled ? short ? 1.15 : maiden ? 1.08 : 1.1 : 1;
+      const owner = enabled && !short ? factor(maiden ? 0.5 : 0.6) : 1;
+      for (const [key, mult] of [[own, owner], [guard, 1]] as const)
+        expect(d[key], s.id).toEqual(listed([[every(100, at - 1), one(100)], [at, rep(1, short ? "Foe 3" : "Foe 1", base * taken * mult)]]));
+    }
+    return;
+  }
+  if (who === "Castorice" || who === "Griever Vale") {
+    // The five attacks at 50 reach the 3 × 20% or 4 × 10% cap.
+    const by = who === "Castorice" ? 0.6 : 0.4;
+    const board: Board = { limit: 100, foes: "attack" };
+    const active = run(board);
+    expect(active[own], s.id).toEqual(listed([[100, one(100 * factor(by))]]));
+    for (const d of [active, run(board, false), run({ limit: 100 })]) {
+      expect(d[guard], s.id).toEqual(listed([[100, one(100)]]));
+      if (d !== active) expect(d[own], s.id).toEqual(listed([[100, one(100)]]));
+    }
+    return;
+  }
+  const effects: Record<string, number> = {
+    "Black Swan": 1.2, "Pit King": factor(0.2), Mydei: factor(0.15),
+    "Hall Diva": factor(0.4), Robin: factor(0.5), "Odds Reader": 1.2, "Brine Singer": 1.1, Hysilens: 1.15,
+    "Jester Mask": 1.05, Sparkle: 1.06, "Coin Thief": 1 + 0.4 + 0.1, Cipher: 1 + 0.3 + 0.2,
+  };
+  const weak = who === "Coin Thief" || who === "Cipher";
+  const board: Board = { limit: 100, energy: 1000, foes: weak ? "attack" : undefined };
+  const active = run(board);
+  expect(active[guard], s.id).toEqual(listed([[100, one(100 * effects[who])]]));
+  expect(run(board, false)[guard], s.id).toEqual(listed([[100, one(100)]]));
+  if (weak) expect(active["hit|enemy|Foe 1"], s.id).toEqual([[50, "Guard", 120], [100, "Guard", 120 * (who === "Cipher" ? 0.9 : 0.8)]]);
+  if (cast) expect(run({ ...board, energy: 0 })[guard], s.id).toEqual(listed([[100, one(100)]]));
+  if (who === "Odds Reader") expect(run({ ...board, draws: [0.61] })[guard], s.id).toEqual(listed([[100, one(100)]]));
+}
+
+/** Distinct triggers and sequences. Values are one-star percentages on 100
+ * base damage. Only Guard attacks besides the owner, once per 100 AV. */
+function response(pack: CwPack, s: Sentence, id: string) {
+  const who = s.owner, info = sourcePage(pack, s);
+  const run = (b: Board) => digest(play(pack, who, s.place, info, b, p => ({ abilities: p.abilities, moves: p.moves })));
+  if (id === "counter") {
+    const hits: Hit[] = [];
+    // Five attackers in order at 50. The second and fourth trigger the
+    // every-second Counter, the fifth triggers the every-fifth Counter.
+    for (const [i, foe] of FOES.entries()) {
+      if (who === "Yunli") {
+        hits.push([foe, 240]);
+        for (const j of [i - 1, i + 1]) if (FOES[j]) hits.push([FOES[j], 120]);
+      } else if (who === "Duelist") {
+        hits.push([foe, 60]);
+        if (i % 2) hits.push([foe, 150]);
+      } else if (who === DAN ? i === 4 : i % 2) {
+        const n = who === DAN ? 7 : 4;
+        hits.push(...rep(n, foe, (who === DAN ? 640 : 400) / n));
+        for (const other of FOES) if (other !== foe) hits.push(...rep(who === DAN ? 4 : 3, other, who === DAN ? 60 : 40));
+      }
+    }
+    const board: Board = { foes: "attack", alone: s.place === "on", limit: 50 };
+    expect(run(board)["hit|counter|" + who], s.id).toEqual(listed([[50, hits]]));
+    expect(run({ ...board, foes: undefined })["hit|counter|" + who]).toBeUndefined();
+    return;
+  }
+  const main = (n: number): Hit[] => [["Foe 1", n]];
+  const random = (n: number, times: number) => rep(times, "Foe 3", n);
+  const on = s.place === "on";
+  const cases: Record<string, [number, Hit[]]> = {
+    Appraiser: [100, each(35)], Chaser: [100, [...main(40), ...each(25)]],
+    "Black Swan": [500, each(200)], Evanescia: [200, each(pack === ELATION_PACK ? 90 : 100)],
+    Feixiao: [100, main(110)], "The Dahlia": [100, random(on ? 30 : 40, 5)],
+    Aventurine: [700, random(80 * 1.2, 7)], Blade: [500, each((on ? 130 : 180) * 2.2)],
+    Jade: [800, each(600)], Kafka: [100, each(300)], Xueyi: [200, [...random(120, 6), ...each(100)]],
+    Bombardier: [100, [...each(12 * 2.2), ...each(6 * 2.2)]],
+    Rocketeer: [100, [...each(15 * 2.2), ...random(5 * 2.2, 3)]],
+    Tribbie: [100, [...each(18 * 2.2), ...random((on ? 9 : 18) * 2.2, 5)]],
+  };
+  const [at, hits] = cases[who];
+  const board = { limit: at, guardUlt: id === "ultimate-follow-up" ? 100 : undefined };
+  const key = "hit|follow-up|" + who;
+  expect(run(board)[key], s.id).toEqual(listed([[at, hits]]));
+  // The own-turn charge is independent of Guard. Stop a turn short.
+  const control = who === "Black Swan" ? { ...board, limit: at - 1 } : { ...board, alone: true };
+  expect(run(control)[key], s.id).toBeUndefined();
+}
+
+/** Damage on an otherwise plain board. First numbers below identify the
+ * listing, not the expected output. Read later stars from that same percentage
+ * list. For three-entry lists the fourth uses the third (ASSUMED). Raw 100
+ * makes one percentage point of ATK worth 1, HP worth 2.2 and DEF worth 1.2.
+ * A constant .5 draw picks Foe 3. Only Foe 2 is beside the weakest, Foe 1. */
+function compiled(pack: CwPack, rows: Sentence[]) {
+  const s = rows[0], who = s.owner, on = s.place === "on", star = s.stars as typeof STARS[number];
+  const parts = rows.flatMap(r => r.effects.filter(e => e.claimId === "compiled-damage"));
+  const used = new Set<Part>();
+  const pct = (base: number, occurrence = 0) => {
+    const matches = parts.flatMap(e => [...e.clause.matchAll(/\d[\d,]*(?:\.\d+)?%(?:\/+\d[\d,]*(?:\.\d+)?%)*/g)].map(m => ({
+      e, amounts: m[0].replace(/[% ,]/g, "").split(/\/+/).map(Number),
+    }))).filter(x => x.amounts[0] === base);
+    const found = matches[occurrence];
+    if (!found) throw new Error(s.id + " missing " + base + "%");
+    used.add(found.e);
+    return found.amounts[Math.min(star, found.amounts.length) - 1];
+  };
+  const hp = (n: number) => 2.2 * pct(n);
+  const main = (n: number, count = 1) => rep(count, "Foe 1", n);
+  const adjacent = (n: number, count = 1) => rep(count, "Foe 2", n);
+  const random = (n: number, count: number) => rep(count, "Foe 3", n);
+
+  const expectations: Record<string, Hit[]> = {};
+  const turn = (...hits: Hit[][]) => { expectations.turn = hits.flat(); };
+  const ult = (...hits: Hit[][]) => { expectations.ultimate = hits.flat(); };
+  const entry = (...hits: Hit[][]) => { expectations.entry = hits.flat(); };
+  const dot = (n: number) => { expectations.dot = main(n, expectations.ultimate ? 2 : 1); };
+  const fourth = star === 4;
+  switch (who) {
+    case "Evanescia":
+      if (pack === ELATION_PACK) {
+        ult(each(pct(150)), random(pct(110), 3));
+        if (fourth) turn(random(pct(300), 1));
+      } else ult(each(pct(160)), random(pct(120), 5));
+      break;
+    case TB: turn(each(pct(pack === ELATION_PACK ? 50 : 60))); break;
+    case "Fog Warden": turn(each(pct(110))); ult(each(pct(200))); break;
+    case "Double Entry": entry(each(pct(60)), main(pct(150))); if (fourth) turn(main(pct(100))); break;
+    case "Grave Keeper": turn(main(hp(80))); break;
+    case "Pet Keeper": case "Topaz & Numby": turn(main(pct(240)), adjacent(pct(160))); break;
+    case "Rear Riders": case "Twin Riders": turn(main(pct(200) / 5, 5), adjacent(pct(90) / 3, 3)); break;
+    case "Dawn Medic": ult(main(pct(300))); break;
+    case "Mech Ward": case "Siege Ward": case "Clara": turn(each(pct(on ? 80 : 160))); break;
+    case "Appraiser": ult(each(pct(210))); if (fourth) turn(main(pct(90))); break;
+    case "Bombardier": ult(each(pct(180))); break;
+    case "Ledger": case "Cipher": {
+      const ledger = who === "Ledger", hit = pct(ledger ? 200 : 280);
+      turn(each(pct(ledger ? 100 : 200)));
+      // The rest of the Ultimate has its own damage-record witness.
+      ult(main(hit), each(ledger ? [100, 125, 180, 180][star - 1] : [160, 200, 288, 288][star - 1]));
+      break;
+    }
+    case "Rocketeer": ult(each(hp(20))); break;
+    case "Siren": ult(main(pct(200))); dot(pct(30)); if (fourth) turn(main(pct(100))); break;
+    case "Skimmer": turn(each(pct(80)), random(pct(80, 1), 2), main(1.5 * pct(80))); break;
+    case "Tidecaller": ult(each(pct(200))); if (fourth) turn(main(pct(100))); break;
+    case "Trapper": case "Ashveil": turn(main(pct(who === "Trapper" ? 200 : 300))); ult(each(pct(who === "Trapper" ? 150 : 300, who === "Trapper" ? 0 : 1))); break;
+    case "Black Swan": turn(main(pct(100)), adjacent(pct(100))); dot(pct(300)); break;
+    case "Cerydra": expectations["follow-up"] = main(pct(80)); break;
+    case "Guinaifen": {
+      const primary = (on ? [160, 200, 288, 448] : [240, 300, 432, 672])[star - 1];
+      turn(main(primary), adjacent(primary / 2), random(pct(on ? 40 : 120), star + 2), adjacent(pct(on ? 20 : 60)));
+      dot(pct(on ? 320 : 480)); break;
+    }
+    case "Jing Yuan": turn(each((pct(200) + pct(400)) / 2)); break;
+    case "Lingsha": if (!on) turn(each(pct(110))); ult(each(pct(on ? 150 : 200))); break;
+    case "March 7th (The Hunt)": turn(main(pct(120), 3), main(pct(200), 3)); break;
+    case "Welt": turn(each(pct(on ? 72 : 100)), random(pct(on ? 72 : 100, 1), 4), on ? [] : main(1.2 * pct(100))); ult(each(pct(on ? 150 : 120))); break;
+    case "Firefly": ult(each(pct(300) - 30)); break; // flat board has -100% Break Effect at a coefficient of 0.3
+    case "Hysilens": if (!on) { turn(each(pct(180))); ult(each(pct(250))); } dot(pct(25)); break;
+    case "Mydei": {
+      // Half ordinary, half enhanced, weighted at one main and two neighbours.
+      const a = hp(200), b = hp(100), scale = (1 + (hp(400) + 2 * hp(240)) / (a + 2 * b)) / 2;
+      turn(main(a * scale), adjacent(b * scale)); break;
+    }
+    case "Robin": ult(main(pct(120))); break;
+    case "Yunli":
+      if (on) {
+        // The matching Slash and Cull pairs count once.
+        expect([pct(300), pct(150)]).toEqual([pct(300, 1), pct(150, 1)]);
+        ult(main(pct(300)), adjacent(pct(150)), random(pct(100), 6));
+      }
+      else ult(main(pct(600)), adjacent(pct(300)), random(pct(240), 6));
+      break;
+    case "Castorice": turn(main(hp(on ? 60 : 80)), adjacent(hp(on ? 40 : 48))); break;
+    case "Feixiao": ult(main(pct(700))); break;
+    case "Fu Xuan": ult(each(hp(120))); break;
+    case "Jiaoqiu": dot(pct(360)); break;
+    case "Jingliu": turn(main(hp(on ? 150 : 300)), adjacent(hp(on ? 75 : 150))); break;
+    case "Luocha": ult(each(pct(200))); break;
+    case "Rappa": turn(main(pct(160), 2), adjacent(pct(80), 2), each(pct(160, 1))); break;
+    case "The Dahlia": turn(main(pct(160)), adjacent(pct(160))); ult(each(pct(300) / 5)); break;
+    case "Aventurine": ult(main(1.2 * pct(on ? 400 : 500))); break;
+    case "Blade": turn(main(hp(170)), adjacent(hp(70))); break;
+    case "Cyrene": entry(each(hp(8)), each(hp(30))); break;
+    case "Hanya": turn(main(pct(320)), each(pct(200), FOES.slice(1))); break;
+    case "Mortenax Blade": turn(each(hp(100)), random(hp(40), 4)); ult(each(hp(400))); break;
+    case "Serval": turn(main(pct(240)), adjacent(pct(120))); ult(each(pct(200))); dot(pct(416)); break;
+    case "Tribbie": ult(each(hp(30))); break;
+    case DAN:
+      if (pack === SNAPSHOT) turn(main([250, 312, 2500, 2500][star - 1]), each(pct(90), FOES.slice(1)));
+      else turn(main(pct(250)));
+      break;
+    case "Jade":
+      if (pack === SNAPSHOT) ult(each(pct(800)));
+      if (fourth) turn(main(pct(320)), adjacent(pct(160)));
+      break;
+    case "Kafka": entry(main(pct(800), 2)); break;
+    case "King Pom-Pom": turn(each(pct(800))); ult(each(pct(1600))); break;
+    case "Phainon": turn(random(pct(140), 4 * 4), each(pct(1400) / 5)); break;
+    case "Xueyi": ult(main(pct(250))); expectations["follow-up"] = [...random([120, 150, 1200, 1200][star - 1], 6), ...each(pct(100))]; break;
+    case "Griever Vale": turn(main(pct(80))); break;
+    case "Jester Mask": case "Night Warden": case "Bolt General": case "Storm General": case "Surge Marshal": turn(main(pct(100))); break;
+    case "Yao Guang": turn(main(pct(100)), adjacent(pct(40))); break;
+  }
+  expect(parts.filter(x => !used.has(x)).map(x => x.id), s.id).toEqual([]);
+  // Isolate the listed hits. Remove marks, team modifiers, Energy gains and
+  // separate Ultimate tally effects. First turn at 100, first enemy tick at 100.
+  // Partner attack every third allied attack (or second for the generic Follow-Up).
+  const reactive = who === "Xueyi" || who === "Cerydra";
+  const due = who === "Xueyi" ? 200 : 300;
+  const result = digest(play(pack, who, s.place, sourcePage(pack, s), { stars: star, energy: 1000, limit: 100, foes: "attack" },
+    p => ({ ult: p.ult, moves: p.moves && { turn: p.moves.turn, ult: p.moves.ult, entry: p.moves.entry, entryRows: p.moves.entryRows, dot: p.moves.dot } })));
+  if (reactive) {
+    const more = digest(play(pack, who, s.place, sourcePage(pack, s), { stars: star, energy: 0, limit: due },
+      p => ({ moves: p.moves && { turn: p.moves.turn, followUp: p.moves.followUp } })));
+    result["hit|follow-up|" + who] = more["hit|follow-up|" + who];
+  }
+  for (const [path, hits] of Object.entries(expectations)) {
+    const at = path === "entry" ? 0 : path === "follow-up" ? due : 100;
+    expect(result["hit|" + path + "|" + who], s.id + " " + path).toEqual(listed([[at, hits]]));
+  }
+}
+
+/** Independent one-star amounts. Use the actual clause's first listed value,
+ * not the compiler's interpretation of a compound sentence. */
+function statGrant(s: Sentence, e: Part, part: string, f: FighterIn) {
+  if (part === "dispels debuffs" || /dispels? 1 debuff/i.test(e.clause) && part === "squad DMG reduction") return 0.02;
+  if (part === "protects the squad / disables enemies") return 0.08 * (s.owner === "Kafka" ? 0.15 : 1);
+  if (part === "a designated ally's SPD") return 0.5 / 3; // 50 SPD shared across three, single designation
+  const numbers = Array.from(e.clause.matchAll(/(\d+(?:\.\d+)?)%(?:\/\d+(?:\.\d+)?%)*/g), m => Number(m[1]) / 100);
+  const second = s.owner === "Anaxa" || (s.owner === "Sunday" && s.place === "on")
+    || (s.owner === "The Dahlia" && s.place === "off") || (s.owner === "Hanya" && part === "squad ATK")
+    || (s.owner === "Mortenax Blade" && part === "enemy vulnerability") || (s.owner === "Tribbie" && part === "squad Lucky Strike DMG")
+    || (s.owner === "Hyacine" && s.place === "off" && part === "squad SPD Amplification");
+  const amount = numbers[s.owner === "Fu Xuan" && part === "squad DMG" ? 2 : second ? 1 : 0];
+  if (part === "squad Max HP") return (800 + 200 * f.cost) * amount;
+  if (part === "releases recorded squad DMG") return amount / 2;
+  if (/most equipment/.test(e.clause)) return (amount + 0.3) / 3;
+  const up = amount * 0.6;
+  if (part === "squad ATK") return up * 0.4;
+  if (part === "squad CRIT DMG" || (part === "more DMG on debuffed enemies" && /CRIT/.test(e.clause))) return up / 2;
+  if (part === "squad RES PEN") return up * 0.8;
+  if (part === "a designated ally's Combo Rate") return up / 3;
+  return up;
+}
+
+/** Keep the assembled stat in isolation. One fighter against one enemy makes the
+ * first recipient unambiguous, even for a back-line fighter. */
+function statEvent(f: FighterIn, channel: string, draw = 0.5) {
+  const lucky = channel === "lucky" || channel === "luckyDmg";
+  const speed = channel === "spd" ? f.spd : 0;
+  const base = channel === "dmg" || channel === "dealt" ? f.hit : 100;
+  const actor = fa(f.name, base, speed, { maxHp: f.maxHp, mit: f.mit, brk: -1,
+    lucky: f.lucky, luckyDmg: f.luckyDmg, profile: channel === "maxHp" ? { hpCost: 0.08 } : {} });
+  const out = simulateFight({ allies: [actor], enemies: [fe("Dummy", 1e9, { atk: 100, spd: channel === "mit" ? 200 : 20 })],
+    flat: !lucky, limit: 110, boss: false, reviveCost: 15 }, () => draw);
+  const at = 100 / (1 + speed) * (lucky ? 0.985 + 0.015 * draw : 1);
+  const d = digest(out);
+  if (channel === "mit") {
+    expect(d["hit|enemy|Dummy"][0]).toEqual([50, f.name, r4(100 * (1 - f.mit))]);
+  } else if (channel === "maxHp") {
+    expect(d["hit|self-cost|" + f.name]).toEqual([[100, f.name, r4(f.maxHp * 0.08)]]);
+  } else {
+    const hit = base * (lucky ? 0.9 + 0.2 * draw : 1) * (lucky && draw < f.lucky ? 2 + f.luckyDmg : 1);
+    expect(d["hit|turn|" + f.name][0]).toEqual([r4(at), "Dummy", r4(hit)]);
+  }
+}
+
+function checkStat(pack: CwPack, s: Sentence, e: Part, info: CwCharInfo, cut: CwCharInfo, part: string, channel: string) {
+  const take = (page: CwCharInfo) => assembled(pack, s.owner, s.place, page).input.allies;
+  // Removing Break wording also changes the owner's ordinary attack estimate.
+  // Vary just the vulnerability amount so the other approximations stay fixed.
+  const control = part === "enemy vulnerability" && /Break DMG/.test(e.clause)
+    ? changeClause(info, s, e, e.clause.replace(/\d+%/, "0%")) : cut;
+  const now = take(info), then = take(control);
+  expect(now.map(f => f.name)).toEqual(then.map(f => f.name));
+  expect(now.filter(f => !f.summon).length).toBeGreaterThanOrEqual(3);
+  now.forEach((f, i) => {
+    const before = then[i];
+    const by = f.summon ? 0 : statGrant(s, e, part, f);
+    expect(statOf(f, channel) - statOf(before, channel), e.id + " " + part + " " + f.name).toBeCloseTo(by, 8);
+    if (f.summon) return;
+    expect(by).toBeGreaterThan(0);
+    if (channel === "dmg") {
+      const base = statOf(before, channel);
+      expect(f.hit / before.hit, e.id).toBeCloseTo(factor(base + by) / factor(base), 8);
+    }
+    const draw = channel === "lucky" ? before.lucky + by / 2 : 0.01;
+    statEvent(f, channel, draw);
+    statEvent(before, channel, draw);
+  });
+}
+
+/** Claims that appear only at a higher star need their own control. The compiled
+ * damage checks already play every star, including the last-listed fallback. */
+function higherStars(pack: CwPack) {
+  const first = record(pack, 1).sentences;
+  for (const stars of [2, 3, 4] as const) for (const [i, s] of record(pack, stars).sentences.entries()) {
+    for (const [j, e] of s.effects.entries()) {
+      if (!e.claimId) continue;
+      const prior = first[i].effects[j];
+      const added = variantsOf(pack, s, e).filter(v => !variantsOf(pack, first[i], prior).includes(v));
+      if (prior.claimId === e.claimId && !added.length) continue;
+      if (e.claimId === "compiled-damage" && added.every(v => v.startsWith("compiled-damage|"))) continue;
+      const info = sourcePage(pack, s), cut = changeClause(info, s, e);
+      const run = (page: CwCharInfo) => digest(play(pack, s.owner, s.place, page, { stars, elation: true, limit: 100 }));
+      if (stars === 4 && s.owner === TB && e.claimId === "reader-input") {
+        // No Elation Skill amount at this star. Participation still gives one
+        // starting Punchline per participant, even without a listed attack.
+        expect(run(info)["punchline||Aha"][0]).toEqual([0, "", 1]);
+        expect(run(cut)["punchline||Aha"][0]).toEqual([0, "", 0]);
+      } else if (stars === 4 && s.owner === "Yao Guang" && e.claimId === "kit-approximation") {
+        const key = "hit|turn|Yao Guang";
+        expect(run(info)[key]).toEqual(listed([[100, each(45)]]));
+        expect(run(cut)[key]).toEqual([[100, "Foe 1", 100]]);
+      } else throw new Error("Missing higher-star control for " + e.id);
+    }
+  }
+}
+
 function inert(name: PackName, pack: CwPack) {
-  const groups = new Map<string, Group>();
-  for (const s of record(pack, 1).sentences) for (const e of s.effects) for (const variant of variantsOf(pack, s, e)) {
-    if (!pack.info?.[s.owner]) continue;
-    const key = `${s.owner} (${s.place}) · ${variant}`;
-    const g = groups.get(key) ?? { owner: s.owner, place: s.place, cost: s.cost, variant, cuts: new Map<string, string[]>() };
-    g.cuts.set(s.text, [...(g.cuts.get(s.text) ?? []), e.clause]);
-    groups.set(key, g);
-  }
-  const found: string[] = [], joint: string[] = [], elsewhere: string[] = [];
+  const found: string[] = [];
   const base = new Map<string, string>();
-  const typical = typicalMoves(pack);
-  for (const [key, g] of groups) {
-    const info = pack.info![g.owner];
-    const cut = cutting(info, g.cuts);
-    const [id, channel] = g.variant.split("|");
-    if (id === "kit-approximation" && channel.startsWith("stat:")) {
-      const stats = (page: CwCharInfo) => assembled(pack, g.owner, g.place, page).input.allies.map((f) => statOf(f, channel.slice(5)));
-      const now = stats(info), then = stats(cut);
-      if (!(now.some((x, i) => x > then[i] + 1e-12) && now.every((x, i) => x >= then[i] - 1e-12))) found.push(key);
-      continue;
+  const sentences = record(pack, 1).sentences;
+  let count = 0;
+  for (const s of sentences) for (const e of s.effects) {
+    if (!e.claimId) continue;
+    const info = sourcePage(pack, s);
+    const cut = changeClause(info, s, e);
+    const key = decodeURIComponent(e.id);
+    if (e.claimId !== "kit-approximation") {
+      count++;
+      if (!shows(name, pack, s, e, info, cut, base)) found.push(key + " " + e.claimId);
     }
-    if (id === "kit-approximation") {
-      // The piece must be in the profile the fight uses. Where several sentences each suffice for it (a healer's rows),
-      // taking this variant's clauses off leaves it standing: it is then held jointly, and counted as such.
-      const piece = (page: CwCharInfo) => values((profileOf(page, g.owner, 1, g.place, g.cost, typical) as Record<string, unknown>)[channel]);
-      if (piece(info) === "") found.push(key);
-      else if (piece(info) === piece(cut)) joint.push(key);
-      continue;
+    if (e.claimId === "kit-approximation" || e.reason.includes(ALSO_KIT)) for (const part of partsOf(e.reason)) {
+      count++;
+      const channel = channelOf(part);
+      if (channel.startsWith("stat:")) {
+        checkStat(pack, s, e, info, cut, part, channel.slice(5));
+      } else {
+        const piece = (page: CwCharInfo) => values((profileOf(page, s.owner, 1, s.place, s.cost, typicalMoves(pack)) as Record<string, unknown>)[channel]);
+        let positive = info, negative = cut;
+        if (piece(positive) === piece(negative)) {
+          // Hold redundant sources out on BOTH sides, then remove only this clause.
+          for (const other of sentences) {
+            if (other === s || s.owner !== other.owner || s.place !== other.place || s.cost !== other.cost) continue;
+            if (channel === "dot" && /entering combat/i.test(other.text)) continue; // Keep the entry trigger, which selects the DoT fallback.
+            if (!other.effects.some(p => variantsOf(pack, other, p).includes("kit-approximation|" + channel))) continue;
+            positive = changeClause(positive, other, { ...other.effects[0], clause: other.text });
+          }
+          negative = changeClause(positive, s, e);
+          if (piece(positive) === piece(negative)) {
+            const whole = { ...e, clause: s.text };
+            negative = changeClause(positive, s, whole);
+            positive = changeClause(positive, s, whole, e.clause);
+          }
+        }
+        if (piece(positive) === piece(negative)) {
+          // A different row can supply the same flag even if it is outside the roster record.
+          const row = sourceRow(info, s);
+          const only = (effect: string) => ({ ...info, abilities: info.abilities!.map(g => ({ ...g, list: g.list.map(a => ({ ...a, effect: a === row ? effect : "" })) })) });
+          positive = only(e.clause);
+          negative = only("");
+        }
+        if (piece(info) !== piece(positive) || !piece(positive) || piece(positive) === piece(negative)) found.push(key + " " + part);
+        else checkPiece(pack, s, e, channel, positive, negative);
+      }
     }
-    if (shows(name, pack, g, base)) continue;
-    // A fixture page can be a part of a page another pack holds in full (the offline roster's Trailblazer has no Elation
-    // Skill row, so nothing ever gives them the Certified Banger their gated sentence waits for). The claim then has to
-    // show where the same sentences stand on the fuller page; a claim that shows on no page is found.
-    const texts = [...g.cuts.keys()];
-    const fuller = (Object.entries(PACKS) as [PackName, CwPack][]).filter(([other, p]) => other !== name && !!p.info?.[g.owner]
-      && texts.every((text) => record(p, 1).sentences.some((s) => s.owner === g.owner && s.place === g.place && s.text === text && s.effects.some((e) => variantsOf(p, s, e).includes(g.variant)))));
-    if (fuller.some(([other, p]) => shows(other, p, g, new Map()))) { elsewhere.push(key); continue; }
-    found.push(key);
   }
-  return { found, joint, elsewhere, groups: groups.size };
+  return { found, count };
 }
 
 // --------------------------------------------------------------------------------------------- squad stats
@@ -890,6 +1590,178 @@ const DUMP: string[] = [];
 const EVERY: PackName[] = [...OFFLINE, "snapshot"];
 
 describe("Currency Wars stage 2: every claim of the coverage record has a behavioural witness", () => {
+  it("uses the current star's instance count and repeats only the numbered hits", () => {
+    const base = KIT_PAGES.Cracker;
+    const skill = (effect: string) => ({ ...base, abilities: base.abilities!.map(g => ({ ...g, list: g.list.map(a => ({ ...a, types: ["Skill"], effect })) })) });
+    const burst = skill("Fires 2/3/4/5 instances of DMG, each dealing Ice DMG equal to 25% of Cracker's ATK to one random enemy.");
+    const flurry = skill("After reaching 3 points of Momentum, launches a 4-hit Follow-Up ATK, with each hit dealing Fire DMG equal to 30% of Cracker's DEF to one random enemy.");
+    const numbered = skill("The first 2 hits deal Fire DMG equal to 90% of Cracker's ATK to one enemy and Fire DMG equal to 30% of Cracker's ATK to adjacent targets, and the 3rd hit deals Fire DMG equal to 50% of Cracker's ATK to all enemies.");
+    const hits = (p: CwCharInfo, stars: typeof STARS[number]) => digest(play(packOf({ Cracker: p }), "Cracker", "on", p, { stars, limit: 100 }))["hit|turn|Cracker"];
+    for (const star of STARS) expect.soft(hits(burst, star)).toEqual(listed([[100, rep(star + 1, "Foe 3", 25)]]));
+    expect(hits(numbered, 1)).toEqual(listed([[100, [...rep(2, "Foe 1", 90), ...rep(2, "Foe 2", 30), ...each(50)]]]));
+    const volley = play(packOf({ Cracker: flurry }), "Cracker", "on", flurry, { limit: 300 });
+    expect(digest(volley)["hit|follow-up|Cracker"]).toEqual(listed([[300, rep(4, "Foe 3", 36)]]));
+  });
+
+  for (const name of EVERY) {
+    it.skipIf(!PACKS[name])(`summon actions and team effects on their source pages (${name})`, () => {
+      const pack = PACKS[name]!;
+      const tested = new Set<string>();
+      for (const s of record(pack, 1).sentences) for (const e of s.effects) {
+        if (!e.claimId || !["summon", "helper", "summon-idle", "team-effect"].includes(e.claimId)) continue;
+        const key = [s.owner, s.place, s.cost, e.claimId].join("|");
+        if (tested.has(key)) continue;
+        tested.add(key);
+        if (e.claimId === "team-effect") teamCase(pack, s);
+        else firstAction(pack, s);
+      }
+    }, 60_000);
+
+    it.skipIf(!PACKS[name])(`turns, Energy and reactive attacks use the listed source (${name})`, () => {
+      const pack = PACKS[name]!;
+      const tested = new Set<string>();
+      for (const star of STARS) for (const s of record(pack, star).sentences) for (const e of s.effects) {
+        if (!e.claimId) continue;
+        if (["turn-speed", "energy-action", "follow-up-energy", "turn-one-atk", "turn-adjacent-atk"].includes(e.claimId)) ordinary(pack, s, e);
+        const key = [s.owner, s.place, s.cost, e.claimId].join("|");
+        if (star === 1 && ["follow-up", "ultimate-follow-up", "counter"].includes(e.claimId) && !tested.has(key)) {
+          tested.add(key);
+          response(pack, s, e.claimId);
+        }
+      }
+    }, 60_000);
+
+    it.skipIf(!PACKS[name])(`checks every compiled damage source by actor, position and star (${name})`, () => {
+      const pack = PACKS[name]!;
+      for (const star of STARS) {
+        const sources = new Map<string, Sentence[]>();
+        for (const s of record(pack, star).sentences) if (s.effects.some(e => e.claimId === "compiled-damage")) {
+          const key = [s.owner, s.place, s.cost].join("|");
+          sources.set(key, [...(sources.get(key) ?? []), s]);
+        }
+        for (const rows of sources.values()) compiled(pack, rows);
+      }
+    }, 60_000);
+  }
+
+  it("only the stronger of two generic Energy grants reaches the squad", () => {
+    const courier = KIT_PAGES.Courier;
+    const weak = "After an on-field ally blocks, Courier regenerates 7 Energy.";
+    const both = { ...courier, abilities: courier.abilities!.map(g => ({ ...g, list: g.list.map(a => ({
+      ...a, effect: weak + "\n" + a.effect,
+    })) })) };
+    const pack = packOf({ Courier: both });
+    const rows = record(pack, 1).sentences;
+    const alone = edit(both, rows.find(s => s.text !== weak)!.text);
+    const casts = (page: CwCharInfo, guardUlt: number) =>
+      digest(play(pack, "Courier", "off", page, { guardUlt, limit: 200 }))["ultimate||Guard"] ?? [];
+    // Guard has 50 + 30 plus the two grants at 100 and 200. He needs 20.
+    for (const page of [both, courier]) {
+      expect(casts(page, 0)).toEqual([[200, "", 0]]);
+      expect(casts(page, -1)).toEqual([]);
+    }
+    expect(casts(alone, 9)).toEqual([]);
+    expect(casts(alone, 10)).toEqual([[200, "", 0]]);
+    expect(record(packOf({ Courier: alone }), 1).sentences[0].status).toBe("partial");
+    expect(rows.find(s => s.text === weak)!.status).toBe("not-played");
+  });
+
+  it("a shield's capacity never hits the enemy, even beside actual entry damage", () => {
+    const ward = KIT_PAGES.Warder;
+    const ability = (extra: string) => ({ ...ward, abilities: ward.abilities!.map(g => ({ ...g, list: g.list.map(a => ({
+      ...a, effect: "When entering combat, provides a barrier to all on-field allies that can offset DMG equal to 40% of Warder's DEF" + extra + " Provides a Shield to all on-field allies.",
+    })) })) });
+    for (const extra of [".", " and deals Fire DMG equal to 75% of Warder's ATK to all enemies."]) {
+      const page = ability(extra);
+      const out = play(packOf({ Warder: page }), "Warder", "off", page, { foes: "attack", limit: 50 });
+      expect(digest(out)["hit|entry|Warder"] ?? null).toEqual(listed(extra === "." ? null : [[0, each(75)]]));
+      expect(digest(out)["hit|enemy|Foe 1"]).toEqual([[50, "Guard", 0]]);
+    }
+  });
+
+  it("the short On-Field page cannot receive Certified Banger, even with another participant", () => {
+    const page = STAGE2_PACK.info![TB];
+    for (const s of record(STAGE2_PACK, 1).sentences.filter(s => s.owner === TB && s.place === "on").slice(0, 2)) {
+      const board: Board = { ...E, beside: ["Yao Guang", "off"] };
+      const fight = (p: CwCharInfo) => play(STAGE2_PACK, TB, "on", p, board);
+      expect(fight(page).events).toEqual(fight(edit(page, s.text)).events);
+      expect(digest(fight(page))[`hit|elation|${TB}`]).toBeUndefined();
+      expect(s.status).toBe("not-played");
+    }
+  });
+
+  it.skipIf(!SNAPSHOT)("only selected damage and the clause contributing a squad stat carry those claims", () => {
+    const pack = SNAPSHOT!;
+    const rows = record(pack, 1).sentences;
+    const parts = (name: string, pattern: RegExp) => rows.filter(s => s.owner === name).flatMap(s => s.effects).filter(e => pattern.test(e.clause));
+    // The 700% Ultimate is both the first and the strongest version. Neither 60% row adds to it.
+    const small = rows.filter(s => s.owner === "Feixiao" && /60%.*chosen target/.test(s.text));
+    expect(small).toHaveLength(2);
+    const plain = pack.info!.Feixiao;
+    for (const info of [plain, edit(plain, small[0].text)]) {
+      expect(digest(play(pack, "Feixiao", "on", info, { energy: 1000, limit: 100 }))["hit|ultimate|Feixiao"]).toEqual([[100, "Foe 1", 700]]);
+    }
+    expect(small.map(s => s.status)).toEqual(["not-played", "not-played"]);
+    expect(parts("Black Swan", /adjacent targets take/).map(e => e.status)).toEqual(["not-played"]);
+    expect(parts("Kafka", /At the start of their turn/).map(e => e.claimId)).toEqual(["kit-approximation"]);
+    expect(parts("Aventurine", /offset DMG/).some(e => e.claimId === "compiled-damage")).toBe(false);
+    expect(parts("Himeko • Nova", /CRIT DMG dealt by Skills/).map(e => e.status)).toEqual(["not-played"]);
+    expect(parts("King Pom-Pom", /consumes all of the recorded/).map(e => e.status)).toEqual(["not-played"]);
+    expect(parts("Lingsha", /^restores HP equal to 12/).map(e => partsOf(e.reason))).toEqual([["heals the squad"], ["heals the squad"]]);
+  });
+
+  it.skipIf(!SNAPSHOT)("cuts repeated stacking notes independently within each position", () => {
+    const pack = PACKS.snapshot!;
+    const rows = record(pack, 1).sentences.filter(s => s.owner === "Evanescia" && OCCURRENCE.get(s));
+    expect(rows.map(s => s.place)).toEqual(["on", "off"]);
+    for (const second of rows) {
+      const first = record(pack, 1).sentences.find(s => s.place === second.place && s.owner === second.owner &&
+        s.ability === second.ability && s.text === second.text)!;
+      const info = sourcePage(pack, second);
+      const remove = (s: Sentence) => changeClause(info, s, s.effects[0]);
+      expect(remove(first)).not.toEqual(remove(second));
+    }
+  });
+
+  it.skipIf(!SNAPSHOT)("Evanescia converts once per gain, with a 100-point cap in either direction", () => {
+    const pack = SNAPSHOT!, who = "Evanescia", info = pack.info![who];
+    for (const place of ["on", "off"] as const) {
+      expect(profileOf(info, who, 1, place, 2, typicalMoves(pack)).ult?.cost).toBe(480);
+      const start = 480 / 2;
+      for (const energy of [219, 220]) {
+        expect(start + energy + 20).toBe(energy === 220 ? 480 : 479);
+        const out = play(pack, who, place, info, { ...E, energy, limit: 100 });
+        expect(digest(out)["ultimate||Evanescia"] ?? []).toEqual(energy === 220 ? [[place === "off" ? 62.5 : 100, "", 0]] : []);
+      }
+    }
+    const find = (id: string) => record(pack, 1).sentences.find(s => s.owner === who && s.place === "off" && s.effects.some(e => e.claimId === id))!.text;
+    // Supply a single large gain through the existing Skill. Only the amount changes.
+    for (const amount of [99, 100, 101, 200]) {
+      const changed = edit(info, find("energy-action"), ["30 Energy", amount + " Energy"]);
+      const out = play(pack, who, "off", changed, { ...E, limit: 70 });
+      expect(out.events.filter(e => e.kind === "banger").map(e => [e.t, e.from, e.text])).toEqual([
+        [62.5, "a0", `Evanescia: +${Math.min(amount, 100)} Certified Banger from ${amount} Energy.`],
+      ]);
+      // Reverse direction. Before the second turn the first Skill gave 30 Energy, the Instant
+      // granted six points (one initial plus five) and the Elation Skill made this separate grant.
+      const skill = edit(info, find("elation-skill-banger"), ["5 point(s)", amount + " point(s)"]);
+      const threshold = 480 - (240 + 20 + 30 + 6 + Math.min(amount, 100));
+      for (const energy of [threshold - 1, threshold]) {
+        const fight = play(pack, who, "off", skill, { ...E, energy, limit: 125 });
+        expect(digest(fight)["ultimate||Evanescia"] ?? []).toEqual(energy === threshold ? [[125, "", 0]] : []);
+      }
+    }
+    // Crossing the alleged threshold cannot cause a new attack. The listed damage still
+    // runs on the ASSUMED cadence of allied attacks, independently of accumulated Energy.
+    const trigger = record(pack, 1).sentences.filter(s => s.owner === who && /^After accumulating 240 Energy/.test(s.text));
+    expect(trigger.map(s => s.status)).toEqual(["not-played", "partial"]);
+    for (const s of trigger) {
+      if (s.place === "off") expect(s.effects[0].reason).toMatch(/accumulated Energy trigger.*NOT PLAYED/);
+      const run = (page: CwCharInfo) => play(pack, who, s.place, page, { ...E, energy: 219, limit: 800 });
+      expect(run(info).events).toEqual(run(edit(info, s.text, ["240 Energy", "1 Energy"])).events);
+    }
+  });
+
   it("every variant of every claim has a witness that runs, and no witness is for a claim nobody makes", () => {
     // What can run now: offline, the witnesses on the offline pages; with CW_PACK, all of them.
     const shown = new Set<string>();
@@ -900,7 +1772,7 @@ describe("Currency Wars stage 2: every claim of the coverage record has a behavi
     // A part of a kit approximation the table above does not place would be a variant of its own, with no witness.
     expect([...claimed(EVERY).keys()].filter((v) => /no channel/.test(v))).toEqual([]);
     for (const w of [...WITNESSES, ...SQUAD]) expect(w.why.length, w.who).toBeGreaterThan(40);
-  });
+  }, 60_000);
 
   it("nothing is called played or partly played without a claim id, and nothing NOT PLAYED carries one", () => {
     for (const name of EVERY) {
@@ -985,7 +1857,10 @@ describe("Currency Wars stage 2: every claim of the coverage record has a behavi
       expect(now.input.allies.length).toBeGreaterThanOrEqual(3);
       if (w.times) now.input.allies.forEach((f, i) => expect(f.hit / then.input.allies[i].hit, `${f.name}: ${w.why}`).toBeCloseTo(w.times![0] / w.times![1], 9));
       else now.input.allies.forEach((f, i) => expect(statOf(f, w.channel) - statOf(then.input.allies[i], w.channel), `${f.name}: ${w.why}`).toBeCloseTo(w.gives!, 9));
-      // And the fight is another fight.
+      now.input.allies.forEach((f, i) => {
+        statEvent(f, w.channel, w.draw);
+        statEvent(then.input.allies[i], w.channel, w.draw);
+      });
       expect(JSON.stringify(now.out.events)).not.toBe(JSON.stringify(then.out.events));
     });
   }
@@ -1001,8 +1876,9 @@ describe("Currency Wars stage 2: every claim of the coverage record has a behavi
     }, 900_000);
 
     it.skipIf(!PACKS[name])(`every claim of every page shows in a fight or in what the fight is given (${name})`, () => {
-      const { found, joint, elsewhere, groups } = inert(name, PACKS[name]!);
-      if (process.env.CW_CLAIMS_PRINT) writeFileSync(`${process.env.CW_CLAIMS_PRINT}.inert-${name}.txt`, [`${groups} groups, ${found.length} not shown, ${joint.length} pieces held jointly, ${elsewhere.length} shown only on the fuller page of another pack`, ...found, "jointly:", ...joint, "on the fuller page:", ...elsewhere].join("\n"), "utf8");
+      higherStars(PACKS[name]!);
+      const { found, count } = inert(name, PACKS[name]!);
+      if (process.env.CW_CLAIMS_PRINT) writeFileSync(`${process.env.CW_CLAIMS_PRINT}.inert-${name}.txt`, [`${count} sources, ${found.length} not shown`, ...found].join("\n"), "utf8");
       // Nothing is exempt: a claim that no board shows is a claim without behaviour.
       expect(found).toEqual([]);
     }, 900_000);

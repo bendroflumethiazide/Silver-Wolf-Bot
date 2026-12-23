@@ -343,10 +343,22 @@ export function readHits(text: string, stars: number, res: Resources = {}): { hi
       // no Bondmate. Not a hit of this kit's (the coverage record lists it as NOT PLAYED).
       if (BONDMATE_STAT.test(m[0])) return;
       // Shields ("blocks DMG equal to …"), healing, and DMG re-triggered from other effects aren't hits of their own.
+      // A named barrier can say only "offset DMG", without the word Shield anywhere nearby.
+      if (/\boffsets?\s*$/i.test(before)) return;
       if (/shield|blocks?\b|absorb|restores? HP|of their original DMG|of the DMG dealt/i.test(before.slice(-60) + m[0])) return;
       // "deals 4 instances of DMG, with each instance dealing …" / "6 additional instance(s) of damage, each dealing …".
-      const c = /(\d+)\s+(?:additional\s+)?instance(?:\(s\)|s)?/i.exec(before) ?? /(\d+)\s+(?:additional\s+)?instance(?:\(s\)|s)?/i.exec(after.slice(0, 40));
-      let count = c ? Number(c[1]) : said && /^Each hit deals/i.test(sen) ? said : 1;
+      const instances = /(\d+(?:\/\d+)*)\s+(?:additional\s+)?instance(?:\(s\)|s)?/i;
+      const c = instances.exec(before) ?? instances.exec(after.slice(0, 40));
+      const counts = c?.[1].split("/");
+      // A numbered group includes its adjacent damage, but ends at the next
+      // ordinal ("the first 2 hits … and the 3rd hit …").
+      const opening = /^The first (\d+) hits deal\b/i.exec(sen);
+      const repeat = opening && !/\b\d+(?:st|nd|rd|th) hit\b/i.test(sen.slice(0, start));
+      // A per-hit Follow-Up lists the full amount for each hit, unlike a
+      // sequence with a single total shared over all hits below.
+      const perHit = /(\d+)-hit Follow-Up ATK,? with each hit dealing/i.exec(before);
+      let count = counts ? Number(counts[Math.min(stars, counts.length) - 1])
+        : perHit ? Number(perHit[1]) : repeat ? Number(opening[1]) : said && /^Each hit deals/i.test(sen) ? said : 1;
       // "For every 1 point of "Scourge" consumed, deals 4 instances" after "consumes 4 points".
       const per = /consumes (\d+) point/i.exec(text);
       if (/For every 1 point[^.]*consumed/i.test(sen) && per) count *= Number(per[1]);

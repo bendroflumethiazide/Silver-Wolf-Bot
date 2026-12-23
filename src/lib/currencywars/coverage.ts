@@ -6,7 +6,7 @@ import { TWIN_CALL, twinDragon } from "./combat";
 import { ELATION_KITS, elationTableClaim } from "./elation";
 import { damageClaimFor } from "./fight/damageAbilities";
 import { elationClaimFor } from "./fight/elationAbilities";
-import { heightOnly, KIT_ASSUMED, kitEffect, teamReading, type KitLine } from "./kits";
+import { heightOnly, KIT_ACTIONS, KIT_ASSUMED, kitEffect, teamReading, type KitLine } from "./kits";
 import type { Profile } from "./engine";
 import { profileOf, shapeDropped, shapePlayed, typicalKitReason, typicalMoves } from "./profiles";
 import { BONDMATE_STAT, COUNTER_FALLBACK, counterRuleAt, moveEnergyOf, moveSet, readHits, limitOfUses, unplayableHit, type MoveSet } from "./moves";
@@ -112,9 +112,11 @@ type Part = NonNullable<KitLine["parts"]>[number];
  * counted as played: a sentence that only names a Follow-Up ATK (a point gained after one, whom it is aimed at next)
  * was partly played for a generic Follow-Up ATK the fight never launches.
  */
-const lostWhy = (p: Part, { inSquad, profile }: Context): string | undefined =>
+const lostWhy = (p: Part, { inSquad, profile }: Pick<Context, "inSquad" | "profile">): string | undefined =>
   p.reach === "self" ? "a stat for the character alone, which nothing reads"
   : p.reach === "squad" && !inSquad ? "a stat for the squad, which is not added up for a character a Bond summons"
+  : p.shape === "energyGive" && p.effect === "fights as: Energy for the squad" && (profile.energyGive ?? 0) > KIT_ACTIONS.energyGive / 2
+    ? "a stronger ASSUMED Energy grant replaces this one on the same page"
   : p.reach === "profile" && p.shape && !shapePlayed(profile, p.shape) ? "a generic fallback the fight does not use: " + shapeDropped(profile, p.shape)
   : undefined;
 /** The effects the kit reader made of the sentence that reach the fight: what still shapes the profile, and a squad stat for one of the squad's own fighters. */
@@ -169,6 +171,10 @@ function assess(c: Context): Assessment {
   // state plays, read from this sentence for this position and star, or a sentence that reader names as NOT PLAYED.
   // The claim is the reader's, clause by clause. No Elation word and no membership makes one (defect 5).
   const typed = elationClaimFor(c.profile.elation, text, clause);
+  const page = c.profile.elation;
+  if (typed?.status === "partial" && page?.skill === "none" && /^elation-(?:gated-skill|highest-banger)$/.test(typed.claimId ?? "")
+    && !page.abilities.some(a => (a.kind === "move-gain" && a.banger > 0) || (a.kind === "energy-banger" && a.toBanger)))
+    return absent("This position has no Elation Skill participation or other source of Certified Banger. The turn hit cannot trigger.");
   if (typed) return typed.status === "partial" ? partial(typed.reason, typed.claimId) : absent(typed.reason);
   // A damage clause with a typed handler (fight/damageAbilities.ts): the reader's own claim for the sentence it was
   // read from, with what is played of it and each ASSUMED reading, or why nothing is. It comes before every rule
@@ -333,9 +339,22 @@ function assess(c: Context): Assessment {
     if (/Bladed Retaliation/.test(clause) && hits.some(h => ultimate.some(u => u.raw === h.raw)))
       return partial("Intuit: Cull deals the listed damage immediately on the Ultimate. The Bladed Retaliation stacks are NOT PLAYED.", "compiled-damage");
   }
-  if (hits.length && moves.moves.some(m => m.name === row.name && m.hits.some(h => hits.some(r => r.raw === h.raw)))) {
+  // Match the actual source. Equal percentages in different sentences need not belong to the same move.
+  const source = moves.moves.find(m => m.name === row.name && (m.text === row.name || m.text === text || m.more?.includes(text))
+    && m.hits.some(h => hits.some(r => r.raw === h.raw)));
+  if (source?.kind === "dot" && source.hits.every(h => h.target === "adjacent" || h.target === "others") && !source.hits.some(h => h.mult === moves.dot?.mult))
+    return absent("Only the stronger DoT on the main target is used. There is no separate DoT on adjacent targets.");
+  if (source?.kind === "ultimate" && !source.averaged && moves.ult && !moves.ult.some(h => source.hits.some(x => x.raw === h.raw))) {
+    // The first row supplies the hit pattern and the strongest can still increase its amounts.
+    const versions = moves.moves.filter(m => m.kind === "ultimate" && !m.averaged);
+    if (versions[0] !== source && moves.ult.every((h, i) => h.mult === versions[0].hits[i]?.mult))
+      return absent("The first Ultimate row already supplies the strongest total. This alternative adds no hit or damage.");
+  }
+  if (source) {
     // One Follow-Up ATK per row that lists one (moves.ts MOVES_ASSUMED.versions): with several rows, each runs.
     const rows = playedFollowUps(moves).length;
+    if (moves.followUp && /After accumulating [\d,]+ Energy/i.test(text))
+      return partial("The Follow-Up ATK uses the listed damage after the ASSUMED count of ally attacks. The accumulated Energy trigger and spending that Energy are NOT PLAYED.", "follow-up");
     if (moves.followUp && /Follow-Up ATK/i.test(text)) return partial(rows > 1
       ? "Each of the " + rows + " rows of this page that list a Follow-Up ATK runs its own, with its own count and limit and an estimated trigger unless explicitly specified."
       : "Only the selected follow-up runs, with an estimated trigger unless explicitly specified.", "follow-up");
@@ -378,7 +397,15 @@ function assess(c: Context): Assessment {
     const claims = (effect: string) => claimsKit(clause, text, effect);
     const parts = line.parts ?? [];
     const lost = parts.filter(p => lostWhy(p, c));
-    const kept = parts.filter(p => !lost.includes(p)).map(p => p.effect).join("; ");
+    // A shared sentence does not give every clause all of its effects. In particular a heal can sit next to
+    // a dispel and a second CRIT bonus can apply only to Skills.
+    const kept = parts.filter(p => !lost.includes(p) && (text === clause ||
+      (p.effect === "dispels debuffs" ? /dispels?/i.test(clause) :
+        p.shape === "heal" ? /restores? HP|heals?|healing/i.test(clause) && (/all|on-field|ally|allies/i.test(clause) ||
+          /dispels?.*from .*allies/i.test(text) && /^restores? HP/i.test(clause)) :
+        p.effect === "releases recorded squad DMG" ? /records? [\d(]/i.test(clause) :
+        p.effect === "squad CRIT DMG" ? /allies|ally squad/i.test(clause) :
+        claims(p.effect)))).map(p => p.effect).join("; ");
     const unread = lost.map(p => p.effect + " (" + lostWhy(p, c) + ")").join("; ");
     // A stated amount with a multiple of Vibes added to it: the stated amount is what the kit reader approximates.
     const vibes = /\bVibes\b/.test(clause) ? (lost.length ? " " : ". ") + "NOT PLAYED: the part that grows with Vibes (" + NO_VIBES + ")." : "";
@@ -489,7 +516,8 @@ const shown = (v: unknown) => JSON.stringify(v, (k, x: unknown) => WORDS_ONLY.ha
 function inputsOf(info: CwCharInfo, owner: string, place: Position, cost: number, stars: number, typical: ReturnType<typeof typicalMoves>, inSquad: boolean) {
   const profile = profileOf(info, owner, stars, place, cost, typical);
   const kit = kitEffect(info, owner, stars, place, cost);
-  const parts = kit.lines.flatMap(l => (l.parts ?? []).filter(p => p.reach === "squad" ? inSquad : p.reach === "profile" && (!p.shape || shapePlayed(profile, p.shape))).map(p => p.effect));
+  const parts = kit.lines.flatMap(l => (l.parts ?? []).filter(p =>
+    (p.reach === "squad" || p.reach === "profile") && !lostWhy(p, { profile, inSquad })).map(p => p.effect));
   return { profile: profile as Record<string, unknown>, squad: (inSquad ? kit.squad : {}) as Record<string, unknown>, parts };
 }
 type Inputs = ReturnType<typeof inputsOf>;
@@ -549,6 +577,10 @@ function readAnyway(e: Component, base: Inputs, cut: Inputs): Component {
     return { ...e, status: "partial", claimId: "kit-approximation", reason: "ASSUMED kit approximation · squad DMG. The fight adds 30 percentage points to the listed increase and gives one third of that sum to the whole squad. The equipment-dependent state and additional hit are NOT PLAYED. " + e.reason };
   if (lost.length)
     return { ...e, status: "partial", claimId: "kit-approximation", reason: "ASSUMED kit approximation · " + [...new Set(lost)].join("; ") + ". The kit reader takes it from this clause; whatever else the clause says is NOT PLAYED." + (named ? " Of the rest: " + e.reason : "") };
+  if (/^Usage note/.test(e.reason) && what === "a team effect")
+    return { ...e, status: "partial", claimId: "reader-input", reason: "The readers take a team effect from this clause. The action cue enables the following Skill debuff on each use." };
+  if (what === READS.elation && /why the character takes part in Aha Instants/.test(e.reason))
+    return { ...e, status: "partial", claimId: "reader-input", reason: "The readers take Aha participation from this clause. The Skill bonus is NOT PLAYED. " + e.reason };
   if (named || /^Usage note/.test(e.reason))
     return { ...e, reads: what };
   return { ...e, status: "partial", claimId: "reader-input", reason: "Read, not played as written: the fight's readers take " + what + " from this clause (without it the fight is assembled differently). ASSUMED: their reading of it. Whatever else the clause says is NOT PLAYED." };
@@ -578,7 +610,8 @@ function heldToo(e: Component, held: string[], joint: boolean): Component {
   // A clause with a claim of its own keeps it, and says what else is made of it.
   if (e.claimId) return { ...e, reason: e.reason.replace(/([^.])$/, "$1.") + " Also: " + what };
   const named = !NOTHING_FOUND.test(e.reason) && !/^Usage note/.test(e.reason);
-  const { reads: _, ...rest } = e;
+  const rest = { ...e };
+  delete rest.reads;
   return { ...rest, status: "partial", claimId: "kit-approximation", reason: what + " Whatever else the clause says is NOT PLAYED." + (named ? " Of the rest: " + e.reason : "") };
 }
 
@@ -593,7 +626,7 @@ function viewOf(pack: CwPack, owner: string, place: Position, cost: number, star
   const profile = profileOf(info, owner, stars, place, cost, typical);
   const read = (page: CwCharInfo) => inputsOf(page, owner, place, cost, stars, typical, inSquad);
   const inputs = read(info);
-  const pieces = (l?: KitLine) => (l?.parts ?? []).flatMap(p => p.reach === "profile" && p.shape && shapePlayed(profile, p.shape) ? [p.shape] : []);
+  const pieces = (l?: KitLine) => (l?.parts ?? []).flatMap(p => p.reach === "profile" && p.shape && !lostWhy(p, { profile, inSquad }) ? [p.shape] : []);
   const id = key(owner, place, cost, stars);
   const sentences: Sentence[] = [];
   const occurrences = new Map<string, number>();
