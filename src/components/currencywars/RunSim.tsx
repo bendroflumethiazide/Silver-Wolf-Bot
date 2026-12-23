@@ -7,9 +7,9 @@ import { kvGet, kvSet } from "@/lib/db";
 import { cycleText } from "@/lib/currencywars/fight/clock";
 import { loadSavedRun } from "@/lib/currencywars/savedRun";
 import {
-  nextNode, ASSUMED, at, autoSpot, battle, buy, buyXp, chooseEnvironment, combineBag, deployed, enemyPower, equip, lineupValue, openOre, units,
+  nextNode, ASSUMED, at, autoSpot, battle, buy, buyXp, chooseEnvironment, combineBag, deployed, enemyStrengthOf, equip, lineupValue, openOre, units,
   moveUnit, newRun, nodeKind, nodeKinds, objectives, pickEncounter, pickStrategy, pickSupply, rankGain, refresh, RULES, runBonds, sell, skipSupply, teamPower, teamSize,
-  affixesOf, autoArrange, canSellItems, cardUses, countdownOf, gardenItem, gmAction, gmConsole, pickChoice, enemyItemEffects, enemyFactors, isFrenzied, fightOdds, itemPrice, maxHpOf, strategyDifficultyOf, refreshCostOf, sellItem, toggleLock, unitPower, xpToNext, type NodeKind, type RunState, type Spot, type Unit, type Zone,
+  affixesOf, autoArrange, canSellItems, cardUses, countdownOf, gardenItem, gmAction, gmConsole, pickChoice, ODDS_TRIALS, isFrenzied, fightOdds, itemPrice, maxHpOf, strategyDifficultyOf, refreshCostOf, sellItem, toggleLock, unitPower, xpToNext, type NodeKind, type RunState, type Spot, type Unit, type Zone,
   ahaStats, choosePlotArmor, equipAha, gradeRulesOf, rerollEnvironments, rerollSupply, pickTea, placedBondStates, refreshStrategy, settle, useSwap as swapProtagonist,
 } from "@/lib/currencywars/run";
 import { boxOptions, openBox, specialNode } from "@/lib/currencywars/escapade";
@@ -39,8 +39,6 @@ import { useSimple, Verbose } from "./simple";
 import { affix } from "@/lib/currencywars/affixes";
 import { advise, adviceEffect, type AdviceReport } from "@/lib/currencywars/advisor";
 
-/** How many test fights the win chance is measured over. */
-const ODDS_RUNS = 40;
 const RUN_KEY = "cwRun";
 const NODE_ICON: Record<NodeKind, LucideIcon> = { Reward: Gift, Strategy: Flag, Combat: Swords, Supply: Package, Encounter: Dices, Boss: Skull };
 const NODE_LABEL: Record<NodeKind, string> = { Reward: "Reward", Strategy: "Strategy + Combat", Combat: "Combat", Supply: "Supply", Encounter: "Encounter", Boss: "Boss" };
@@ -368,7 +366,7 @@ export function RunSim({ pack }: { pack: CwPack }) {
 
   const tp = useMemo(() => (run ? teamPower(run, pack) : null), [run, pack]);
   // The win chance is the share of simulated fights won (the engine replays this fight with different luck).
-  const fights = useMemo(() => (run && tp && run.phase === "prep" && nodeKind(run) !== "Reward" ? fightOdds(run, pack, ODDS_RUNS, tp) : null), [run, pack, tp]);
+  const fights = useMemo(() => (run && tp && run.phase === "prep" && nodeKind(run) !== "Reward" ? fightOdds(run, pack, ODDS_TRIALS, tp) : null), [run, pack, tp]);
   const tsrLevel = useMemo(() => (run ? placedBondStates(run, pack).find((b) => b.bond.name === TSR_BOND)?.count ?? 0 : 0), [run, pack]);
   const collection = useCollection(run);
   const simple = useSimple();
@@ -404,9 +402,9 @@ export function RunSim({ pack }: { pack: CwPack }) {
   const prep = run.phase === "prep";
   const odds = pack.odds.find((o) => o.level === run.level)?.odds ?? [1, 0, 0, 0, 0];
   const kind = nodeKind(run);
-  // Shown after the Cracking Chip's weakening and the GM Console's enemy HP setting.
-  const { weakened, gmHp } = tp ? enemyItemEffects(run, tp) : { weakened: 0, gmHp: undefined };
-  const enemy = prep ? enemyPower(run, pack) * (1 - weakened) * ((gmHp ?? 100) / 100) : 0;
+  const opposition = prep && tp ? enemyStrengthOf(run, pack, tp, kind) : null;
+  const { weakened = 0, gmHp } = opposition?.modifiers ?? {};
+  const enemy = opposition?.enemy ?? 0;
   const chance = prep && tp ? (kind === "Reward" ? 1 : fights?.win ?? 0) : 0;
   const av = countdownOf(run, kind);
   const selUnit = sel?.kind === "unit" ? at(run, sel.spot) : null;
@@ -601,12 +599,12 @@ export function RunSim({ pack }: { pack: CwPack }) {
                 {tp && <span>Strength <b className="text-text">{Math.round(tp.power)}</b>{tp.bonus > 0 && <span className="text-cyan"> (+{Math.round(tp.bonus * 100)}% bonds)</span>} vs enemy <b className="text-text">{Math.round(enemy)}</b> · win chance ≈ <b className={chance >= 0.6 ? "text-ok" : chance >= 0.4 ? "text-amber-300" : "text-bad"}>{Math.round(chance * 100)}%</b></span>}
               </div>
             )}
-            {prep && tp && kind !== "Reward" && (() => {
-              const f = enemyFactors(run, pack, kind);
+            {opposition && tp && kind !== "Reward" && (() => {
+              const f = opposition.factors;
               const idle = tp.idle.length;
               return (
                 <Verbose>
-                  <p className="text-[11px] text-faint">Enemy difficulty level {f.level} ({f.rank}{f.fromStrategies ? `, +${f.fromStrategies} from Strategies` : ""}): ATK +{Math.round(f.boost.atk)}% · HP +{Math.round(f.boost.hp)}% · SPD +{Math.round(f.boost.spd)}%{weakened > 0 ? <span className="text-emerald-300"> · Weakened by the Cracking Chip: enemy Max HP, DMG and SPD −{Math.round(weakened * 100)}%</span> : null}{fights ? ` · in ${ODDS_RUNS} test fights: ${Math.round(fights.cleared * 100)}% cleared on average, ${fights.falls.toFixed(1)} knock-downs` : ""}{idle ? <span className="text-rose-300"> · {idle} idle (wrong position, no strength there)</span> : null}</p>
+                  <p className="text-[11px] text-faint">Enemy difficulty level {f.level} ({f.rank}{f.fromStrategies ? `, +${f.fromStrategies} from Strategies` : ""}): ATK +{Math.round(f.boost.atk)}% · HP +{Math.round(f.boost.hp)}% · SPD +{Math.round(f.boost.spd)}%{weakened > 0 ? <span className="text-emerald-300"> · Weakened by the Cracking Chip: enemy Max HP, DMG and SPD −{Math.round(weakened * 100)}%</span> : null}{fights ? ` · in ${ODDS_TRIALS} test fights: ${Math.round(fights.cleared * 100)}% cleared on average, ${fights.falls.toFixed(1)} knock-downs` : ""}{idle ? <span className="text-rose-300"> · {idle} idle (wrong position, no strength there)</span> : null}</p>
                 </Verbose>
               );
             })()}
