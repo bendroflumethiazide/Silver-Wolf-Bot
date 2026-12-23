@@ -10,7 +10,7 @@ import { createRng } from "../warp/simulator";
 import { fieldOf, type CwAdvancedItem, type CwCharInfo, type CwNamed, type CwStrategy, type StrategyRarity } from "./parse";
 import { combatPromotion, combatRules, RULE_ASSUMED, RULE_INFO, ruleHandled, type CombatUnit } from "./rules";
 import { simulateFight } from "./engine";
-import { ENEMY_ASSUMED, enemyBoost } from "./enemies";
+import { boostOrigin, ENEMY_ASSUMED, enemyBoost } from "./enemies";
 import { activeAffixes, AFFIX_ASSUMED, rollAffixes } from "./affixes";
 import { assembleFight } from "./fight/assemble";
 import { describeNode, encounterOrBossNode, type NodeContext } from "./fight/nodeContext";
@@ -2428,13 +2428,14 @@ function nodeStrength(s: RunState, pack: CwPack, kind: NodeKind, hpFactor: numbe
   return level * unit * 1.15 * kindMult[kind] * third * hpFactor * MODEL.enemyScale * companion;
 }
 
-/** The enemy's difficulty level at this node and its stat boosts from the wiki's table (shown next to the win chance). */
+/** The enemy's difficulty level at this node and its stat boosts from the wiki's table (shown next to the win chance).
+ * `origin` says, stat by stat, whether the boost is the wiki's row or a simulator correction or extension of it. */
 export function enemyFactors(s: RunState, pack: CwPack, kind: NodeKind = nodeKind(s)) {
   const level = enemyLevel(s, pack, kind);
   const base = pack.difficulty?.find((d) => d.id === s.rank)?.difficulty ?? 1;
   const boost = enemyBoost(pack.difficulty, level, s.plane);
   const hpFactor = (1 + boost.hp / 100) ** ENEMY_ASSUMED.hpExponent;
-  return { rank: s.rank, level, fromStrategies: level - base, boost, kind, hpFactor, appliedHp: (hpFactor - 1) * 100 };
+  return { rank: s.rank, level, fromStrategies: level - base, boost, origin: boostOrigin(pack.difficulty, level, s.plane, boost), kind, hpFactor, appliedHp: (hpFactor - 1) * 100 };
 }
 
 /** The page shows ordinary opposition while the Trotter roll is hidden. A played fight has a known multiplier. */

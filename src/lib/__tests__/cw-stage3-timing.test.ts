@@ -2,7 +2,7 @@
  * Currency Wars 3.0, stage 3: how long the page's two heavy calls block it on a full board.
  *
  * The page computes, on every change of the board in preparation (RunSim.tsx), `teamPower` and then
- * `fightOdds(run, pack, ODDS_RUNS = 40, tp)`; "Ask the advisor" calls `advise(run, pack)` (24 replays per option).
+ * `fightOdds(run, pack, ODDS_TRIALS = 40, tp)`; "Ask the advisor" calls `advise(run, pack)` (24 replays per option).
  * Both run on the page's thread. This harness times exactly those calls on one reproducible, equipped ten-unit board
  * (four On-Field, six Off-Field) on STAGE2_PACK, the offline roster whose characters have ability pages.
  *
@@ -13,19 +13,20 @@
  * Timing (performance.now) is used only here, never in the simulation. The always-on test checks the board and that
  * the calls give the same answer cold and warm; the measurement itself runs only with CW_TIMING=1:
  *   CW_TIMING=1 [CW_TIMING_REPEATS=5] [CW_TIMING_OUT=.cw-data/timing.json] vitest run src/lib/__tests__/cw-stage3-timing.test.ts
- * The 'before' numbers (code at 4eb808d) are in docs/CURRENCY_WARS_STAGE3.md; the 'page' task runs this for 'after'.
+ * The 'before' numbers (code at 4eb808d) and the 'after' numbers (the 'page' task) are in docs/CURRENCY_WARS_STAGE3.md;
+ * the browser's main-thread blocking is measured apart, by tests/e2e/cw-estimates.spec.ts (CW_BROWSER_TIMING=1).
  */
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { advise } from "../currencywars/advisor";
 import { resetKitSizeCache } from "../currencywars/engine";
-import { chooseEnvironment, fightOdds, newRun, nodeKind, RULES, teamPower, type RunState, type Unit } from "../currencywars/run";
+import { chooseEnvironment, fightOdds, newRun, nodeKind, ODDS_TRIALS, RULES, teamPower, type RunState, type Unit } from "../currencywars/run";
 import type { CwPack } from "../currencywars/sim";
 import { STAGE2_PACK } from "./fixtures/cw/roster-stage2";
 
-/** The page's trial count for the win chance (RunSim.tsx ODDS_RUNS). */
-export const PAGE_ODDS_RUNS = 40;
+/** The page's trial count for the win chance: the shared ODDS_TRIALS the page itself uses (RunSim.tsx). */
+export const PAGE_ODDS_RUNS = ODDS_TRIALS;
 
 /**
  * The two boards timed: the usual one, and the hardest node of the run (A8-1, the Plane 3 Boss). On STAGE2_PACK this
