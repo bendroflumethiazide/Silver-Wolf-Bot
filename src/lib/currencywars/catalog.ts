@@ -169,7 +169,7 @@ export function catalogOf(pack: CwPack): Catalog {
     try { cov = effectCoverage(pack, p.name, p.effect); }
     catch (err) { say("problem", "Investments", `${p.name} can't be read (${(err as Error).message}).`); continue; }
     plans.set(planKey(p.name, p.rarity), cov);
-    if (cov.status === "full") full++; else if (cov.status === "partial") { partly++; say("note", "Investments", `${p.name}${p.rarity ? ` (${p.rarity})` : ""} is partly simulated: ${stop(cov.missing.join("; "))}`); }
+    if (cov.status === "full") full++; else if (cov.status === "partial") { partly++; say("note", "Investments", `${p.name}${p.rarity ? ` (${p.rarity})` : ""} is read in part by the run parser. Not simulated: ${stop(cov.missing.join("; "))}`); }
     else { none++; say("note", "Investments", `${p.name}${p.rarity ? ` (${p.rarity})` : ""} is not simulated: ${stop(cov.missing.join("; "))}`); }
     // A grant that names something the data doesn't have would silently give nothing.
     for (const sen of p.effect.replace(/"([^"]*?)([,.])"/g, '"$1"$2').split(/(?<=[.!])\s+/)) {

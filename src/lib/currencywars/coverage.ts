@@ -10,7 +10,7 @@ import { heightOnly, KIT_ASSUMED, kitEffect, teamReading, type KitLine } from ".
 import type { Profile } from "./engine";
 import { profileOf, shapeDropped, shapePlayed, typicalKitReason, typicalMoves } from "./profiles";
 import { BONDMATE_STAT, COUNTER_FALLBACK, counterRuleAt, moveEnergyOf, moveSet, readHits, limitOfUses, unplayableHit, type MoveSet } from "./moves";
-import { fieldOf, type CwAbility } from "./parse";
+import { fieldOf, type CwAbility, type CwCharInfo } from "./parse";
 import { effectCoverage, type EffectCoverage } from "./run";
 import { RULE_INFO } from "./rules";
 import { WIKI } from "../wiki/fandom";
@@ -30,6 +30,12 @@ type Execution = { status: "played"; claimId: string } | { status: Exclude<Play,
 export type Component = Source & Execution & {
   id: string; owner: string; kind: string; clause: string; reason: string;
   condition: string | null; target: string | null; amount: string | null; timing: string | null;
+  /**
+   * Set on a clause that is not played and still decides how its page is read (a usage note that says when a row is
+   * used; an amount the fight does not play, whose presence is why no stand-in is used): what the fight's inputs take
+   * from it. Such a clause has no claim. Taking it off the page changes a fight, and this says why.
+   */
+  reads?: string;
 };
 export interface Sentence {
   id: string; owner: string; place: Position; cost: number; stars: number; ability: string;
@@ -240,8 +246,12 @@ function assess(c: Context): Assessment {
     if (moves.energyMove !== gain.move)
       return absent("The page states this gain for the " + said + ". " + (moves.turnKind ? "The turn move the fight plays from the page's amounts is the " + other + ", so the gain is not given."
         : "The page gives no amounts for a turn move and states a gain for the " + other + " as well: that one is given with every turn, and this one is not."));
-    if (moves.turnKind) return partial("The listed gain is given with every turn. The " + said + " it names is the turn move the page gives amounts for. Whether the move was used on that turn is not checked.", "energy-action");
-    return partial("The listed gain is given with every turn. The page gives no amounts for a turn move, so the " + said + " it names is ASSUMED to be the turn move.", "energy-action");
+    // The engine gives a stated gain only on a turn whose move was used when the kit has a fixed gain per attack or
+    // Elation abilities of its page (engine.ts, the same two conditions); for every other kit it is the turn's.
+    const moved = c.profile.energyPerAttack !== undefined || !!c.profile.elation?.abilities.length;
+    const when = moved ? "The listed gain is given on a turn on which the turn move was used (checked for a page with Elation abilities or a fixed gain per attack). " : "The listed gain is given with every turn. ";
+    if (moves.turnKind) return partial(when + "The " + said + " it names is the turn move the page gives amounts for." + (moved ? "" : " Whether the move was used on that turn is not checked."), "energy-action");
+    return partial(when + "The page gives no amounts for a turn move, so the " + said + " it names is ASSUMED to be the turn move.", "energy-action");
   }
   if (moves.spdMult && /(?:acts|takes action) at [\d%./]+ SPD/i.test(clause))
     return partial("The turn interval uses this speed with the ASSUMED base SPD.", "turn-speed");
@@ -453,6 +463,99 @@ function component(c: Context, id: string, source: Source): Component {
   return { id, owner, kind, clause, amount, target, condition, timing, ...source, ...assess(c) };
 }
 
+/**
+ * What a fight is assembled from, of one page in one position: the profile (profiles.ts profileOf, which fight/squad.ts
+ * and every fight use) and the stats the kit gives the squad (kits.ts, added up by fight/squad.ts for the squad's own
+ * fighters). The words kept beside the values (the sentence a value was read from, a note, a reason) are left out:
+ * no fight reads them.
+ */
+const WORDS_ONLY = new Set(["claims", "notes", "note", "text", "sentence", "sentences", "said", "says", "why", "reason", "unplayed", "absent", "more"]);
+const shown = (v: unknown) => JSON.stringify(v, (k, x: unknown) => WORDS_ONLY.has(k) ? undefined : x) ?? "";
+function inputsOf(info: CwCharInfo, owner: string, place: Position, cost: number, stars: number, typical: ReturnType<typeof typicalMoves>, inSquad: boolean) {
+  const profile = profileOf(info, owner, stars, place, cost, typical);
+  const kit = kitEffect(info, owner, stars, place, cost);
+  const parts = kit.lines.flatMap(l => (l.parts ?? []).filter(p => p.reach === "squad" ? inSquad : p.reach === "profile" && (!p.shape || shapePlayed(profile, p.shape))).map(p => p.effect));
+  return { profile: profile as Record<string, unknown>, squad: (inSquad ? kit.squad : {}) as Record<string, unknown>, parts };
+}
+type Inputs = ReturnType<typeof inputsOf>;
+const READS: Record<string, string> = {
+  "moves.turn": "the turn move's hits", "moves.ult": "the Ultimate's hits", "moves.followUp": "the Follow-Up ATK", "moves.followUps": "the Follow-Up ATKs of the other rows",
+  "moves.counter": "the Counter", "moves.counters": "the Counters of the other rows", "moves.dot": "the DoT the page sizes", "moves.entry": "the hits at the start of the fight",
+  "moves.extras": "the extra hits", "moves.share": "the True DMG share", "moves.assumed": "which moves are the ASSUMED typical ones", "moves.damage": "a damage ability",
+  effects: "a team effect", elation: "the Elation abilities and whether an Elation Skill is used", summons: "a summon", taunt: "drawing the enemies' attacks", advance: "an ally acting sooner",
+  aoe: "the ordinary hit landing on every enemy", dot: "the generic DoT", ult: "the Ultimate", moves: "the moves the page gives amounts for",
+};
+/** Where two sets of inputs differ: the profile's pieces by name (a move of the page by its own), and the squad's stats. */
+function inputsDiffer(a: Inputs, b: Inputs): string[] {
+  const keys = (x: Record<string, unknown> | undefined, y: Record<string, unknown> | undefined) => [...new Set([...Object.keys(x ?? {}), ...Object.keys(y ?? {})])].filter(k => !WORDS_ONLY.has(k) && shown(x?.[k]) !== shown(y?.[k])).sort();
+  const moves = (p: Inputs["profile"]) => p.moves as Record<string, unknown> | undefined;
+  return [
+    ...keys(a.profile, b.profile).flatMap(k => k === "moves" && moves(a.profile) && moves(b.profile) ? keys(moves(a.profile), moves(b.profile)).map(m => "moves." + m) : [k]).map(k => READS[k] ?? "\"" + k + "\" of the profile"),
+    ...keys(a.squad, b.squad).map(k => "the squad's \"" + k + "\" stat"),
+  ];
+}
+/** The page with one sentence put differently, or taken off it. Its rows keep their lines (a page's line breaks carry meaning). */
+function reworded(info: CwCharInfo, text: string, to: string): CwCharInfo {
+  return { ...info, abilities: info.abilities?.map(g => ({ ...g, list: g.list.map(a => a.effect.includes(text) ? { ...a, effect: a.effect.replace(text, to).replace(/ {2,}/g, " ").replace(/ ?\n ?/g, "\n").trim() } : a) })) };
+}
+/** The page with one clause of one sentence taken off it. */
+const without = (info: CwCharInfo, text: string, clause: string) => reworded(info, text, text.replace(clause, ""));
+/** A component's reason as it is shown: with what the fight's inputs take from a clause that is not played (`reads`). */
+export const whyOf = (e: Pick<Component, "reason" | "reads">) => e.reads === undefined ? e.reason
+  : e.reason.replace(/([^.])$/, "$1.") + " It has no effect of its own in the fight, and it does decide how the page is read: without it, what the fight is assembled from differs in " + e.reads + ".";
+/** A reason that only says nothing was found for the clause. One that names what is missing (a state, a balance, a mark) says more, and stays. */
+const NOTHING_FOUND = /^(?:No demonstrated implementation|Participation alone|No independent effect|No Elation handler|No demonstrated Elation handler|Recognised by the kit reader|Fights have no Skill Point balance)/;
+/**
+ * A clause no rule above claims is checked against what the fight is assembled from: the page is read again without
+ * the clause. Where the inputs then differ the record may not call it NOT PLAYED and leave it there (Task B's second
+ * review: "deals DMG 3 time(s) initially" tripled March 7th's hits and read NOT PLAYED; Yunli's Taunt, Sunday's
+ * immediate action and a squad stat in a sentence that starts with a stat of the character's own likewise).
+ * - What the kit reader made of the clause and the fight uses is that approximation, claimed as one.
+ * - A usage note, and a clause with a named reason for not being played, keep their status and say what is read
+ *   from them (`reads`): they have no effect of their own in the fight and decide how the page is read.
+ * - Anything else is claimed as what it is: read, and not played as written.
+ */
+function readAnyway(e: Component, base: Inputs, cut: Inputs): Component {
+  const differs = inputsDiffer(base, cut);
+  if (!differs.length) return e;
+  const lost = [...base.parts]; for (const p of cut.parts) { const i = lost.indexOf(p); if (i >= 0) lost.splice(i, 1); }
+  const what = differs.join(", ");
+  const named = !NOTHING_FOUND.test(e.reason) && !/^Usage note/.test(e.reason);
+  if (lost.length)
+    return { ...e, status: "partial", claimId: "kit-approximation", reason: "ASSUMED kit approximation · " + [...new Set(lost)].join("; ") + ". The kit reader takes it from this clause; whatever else the clause says is NOT PLAYED." + (named ? " Of the rest: " + e.reason : "") };
+  if (named || /^Usage note/.test(e.reason))
+    return { ...e, reads: what };
+  return { ...e, status: "partial", claimId: "reader-input", reason: "Read, not played as written: the fight's readers take " + what + " from this clause (without it the fight is assembled differently). ASSUMED: their reading of it. Whatever else the clause says is NOT PLAYED." };
+}
+
+/**
+ * A generic piece of the profile (kits.ts KitShape: a heal, faster Toughness reduction, stacks…) is there or not, and
+ * more than one sentence of a page can be enough for it. Taking one of them off then changes nothing, so the rule above
+ * does not see it, and until Task B's second review such a clause read NOT PLAYED beside the one that was claimed
+ * (Feixiao's Weakness Break Efficiency beside her Toughness reduction, Jingliu's stacks consumed, Mydei's extra turn).
+ * So each clause is also read by itself: the page with the other sentences that give the same piece taken off and this
+ * sentence cut down to the clause, against the same page without the clause. What the kit reader then makes of the
+ * clause, and the fight is assembled with, is this clause's as much as the other sentence's.
+ */
+function heldBy(info: CwCharInfo, text: string, clause: string, others: string[], read: (page: CwCharInfo) => Inputs): string[] {
+  let alone = reworded(info, text, clause), gone = reworded(info, text, "");
+  for (const other of others) { alone = reworded(alone, other, ""); gone = reworded(gone, other, ""); }
+  const a = read(alone), b = read(gone);
+  if (!inputsDiffer(a, b).length) return [];
+  const held = [...a.parts]; for (const p of b.parts) { const i = held.indexOf(p); if (i >= 0) held.splice(i, 1); }
+  return [...new Set(held)];
+}
+const JOINTLY = " Another sentence of the page gives the same, and either is enough for it.";
+function heldToo(e: Component, held: string[], joint: boolean): Component {
+  if (!held.length) return e;
+  const what = "ASSUMED kit approximation · " + held.join("; ") + ". The kit reader takes it from this clause" + (joint ? " as well." + JOINTLY : ".");
+  // A clause with a claim of its own keeps it, and says what else is made of it.
+  if (e.claimId) return { ...e, reason: e.reason.replace(/([^.])$/, "$1.") + " Also: " + what };
+  const named = !NOTHING_FOUND.test(e.reason) && !/^Usage note/.test(e.reason);
+  const { reads: _, ...rest } = e;
+  return { ...rest, status: "partial", claimId: "kit-approximation", reason: what + " Whatever else the clause says is NOT PLAYED." + (named ? " Of the rest: " + e.reason : "") };
+}
+
 function viewOf(pack: CwPack, owner: string, place: Position, cost: number, stars: number, inSquad: boolean): View {
   // As the fight reads it (fight/squad.ts): a character's own page, or for one without a page the group another gives them.
   const info = infoOf(pack, owner)!;
@@ -460,7 +563,11 @@ function viewOf(pack: CwPack, owner: string, place: Position, cost: number, star
   const kit = kitEffect(info, owner, stars, place, cost);
   const moves = moveSet(info, stars, place, cost, owner);
   const team = teamReading(info, owner, stars, place, cost);
-  const profile = profileOf(info, owner, stars, place, cost, typicalMoves(pack));
+  const typical = typicalMoves(pack);
+  const profile = profileOf(info, owner, stars, place, cost, typical);
+  const read = (page: CwCharInfo) => inputsOf(page, owner, place, cost, stars, typical, inSquad);
+  const inputs = read(info);
+  const pieces = (l?: KitLine) => (l?.parts ?? []).flatMap(p => p.reach === "profile" && p.shape && shapePlayed(profile, p.shape) ? [p.shape] : []);
   const id = key(owner, place, cost, stars);
   const sentences: Sentence[] = [];
   const occurrences = new Map<string, number>();
@@ -476,16 +583,26 @@ function viewOf(pack: CwPack, owner: string, place: Position, cost: number, star
       const sid = id + "/" + key(row.name, occurrence, i + 1);
       const line = kit.lines.find(l => l.ability === row.name && l.text === text);
       const clauses = clausesOf(text);
-      const effects = clauses.map((clause, j) => component({ owner, place, cost, stars, row, text, clause, moves, line, inSquad, team, profile }, sid + "/" + (j + 1), source));
+      const effects = clauses.map((clause, j) => component({ owner, place, cost, stars, row, text, clause, moves, line, inSquad, team, profile }, sid + "/" + (j + 1), source))
+        .map(e => e.claimId || !text.includes(e.clause) ? e : readAnyway(e, inputs, read(without(info, text, e.clause))))
+        .map(e => {
+          // The pieces of the profile this sentence's kit line sets and the fight uses, and the other sentences that set one of them.
+          const mine = pieces(line);
+          if (!mine.length || e.claimId === "kit-approximation" || !text.includes(e.clause)) return e;
+          const others = kit.lines.filter(l => l !== line && l.text !== text && pieces(l).some(s => mine.includes(s))).map(l => l.text);
+          // Only what the fight of the whole page uses: cut down, a page can fall back on a piece its own moves otherwise replace.
+          const used = (line?.parts ?? []).filter(p => p.reach === "profile" && p.shape && mine.includes(p.shape)).map(p => p.effect);
+          return heldToo(e, heldBy(info, text, e.clause, others, read).filter(p => used.includes(p)), others.length > 0);
+        });
       sentences.push({ id: sid, owner, place, cost, stars, ability: row.name, text, effects, status: sentenceStatus(effects) });
     });
   }
   // Why the typical kit, from the page's own wording and for anyone (profiles.ts): until stage 2's damage clauses this
   // asked for one character by name, and the character card said nothing of it.
-  const typical = typicalKitReason(info, owner, stars, place, cost)?.text;
+  const typicalWhy = typicalKitReason(info, owner, stars, place, cost)?.text;
   // `memoHits`: the character's own moves carry a memosprite's hits. With a summon beside them that was defect 2
   // (`inventory.memoAndHelper`); since stage 2 a memosprite's skill belongs to the memosprite, so it is false.
-  return { id, owner, place, cost, stars, sentences, typical, summons: kit.summons.map(s => s.name), memoHits: moves.moves.some(m => m.kind === "memo" && !m.by) && !!moves.turn };
+  return { id, owner, place, cost, stars, sentences, typical: typicalWhy, summons: kit.summons.map(s => s.name), memoHits: moves.moves.some(m => m.kind === "memo" && !m.by) && !!moves.turn };
 }
 
 /**

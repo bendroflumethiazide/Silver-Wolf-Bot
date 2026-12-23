@@ -457,7 +457,9 @@ test("Currency Wars tools: challenge link, drag and drop, undo, strongest line-u
   await expect(check).toBeVisible();
   await check.click();
   const report = page.locator("#cw-data-check");
-  await expect(report.getByText(/fully simulated/)).toBeVisible();
+  // The row says whose reading the counts are: the run parser's, not a tested fight (3.0 stage 2; it said "fully simulated").
+  await expect(report.getByText(/read in full by the run parser/)).toBeVisible();
+  await expect(report.getByText(/fully simulated/)).toHaveCount(0);
   await expect(report.getByText(/with a wiki page/)).toBeVisible();
   await report.getByRole("button", { name: "Close" }).click();
   await expect(report).toHaveCount(0);

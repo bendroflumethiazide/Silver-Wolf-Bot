@@ -2,7 +2,7 @@
  * identifiers leave the audit. Page text and the pack stay on the user's disk.
  * The original files remain a dated archive, including the Stage 1 narrative.
  */
-import { COUNT_RULE, countSentences, type CoverageRecord, type View } from "./coverage";
+import { COUNT_RULE, countSentences, whyOf, type CoverageRecord, type View } from "./coverage";
 import { KIT_ACTIONS } from "./kits";
 import type { CwPack } from "./sim";
 
@@ -44,7 +44,7 @@ function gaps(record: CoverageRecord): string {
       const entries: string[] = [];
       v.sentences.forEach((s, i) => s.effects.forEach((e, j) => {
         if (e.status === "played" || e.status === "description") return;
-        const reason = plain(e.reason);
+        const reason = plain(whyOf(e));
         if (!reasons.has(reason)) reasons.set(reason, reasons.size + 1);
         entries.push(`${i + 1}.${j + 1} ${e.status === "partial" ? "P" : "N"}${reasons.get(reason)}`);
       }));
@@ -75,6 +75,13 @@ function gaps(record: CoverageRecord): string {
     "A listed gain of zero overrides the generic gain. A listed cost of zero has no confirmed casting rule.",
     "Absent character data uses ASSUMED same-cost median Strengths or the built-in table if the cost has no pages.",
     "On a readable page a missing ordinary Strength field counts as zero. Older packs lack download history.",
+    "", "Gaps kept open at the end of stage 2",
+    "Height is not tracked: an amount that grows with Height is NOT PLAYED, and Emblem passives use the ASSUMED Height of 1.",
+    "A conditional Summon Bond row is listed and NOT PLAYED: no reader knows whether the Bond is active for that row.",
+    "Astropolis Merchant Guild: the Lucky Strike amounts per Guild character are VERIFIED and played, with ASSUMED amounts at 2 and 3 stars.",
+    "NOT PLAYED there: levels counted by 3-star Guild characters, the Experience per paid refresh, the free refresh per node,",
+    "the Guild character in the Store, the Treasury, and the sale of Store characters upgraded to 2, 3 or 4 stars at the 1-star price.",
+    "The upgraded sale is VERIFIED on the page. No source gives the odds of each star, so none is invented.",
     "", "Index by character and position, in page order. In 3.2 P4, sentence 3, component 2 is partly played for reason 4. N means NOT PLAYED.",
     ...rows, "", "Reasons", ...[...reasons].map(([why, n]) => n + ". " + why),
     "", "Inspect the local pack using the app for the underlying text. The following historical notes preserve the original assumptions.",

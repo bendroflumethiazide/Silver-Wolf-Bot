@@ -1,11 +1,11 @@
 --- CW GENERATED BEGIN ---
-Currency Wars 4.7 · Honkai: Star Rail Wiki (Fandom) · 2026-12-18T15:11:38.790Z · 1★ · 60 characters
+Currency Wars 4.7 · Honkai: Star Rail Wiki (Fandom) · 2026-12-18T18:19:33.487Z · 1★ · 61 characters
 
 CURRENCY WARS · EFFECTS AND GAPS
 
 Count each sentence once per available position and cost variant at the selected star. Mixed effects count once as partly played. Conditions that change play count even without an amount. Descriptions and missing pages are separate.
 The 2026-12-03 roster counted 1,119 lines. The gaps list counted 1,106 because it excluded the 13 lines in Dan Heng • Imbibitor Lunae’s unavailable off-field table. Neither total measures behavioral coverage.
-7 played, 361 partly played, 691 NOT PLAYED and 113 descriptions.
+10 played, 443 partly played, 618 NOT PLAYED and 112 descriptions.
 
 VERIFIED identifies HSR Wiki evidence. ASSUMED identifies a simulator reading or another source.
 MISSING means unavailable data. NOT PLAYED means the effect has no demonstrated execution.
@@ -32,160 +32,321 @@ A listed gain of zero overrides the generic gain. A listed cost of zero has no c
 Absent character data uses ASSUMED same-cost median Strengths or the built-in table if the cost has no pages.
 On a readable page a missing ordinary Strength field counts as zero. Older packs lack download history.
 
+Gaps kept open at the end of stage 2
+Height is not tracked: an amount that grows with Height is NOT PLAYED, and Emblem passives use the ASSUMED Height of 1.
+A conditional Summon Bond row is listed and NOT PLAYED: no reader knows whether the Bond is active for that row.
+Astropolis Merchant Guild: the Lucky Strike amounts per Guild character are VERIFIED and played, with ASSUMED amounts at 2 and 3 stars.
+NOT PLAYED there: levels counted by 3-star Guild characters, the Experience per paid refresh, the free refresh per node,
+the Guild character in the Store, the Treasury, and the sale of Store characters upgraded to 2, 3 or 4 stars at the 1-star price.
+The upgraded sale is VERIFIED on the page. No source gives the odds of each star, so none is invented.
+
 Index by character and position, in page order. In 3.2 P4, sentence 3, component 2 is partly played for reason 4. N means NOT PLAYED.
-Anaxa · On · 1-cost · 1.1 N1, 2.1 P2, 3.1 N1, 4.1 N1
-Black Swan · Off · 1-cost · 2.1 N1, 3.1 P2, 4.1 N3, 5.1 N1, 6.1 P4, 7.1 P5, 8.1 P5, 9.1 N1, 10.1 P2, 11.1 P6, 12.1 P7, 13.1 N3, 14.1 P2, 15.1 N1, 16.1 N1, 17.1 N1
-Boothill · On · 1-cost · 1.1 N1, 2.1 P8, 3.1 P8, 4.1 P8, 5.1 N1
-Cerydra · Off · 1-cost · 2.1 P9, 3.1 N1, 3.2 N1, 4.1 N1, 5.1 N1, 6.1 N1, 6.2 N1, 8.1 N1, 9.1 N1, 10.1 N10, 11.1 N1, 12.1 N1, 13.1 P2, 15.1 N1, 16.1 N1, 17.1 N1, 18.1 N1, 19.1 N1
-Evernight · On · 1-cost · 1.1 N1, 2.1 N11, 3.1 N11
-Evernight · Off · 1-cost · 1.1 P12, 2.1 N1, 2.2 N1, 3.1 N1, 4.1 N1, 4.2 N1, 5.1 N1, 7.1 P13, 8.1 P13, 9.1 N1, 10.1 P13, 10.2 P13, 11.1 N1, 12.1 N1, 13.1 N11, 14.1 N11
-Fugue · On · 1-cost · 1.1 N1, 2.1 N1, 3.1 N1, 5.1 P8, 6.1 P8, 7.1 N1, 8.1 N3, 9.1 P8, 10.1 P8, 11.1 P8, 12.1 P8, 13.1 P8, 14.1 P8, 15.1 P14
-Fugue · Off · 1-cost · 2.1 N1, 3.1 N1, 4.1 P8, 5.1 P8, 6.1 N3, 8.1 P9, 10.1 P8, 11.1 P8, 12.1 P8, 13.1 P8, 14.1 P8, 15.1 P8, 16.1 P14
-Guinaifen · On · 1-cost · 2.1 P2, 2.2 P2, 3.1 N1, 4.1 P2, 5.1 P15
-Guinaifen · Off · 1-cost · 2.1 P9, 4.1 P2, 4.2 P2, 5.1 N1, 6.1 P6, 7.1 N1, 8.1 P2, 9.1 P15
-Jing Yuan · On · 1-cost · 1.1 N1, 2.1 N1, 3.1 P4, 3.2 P16, 4.1 N1, 5.1 N1, 6.1 N1, 7.1 N1, 8.1 N1, 10.1 N1, 11.1 N17, 12.1 N11, 13.1 N11
-Jing Yuan · Off · 1-cost · 1.1 N1, 2.1 N1, 3.1 P4, 3.2 P16, 4.1 N1, 5.1 N1, 6.1 N1, 7.1 N1, 8.1 N17, 10.1 P9, 11.1 P2, 11.2 N1, 12.1 N1, 14.1 N1, 15.1 P2, 15.2 N1, 16.1 N11, 17.1 N11
-Lingsha · On · 1-cost · 2.1 N1, 3.1 P2, 4.1 P16, 5.1 P12, 6.1 P4, 7.1 P2, 8.1 N1, 8.2 P18, 9.1 P16, 10.1 N1
-Lingsha · Off · 1-cost · 2.1 P9, 3.1 P2, 4.1 P19, 6.1 P20, 7.1 N1, 9.1 N1, 10.1 P2, 11.1 P16, 12.1 P12, 13.1 P4, 14.1 P2, 15.1 N1, 15.2 P18, 16.1 P16, 17.1 N1
-March 7th (The Hunt) · Off · 1-cost · 2.1 N1, 3.1 N1, 4.1 P2, 5.1 N1, 6.1 P8, 7.1 N1, 8.1 N1, 9.1 N1, 11.1 P9, 12.1 N1, 13.1 P2, 14.1 N1, 15.1 N1
-Pearl · Off · 1-cost · 2.1 P9, 3.1 P21, 3.2 N1, 4.1 P22, 6.1 N1, 7.1 N23, 9.1 N23, 10.1 N23, 11.1 N23, 12.1 N23, 13.1 N23, 14.1 N23, 15.1 N1, 16.1 N23, 17.1 N23, 19.1 N1, 20.1 N23, 21.1 N1, 22.1 N23, 23.1 N23, 24.1 N1, 25.1 N1, 26.1 N23, 27.1 N23, 28.1 N23
-Sparxie · On · 1-cost · 1.1 N23, 2.1 N23, 3.1 P24
-Sparxie · Off · 1-cost · 1.1 N23, 2.1 N23, 3.1 N23, 4.1 P24, 5.1 N3, 6.1 N1, 8.1 P9, 9.1 N17, 11.1 N17, 12.1 N1, 13.1 N1, 16.1 N1, 17.1 N1, 18.1 N17, 19.1 N23, 23.1 N17, 24.1 N23, 24.2 N23, 25.1 N23, 26.1 N23, 27.1 N23
-Topaz & Numby · On · 1-cost · 2.1 N1, 3.1 N25, 4.1 N1, 5.1 N1, 6.1 P12, 7.1 N1, 8.1 P4, 9.1 P19, 10.1 N1, 11.1 N1, 12.1 P26
-Topaz & Numby · Off · 1-cost · 2.1 P9, 3.1 N1, 5.1 N1, 6.1 P2, 6.2 P2, 7.1 N1, 8.1 P12, 9.1 N1, 10.1 P4, 10.2 P4, 11.1 P19, 12.1 N1, 13.1 P26
-Welt · On · 1-cost · 1.1 P2, 1.2 P2, 2.1 N1, 3.1 P2, 4.1 N1, 5.1 N1, 6.1 N1, 7.1 N1, 8.1 N1, 9.1 N1, 10.1 N3, 11.1 P2
-Welt · Off · 1-cost · 2.1 P9, 3.1 P2, 3.2 P2, 4.1 N27, 5.1 N1, 7.1 P20, 8.1 P2, 9.1 N1, 10.1 N1, 11.1 N1, 12.1 N1, 13.1 N1, 14.1 N1, 15.1 N3, 16.1 P2, 17.1 P28, 18.1 N1
-Bailu · Off · 2-cost · 2.1 P9, 3.1 P29, 4.1 P29, 5.1 N1, 6.1 N1, 7.1 N1, 8.1 N1, 9.1 N1, 10.1 P29, 11.1 N1, 12.1 N1, 13.1 P28
-Evanescia · On · 2-cost · 1.1 N30, 2.1 N30, 3.1 N30, 4.1 N30, 5.1 N1, 6.1 P4, 7.1 N1, 8.1 N30, 9.1 N30, 10.1 N30, 10.2 N30, 11.1 N30, 12.1 N30, 13.1 N30, 14.1 N30, 15.1 N1, 16.1 N1, 17.1 N1, 18.1 N1, 20.1 N1, 22.1 N1
-Evanescia · Off · 2-cost · 2.1 P9, 4.1 N30, 6.1 P20, 7.1 P2, 7.2 P2, 8.1 N30, 9.1 N30, 10.1 N30, 11.1 N30, 12.1 P4, 13.1 N1, 14.1 N30, 15.1 N30, 16.1 N30, 16.2 N30, 17.1 N30, 18.1 N30, 19.1 N30, 20.1 N30, 21.1 N30, 21.2 N30, 22.1 N30, 23.1 P26, 24.1 N1, 25.1 N1, 26.1 N1, 27.1 N1, 29.1 N1, 31.1 N1, 32.1 N30, 33.1 N1, 34.1 N30, 35.1 N3, 36.1 N30, 37.1 N1
-Firefly · On · 2-cost · 1.1 N1, 2.1 P2, 4.1 P8, 5.1 N1
-Hysilens · On · 2-cost · 1.1 N1, 3.1 P2, 4.1 P2, 5.1 N1, 6.1 P5
-Hysilens · Off · 2-cost · 2.1 P9, 3.1 N1, 4.1 P2, 6.1 N1, 7.1 N3, 7.2 P2, 8.1 N27, 9.1 N17, 10.1 P2, 11.1 N1, 12.1 N1, 13.1 N1, 14.1 N1, 16.1 P2, 17.1 P2, 18.1 N1, 19.1 N1, 20.1 P5
+Anaxa · On · 1-cost · 1.1 N1, 2.1 N2, 3.1 N1, 4.1 N1
+Black Swan · Off · 1-cost · 2.1 N1, 3.1 P3, 4.1 N4, 5.1 N1, 6.1 P5, 7.1 N6, 8.1 N6, 9.1 N1, 10.1 P3, 11.1 P7, 12.1 P8, 13.1 N4, 14.1 P3, 16.1 N1, 17.1 N1
+Boothill · On · 1-cost · 1.1 N1, 2.1 P9, 3.1 P9, 4.1 P9, 5.1 N1
+Cerydra · Off · 1-cost · 2.1 P10, 3.1 N1, 3.2 N1, 4.1 N1, 5.1 N1, 6.1 N1, 6.2 N1, 8.1 N1, 9.1 N1, 10.1 N11, 11.1 N1, 12.1 N1, 13.1 P3, 15.1 N1, 16.1 N1, 17.1 N1, 18.1 N1, 19.1 N1
+Evernight · On · 1-cost · 1.1 N12, 2.1 N13, 3.1 N13
+Evernight · Off · 1-cost · 1.1 P14, 2.1 N1, 2.2 N1, 3.1 P15, 4.1 P16, 4.2 P16, 5.1 N1, 7.1 P17, 8.1 P17, 9.1 P18, 10.1 P19, 10.2 P19, 11.1 N1, 12.1 P20, 13.1 N13, 14.1 N13
+Fugue · On · 1-cost · 1.1 N1, 2.1 N1, 3.1 N1, 5.1 P9, 6.1 P9, 7.1 N1, 8.1 N4, 9.1 P9, 10.1 P9, 11.1 P9, 12.1 P9, 13.1 P9, 14.1 P9, 15.1 P21
+Fugue · Off · 1-cost · 2.1 N1, 3.1 N1, 4.1 P9, 5.1 P9, 6.1 N4, 8.1 P10, 10.1 P9, 11.1 P9, 12.1 P9, 13.1 P9, 14.1 P9, 15.1 P9, 16.1 P21
+Guinaifen · On · 1-cost · 2.1 P3, 2.2 P3, 3.1 N1, 4.1 P3, 5.1 P22
+Guinaifen · Off · 1-cost · 2.1 P10, 4.1 P3, 4.2 P3, 5.1 N1, 6.1 P7, 7.1 N1, 8.1 P3, 9.1 P22
+Jing Yuan · On · 1-cost · 1.1 P23, 2.1 P24, 3.1 P25, 3.2 P25, 4.1 N1, 5.1 N1, 6.1 N1, 7.1 P26, 8.1 P27, 10.1 N1, 11.1 P28, 12.1 N13, 13.1 N13
+Jing Yuan · Off · 1-cost · 1.1 P23, 2.1 P24, 3.1 P25, 3.2 P25, 4.1 N1, 5.1 N1, 6.1 N1, 7.1 N1, 8.1 P28, 10.1 P10, 11.1 P3, 11.2 N1, 12.1 N1, 14.1 N1, 15.1 P3, 15.2 N1, 16.1 N13, 17.1 N13
+Lingsha · On · 1-cost · 2.1 N1, 3.1 P3, 4.1 P29, 5.1 P30, 6.1 P31, 7.1 P31, 8.1 N1, 8.2 P32, 9.1 N1, 10.1 N1
+Lingsha · Off · 1-cost · 2.1 P10, 3.1 P3, 4.1 N1, 6.1 P33, 7.1 N1, 9.1 N1, 10.1 P3, 11.1 P29, 12.1 P30, 13.1 P31, 14.1 P31, 15.1 N1, 15.2 P32, 16.1 N1, 17.1 N1
+March 7th (The Hunt) · Off · 1-cost · 2.1 N1, 3.1 N1, 4.1 P3, 5.1 N1, 6.1 P9, 7.1 N1, 8.1 N1, 9.1 N1, 11.1 P10, 12.1 N1, 13.1 P3, 14.1 N1, 15.1 N1
+Pearl · Off · 1-cost · 2.1 P10, 3.1 P34, 3.2 N1, 4.1 P35, 6.1 N1, 7.1 N36, 9.1 N36, 10.1 N36, 11.1 N36, 12.1 N36, 13.1 N36, 14.1 N36, 15.1 N1, 16.1 N36, 17.1 N36, 19.1 N1, 20.1 N36, 21.1 N1, 22.1 N36, 23.1 N36, 24.1 N1, 25.1 N1, 26.1 N36, 27.1 N36, 28.1 N36
+Sparxie · On · 1-cost · 1.1 N36, 2.1 N36, 3.1 P37
+Sparxie · Off · 1-cost · 1.1 N36, 2.1 N36, 3.1 N36, 4.1 P37, 5.1 N4, 6.1 N1, 8.1 P10, 9.1 N38, 11.1 N38, 12.1 N1, 13.1 N1, 16.1 N1, 17.1 N1, 18.1 N38, 19.1 N36, 23.1 N38, 24.1 N36, 24.2 N36, 25.1 N36, 26.1 N36, 27.1 N36
+Topaz & Numby · On · 1-cost · 2.1 N1, 3.1 N39, 4.1 N1, 5.1 N1, 6.1 P23, 7.1 P40, 8.1 P41, 9.1 N1, 10.1 N1, 11.1 P42, 12.1 P43
+Topaz & Numby · Off · 1-cost · 2.1 P10, 3.1 N1, 5.1 N1, 6.1 P3, 6.2 P3, 7.1 N1, 8.1 P23, 9.1 P40, 10.1 P41, 10.2 P41, 11.1 N1, 12.1 N1, 13.1 P43
+Welt · On · 1-cost · 1.1 P3, 1.2 P3, 2.1 N1, 3.1 P3, 4.1 N1, 5.1 N1, 6.1 N1, 7.1 N1, 8.1 N1, 9.1 N1, 10.1 N4, 11.1 N44
+Welt · Off · 1-cost · 2.1 P10, 3.1 P3, 3.2 P3, 4.1 P45, 5.1 N1, 7.1 P33, 8.1 P3, 9.1 N1, 10.1 N1, 11.1 N1, 12.1 N1, 13.1 N1, 14.1 N1, 15.1 N4, 16.1 N44, 17.1 P46, 18.1 N1
+Bailu · Off · 2-cost · 2.1 P10, 3.1 P47, 4.1 P47, 5.1 N1, 6.1 N1, 7.1 N1, 8.1 N1, 9.1 N1, 10.1 P47, 11.1 N1, 12.1 N1, 13.1 P46
+Evanescia · On · 2-cost · 1.1 N48, 2.1 P49, 3.1 P50, 4.1 P51, 5.1 N1, 6.1 P5, 7.1 N1, 8.1 P52, 9.1 P53, 10.1 P54, 10.2 P55, 11.1 P56, 12.1 P57, 13.1 N58, 14.1 N59, 15.1 N1, 16.1 N1, 17.1 N1, 18.1 N1, 20.1 N1, 22.1 N1
+Evanescia · Off · 2-cost · 2.1 P10, 4.1 P60, 6.1 P33, 7.1 P3, 7.2 P3, 8.1 N48, 9.1 P49, 10.1 P50, 11.1 P51, 12.1 P5, 13.1 N1, 14.1 P52, 15.1 P61, 16.1 P62, 16.2 P63, 17.1 P56, 18.1 P64, 19.1 N65, 20.1 N58, 21.1 P66, 21.2 P67, 22.1 P68, 23.1 P43, 24.1 N1, 25.1 N1, 26.1 N1, 27.1 N1, 29.1 N1, 31.1 N1, 32.1 N58, 33.1 N1, 34.1 N58, 35.1 N4, 36.1 N58, 37.1 N1
+Firefly · On · 2-cost · 1.1 N1, 2.1 P3, 4.1 P9, 5.1 N1
+Hysilens · On · 2-cost · 1.1 N1, 3.1 P3, 4.1 N69, 5.1 N1, 6.1 N6
+Hysilens · Off · 2-cost · 2.1 P10, 3.1 P70, 4.1 P3, 6.1 N1, 7.1 N4, 7.2 P3, 8.1 P71, 9.1 N38, 10.1 N72, 11.1 N1, 12.1 N1, 13.1 N1, 14.1 N1, 16.1 P3, 17.1 N69, 18.1 N1, 19.1 N1, 20.1 N6
 Mydei · On · 2-cost · 1.1 N1, 2.1 N1, 3.1 N1, 4.1 N1
-Mydei · Off · 2-cost · 2.1 N1, 3.1 P31, 4.1 P2, 4.2 P2, 5.1 N1, 6.1 N1, 7.1 P2, 7.2 P2, 7.3 N1, 8.1 N1, 9.1 N1, 10.1 P19, 11.1 P29, 12.1 N1, 13.1 N1, 14.1 N1, 15.1 N1, 16.1 N1, 17.1 N1
-Natasha · Off · 2-cost · 2.1 P9, 4.1 N1, 5.1 P2, 6.1 N1, 7.1 N1, 9.1 P18, 9.2 P18, 10.1 P29, 11.1 P29, 12.1 N1, 13.1 N1, 14.1 N1
-Robin · On · 2-cost · 1.1 N1, 2.1 N1, 3.1 P32, 4.1 P15, 5.1 P2, 6.1 N1, 8.1 N1, 9.1 N1, 10.1 P33, 11.1 N1, 12.1 N1
-Robin • Summeretto · On · 2-cost · 1.1 N1, 2.1 P34, 3.1 N1, 4.1 N1, 5.1 N3, 6.1 N1, 7.1 N1, 8.1 P35, 9.1 N1, 10.1 N1, 11.1 N1, 12.1 N11
-Robin • Summeretto · Off · 2-cost · 2.1 P9, 3.1 N1, 4.1 N1, 4.2 N1, 6.1 P20, 7.1 N1, 8.1 N1, 9.1 N1, 10.1 N1, 11.1 N1, 12.1 P34, 13.1 N1, 14.1 N1, 15.1 N3, 16.1 N1, 17.1 N1, 18.1 N1, 19.1 N1, 20.1 N1, 21.1 N1, 23.1 N1, 24.1 P13, 25.1 N1, 26.1 N1, 27.1 N1, 28.1 N1, 29.1 N1, 30.1 N1, 31.1 P26, 32.1 N1, 33.1 P36, 34.1 N11
-Sparkle · On · 2-cost · 1.1 N17, 2.1 N17, 3.1 N17, 4.1 N1, 5.1 P6, 6.1 N10, 7.1 P37
-Sunday · On · 2-cost · 1.1 N1, 2.1 N1, 3.1 N1, 5.1 N1, 6.1 N1
-Sunday · Off · 2-cost · 2.1 P9, 3.1 N1, 3.2 N1, 4.1 N1, 5.1 N1, 7.1 P20, 8.1 P33, 9.1 N1, 10.1 N1, 11.1 P35, 12.1 N1, 14.1 N1, 15.1 N1
-The Herta · On · 2-cost · 1.1 N1, 2.1 N1, 3.1 P6, 4.1 N1, 5.1 N1, 6.1 N1, 7.1 N1, 8.1 N1
-Yunli · On · 2-cost · 1.1 N27, 2.1 N1, 3.1 N1, 4.1 P38, 5.1 P38, 6.1 P38, 7.1 P2, 7.2 P2, 8.1 P2, 8.2 P2, 9.1 P2, 10.1 N1
-Yunli · Off · 2-cost · 1.1 N27, 2.1 N27, 3.1 P39, 3.2 P39, 4.1 P39, 5.1 N1, 6.1 N1, 7.1 N1, 9.1 N1, 10.2 P2, 10.3 P2, 11.1 P2, 12.1 P39, 13.1 N1
-Castorice · On · 3-cost · 1.1 N1, 2.1 P2, 2.2 P2, 3.1 N1, 4.1 N1, 5.1 N1, 6.1 N40, 7.1 N1, 8.1 N1, 9.1 N1, 10.1 P6, 11.1 N1, 12.1 N1, 13.1 N1, 14.1 N1, 15.1 N11
-Castorice · Off · 3-cost · 1.1 P12, 2.1 N1, 3.1 N1, 4.1 N1, 5.1 N1, 6.1 N1, 7.1 N1, 8.1 N1, 10.1 P9, 11.1 N1, 12.1 P2, 12.2 P2, 13.1 N1, 14.1 N1, 15.1 N1, 16.1 N1, 17.1 N41, 17.2 N41, 18.1 P29, 19.1 N11
-Cipher · Off · 3-cost · 2.1 P9, 3.1 N1, 3.2 N1, 4.1 N1, 4.2 P2, 6.1 N1, 7.1 N1, 8.1 P2, 9.1 N40, 10.1 P2, 12.1 P26, 13.1 N1, 14.1 N1, 16.1 P4, 17.1 N1, 18.1 N1, 19.1 N1, 20.1 N1, 21.1 N1, 22.1 N1, 23.1 N1
-Feixiao · On · 3-cost · 1.1 N1, 2.1 N25, 3.1 N1, 4.1 N25, 5.1 N1, 6.1 N1, 7.1 P2, 8.1 P8, 9.1 N1, 10.1 N1, 11.1 N1, 12.1 N1, 13.1 N1, 14.1 N1, 15.1 P4, 16.1 N1, 17.1 N1, 18.1 N1, 19.1 P2, 20.1 N1, 21.1 P2, 22.1 N1
-Fu Xuan · Off · 3-cost · 2.1 P42, 3.1 N10, 4.1 N1, 5.1 N1, 6.1 P29, 6.2 N1, 7.1 N1, 9.1 P43, 10.1 P2, 10.2 P44
-Jiaoqiu · On · 3-cost · 1.1 P6, 2.1 N1, 2.2 N1, 3.1 N1, 3.2 N1, 4.1 N1, 5.1 P2, 6.1 N1, 7.1 P5, 8.1 N1
-Jingliu · On · 3-cost · 1.1 P2, 1.2 P2, 2.1 N1, 3.1 N1, 3.2 N1, 4.1 N1, 5.1 N1, 6.1 P19, 7.1 N1, 8.1 N1, 9.1 N1, 10.1 N1, 11.1 N1, 12.1 N1, 13.1 N1, 14.1 N1, 14.2 N1, 15.1 P29
-Jingliu · Off · 3-cost · 2.1 P9, 3.1 P2, 3.2 P2, 4.1 N1, 5.1 N1, 6.1 P2, 7.1 N1, 8.1 P19, 9.1 N1, 10.1 N1, 11.1 N1, 12.1 N1, 13.1 N1, 14.1 N1, 15.1 N3, 16.1 N1, 17.1 N1, 17.2 N1, 18.1 N1
-Luocha · On · 3-cost · 1.1 N1, 2.1 N1, 3.1 N1, 4.1 N17, 5.1 N1, 6.1 P29, 7.1 P28, 8.1 N1, 8.2 P2, 9.1 N1
-Luocha · Off · 3-cost · 2.1 P9, 3.1 P18, 3.2 N1, 4.1 N1, 5.1 P29, 6.1 P28, 7.1 P29, 8.1 P29
-Rappa · Off · 3-cost · 2.1 P9, 4.1 P2, 4.2 P2, 5.1 N17, 6.1 P8, 7.1 N1, 8.1 N1, 9.1 N1, 9.2 N1, 10.1 N1, 11.1 N40, 12.1 P8, 13.1 P8, 14.1 N1, 15.1 N1, 16.1 N1, 17.1 P8, 18.1 P8
-Silver Wolf LV.999 · On · 3-cost · 1.1 N1, 2.1 N1, 3.1 N1, 4.1 N1, 5.1 N1, 6.1 N1, 7.1 N1, 8.1 N23, 9.1 N23
-The Dahlia · On · 3-cost · 1.1 N1, 2.1 N1, 3.1 P8, 4.1 P16, 4.2 P4, 5.1 P8, 6.1 N1, 7.1 P16
-The Dahlia · Off · 3-cost · 3.1 P2, 4.1 N1, 5.1 P8, 7.1 N1, 8.1 N1, 9.1 P2, 10.1 N3, 12.1 N1, 13.1 P16, 14.1 N1, 15.1 N1, 16.1 P8, 17.1 P4, 18.1 P8, 19.1 N1, 20.1 P16
-Trailblazer (Elation) · On · 3-cost · 1.1 N1, 1.2 N30, 2.1 N30, 3.1 N30, 4.1 N30, 4.2 N1, 5.1 N1, 7.1 N1, 8.1 N1, 9.1 N30
-Trailblazer (Elation) · Off · 3-cost · 2.1 N1, 3.1 P2, 3.2 N30, 5.1 P20, 6.1 N30, 7.1 N1, 7.2 N1, 8.1 N30, 8.2 N30, 9.1 N30, 10.1 N30, 11.1 N1, 11.2 N30, 12.1 N30, 13.1 N30, 14.1 N30, 14.2 N1, 15.1 N30, 16.1 N30, 17.1 N1, 19.1 N1, 20.1 N1, 21.1 N30, 22.1 N30, 23.1 N30, 24.1 N30, 25.1 N30
-Yao Guang · Off · 3-cost · 2.1 P9, 4.1 N1, 6.1 N23, 7.1 P24, 9.1 N1, 10.1 N23, 11.1 N23, 12.1 P45, 13.1 N23, 14.1 N23, 14.2 N1, 15.1 N23, 16.1 N23, 17.1 N23, 18.1 N1, 19.1 N23, 20.1 N23, 21.1 N23, 22.1 N17, 23.1 N23, 24.1 P46, 25.1 P47, 26.1 N23, 27.1 N23, 28.1 N1, 28.2 N1
-Acheron · On · 4-cost · 1.1 N48, 2.1 N1, 3.1 N1
-Aventurine · On · 4-cost · 1.1 N1, 2.1 N1, 3.1 N1, 3.2 P2, 4.1 P49, 5.1 P50, 6.1 P51, 7.1 P16, 8.1 P2, 9.1 N1, 10.1 N1
-Aventurine · Off · 4-cost · 2.1 P9, 3.1 P50, 4.1 P51, 5.1 P50, 6.1 N1, 8.1 N1, 9.1 N1, 10.1 N1, 11.1 N1, 12.1 P4, 13.1 P2, 13.2 N1, 14.1 N1, 15.1 N1, 16.1 N1, 18.1 N1, 19.1 N1, 20.1 N1, 21.1 N1, 21.2 P2, 22.1 P49, 23.1 P16, 24.1 P2, 25.1 N1, 26.1 N1
-Aventurine • Waveflair · On · 4-cost · 1.1 N1, 2.1 N1, 3.1 N23, 3.2 N23, 4.1 N23, 4.2 N1, 5.1 P52, 6.1 N23, 7.1 N23, 9.1 N23, 10.1 N23
-Blade · On · 4-cost · 1.1 N1, 2.1 N1, 3.1 P16, 4.1 N1, 5.1 N1, 5.2 N1, 6.1 P6, 7.1 N1, 8.1 P4, 9.1 P53, 10.1 N40, 11.1 N40, 12.1 N1, 13.1 N1, 14.1 N1
-Blade · Off · 4-cost · 1.1 P31, 2.1 N1, 3.1 P4, 4.1 P53, 5.1 P16, 6.1 P31, 7.1 N1, 8.1 N1, 8.2 N1, 9.1 N1, 11.1 P9, 12.1 P31, 12.2 P2, 13.1 P2, 14.1 N1, 16.1 N40, 17.1 N40, 18.1 N1, 19.1 N1
-Cyrene · On · 4-cost · 1.1 N1, 2.1 P54, 3.1 N1, 4.1 N1, 5.1 N1, 5.2 P2, 5.3 P2, 6.1 N11, 7.1 N11, 8.1 N11, 9.1 N11, 10.1 N11
-Hanya · Off · 4-cost · 2.1 P9, 3.1 P2, 3.2 N1, 4.1 N17, 4.2 N40, 6.1 P20, 7.1 N1, 7.2 N1, 8.1 P15, 9.1 P28, 10.1 N1
-Himeko • Nova · On · 4-cost · 1.1 P12, 1.2 N1, 2.1 N1, 4.1 N1, 5.1 P8, 6.1 N1, 7.1 P33, 7.2 N1, 8.1 P35, 8.2 P35, 9.1 N1, 10.1 N1, 11.1 N1
-Huohuo · Off · 4-cost · 2.1 P9, 3.1 N1, 4.1 P6, 5.1 N10, 6.1 P54, 7.1 N10, 8.1 N1, 10.1 P20, 11.1 P43, 12.1 P33, 13.1 N1, 14.1 N1, 15.1 N1, 16.1 P29, 17.1 P29, 18.1 P18, 19.1 N1, 20.1 N1
-Hyacine · On · 4-cost · 1.1 N1, 2.1 N1, 3.1 P29, 3.2 P29, 4.1 P55, 5.1 N11, 6.1 N11
-Hyacine · Off · 4-cost · 1.1 N1, 2.1 N1, 3.1 P29, 3.2 P29, 4.1 P56, 5.1 N1, 6.1 N41, 6.2 N41, 7.1 N1, 8.1 P29, 9.1 N1, 10.1 P29, 11.1 N1, 13.1 P9, 14.1 P12, 15.1 P29, 15.2 P29, 16.1 N1, 18.1 N1, 19.1 N1, 20.1 P29, 20.2 P29, 21.1 N1, 22.1 N1, 23.1 N1, 24.1 N1, 25.1 N11, 26.1 N11
-Mortenax Blade · On · 4-cost · 1.1 N40
-Mortenax Blade · Off · 4-cost · 2.1 P9, 3.1 P2, 3.2 P2, 6.1 N3, 8.1 N1, 9.1 N1, 9.2 N1, 11.1 P20, 12.1 P2, 13.1 N1, 13.2 N1, 14.1 N1, 16.1 P28, 17.1 N40
-Serval · On · 4-cost · 1.1 P2, 2.1 P2, 3.1 N17, 4.1 P2, 5.1 P2, 6.1 N1, 7.1 N1, 8.1 N1, 9.1 P2
-Tribbie · On · 4-cost · 1.1 N1, 2.1 N1, 3.1 N10, 4.1 P4, 5.1 N1, 6.1 N1, 6.2 N1, 7.1 N1, 8.1 N1, 9.1 N1, 10.1 N1, 11.1 N57
-Tribbie · Off · 4-cost · 2.1 N1, 3.1 N10, 5.1 P20, 6.1 N1, 7.1 P43, 8.1 P33, 9.2 P2, 10.1 P49, 11.1 P2, 12.1 P4, 13.1 N1, 14.1 N1, 14.2 N1, 15.1 N1, 16.1 P16, 17.1 N1, 18.1 N1, 19.1 N1, 20.1 N1, 21.1 N57
-Aglaea · On · 5-cost · 1.1 N1, 2.1 N1, 3.1 N1, 4.1 N1, 5.1 N1, 6.1 N1, 6.2 N1, 7.1 N1, 8.1 P6, 9.1 N1
-Ashveil · Off · 5-cost · 2.1 P9, 3.1 N1, 3.2 P2, 4.1 P2, 5.1 N3, 6.1 N1, 9.1 P20, 10.1 N1, 11.1 P2, 12.1 P16, 13.1 P2, 14.1 P16, 15.1 N1, 16.1 N57, 16.2 N57, 17.1 P4, 17.2 P4, 18.1 P6, 19.1 N1, 20.1 N1, 21.1 P16, 21.2 P16, 22.1 P16
-Clara · On · 5-cost · 1.1 N1, 2.1 P2, 2.2 P2, 3.1 P38, 4.1 P12, 5.1 N1
-Clara · Off · 5-cost · 2.1 P9, 3.1 N1, 4.1 P39, 4.2 P39, 5.1 P39, 7.1 N1, 8.1 P39, 9.1 P39, 9.2 P39, 10.1 P39, 11.1 P12, 12.1 N1
-Dan Heng • Imbibitor Lunae · On · 5-cost · 1.1 P39, 1.2 P39, 2.1 P51, 3.1 N17, 4.1 P51, 5.1 P39, 6.1 P39, 7.1 N17, 7.2 N17, 8.1 N17, 9.1 N17, 10.1 P58, 11.1 N1, 12.1 N17, 13.1 P2
-Jade · Off · 5-cost · 2.1 P9, 3.1 P2, 3.2 P2, 6.1 N1, 6.2 N1, 7.1 P2, 7.2 N1, 8.1 N1, 10.1 N1, 11.1 N1, 12.1 P2, 13.1 N1, 14.1 N1, 15.1 N1, 16.1 P4, 17.1 P59
-Kafka · On · 5-cost · 1.1 N1, 2.1 P60, 3.1 P2, 4.1 N1, 5.1 P2, 6.1 N1, 7.1 P61, 7.2 P4, 8.1 N1
-King Pom-Pom · Off · 5-cost · 2.1 P9, 3.1 P2, 3.2 P62, 5.1 P20, 6.1 P2, 6.2 N1, 8.1 P63, 8.2 P63, 9.1 N1
+Mydei · Off · 2-cost · 2.1 P10, 3.1 P73, 4.1 P3, 4.2 P3, 5.1 N1, 6.1 N1, 7.1 P3, 7.2 P3, 7.3 N1, 8.1 N1, 9.1 N1, 10.1 P74, 11.1 P47, 12.1 N1, 13.1 N1, 14.1 P75, 15.1 N76, 16.1 N1, 17.1 N1
+Natasha · Off · 2-cost · 2.1 P10, 4.1 N1, 5.1 N69, 6.1 N1, 7.1 P77, 9.1 P32, 9.2 P32, 10.1 P47, 11.1 P47, 12.1 N1, 13.1 N1, 14.1 N1
+Robin · On · 2-cost · 1.1 P78, 2.1 P78, 3.1 P79, 4.1 P22, 5.1 P3, 6.1 N1, 8.1 N1, 9.1 N1, 10.1 P80, 11.1 N1, 12.1 P78
+Robin • Summeretto · On · 2-cost · 1.1 N81, 2.1 N82, 3.1 N83, 4.1 N1, 5.1 N4, 6.1 N1, 7.1 N1, 8.1 P84, 9.1 N82, 10.1 N82, 11.1 N1, 12.1 N13
+Robin • Summeretto · Off · 2-cost · 2.1 P10, 3.1 P85, 4.1 N1, 4.2 N82, 6.1 P86, 7.1 N1, 8.1 N1, 9.1 N82, 10.1 N1, 11.1 N87, 12.1 N82, 13.1 N83, 14.1 N1, 15.1 N4, 16.1 N1, 17.1 N1, 18.1 N82, 19.1 N82, 20.1 N82, 21.1 N1, 23.1 N1, 24.1 N88, 25.1 N1, 26.1 N82, 27.1 N1, 28.1 N1, 29.1 N82, 30.1 N82, 31.1 P43, 32.1 N1, 33.1 N89, 34.1 N13
+Sparkle · On · 2-cost · 1.1 N38, 2.1 N38, 3.1 N38, 4.1 N1, 5.1 P7, 6.1 P90, 7.1 P91
+Sunday · On · 2-cost · 1.1 P80, 2.1 P84, 3.1 N1, 5.1 N1, 6.1 N1
+Sunday · Off · 2-cost · 2.1 P10, 3.1 N1, 3.2 N1, 4.1 N1, 5.1 N1, 7.1 P86, 8.1 P80, 9.1 N1, 10.1 N1, 11.1 P84, 12.1 N1, 14.1 N1, 15.1 N1
+The Herta · On · 2-cost · 1.1 N1, 2.1 N1, 3.1 P7, 4.1 N1, 5.1 N1, 6.1 N1, 7.1 N1, 8.1 N1
+Yunli · On · 2-cost · 1.1 P92, 2.1 N1, 3.1 N1, 4.1 P93, 5.1 P93, 6.1 P93, 7.1 P3, 7.2 P3, 8.1 P3, 8.2 P3, 9.1 P3, 10.1 N1
+Yunli · Off · 2-cost · 1.1 P92, 2.1 P94, 3.1 P95, 3.2 P95, 4.1 P95, 5.1 N1, 6.1 N1, 7.1 N1, 9.1 N1, 10.2 P3, 10.3 P3, 11.1 P3, 13.1 N1
+Castorice · On · 3-cost · 1.1 N1, 2.1 P3, 2.2 P3, 3.1 N1, 4.1 N1, 5.1 N1, 6.1 N96, 7.1 N1, 8.1 N1, 9.1 N1, 10.1 P97, 11.1 N1, 12.1 N1, 13.1 N1, 14.1 N1, 15.1 N13
+Castorice · Off · 3-cost · 1.1 P98, 2.1 N1, 3.1 N1, 4.1 N1, 5.1 N1, 6.1 P99, 7.1 P99, 8.1 N1, 10.1 P10, 11.1 N1, 12.1 P3, 12.2 P3, 13.1 N1, 14.1 N1, 15.1 N1, 16.1 N1, 17.1 N100, 17.2 N101, 18.1 P47, 19.1 N13
+Cipher · Off · 3-cost · 2.1 P10, 3.1 P102, 3.2 P102, 4.1 N1, 4.2 P3, 6.1 N1, 7.1 P103, 8.1 P3, 9.1 P104, 10.1 P105, 11.1 P106, 13.1 P107, 14.1 P108, 15.1 P109, 16.1 P110, 17.1 P111, 18.1 P112, 19.1 P113, 20.1 P114, 21.1 N1, 22.1 N1, 23.1 N1
+Feixiao · On · 3-cost · 1.1 N1, 2.1 N39, 3.1 N1, 4.1 N39, 5.1 N1, 6.1 N1, 7.1 P3, 8.1 P9, 9.1 N1, 10.1 N1, 11.1 N1, 12.1 N1, 13.1 N1, 14.1 N1, 15.1 P5, 16.1 N1, 17.1 P115, 18.1 N1, 19.1 P3, 20.1 N1, 21.1 P3, 22.1 N1
+Fu Xuan · Off · 3-cost · 2.1 P116, 3.1 P117, 4.1 N1, 5.1 N1, 6.1 P47, 6.2 N1, 7.1 N1, 9.1 P118, 10.1 P3, 10.2 P119
+Jiaoqiu · On · 3-cost · 1.1 P120, 2.1 P120, 2.2 P120, 3.1 P120, 3.2 P120, 4.1 P120, 5.1 P3, 6.1 N1, 7.1 N6, 8.1 N1
+Jingliu · On · 3-cost · 1.1 P3, 1.2 P3, 2.1 N1, 3.1 N1, 3.2 N1, 4.1 N1, 5.1 N1, 6.1 P74, 7.1 N1, 8.1 P121, 9.1 P7, 10.1 N1, 11.1 N1, 12.1 N1, 13.1 N1, 14.1 N1, 14.2 P46, 15.1 P47
+Jingliu · Off · 3-cost · 2.1 P10, 3.1 P3, 3.2 P3, 4.1 N1, 5.1 N1, 6.1 N122, 7.1 N1, 8.1 P74, 9.1 N1, 10.1 P73, 11.1 P7, 12.1 N1, 13.1 N1, 14.1 N1, 15.1 N4, 16.1 N1, 17.1 N1, 17.2 P46, 18.1 N1
+Luocha · On · 3-cost · 1.1 N1, 2.1 N1, 3.1 N1, 4.1 N38, 5.1 N1, 6.1 P47, 7.1 P46, 8.1 N1, 8.2 P3, 9.1 N1
+Luocha · Off · 3-cost · 2.1 P10, 3.1 P32, 3.2 N1, 4.1 N1, 5.1 P47, 6.1 P46, 7.1 P47, 8.1 P47
+Rappa · Off · 3-cost · 2.1 P10, 4.1 P3, 4.2 P3, 5.1 N38, 6.1 P9, 7.1 N1, 8.1 N1, 9.1 N1, 9.2 N1, 10.1 N1, 11.1 N123, 12.1 P9, 13.1 P9, 14.1 N1, 15.1 N1, 16.1 N1, 17.1 P9, 18.1 P9
+Silver Wolf LV.999 · On · 3-cost · 1.1 N1, 2.1 N1, 3.1 N1, 4.1 N1, 5.1 N1, 6.1 N1, 7.1 N1, 8.1 N36, 9.1 N36
+The Dahlia · On · 3-cost · 1.1 N1, 2.1 N1, 3.1 P9, 4.1 P124, 4.2 P5, 5.1 P9, 6.1 P115, 7.1 N125
+The Dahlia · Off · 3-cost · 3.1 P3, 4.1 N1, 5.1 P9, 7.1 P126, 8.1 N1, 9.1 P3, 10.1 N4, 12.1 P10, 13.1 N125, 14.1 N1, 15.1 N1, 16.1 P9, 17.1 P5, 18.1 P9, 19.1 P115, 20.1 N125
+Trailblazer (Elation) · On · 3-cost · 1.1 P127, 1.2 P128, 2.1 P129, 3.1 P130, 4.1 P131, 4.2 P132, 5.1 N1, 7.1 N1, 8.1 N1, 9.1 N59
+Trailblazer (Elation) · Off · 3-cost · 2.1 P10, 3.1 P3, 3.2 P133, 5.1 P33, 6.1 P134, 7.1 N135, 7.2 N136, 8.1 P137, 8.2 P138, 9.1 N139, 10.1 N140, 11.1 P141, 11.2 P128, 12.1 P129, 13.1 P130, 14.1 P131, 14.2 P132, 15.1 P142, 16.1 P143, 17.1 N1, 19.1 N1, 20.1 N1, 21.1 P68, 22.1 N58, 23.1 N58, 24.1 N58, 25.1 N58
+Yao Guang · Off · 3-cost · 2.1 P10, 4.1 N1, 6.1 N36, 7.1 P37, 9.1 P77, 10.1 N36, 11.1 N36, 12.1 P144, 13.1 N36, 14.1 N36, 14.2 N1, 15.1 N36, 16.1 N36, 17.1 N36, 18.1 N1, 19.1 N36, 20.1 N36, 21.1 N36, 22.1 N38, 23.1 N36, 24.1 P145, 25.1 P146, 26.1 N36, 27.1 N36, 28.1 N1, 28.2 N1
+Acheron · On · 4-cost · 1.1 N69, 2.1 N1, 3.1 N1
+Aventurine · On · 4-cost · 1.1 N1, 2.1 N1, 3.1 N1, 3.2 P3, 4.1 P147, 5.1 P148, 6.1 N149, 7.1 P150, 8.1 N151, 9.1 N1, 10.1 N1
+Aventurine · Off · 4-cost · 2.1 P10, 3.1 P148, 4.1 N149, 5.1 P148, 6.1 N1, 8.1 N1, 9.1 N125, 10.1 N1, 11.1 N1, 12.1 P5, 13.1 P3, 13.2 N1, 14.1 N1, 15.1 N1, 16.1 N1, 18.1 P103, 19.1 P86, 20.1 N1, 21.1 N1, 21.2 P3, 22.1 P147, 23.1 N125, 24.1 N151, 25.1 N1, 26.1 N1
+Aventurine • Waveflair · On · 4-cost · 1.1 N1, 2.1 N1, 3.1 N36, 3.2 N36, 4.1 N36, 4.2 N1, 5.1 P152, 6.1 N36, 7.1 N36, 9.1 N36, 10.1 N36
+Blade · On · 4-cost · 1.1 N1, 2.1 N1, 3.1 N125, 4.1 N1, 5.1 N1, 5.2 N1, 6.1 P7, 7.1 N1, 8.1 P5, 9.1 P153, 10.1 P154, 11.1 P155, 12.1 P156, 13.1 P157, 14.1 N1
+Blade · Off · 4-cost · 1.1 P73, 2.1 N1, 3.1 P5, 4.1 P153, 5.1 N125, 6.1 P73, 7.1 N1, 8.1 N1, 8.2 N1, 9.1 N1, 11.1 P10, 12.1 P73, 12.2 P3, 13.1 P3, 14.1 N1, 16.1 N158, 17.1 N158, 18.1 N158, 19.1 N158
+Cyrene · On · 4-cost · 1.1 N1, 2.1 P159, 3.1 N1, 4.1 N1, 5.1 N1, 5.2 P3, 5.3 P3, 6.1 N13, 7.1 N13, 8.1 N13, 9.1 N13, 10.1 N13
+Hanya · Off · 4-cost · 2.1 P10, 3.1 P3, 3.2 N1, 4.1 N38, 4.2 N160, 6.1 P33, 7.1 N1, 7.2 N1, 8.1 P22, 9.1 P46, 10.1 N1
+Himeko • Nova · On · 4-cost · 1.1 P161, 1.2 N1, 2.1 N1, 4.1 N1, 5.1 P9, 6.1 N1, 7.1 P80, 7.2 N1, 8.1 P84, 8.2 P84, 9.1 N1, 10.1 N1, 11.1 N1
+Huohuo · Off · 4-cost · 2.1 P10, 3.1 N1, 4.1 P7, 5.1 N11, 6.1 P162, 7.1 N11, 8.1 N1, 10.1 P86, 11.1 P118, 12.1 P80, 13.1 N1, 14.1 N1, 15.1 N1, 16.1 P47, 17.1 P47, 18.1 P163, 19.1 N1, 20.1 N1
+Hyacine · On · 4-cost · 1.1 N1, 2.1 N1, 3.1 P47, 3.2 P47, 4.1 P164, 5.1 N13, 6.1 N13
+Hyacine · Off · 4-cost · 1.1 N1, 2.1 N1, 3.1 P47, 3.2 P47, 4.1 P165, 5.1 N1, 6.1 P166, 6.2 P166, 7.1 P167, 8.1 P47, 9.1 P168, 10.1 P47, 11.1 N1, 13.1 P10, 14.1 P169, 15.1 P47, 15.2 P47, 16.1 N1, 18.1 N1, 19.1 P169, 20.1 P47, 20.2 P47, 21.1 N1, 22.1 N170, 23.1 N1, 24.1 N1, 25.1 N13, 26.1 N13
+Mortenax Blade · On · 4-cost · 1.1 N171
+Mortenax Blade · Off · 4-cost · 2.1 P10, 3.1 P3, 3.2 P3, 6.1 P172, 8.1 N1, 9.1 N1, 9.2 N1, 11.1 P33, 12.1 P3, 13.1 N1, 13.2 N1, 14.1 N1, 16.1 P46, 17.1 N171
+Serval · On · 4-cost · 1.1 P3, 2.1 N173, 3.1 N38, 4.1 P3, 5.1 N174, 6.1 N1, 7.1 N1, 8.1 N1, 9.1 P3
+Tribbie · On · 4-cost · 1.1 N1, 2.1 N1, 3.1 P175, 4.1 P176, 5.1 P177, 6.1 P178, 6.2 P178, 7.1 N179, 8.1 P180, 9.1 P181, 10.1 P182, 11.1 P183
+Tribbie · Off · 4-cost · 2.1 N1, 3.1 P175, 5.1 P86, 6.1 P184, 7.1 P118, 8.1 P80, 9.1 P185, 9.2 P3, 10.1 P147, 11.1 P186, 12.1 P187, 13.1 P177, 14.1 P178, 14.2 P178, 15.1 N179, 16.1 N125, 17.1 N1, 18.1 P180, 19.1 P181, 20.1 P182, 21.1 P183
+Aglaea · On · 5-cost · 1.1 N1, 2.1 N1, 3.1 N1, 4.1 N1, 5.1 N1, 6.1 N1, 6.2 N1, 7.1 N1, 8.1 P7, 9.1 N1
+Ashveil · Off · 5-cost · 2.1 P10, 3.1 P188, 3.2 P3, 4.1 P189, 5.1 N4, 6.1 P190, 7.1 P191, 9.1 P33, 10.1 P103, 11.1 P3, 12.1 P192, 13.1 N193, 14.1 N125, 15.1 P194, 16.1 P195, 16.2 P196, 17.1 P197, 17.2 P197, 18.1 P7, 19.1 N1, 20.1 N1, 21.1 N125, 21.2 N125, 22.1 N125
+Clara · On · 5-cost · 1.1 N1, 2.1 P3, 2.2 N44, 3.1 N1, 4.1 P161, 5.1 N1
+Clara · Off · 5-cost · 2.1 P10, 3.1 N1, 4.1 P3, 4.2 N44, 5.1 N1, 7.1 N1, 8.1 N1, 9.1 P198, 9.2 P198, 10.1 N1, 11.1 P23, 12.1 N1
+Dan Heng • Imbibitor Lunae · On · 5-cost · 1.1 N1, 1.2 N1, 2.1 N199, 3.1 N38, 4.1 N199, 5.1 P200, 6.1 P200, 7.1 N38, 7.2 N38, 8.1 N38, 9.1 N38, 10.1 P201, 11.1 N1, 12.1 N38, 13.1 P3
+Dan Heng • Permansor Terrae · Off · 5-cost · 2.1 P10, 3.1 N1, 4.1 N202, 4.2 P148, 5.1 N149, 6.1 N203, 7.1 N204, 8.1 P205, 9.1 N206, 9.2 N207, 10.1 N149, 11.1 P208, 11.2 N209
+Jade · Off · 5-cost · 2.1 P10, 6.1 N1, 6.2 N1, 7.1 N210, 7.2 N210, 8.1 N1, 10.1 P126, 11.1 P77, 12.1 P3, 13.1 N1, 14.1 N1, 15.1 N1, 16.1 P5, 17.1 P211
+Kafka · On · 5-cost · 1.1 N1, 2.1 P212, 3.1 P3, 4.1 N1, 5.1 P3, 6.1 N1, 7.1 P124, 7.2 P5, 8.1 P213
+King Pom-Pom · Off · 5-cost · 2.1 P10, 3.1 P3, 3.2 P214, 5.1 P33, 6.1 P3, 6.2 N1, 8.1 P215, 8.2 P215, 9.1 N1
 Phainon · On · 5-cost · 1.1 N1, 2.1 N1, 3.1 N1
-Phainon · Off · 5-cost · 1.1 N1, 2.1 N1, 4.1 P9, 5.1 N1, 5.2 N1, 6.1 P2, 7.1 P2
-Xueyi · On · 5-cost · 1.1 P2, 2.1 N1, 3.1 N1, 4.1 N1, 5.1 N1, 6.1 P8, 7.1 P8, 8.1 P8, 9.1 N1, 10.1 N1, 11.1 P4, 12.1 P2, 13.1 N1, 14.1 N1, 15.1 P8, 16.1 P8, 17.1 N1, 18.1 P8, 19.1 N1
-Aeon ★ Aha · On · 4-cost · 1.1 N23, 2.1 N23, 3.1 N23, 4.1 N23, 4.2 N23, 5.1 N23
-Aeon ★ Aha · On · 5-cost · 1.1 N23, 2.1 N23, 3.1 N23, 4.1 N23, 4.2 N23, 5.1 N23
-Aeon ★ Aha · On · 7-cost · 1.1 N23, 2.1 N23, 3.1 N23, 4.1 N23, 4.2 N23, 5.1 N23
+Phainon · Off · 5-cost · 1.1 N1, 2.1 N1, 4.1 P10, 5.1 N1, 5.2 N1, 6.1 P3, 7.1 P3
+Xueyi · On · 5-cost · 1.1 P3, 2.1 N1, 3.1 N1, 4.1 N1, 5.1 N1, 6.1 P9, 7.1 P9, 8.1 P9, 9.1 N1, 10.1 P9, 11.1 P5, 12.1 P3, 13.1 N1, 14.1 N1, 15.1 P9, 16.1 P9, 17.1 N1, 18.1 P9, 19.1 N1
+Aeon ★ Aha · On · 4-cost · 1.1 N36, 2.1 N36, 3.1 N36, 4.1 N36, 4.2 N36, 5.1 N36
+Aeon ★ Aha · On · 5-cost · 1.1 N36, 2.1 N36, 3.1 N36, 4.1 N36, 4.2 N36, 5.1 N36
+Aeon ★ Aha · On · 7-cost · 1.1 N36, 2.1 N36, 3.1 N36, 4.1 N36, 4.2 N36, 5.1 N36
 
 Reasons
 1. No demonstrated implementation of this clause. Strength alone is insufficient evidence.
-2. Damage is compiled, but the condition, timing or target has no complete behavioral check.
-3. Enemy DEF reduction is not simulated.
-4. Only the selected follow-up runs, with an estimated trigger unless explicitly specified.
-5. ASSUMED kit approximation · fights as: DoT
-6. ASSUMED kit approximation · fights as: stacks build up
-7. ASSUMED kit approximation · fights as: DoT; fights as: stacks build up
-8. ASSUMED kit approximation · fights as: breaks Toughness faster
-9. The turn interval uses this speed with the ASSUMED base SPD.
-10. Height is not tracked.
-11. The conditional Summon Bond row has no verified execution path.
-12. A named helper uses an ASSUMED damage share and speed.
-13. The owner carries memosprite damage. Timing, resources and a separate helper can distort the total.
-14. ASSUMED kit approximation · enemy vulnerability; fights as: stacks build up; fights as: breaks Toughness faster
-15. ASSUMED kit approximation · squad ATK
-16. ASSUMED kit approximation · Follow-Up ATK; fights as: Follow-Up ATK
-17. Fights have no Skill Point balance.
-18. ASSUMED kit approximation · fights as: heals the squad; dispels debuffs
-19. ASSUMED kit approximation · fights as: action advance for an ally
-20. The listed gain applies per turn, without checking the actual move type.
-21. Granted on the owner's turn move with a cap. Other grant conditions remain separate.
-22. Only the weakest enemy receives the extra hit.
-23. Participation alone does not establish this Elation effect.
-24. The listed Punchline gain runs after the turn move, even when the attack type is unspecified.
-25. belongs to the Ultimate's hits or state; how often it applies is not stated
-26. ASSUMED kit approximation · enemy vulnerability
-27. a share of another hit's DMG, in a form the reader does not place
-28. ASSUMED kit approximation · squad DMG
-29. ASSUMED kit approximation · fights as: heals the squad
-30. No Elation handler for this character and effect.
-31. ASSUMED kit approximation · fights as: spends own HP for DMG
-32. ASSUMED kit approximation · fights as: an ally acts sooner
-33. ASSUMED kit approximation · fights as: Energy for allies
-34. ASSUMED kit approximation · fights as: shields the squad; fights as: heals the squad
-35. ASSUMED kit approximation · squad CRIT DMG
-36. ASSUMED kit approximation · action advance
-37. The first Ultimate gives Punchline once. The field condition is not checked.
-38. ASSUMED kit approximation · fights as: Counter
-39. The Counter uses listed damage but loses the attack count, attacker and hit sequence.
-40. wording the reader does not recognise
-41. a memosprite passive
-42. ASSUMED kit approximation · squad DMG reduction
-43. ASSUMED kit approximation · fights as: Energy for the squad
-44. ASSUMED kit approximation · fights as: heals the squad; fights as: Ultimate hits all enemies
-45. The fixed Punchline turn runs on Ultimate. Casting time depends on ASSUMED Energy gains.
-46. Aha Instant uses the listed multiplier, but divides an estimated area total among living enemies.
-47. The Instant uses the listed hit multiplier but selects the weakest enemy.
-48. based on the enemy's HP
-49. ASSUMED kit approximation · more DMG on debuffed enemies
-50. ASSUMED kit approximation · fights as: shields the squad
-51. ASSUMED kit approximation · shields
-52. Only qualifying ally attack notifications grant the resource.
-53. ASSUMED kit approximation · fights as: Follow-Up ATK; fights as: spends own HP for DMG
-54. ASSUMED kit approximation · extra True DMG as a share of the hit
-55. ASSUMED kit approximation · squad SPD Amplification
-56. ASSUMED kit approximation · squad SPD Amplification; squad Max HP
-57. only the strongest Follow-Up ATK on the page is played
-58. ASSUMED kit approximation · fights as: an ally gets an extra turn
-59. ASSUMED kit approximation · Follow-Up ATK; fights as: Follow-Up ATK; fights as: stacks build up
-60. ASSUMED kit approximation · protects the squad / disables enemies
-61. ASSUMED kit approximation · Follow-Up ATK; fights as: hits all enemies; fights as: DoT; fights as: Follow-Up ATK
-62. ASSUMED kit approximation · enemy vulnerability; fights as: hits all enemies
-63. ASSUMED kit approximation · releases recorded squad DMG
+2. It is dealt once for every so many stacks its owner has gathered. The fight does not count those stacks, so how many instances an attack adds, if any, is not known: the amount is in no move and nothing stands in for it.
+3. Damage is compiled, but the condition, timing or target has no complete behavioral check.
+4. Enemy DEF reduction is not simulated.
+5. Only the selected follow-up runs, with an estimated trigger unless explicitly specified.
+6. Recognised by the kit reader and not played: fights as: DoT (a generic fallback the fight does not use: the DoT the page gives numbers for is the one played).
+7. ASSUMED kit approximation · fights as: stacks build up
+8. ASSUMED kit approximation · fights as: stacks build up. NOT PLAYED: fights as: DoT (a generic fallback the fight does not use: the DoT the page gives numbers for is the one played).
+9. ASSUMED kit approximation · fights as: breaks Toughness faster
+10. The turn interval uses this speed with the ASSUMED base SPD.
+11. Height is not tracked.
+12. No row of this page puts Evernight into the "Darkest Riddle" state (the Off-Field page does, through its memosprite's skill), so the state is never on here.
+13. The conditional Summon Bond row has no verified execution path.
+14. Fielded once, as an actor of its own: it arrives when the fight starts and deals what the page lists for it. It plays with the SPD and Max HP share this sentence states.
+15. At the end of each of Evey's turns its owner is given the stated 8 "Memoria", which the fight counts (ASSUMED: an extra turn brings them too). The HP the sentence consumes and the healing from it are NOT PLAYED.
+16. With the stated 24 "Memoria" held when its turn ends, Evey takes an extra turn at once and uses "Dream, Dissolving, as Dew". ASSUMED: at most 1 extra turn after each ordinary turn.
+17. Dealt by Evey itself, on its own turns; its owner deals none of it. Its amounts are shares of its own Max HP, the stated share of its owner's. ASSUMED: sized like any Max HP hit at the Max HP its owner's page gives, and in proportion to the Max HP its owner has in the fight. The points it counts are the ones the fight keeps. ASSUMED: the main target is the weakest enemy.
+18. All the "Memoria" held is used up when Evey uses this skill, and its hits are counted per point taken.
+19. Dealt by Evey itself, on its extra turn; its owner deals none of it. Its amounts are shares of its own Max HP, the stated share of its owner's. ASSUMED: sized like any Max HP hit at the Max HP its owner's page gives, and in proportion to the Max HP its owner has in the fight. The points it counts are the ones the fight keeps. ASSUMED: the main target is the weakest enemy.
+20. From the first use of "Dream, Dissolving, as Dew" to the end of the fight Evernight is in the "Darkest Riddle" state: every enemy takes 10% more DMG, and Evernight and Evey deal 60% more. ASSUMED: an ally's "DMG dealt" or "DMG Amplification" increase is added to the DMG Amplification they start the fight with and converted like it (the soft cap of combat.ts), not multiplied on top; an effect a Skill or an Ultimate applies is on before that move's own hits; one a hit inflicts, or a move gives "after use", is on after them; increases to the same thing from different effects add up; the same effect applied again starts its duration again and does not add, unless the page gives it stacks.
+21. ASSUMED kit approximation · enemy vulnerability; fights as: stacks build up; fights as: breaks Toughness faster
+22. ASSUMED kit approximation · squad ATK
+23. Fielded once, as an actor of its own: it arrives when the fight starts and deals what the page lists for it.
+24. Lightning-Lord takes its turns at the stated SPD for its owner's star. It starts every action with the stated 3 Hits Per Action. Anything else in the sentence is NOT PLAYED.
+25. Dealt by Lightning-Lord itself, on its own turns; its owner deals none of it. It lands the stated 3 Hits Per Action; later changes to that number are NOT PLAYED. ASSUMED: the share for adjacent targets is taken of the hit's listed amount, for the enemies beside the one hit.
+26. Lightning-Lord disappears the moment its owner takes a killing blow: it takes no further turn and answers nothing. ASSUMED: it is gone for the rest of the fight (the page names no way back after the revive).
+27. Lightning-Lord's turn passes without an action while its owner is Frozen. ASSUMED: Frozen is the only state here that stops a character from acting.
+28. After each turn on which Lightning-Lord attacked, its owner's next turn comes sooner by the stated 50% of one interval of theirs. The Skill Point the sentence recovers is NOT PLAYED: fights have no Skill Point balance.
+29. Fuyuan repeats its own action right after each Ultimate of its owner, as an attack of its own, with the same readings as that action.
+30. Fielded once, as an actor of its own: it arrives when the fight starts and deals what the page lists for it. It plays with the SPD this sentence states.
+31. Dealt by Fuyuan itself, on its own turns; its owner deals none of it.
+32. ASSUMED kit approximation · fights as: heals the squad; dispels debuffs
+33. The listed gain is given with every turn. The Skill it names is the turn move the page gives amounts for. Whether the move was used on that turn is not checked.
+34. Granted on the owner's turn move with a cap. Other grant conditions remain separate.
+35. Only the weakest enemy receives the extra hit.
+36. Participation alone does not establish this Elation effect.
+37. The listed Punchline gain runs after the turn move, even when the attack type is unspecified.
+38. Fights have no Skill Point balance.
+39. belongs to the Ultimate's hits or state; how often it applies is not stated
+40. Numby takes its turns at the stated SPD for its owner's star. Anything else in the sentence is NOT PLAYED.
+41. Dealt by Numby itself, on its own turns; its owner deals none of it. ASSUMED: the main target is the weakest enemy.
+42. Numby disappears the moment its owner takes a killing blow: it takes no further turn and answers nothing. ASSUMED: it is gone for the rest of the fight (the page names no way back after the revive).
+43. ASSUMED kit approximation · enemy vulnerability
+44. It is dealt only to enemies in a state the fight does not keep for this page (Slowed, marked, already affected), or only when the enemy hit is in one: which enemies would take it, and when, is not known, so it is in no move and nothing stands in for it.
+45. After the Skill's hits, 1 instance of 120% of the multiplier the Skill lists for this star (100%), in the Skill's own attack. ASSUMED target (the Skill names none): the move's main target: the weakest enemy when the Skill is used.
+46. ASSUMED kit approximation · squad DMG
+47. ASSUMED kit approximation · fights as: heals the squad
+48. A fight has no CRIT DMG, so there is nothing to take a share of: the character's Elation is not raised.
+49. Each gain of Energy the fight gives the character gives as much Certified Banger, which lasts like any other. The Energy is the fight's own, with its ASSUMED gains.
+50. Each gain of Certified Banger gives the character as much Energy. Certified Banger that came from Energy gives none back.
+51. One gain of Energy gives at most the listed 100 Certified Banger, and one gain of Certified Banger gives at most 100 Energy. The page's sentence bounds the Certified Banger. That the same number bounds the Energy is ASSUMED from the unofficial page (hsr.nanoka.cc/currency/role/150502, 4.7.55: the two "feed each other, at most 100 at a time").
+52. The condition of the sentences under it: each one the fight plays is played only while the character holds Certified Banger of their own. ASSUMED: it is read before the same move's own gain.
+53. Dealt with each turn move while the character holds Certified Banger, at the listed 16% and counting their own Certified Banger. ASSUMED: the Skill is the character's turn move, as for every kit whose page does not repeat the move. ASSUMED: it goes to the enemy the turn move was aimed at, when it still stands; nobody when it does not (it is not moved to another enemy).
+54. Dealt after each Ultimate while the character holds Certified Banger, at the listed 24%. ASSUMED, as for every Elation hit on all enemies: it counts for two targets and is shared by the enemies alive.
+55. Dealt after each Ultimate while the character holds Certified Banger, at the listed 28%. The fight keeps whom the Ultimate's random hits struck and draws no number for this. ASSUMED, because the page does not say whether each enemy struck at random takes it: it is dealt once, to the last enemy a random hit of that Ultimate struck that still stands; without a random hit, the enemy the Ultimate was aimed at; nobody when none stands.
+56. The Ultimate's Elation DMG counts the character's Certified Banger, or their Max Energy when that is more. ASSUMED: Max Energy is the Energy cost the fight casts the Ultimate at, the number the character's card lists.
+57. Dealt after each Follow-Up ATK the fight launches for this page while the character holds Certified Banger, at the listed 25%. ASSUMED, as for every Elation hit on all enemies: it counts for two targets and is shared by the enemies alive. That Follow-Up ATK is launched by the move reader's ASSUMED count of attacks, not by the accumulated Energy the page states.
+58. No Elation handler for this character and effect.
+59. This position's page lists no Elation Skill with an amount, so none is used and nothing is added to one. The sentence is why the character takes part in Aha Instants here: they are given Certified Banger after each, and at the start.
+60. The listed 5 Punchline is gained with each turn move. ASSUMED: the Skill is the character's turn move, as for every kit whose page does not repeat the move.
+61. Dealt with each turn move while the character holds Certified Banger, at the listed 20% and counting their own Certified Banger. ASSUMED: the Skill is the character's turn move, as for every kit whose page does not repeat the move. ASSUMED: it goes to the enemy the turn move was aimed at, when it still stands; nobody when it does not (it is not moved to another enemy).
+62. Dealt after each Ultimate while the character holds Certified Banger, at the listed 30%. ASSUMED, as for every Elation hit on all enemies: it counts for two targets and is shared by the enemies alive.
+63. Dealt after each Ultimate while the character holds Certified Banger, at the listed 35%. The fight keeps whom the Ultimate's random hits struck and draws no number for this. ASSUMED, because the page does not say whether each enemy struck at random takes it: it is dealt once, to the last enemy a random hit of that Ultimate struck that still stands; without a random hit, the enemy the Ultimate was aimed at; nobody when none stands.
+64. Dealt after each Follow-Up ATK the fight launches for this page while the character holds Certified Banger, at the listed 30%. ASSUMED, as for every Elation hit on all enemies: it counts for two targets and is shared by the enemies alive. That Follow-Up ATK is launched by the move reader's ASSUMED count of attacks, not by the accumulated Energy the page states.
+65. No page gives this character's Participant ID, so the fight cannot tell whose is lower: nothing is converted. The Certified Banger other characters lose is not converted either.
+66. Used in each Aha Instant at the listed 140%. ASSUMED, as for every Elation hit on all enemies: it counts for two targets and is shared by the enemies alive. ASSUMED: the character's place in the Instant, because no page gives their Participant ID (before the known Participant IDs, in board order).
+67. The listed 5 Certified Banger is gained each time the character uses this Elation Skill.
+68. While the character uses the Elation Skill this page lists, the Elation Bond's Aha adds THEIR Strength, DMG Amplification, Lucky Strike Rate and Lucky Strike DMG, when the Bond is active. Break Efficiency and Break Effect are NOT PLAYED: these Skills reduce no Toughness.
+69. based on the enemy's HP
+70. Each time its owner's Skill is used, every enemy standing takes 15% more DMG for 3 of its own turns; using it again starts the 3 turns again. An enemy of a later wave has it from the next use. ASSUMED: enemies have no Effect RES: an effect lands with its base chance as written, and a base chance of 100% or more always lands; a duration counts down at the start of the turn of the unit that has the state; an enemy takes the DoT of that turn start first; an effect a Skill or an Ultimate applies is on before that move's own hits; one a hit inflicts, or a move gives "after use", is on after them; increases to the same thing from different effects add up; the same effect applied again starts its duration again and does not add, unless the page gives it stacks.
+71. After the Ultimate's hits, every DoT on every enemy standing deals 150% of one of its ticks at once, as the DoT of the character who applied it and under the attack that applied it; its remaining turns are unchanged. ASSUMED: one tick of each DoT the fight keeps on each enemy standing after the Ultimate's hits, as its own owner's DoT; turns unchanged; a DoT this Ultimate's own attack applies is not included.
+72. A DoT the Zone deals for each instance of DoT an enemy inside it takes, at the start of each turn or after an attack by the squad, up to a number of times the page's next sentences give: the fight keeps no Zone for this page, does not count the instances of DoT an enemy takes, and has no DoT that an attack sets off. It is never dealt. It is not the kit's ordinary DoT either: that is read from the page's other DoT sentences alone.
+73. ASSUMED kit approximation · fights as: spends own HP for DMG
+74. ASSUMED kit approximation · fights as: action advance for an ally
+75. The character in On-Field Slot 1 has 15% more DMG Amplification for the whole fight, and nobody else has; an empty Slot 1 gives it to nobody. While the "Counter" Bond is active the squad leaves it out, as the next sentence says. ASSUMED: "on-field Slot 1" is the first On-Field place of the board; an ally's "DMG dealt" or "DMG Amplification" increase is added to the DMG Amplification they start the fight with and converted like it (the soft cap of combat.ts), not multiplied on top.
+76. While the "Counter" Bond is active the squad leaves the Slot 1 increase out, as this sentence says. NOT PLAYED: the increase it names instead, which no rule of the fight applies.
+77. The listed gain is given with every turn. The Basic ATK it names is the turn move the page gives amounts for. Whether the move was used on that turn is not checked.
+78. Its owner has "Aria" from entering combat: the squad's characters deal 50% more DMG for 3 turns, counted down at the start of each of its owner's turns as the page says. After those turns it ends: the page does not say when Robin uses the Skill again, so no later "Aria" is played. ASSUMED: an ally's "DMG dealt" or "DMG Amplification" increase is added to the DMG Amplification they start the fight with and converted like it (the soft cap of combat.ts), not multiplied on top; "the ally squad" is every character of the squad, On-Field and Off-Field; what a character's own summon or memosprite deals follows its owner; a Bond's helper has no DMG Amplification and gets nothing; what a character gains "when entering combat" is on before any entering-combat attack of the squad is dealt, whatever the order of the board.
+79. ASSUMED kit approximation · fights as: an ally acts sooner
+80. ASSUMED kit approximation · fights as: Energy for allies
+81. Summer Songbirds is not fielded in this position: it needs Robin • Summeretto's Vibes is 6 or higher, which the fight does not keep.
+82. Vibes is not counted: the fight keeps no such count, so nothing that gives it, spends it, is set off by it or grows with it is played.
+83. Not fielded: Drummie needs Robin • Summeretto's Vibes is 6 or higher, which the fight does not keep; Paddie needs Vibes is 12 or higher, which the fight does not keep.
+84. ASSUMED kit approximation · squad CRIT DMG
+85. Fielded once and counted as a summon: it arrives with its owner's first turn move. It deals nothing: the damage the page lists for it is not played, and no ASSUMED share stands in. It takes no turns: it only acts in the "Fever" state, which the fight does not keep.
+86. The listed gain is given with every turn. The page gives no amounts for a turn move, so the Skill it names is ASSUMED to be the turn move.
+87. Summer Songbirds takes no turns and deals nothing: it only acts in the "Fever" state, which the fight does not keep. Its SPD and Max HP are not used.
+88. Summer Songbirds only acts in the "Fever" state, which the fight does not keep
+89. Recognised by the kit reader and not played: action advance (a stat for the character alone, which nothing reads).
+90. Each Ultimate gives its owner "Riddle" for 3 of their turns: every enemy takes the stated 6% more DMG while they have it. NOT PLAYED: the further 6% × Height (Height is not tracked, so it counts as 0). ASSUMED: a duration counts down at the start of the turn of the unit that has the state; an enemy takes the DoT of that turn start first; an effect a Skill or an Ultimate applies is on before that move's own hits; one a hit inflicts, or a move gives "after use", is on after them; increases to the same thing from different effects add up; the same effect applied again starts its duration again and does not add, unless the page gives it stacks.
+91. The first Ultimate gives Punchline once. The field condition is not checked.
+92. Every Follow-Up ATK the fight launches for the owner deals 120% / 150% / 200% of its DMG while the owner wears 1 / 2 / 3 or more pieces of equipment. The three values are the three thresholds, at every star. ASSUMED: the page lists no amounts for a Follow-Up ATK, so the one that is multiplied is the kit reader's generic Follow-Up ATK (an ASSUMED share after an ASSUMED number of ally attacks). NOT PLAYED for the Counters the page lists: no Currency Wars source says that a Counter is a Follow-Up ATK.
+93. ASSUMED kit approximation · fights as: Counter
+94. Every other character deals 105% / 110% / 120% of their DMG while they wear 1 / 2 / 3 or more pieces of equipment, read from the equipment each wears in the fight. The three values are the three thresholds, at every star. ASSUMED: every instance of DMG of every other character, DoT included; summons and helpers wear nothing.
+95. The Counter answers attack 1 on an ally at the attacker, hit by hit. ASSUMED: the listed amount is the total over the hits; the count's reset, area attacks and a defeated attacker.
+96. A Joint ATK of the character and their memosprite: the fight has no attack that two units make together, and the Skill that launches it replaces the ordinary one only while the memosprite is on the battlefield, which nothing in the fight switches on. The ordinary Skill is played.
+97. Each time an ally loses HP, Castorice deals 20% more DMG, up to the stated 3 stacks, for 3 of Castorice's turns; what Netherwing deals follows its owner's. ASSUMED: an ally loses HP when an enemy's hit takes HP after the Shield, when a burn takes HP and when the HP cost of a move is paid; each is one stack; an ally's "DMG dealt" or "DMG Amplification" increase is added to the DMG Amplification they start the fight with and converted like it (the soft cap of combat.ts), not multiplied on top; a duration counts down at the start of the turn of the unit that has the state; an enemy takes the DoT of that turn start first; a new stack starts the duration again for all stacks; at the cap a new one only does that.
+98. Fielded once and counted as a summon: it arrives when the fight starts. It deals nothing: the damage the page lists for it is not played, and no ASSUMED share stands in.
+99. Each time an On-Field ally loses HP, Castorice deals 20% more DMG, up to the stated 3 stacks, for 3 of Castorice's turns; what Netherwing deals follows its owner's. ASSUMED: an ally loses HP when an enemy's hit takes HP after the Shield, when a burn takes HP and when the HP cost of a move is paid; each is one stack; an ally's "DMG dealt" or "DMG Amplification" increase is added to the DMG Amplification they start the fight with and converted like it (the soft cap of combat.ts), not multiplied on top; a duration counts down at the start of the turn of the unit that has the state; an enemy takes the DoT of that turn start first; a new stack starts the duration again for all stacks; at the cap a new one only does that.
+100. Netherwing uses it when "Newbud" reaches its limit, a count the fight does not keep
+101. The fight does not use "Wings Sweep the Ruins" (the page ties it to a count the fight does not keep), so the increase of DMG received it brings is never applied.
+102. Each time its owner's Skill is used, every enemy standing is Weakened: it deals 10% less DMG and takes 20% more. An enemy of a later wave is Weakened from the next use. ASSUMED: enemies have no Effect RES: an effect lands with its base chance as written, and a base chance of 100% or more always lands; a state the page gives no duration stays on the unit that has it for the rest of the fight; an effect a Skill or an Ultimate applies is on before that move's own hits; one a hit inflicts, or a move gives "after use", is on after them; increases to the same thing from different effects add up; the same effect applied again starts its duration again and does not add, unless the page gives it stacks.
+103. Each Follow-Up ATK this page launches gives its owner the listed 10 Energy.
+104. After the Ultimate's hit on its main target: True DMG of the listed 25% of the DMG recorded so far, to that enemy if it still stands, as it is (no modifier is applied to True DMG).
+105. Then the listed amount to every enemy, and True DMG of the listed 75% of the DMG recorded, shared evenly among the enemies standing.
+106. The True DMG of this part is one amount, divided evenly among the enemies standing when it is dealt.
+107. Whenever no enemy on the field has the "Patron", and after each Skill of the owner, the enemy with the highest Max HP gets it. ASSUMED tie: the first in the wave's line-up.
+108. After the Ultimate, the enemy it was aimed at has the "Patron", if it still stands. ASSUMED (the page says "when … uses" and gives no order): the mark is given after the Ultimate's damage, so the Ultimate's own hits are recorded at the share its target had before the cast.
+109. One enemy has the "Patron" at a time: giving it to another takes it from the one before.
+110. Launched at every enemy for the listed amount after an attack by another squad member reaches the enemy that has the "Patron". ASSUMED: a character's turn move or damaging Ultimate; Follow-Up ATKs, Counters, DoT and summons' attacks are not counted.
+111. At most 1 time(s) between two turns of the owner. ASSUMED: the owner's own turn gives the use back.
+112. The owner records the listed share of every instance of DMG the squad deals: 20% of what the enemy with the "Patron" takes and 10% of what any other enemy takes. ASSUMED: every instance of DMG by an ally, a summon or a helper, as applied; True DMG and carried overkill are not recorded. NOT PLAYED: anything that changes the shares during a run.
+113. What is recorded is the DMG applied: nothing past the HP the enemy had left.
+114. The record starts again from zero once the Ultimate has been played.
+115. Limits the Follow-Up ATK the fight plays for this page: it is launched at most 1 time between two of its owner's turns, and by every attack that counts until then. ASSUMED: a turn is its owner's own, and the uses come back when that turn ends.
+116. ASSUMED kit approximation · squad DMG reduction
+117. ASSUMED kit approximation · squad DMG, from the amount the sentence states without Height, at the assumed uptime of 60%. NOT PLAYED: the part that grows with Height (Height is not tracked, so it counts as 0), and anything else in the sentence.
+118. ASSUMED kit approximation · fights as: Energy for the squad
+119. ASSUMED kit approximation · fights as: heals the squad. NOT PLAYED: fights as: Ultimate hits all enemies (a generic fallback the fight does not use: the Ultimate is played from the hits its page lists, each with its own targets).
+120. An enemy its owner's turn attack or Ultimate hits gets 1 stack of "Ashen Roast": it takes 12% more DMG, and DoT a further 12%; each further stack adds 4% and 4%, up to the stated 5 stacks, for 2 of the enemy's turns. ASSUMED: the page lists none of the moves that inflict it: the turn attack and the Ultimate the fight gives the character stand for them, one stack per enemy a use hits; enemies have no Effect RES: an effect lands with its base chance as written, and a base chance of 100% or more always lands; a duration counts down at the start of the turn of the unit that has the state; an enemy takes the DoT of that turn start first; a new stack starts the duration again for all stacks; at the cap a new one only does that; increases to the same thing from different effects add up; the same effect applied again starts its duration again and does not add, unless the page gives it stacks.
+121. ASSUMED kit approximation · fights as: stacks build up; fights as: spends own HP for DMG
+122. It is dealt only by an attack that brings "Syzygy" to 0. The fight does not count "Syzygy", so which attacks do is not known: the amount is in no move and nothing stands in for it.
+123. Break DMG of a share of the character's own Break DMG, at one numbered hit of a move, paid for with Charge gained from Weakness Breaks: the fight has one Break DMG amount per Weakness Break and no Break DMG of a character to take a share of, the move reader does not number a move's hits, and that Charge is not counted.
+124. Launches the Follow-Up ATK the fight plays for this page: after each attack by another squad member (their turn move, or an Ultimate that deals damage), at most 1 time between two of its owner's turns (the limit is the row's own sentence on it). ASSUMED: every such attack counts. Who the page says must attack or be attacked (a named state, a chosen target) is not checked, and attacks by summons, Follow-Up ATKs and Counters are not counted.
+125. Recognised by the kit reader and not played: fights as: Follow-Up ATK (a generic fallback the fight does not use: the Follow-Up ATK the page gives numbers for is the one played, with its own trigger).
+126. Each Follow-Up ATK this page launches gives its owner the listed 30 Energy.
+127. The fixed 10 Energy is given after each attack of the character's own, in place of the generic gain per action. The page states no other gain for the move. ASSUMED: an attack is the turn move, or an Ultimate the fight plays with damage. A position that casts no Ultimate keeps no Energy.
+128. The listed 3 Punchline is gained after each attack of the character's own. ASSUMED: an attack is the turn move, or an Ultimate the fight plays with damage.
+129. Dealt with each turn move while the character holds Certified Banger, at the listed 30%. ASSUMED: the Skill is the character's turn move, as for every kit whose page does not repeat the move. ASSUMED, as for every Elation hit on all enemies: it counts for two targets and is shared by the enemies alive. ASSUMED: the Certified Banger the same move gives is not counted for it.
+130. The Elation DMG of the sentence before counts the most Certified Banger any squad character holds at that moment. The gate stays the character's own.
+131. The listed 20% Elation is added for the whole fight to every squad character with an Elation kit, the holder included. ASSUMED: those are the "Elation members" (the Elation Bond's characters and the others the fight plays Elation abilities for). Aha is not one.
+132. The listed 20% DMG dealt is added for the whole fight to every other squad character, with the DMG bonuses they already have. ASSUMED: every squad character without an Elation kit is one of the "other members"; summons and helpers are not.
+133. The listed 20 Certified Banger is gained with each turn move and lasts like any other (2 of the character's turns). ASSUMED: the Skill is the character's turn move, as for every kit whose page does not repeat the move.
+134. The listed 5 Punchline is gained each time the Ultimate is cast. The cast depends on ASSUMED Energy gains.
+135. A fight has no CRIT DMG, and nothing stands in for it: the designated ally's damage is not raised by this sentence.
+136. The Ultimate dispels nothing: the fight designates an ally only for the Elation Skill it forces.
+137. The designated ally gains the listed 20 Certified Banger each time the Ultimate is cast. ASSUMED: it is designated to the On-Field ally with a playable Elation Skill and the largest Elation base; with no such ally nobody is designated.
+138. That ally then uses their Elation Skill once, at once, counting the listed 20 Punchline, which is not taken from the squad's. It is one Skill and no Aha Instant: nobody else acts, no Certified Banger follows it and it cannot set off another. With no enemy standing it is not used.
+139. A forced Elation Skill with no enemy standing is not used, and it is not kept for an enemy that enters later.
+140. Nobody is designated when no On-Field ally has an Elation Skill the fight can play, so no action is advanced.
+141. The fixed 10 Energy is given after each attack of the character's own, in place of the generic gain per action. The page also states that the Skill regenerates 30 Energy: a turn move that is used gives both (40), and an Ultimate the fixed 10 alone. ASSUMED: an attack is the turn move, or an Ultimate the fight plays with damage. A position that casts no Ultimate keeps no Energy.
+142. Used in each Aha Instant: the listed 8 hits of 30%. ASSUMED, as for every Elation hit on one enemy: it goes to the weakest enemy. ASSUMED: the character's place in the Instant (before the known Participant IDs, in board order).
+143. Used in each Aha Instant after the hits before it: the listed 90% once, shared evenly by the enemies alive.
+144. The fixed Punchline turn runs on Ultimate. Casting time depends on ASSUMED Energy gains.
+145. Aha Instant uses the listed multiplier, but divides an estimated area total among living enemies.
+146. The Instant uses the listed hit multiplier but selects the weakest enemy.
+147. ASSUMED kit approximation · more DMG on debuffed enemies
+148. ASSUMED kit approximation · fights as: shields the squad
+149. Shields do not stack in the fight: a new Shield replaces a smaller one, and no cap is counted. The kit reader recognises the sentence and nothing reads what it notes.
+150. ASSUMED kit approximation · fights as: Follow-Up ATK
+151. "The Winner Takes It All" is dealt when a draw comes up whose chance is sized from one of its owner's stats. The fight makes no such draw, and plays no other way a page may give to trigger "The Winner Takes It All", so it is never dealt, and no share of it is added to another move.
+152. Only qualifying ally attack notifications grant the resource.
+153. ASSUMED kit approximation · fights as: spends own HP for DMG. NOT PLAYED: fights as: Follow-Up ATK (a generic fallback the fight does not use: the Follow-Up ATK the page gives numbers for is the one played, with its own trigger).
+154. The Ultimate first consumes the listed 20% of Max HP (ASSUMED: never the last point of HP), which counts toward the tally. It then deals the listed share of Max HP plus the listed share of the HP lost since the last Ultimate to its main target. ASSUMED tally: HP taken by enemies after Shields and HP consumed by own abilities, never more than was left. ASSUMED: a Max HP amount is sized like every Max HP hit of this simulator, and the main target is the weakest enemy.
+155. The enemies beside the main target take the listed share of Max HP plus the listed share of the same tally, in the same attack. ASSUMED tally: HP taken by enemies after Shields and HP consumed by own abilities, never more than was left.
+156. The tally counts for no more than the listed 90% of Max HP when the Ultimate is sized.
+157. The tally starts again from zero once the Ultimate's hits have been dealt.
+158. This position's Ultimate has no Energy cost: the page uses it when HP falls below 1% of Max HP, a moment the fight does not have (a killing blow revives the character at full HP). The Ultimate is not cast, so its damage from the HP-loss tally is not dealt.
+159. True DMG on the squad's hits: 24% of the hit, up 75% of the fight
+160. wording the reader does not recognise
+161. A named helper uses an ASSUMED damage share and speed.
+162. True DMG on the squad's hits: 8% of the hit per stack (2 of 3 on average), up 75% of the fight
+163. ASSUMED kit approximation · dispels debuffs
+164. ASSUMED kit approximation · squad SPD Amplification
+165. ASSUMED kit approximation · squad SPD Amplification; squad Max HP
+166. Dealt by Little Ica itself from the fight's own healing: the listed share of the tally to every enemy, then the listed share is cleared. ASSUMED: the tally is the healing its owner and it give, as applied, without overheal.
+167. Little Ica has no turns of its own (the stated 0 SPD): it acts only when the page says so. Anything else in the sentence is NOT PLAYED.
+168. Little Ica uses "Rainclouds, Time to Go!" at the end of each of its owner's turns. ASSUMED: once per turn of its owner; an Ultimate cast in the same turn is not a second time.
+169. Fielded once, as an actor of its own: it arrives with its owner's first turn move or first Ultimate, whichever is used first (ASSUMED: the first use of the row that summons it) and deals what the page lists for it.
+170. Little Ica's Max HP is shown and not used: it is never attacked, and nothing the fight plays for it is a share of its Max HP.
+171. "Blade Quenching" is not kept: the fight has no state that one character's kit gives to the squad member with the most equipment. The equipment each character wears is known to the fight, so its holder and the squad's count could be worked out; the sentence leaves open whether Off-Field and benched characters count, which enemy "the target" is when the attack reaches several, and who deals an amount sized from another character's Max HP. None of it is played.
+172. ASSUMED kit approximation · enemy vulnerability. NOT PLAYED: the DEF reduction in the same clause (a fight has no DEF, and nothing stands in for it).
+173. It is dealt once for each stack of "Magnetic Scale" its owner holds. The fight does not count "Magnetic Scale", so how many times is not known: no hit and no DoT is made of it, and nothing stands in for it.
+174. A DoT for each stack of "String Vibration Rock" on the enemy. The fight puts "String Vibration Rock" on no enemy and counts no stacks of it, so it is never dealt. It is not the kit's ordinary DoT either: that is read from the page's other DoT sentences alone.
+175. ASSUMED kit approximation · squad Lucky Strike DMG; squad RES PEN, from the amount the sentence states without Height, at the assumed uptime of 60%. NOT PLAYED: the part that grows with Height (Height is not tracked, so it counts as 0), and anything else in the sentence.
+176. Launched after each Ultimate another On-Field character casts (a character, in that position), with or without damage, at every enemy for the listed amount. ASSUMED: a Max HP amount is sized like every Max HP hit of this simulator (moves.ts MOVES_ASSUMED.statRatio).
+177. Each character's Ultimates launch it at most 1 time(s); the count is kept per character and comes back only with the owner's own Ultimate.
+178. After each Ultimate of the owner the counts per character start again and the listed 12 "Rocket Components" are gained, never more than the 18 the page allows.
+179. A Follow-Up ATK that finds no enemy standing is not launched and is not kept for the next wave: the fight has no launch that waits for a target.
+180. After each attack by the squad the owner gains the listed 1 "Rocket Components", never more than the 18 listed for this star. ASSUMED: a character's turn move or damaging Ultimate; Follow-Up ATKs, Counters, DoT and summons' attacks are not counted.
+181. Gained once when the fight starts: the listed 8 "Rocket Components", never more than 18.
+182. Every "Rocket Components" held is used up when the Follow-Up ATK is launched.
+183. For every 2 "Rocket Components" the Follow-Up ATK uses up, 1 more hit of the listed amount lands on a random enemy, each chosen on its own, in the same attack after the hit on all enemies. A point left over is used up without a hit.
+184. Each Follow-Up ATK this page launches gives its owner the listed 5 Energy.
+185. The Ultimate activates the Zone as it is cast, before its own hits, so the Zone's Additional DMG follows that Ultimate's attack too. It is activated once: a later Ultimate changes nothing about it. ASSUMED: from the Ultimate that activates it to the end of the fight; the highest current HP among the hit enemies still standing, per instance.
+186. Once the Ultimate has activated the Zone: after each attack by the squad, one instance of the listed amount per enemy that attack reached, each on the enemy with the most HP among them, as Additional DMG of its own (no Follow-Up ATK). ASSUMED: from the Ultimate that activates it to the end of the fight; the highest current HP among the hit enemies still standing, per instance. ASSUMED: a character's turn move or damaging Ultimate; Follow-Up ATKs, Counters, DoT and summons' attacks are not counted.
+187. Launched after each Ultimate an On-Field character casts (a character, in that position), with or without damage, at every enemy for the listed amount. ASSUMED: a Max HP amount is sized like every Max HP hit of this simulator (moves.ts MOVES_ASSUMED.statRatio).
+188. After the Skill's hits the enemy the Skill was aimed at has the "Bait", if it still stands, and the enemy that had it before does not. ASSUMED: the designated enemy is the Skill's main target, the weakest enemy; the mark is given after the Skill's damage.
+189. The Skill's further hit of the listed amount, dealt when the enemy the Skill attacks had the "Bait" before this Skill, and not otherwise. ASSUMED: the Skill's target is the weakest enemy, as for every move of this simulator.
+190. Whenever no enemy on the field has the "Bait" (at the start, when its holder is defeated, when a wave arrives) the enemy with the lowest HP gets it at once. ASSUMED tie: the first in the wave's line-up.
+191. One enemy has the "Bait" at a time: giving it to another takes it from the one before.
+192. After the Ultimate's own hits: the listed 3 Charge (never more than 3 held), then one enhanced Follow-Up ATK as an attack of its own. ASSUMED order: the Charge is given with the Ultimate, before the Follow-Up ATK, which uses none.
+193. "Gluttony" is not counted: the fight keeps no such stacks, so the instances they pay for are never dealt.
+194. The owner starts each fight with the listed 2 Charge and never holds more than 3.
+195. After an On-Field character's attack reaches the enemy that has the "Bait", the owner gains the listed 8 Energy, whether or not a Follow-Up ATK follows. ASSUMED: a character's turn move or damaging Ultimate; Follow-Up ATKs, Counters, DoT and summons' attacks are not counted.
+196. After that Energy the owner uses 1 Charge, if they have it, to launch a Follow-Up ATK of the listed amount at the enemy that has the "Bait" then; with less Charge nothing is launched.
+197. Played as the enhanced Follow-Up ATK the Ultimate launches: the first listed amount to every enemy, then the listed further instance to every enemy, for no Charge. NOT PLAYED: any other way a Follow-Up ATK becomes enhanced.
+198. Dealt by Super Svarog itself, as its Counter at the attacker, after each attack on an ally (ASSUMED: every attack is answered; the "Counter Charge" the page grants is not counted); its owner deals none of it. ASSUMED: the share for adjacent targets is taken of the hit's listed amount, for the enemies beside the one hit.
+199. Recognised by the kit reader and not played: shields (a stat for the character alone, which nothing reads).
+200. The Counter answers attack 5 on its owner at the attacker, hit by hit. ASSUMED: the listed amount is the total over the hits; the count's reset, area attacks and a defeated attacker.
+201. ASSUMED kit approximation · fights as: an ally gets an extra turn
+202. The fight makes no ally the "Bondmate": nobody is designated, and the ATK the sentence gives them is not given.
+203. The fight makes no ally the "Bondmate", so nothing that depends on one is played.
+204. The fight makes no ally the "Bondmate", so no attack of theirs advances the summon's action. It acts at its stated SPD alone.
+205. Fielded once, as an actor of its own: it arrives with its owner's first turn move (ASSUMED: the first use of the row that designates the "Bondmate"; the fight designates nobody, so it is summoned for no ally in particular) and deals what the page lists for it that needs no Bondmate. It plays with the SPD this sentence states.
+206. Debuffs on allies are not kept, so nothing is dispelled. For one of the squad's own fighters the kit reader counts a dispel as a small ASSUMED mitigation for the squad; the kit of a character a Bond summons is not part of that sum (fight/squad.ts), so nothing stands in for it here.
+207. Souldragon gives no Shield: what a summon does on its own action is the summon's, and the fight plays no Shield for one. The Shield its owner's own sentence gives the squad is a separate effect (an ASSUMED share, on its owner's turns); the amount, the turns and the stacking stated here are not used.
+208. Dealt by Souldragon itself, on its own turns; its owner deals none of it. This is the hit sized from its owner's ATK alone; the Additional DMG sized from the Bondmate's ATK is the sentence's other effect, NOT PLAYED.
+209. The fight makes no ally the "Bondmate", so there is no ATK to size this Additional DMG from. The hit sized from the owner's ATK in the same sentence is a separate effect.
+210. It follows the attacks of the character who is the "Debt Collector", on the enemies that attack hit. The fight designates nobody as the "Debt Collector" (the page says the ability selects its target and not how), so whose attacks set it off is not known: it is in no move, and it is not its owner's own turn move.
+211. ASSUMED kit approximation · fights as: stacks build up. NOT PLAYED: fights as: Follow-Up ATK (a generic fallback the fight does not use: the Follow-Up ATK the page gives numbers for is the one played, with its own trigger).
+212. ASSUMED kit approximation · protects the squad / disables enemies
+213. Limits the Follow-Up ATK the fight plays for this page: it is launched at most 1 time between two of its owner's turns, and by every attack that counts until then. ASSUMED: a turn is its owner's own, and the uses come back when that turn ends. ASSUMED: the uses regained each turn are the limit. The larger number the page starts it with is NOT PLAYED.
+214. ASSUMED kit approximation · enemy vulnerability. NOT PLAYED: fights as: hits all enemies (a generic fallback the fight does not use: the turn move is played from the hits its page lists, each with its own targets).
+215. ASSUMED kit approximation · releases recorded squad DMG
 
 Inspect the local pack using the app for the underlying text. The following historical notes preserve the original assumptions.
 

@@ -534,8 +534,12 @@ describe("damage clauses that were evaluated and stay NOT PLAYED", () => {
     const smith = page("on", [row("Forge", "Talent", TEMPER)]);
     expect(claimsOf("Smith", smith)[TEMPER]).toEqual({ status: "not-played", reason: DAMAGE_NOT_PLAYED.mostEquipped("Tempering") });
     expect(DAMAGE_NOT_PLAYED.mostEquipped("Tempering")).toMatch(/^"Tempering" is not kept: .*None of it is played\.$/);
-    expect(recorded("Smith", smith, "The team member with the most equipment")).toEqual(["not-played", undefined]);
-    // Nothing is given to anyone: a character with three pieces beside the owner deals what they deal without it.
+    // Corrected in Task B's second review. The assertion here read ["not-played", undefined]: true of the damage reader
+    // and of a fight played from the profile (below). But the kit reader still makes "squad DMG" of the sentence's
+    // "increasing their DMG dealt by…", and fight/squad.ts adds that stat for every fighter of an assembled squad
+    // (cw-coverage-claims.test.ts plays that fight). The record now says so; the damage reader's reason stands beside it.
+    expect(recorded("Smith", smith, "The team member with the most equipment")).toEqual(["partial", "kit-approximation"]);
+    // In a fight played from the profile nothing is given to anyone: a character with three pieces beside the owner deals what they deal without it.
     const out = play(flat([paged("Smith", smith, 1, { items: 1 }), plain("Geared", 0, { items: 3 })], [dummy("Wall")], 150));
     expect(hits(out, "a1").map(([, n]) => n)).toEqual([100]);
     expect(out.events.filter((e) => e.kind === "boon")).toEqual([]);

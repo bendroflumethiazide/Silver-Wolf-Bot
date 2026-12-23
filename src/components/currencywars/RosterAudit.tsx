@@ -4,7 +4,7 @@ import { CheckCircle2, CircleDashed, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { abilityCard } from "@/lib/currencywars/abilities";
 import { bondsOf } from "@/lib/currencywars/bonds";
-import { coverageOf, COUNT_RULE, countSentences, LABEL, type Play, type View } from "@/lib/currencywars/coverage";
+import { coverageOf, COUNT_RULE, countSentences, LABEL, whyOf, type Play, type View } from "@/lib/currencywars/coverage";
 import { infoOf } from "@/lib/currencywars/fight/squad";
 import { kitScale, profileOf, profileSummary, typicalMoves } from "@/lib/currencywars/profiles";
 import type { CwPack } from "@/lib/currencywars/sim";
@@ -41,7 +41,7 @@ function PositionAudit({ pack, view }: { pack: CwPack; view: View }) {
             {s.effects.map(e => (
               <p key={e.id} className="mt-0.5 text-muted">
                 {s.effects.length > 1 && <span className={TONE[e.status]}>{e.kind} · {LABEL[e.status]} · </span>}
-                <span title={e.source}>{e.provenance}</span> · {e.reason}
+                <span title={e.source}>{e.provenance}</span> · {whyOf(e)}
               </p>
             ))}
           </li>

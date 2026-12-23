@@ -138,7 +138,7 @@ export function latestUpdateComment(): Comment {
       "Challenge links and a daily challenge: a seed and rank give everyone the same run.",
       "Data check: every plan is read by the run's own parser and every character, item, recipe, Bond and rank step is cross-checked when data is downloaded.",
       "All 60 character pages load (two that redirect were missed before); Index Funds give the characters and equipment the wiki shows; Imploding Singularity uses the wiki's numbers.",
-      "Investment Environments 72/72 and Strategies 289/298 fully simulated; the rest are tagged in the Investments tab and the Data check.",
+      "The run parser reads every Investment Environment and nearly every Strategy; what it reads in part or not at all is tagged in the Investments tab and the Data check. Reading a plan is not a tested fight.",
     ],
     action: { label: "Play Currency Wars", href: LATEST_UPDATE.href },
   };

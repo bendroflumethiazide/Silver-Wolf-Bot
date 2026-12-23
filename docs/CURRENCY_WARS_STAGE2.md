@@ -2041,3 +2041,242 @@ Run on 2026-12-19 on the final files: `tsc --noEmit` clean, `eslint src` clean, 
 - **Kit sizes** of the four pages were not compared before and after. No clear-rate cohort was run again. The seeded fights and the clear-rate records use the offline fixture, which has none of the four sentences, and are unchanged.
 - **The three generated documents** were not regenerated, as in the versions before. Their list of reasons still has the old sentence for this claim. A trial run of the generator on the snapshot added 377 lines and removed 222 across the three files, from every task since they were last written, and was put back.
 - **The character card** does not show the Energy a turn gives, before or after this version. It was not looked at in a browser. End-to-end tests were not run.
+
+## Task B: independent verification, the regenerated documents and the final measurements
+
+The last task of the stage (Claude, 2026-12-19). It audits what the tasks above say is played, regenerates the three audit documents, records the final measurements and checks the stage's conditions. Everything in this section was read or run in this task. What was not is under "Not run, and not checked" at the end.
+
+### Final measurements
+
+Recorded in `src/lib/__tests__/fixtures/cw/clear-rates-stage2-final.json` by `cw-stage2-measurements.test.ts` (written once with `CW_GOLDEN_UPDATE=1`, then compared without the flag: equal). The boards and seeds are the frozen ones of `clear-rates-stage2-countdown.json`, which is unchanged; the test requires the same seeds in the same order and the same boards with the same number of enemies as that file.
+
+**Clear rate, seeds `s0` to `s39` at A0-1, the small test pack `PACK`.**
+
+| Policy | Stage 1 as merged (countdown × 2) | The countdown change alone | The end of stage 2 |
+| --- | --- | --- | --- |
+| smart (buys) | 34 of 40 (85%) | 12 of 40 (30%) | **12 of 40 (30%)** |
+| passive | 0 of 40 | 0 of 40 | **0 of 40** |
+
+- Between the countdown change alone and the end of the stage no run gained a clear, lost one, or changed its result in any other way, in either cohort. The twelve that clear are still `s2`, `s5`, `s10`, `s11`, `s22`, `s25`, `s27`, `s28`, `s29`, `s31`, `s32`, `s36`.
+- Smart losses at the end of the stage: P3-1 (5), P3-2 (4), P3-4 (8), P3-5 (8), P3-7 (3). Passive runs end at P2-4 (37), P2-5 (1), P3-4 (2). Both are the numbers of "Task 1, Measured results".
+- This is a measurement, not a claim that the later tasks cannot move these runs. `PACK` has few of the pages those tasks changed.
+
+**The stage 2 fixture cohort**, reported apart because it is another roster and is not comparable with the two above: the same seeds and policy on `STAGE2_PACK` (the offline stage 2 roster, 23 characters).
+
+| Policy | The end of stage 2 |
+| --- | --- |
+| smart (buys) | 37 of 40 (92.5%). Lost: `s9` at P3-2, `s11` at P3-5, `s28` at P3-7 |
+| passive | 0 of 40. Ended at P2-5 (25), P2-4 (10), P2-6 (2), P3-2, P3-4 and P3-5 (1 each) |
+
+There is no earlier measurement of this cohort: the roster did not exist at stage 1.
+
+**Assembled enemy HP of the 35 frozen boards** (the squad and settings of "Task 1, Measured results"). The last two columns are equal on every board, to the last digit the file keeps: nothing after the countdown change moved a node's enemies. The countdown, the limit and the node's strength on each board are equal too (tested).
+
+| Board | Node kind | Stage 1 as merged | The countdown change alone | The end of stage 2 |
+| --- | --- | ---: | ---: | ---: |
+| A0-1 P1-2 | Reward | 1,319 | 1,319 | 1,319 |
+| A0-1 P1-3 | Strategy | 16,007 | 8,003 | 8,003 |
+| A0-1 P1-4 | Combat | 18,173 | 9,087 | 9,087 |
+| A0-1 P1-6 | Combat | 27,015 | 13,507 | 13,507 |
+| A0-1 P1-7 | Combat | 27,224 | 13,612 | 13,612 |
+| A0-1 P1-9 | Boss | 52,553 | 26,277 | 26,277 |
+| A0-1 P2-1 | Combat | 31,191 | 15,596 | 15,596 |
+| A0-1 P2-2 | Strategy | 36,049 | 18,025 | 18,025 |
+| A0-1 P2-4 | Combat | 45,307 | 22,653 | 22,653 |
+| A0-1 P2-5 | Combat | 43,878 | 21,939 | 21,939 |
+| A0-1 P2-7 | Boss | 78,200 | 39,100 | 39,100 |
+| A0-1 P3-1 | Combat | 42,962 | 21,481 | 21,481 |
+| A0-1 P3-2 | Strategy | 44,685 | 22,342 | 22,342 |
+| A0-1 P3-4 | Combat | 56,142 | 28,071 | 28,071 |
+| A0-1 P3-5 | Combat | 52,968 | 26,484 | 26,484 |
+| A0-1 P3-7 | Boss | 107,872 | 53,936 | 53,936 |
+| A2-1 P1-2 | Reward | 1,541 | 1,541 | 1,541 |
+| A2-1 P1-3 | Strategy | 18,692 | 9,346 | 9,346 |
+| A2-1 P1-4 | Combat | 21,222 | 10,611 | 10,611 |
+| A2-1 P1-6 | Combat | 31,547 | 15,773 | 15,773 |
+| A2-1 P1-7 easy | Encounter | 28,611 | 14,306 | 14,306 |
+| A2-1 P1-7 hard | Encounter | 41,328 | 20,664 | 20,664 |
+| A2-1 P1-9 | Boss | 61,369 | 30,685 | 30,685 |
+| A2-1 P2-1 | Combat | 36,782 | 18,391 | 18,391 |
+| A2-1 P2-2 | Strategy | 42,511 | 21,256 | 21,256 |
+| A2-1 P2-4 | Combat | 53,429 | 26,714 | 26,714 |
+| A2-1 P2-5 easy | Encounter | 46,569 | 23,285 | 23,285 |
+| A2-1 P2-5 hard | Encounter | 67,266 | 33,633 | 33,633 |
+| A2-1 P2-7 | Boss | 92,219 | 46,109 | 46,109 |
+| A2-1 P3-1 | Combat | 51,315 | 25,658 | 25,658 |
+| A2-1 P3-2 | Strategy | 53,373 | 26,687 | 26,687 |
+| A2-1 P3-4 | Combat | 67,058 | 33,529 | 33,529 |
+| A2-1 P3-5 easy | Encounter | 56,940 | 28,470 | 28,470 |
+| A2-1 P3-5 hard | Encounter | 82,246 | 41,123 | 41,123 |
+| A2-1 P3-7 | Boss | 128,846 | 64,423 | 64,423 |
+| All 35 | | 1,664,410 | 833,635 | 833,635 |
+
+### Sentence counts before and after, on identical inputs
+
+Counted by `COUNT_RULE` (one per sentence, position and cost at the chosen star). Each cell is played / partly played / NOT PLAYED / description.
+
+| Input | Stars | Before (the starting record) | After (the end of stage 2) |
+| --- | --- | --- | --- |
+| The roster's 1,172 sentences, local snapshot | 1 | 7 / 361 / 691 / 113 | 10 / 439 / 612 / 111 |
+| the same | 4 | 6 / 358 / 695 / 113 | 8 / 426 / 627 / 111 |
+| Dan Heng • Permansor Terrae, 11 sentences (listed since Task 4) | 1 and 4 | not in the record | 0 / 4 / 6 / 1 |
+| The whole record | 1 | 1,172: 7 / 361 / 691 / 113 | 1,183: 10 / 443 / 618 / 112 |
+| the same | 4 | 1,172: 6 / 358 / 695 / 113 | 1,183: 8 / 430 / 633 / 112 |
+| The offline fixture, 48 sentences | 1 | 2 / 13 / 33 / 0 | 3 / 27 / 18 / 0 |
+| the same | 4 | 0 / 13 / 35 / 0 | 1 / 23 / 24 / 0 |
+
+- At 2 and 3 stars every row equals its 1-star row, before and after (measured).
+- **How the inputs were made identical.** "Before" is the code of commit `bd46866` (the one that wrote `coverage-before.json`), exported to a scratch folder and run on the snapshot file that is on this disk. It gives exactly the frozen starting record: the same 1,172 identities in the same order and the same counts. "After" is the present code on the same file. The offline rows are the two codes on `STAGE2_PACK`.
+- The snapshot on disk is the second fetch (`fetchedAt` 2026-12-18T18:19:33.487Z, SHA-256 `827217c1…`). The first one (15:11:38.790Z, SHA-256 `3f1817c6…`, named in `coverage-before.json`) is no longer in any worktree. The two files could not be compared byte for byte. What is known is that the starting code reads the same identities and counts from the second.
+- Investments, 370 plans, by the run parser alone: 365 read in full and 5 not at the start; 366 and 4 now (Strength Through Setbacks, Task 7). No plan is partly read, before or after.
+
+### The audit of what the record calls played
+
+`src/lib/__tests__/cw-coverage-claims.test.ts` (new). It reads the shared record (`coverageOf`) of five packs: the offline roster, the Elation pages, the invented team pages (`STAGE2_SYNTHETIC`), the invented damage pages (`DAMAGE_PAGES`) and, with `CW_PACK`, the snapshot.
+
+- **A witness for every claim id.** 72 witnesses for the 71 claim ids that at least one played or partly played component carries: 65 ids on the offline packs and 6 that only the real roster has. By pack: offline roster 13, Elation pages 21, team pages 11, damage pages 21, snapshot 6. A claim id with no witness fails the test, and so does a witness for a claim id nobody makes.
+- **What a witness does.** It plays the page as the app does (`profileOf`, then `simulateFight`) in a flat fight written out in the test: the owner hits for 100 and has 100,000 Max HP, one other ally, five enemies that cannot fall, a countdown of 400. It then reads the raw events by kind, effect path and actor and compares four things with values written in the test: how many, their sum, the first four times, and the recipients. The values were calculated by hand from the fight's inputs (for example a Counter of five attacks: the enemy attack ids on the owner are counted from the raw hits, and every fifth must be answered at its attacker).
+- **A negative control for each.** The same fight with the sentence taken off the page, or with its number changed. It must give the control's values, also written out. A witness whose control shows the same fight fails.
+- **How the amount was obtained** is said on each row: 49 are derived from the inputs, 6 are proportional (the Elation formula's base is not rebuilt; twice the page's number must give twice the amount, exactly), 17 are differential (an ASSUMED share: the difference between the fight and its control is the stated share).
+- **Seven table rows** are claims of the built-in Elation table (`ELATION_KITS`), not of the page. For those the fight must be the same with and without the sentence, and changing the page's number must take the claim off the record (exactly one component fewer).
+- **No claim without a claim id, none on a NOT PLAYED component.** Tested on every pack and at 1 to 4 stars.
+- **Nothing unclaimed may act.** Every sentence the record calls NOT PLAYED or a description is taken off its page on four boards (idle enemies, attacking enemies, full Energy, both with an Ultimate from the other ally). The fight must not change. The sentences that fail this today are listed exactly, in both directions ("Returned for correction" below).
+- **Independence.** The test's imports are pinned to an exact list: the record, the profile builder, the engine, the fixtures. It imports no dispatcher (`fight/abilities`), handler (`fight/teamEffects`, `fight/damageAbilities`, `fight/summons`, `elation`) and no compiler (`moves`, `kits`), and a test fails if one is added.
+- **Outside the stage 2 character scenarios.** Every witness is a fight of the audit's own, on its own board, and none replays a scenario of `scenarios-stage2.ts`. 32 of them run on invented pages with other names, numbers and wording than the roster's, and 6 on real pages (Kafka, Sparxie, Sparkle, Aventurine • Waveflair, Yao Guang, Pearl), found by a few of their words and not written out.
+
+### Corrected on the evidence
+
+1. **Elation table claims follow the page's number** (`elation.ts`, `elationTableClaim`). The claims `elation-ally` and `banger-hit` were made whenever the wording matched, whatever number the page listed, while the fight plays the table's number. They are now made only while the page lists the table's number for the star, and a clause that lists two resources needs both to match. Counts at 1 to 3 stars are unchanged. At 4 stars one sentence went from partly played to NOT PLAYED (8 / 431 / 632 / 112 became 8 / 430 / 633 / 112): its page lists no value for that star. No fight changed.
+2. **The app no longer says "simulated" for what the parser recognised.** An investment's status is the run parser's reading, with no fight behind it. `Investments.tsx` said "Simulated" and "Partly simulated" and counted "N simulated"; the Data check said "N fully simulated". They now say "Read by the simulator", "Partly read", "N read · N partly read · N not simulated" under "Run parser", and "N read in full by the run parser", and the label's tooltip says that reading includes approximations and does not show that every effect fires as written. The wording is pinned in `cw-coverage-claims.test.ts` and in `tests/e2e/app.spec.ts` (which asked for "fully simulated").
+3. **The settlement oracle counted a summon by its name.** A run on the stage 2 roster fields two copies of Evernight, each with her own Evey, and the oracle refused the fight ("Evey is fielded more than once"). The rule is now once per owner. A second Evey for the same owner is still refused, and so is one given the other's owner (both tested).
+4. **The generated gaps report lists the open gaps itself** (`docgen.ts`): Height, the conditional Summon Bond rows and the Astropolis Merchant Guild gap were only in the stage documents and the preserved archive. `cw-docs.test.ts` now requires them, the classifications, the open stage 1 assumptions and the earlier-season formula lead in every regeneration.
+
+None of the four changes a golden record, a coefficient or a saved run.
+
+### Returned for correction
+
+Real findings, left as they are and named exactly in the test, so that a correction has to remove them from the list.
+
+1. **Five claim ids of the real roster have no witness** (`RETURNED` in the test, each with its reason):
+   - `banger-action`: Pearl's turn move gives Certified Banger from the built-in table and the fight writes no event for it.
+   - `elation-banger-cap`: no board made one gain exceed the bound of 100, so the bound never acted.
+   - `elation-banger-energy`: taking the sentence off Evanescia's page changes the fight, but not as the reason says. Off-Field with 1,000 Energy she casts one Ultimate inside 200 Action Value with the sentence and two without it. Not understood.
+   - `elation-skill-aha`: needs the Elation Bond's Aha with THEIR own Strength; the audit's fights have Aha without the Bond.
+   - `true-share`: an averaged share that `fight/squad.ts` adds when a run's fight is assembled. The audit does not go through that sum, and no True DMG event appears.
+2. **Sentences the record calls NOT PLAYED or a description, and whose removal changes the fight** (`LOUD` in the test). Offline, 8 entries: Ashveil Off-Field "Bait" sentence 1 (twice: offline roster and Elation pack. With it her turn hit is 285, the typical attack, and 100 without it); Evanescia On-Field "Banter" and Trailblazer (Elation) On-Field "Quip" (their own reasons say the sentence is why the character takes part in Aha Instants); and on the invented team pages Brine Singer, Odds Reader and Coin Thief sentence 1 and Choir Lead sentence 3 (three of the four are the line that says when the Skill is used, which the record calls a description although the played effect needs it). On the snapshot, 15: Black Swan Off (Foretold Prophecy Fulfilled, 1), March 7th (The Hunt) Off (Brows Be Smitten, Heart Be Bitten, 3), Evanescia On (Fox-Masked Banter, 1), Hysilens Off (Overtone Hum: Chorus After Dark Tides, 1), Natasha Off (Behind the Kindness, 5), Sunday Off (Benison of Paper and Rites, 3), Yunli On (Earthbind, Etherbreak, 2), Cipher Off (Hey, Jackpot for the Taking, 1), Trailblazer (Elation) On (Nameless's Quip, 1), Aglaea On (Sword Dance of the Golden Rose, 6 and 9), Dan Heng • Imbibitor Lunae On (Fulgurant Leap, 1), Kafka On (Dominance, 1), Phainon Off (Foundation: Stardeath Verdict, 3), Aeon ★ Aha On (Yes Aha At Full Moon, 2). The number is the sentence's place in its row. The damage pages have none.
+3. **The Counter kit approximation does not say whose attacks count.** For an Off-Field owner the fight counts attacks on any ally (the ASSUMED policy of "Task 3, Counter rules"); the record's reason says only "fights as: Counter".
+4. **The seven table claims are claims by equality.** The fight plays the table, and the record claims the sentence while the two numbers agree. Nothing reads the amount from the page.
+5. **`src/lib/companion/comments.ts:141`** still says "Investment Environments 72/72 and Strategies 289/298 fully simulated". It is outside the Currency Wars folders and was not changed.
+
+### The settlement oracle on the stage 2 roster
+
+`cw-report-oracle.test.ts`, new test "the stage 2 fixture cohort". Its imports are still guarded against the settlement and summary code.
+
+- Four of the cohort's runs (`s0`, `s1`, `s2` with the buying policy, `s0` without) are played on `STAGE2_PACK`, and every battle is checked by the oracle's own reading of the events: 72 fights, 59 won, 13 lost, at 18 Reward, 11 Strategy, 33 Combat and 10 Boss nodes. Kills, Reward gold, streak, interest, base income, Squad HP charged, uncleared nodes, the countdown running out, Action Value left, the Boss enemy, elite enemies and Ultimate Instant all occur and are required to.
+- The kits of stage 2 are in those fights and are required to be: Evernight and Evey, Hyacine and Little Ica, Castorice and Netherwing, Robin • Summeretto and Summer Songbirds, Yunli, Black Swan, Jiaoqiu, Cipher, Evanescia, Topaz & Numby.
+- **Eight new refusals**, each a settlement that agrees with itself and is wrong against its events, and each refused by the intended rule: a kill left out of a fight with a memosprite; a memosprite's hits written as its owner's; a second memosprite for the same owner; a memosprite that arrives twice; a streak bonus paid twice; one Squad HP less charged for a lost node; a lost node reported as won; two memosprites of one name given to one owner. The untouched settlement of each fight is accepted first.
+
+### The three documents
+
+Regenerated from the local snapshot (`CW_PACK` and `CW_DOCS_UPDATE=1` on `cw-docs.test.ts`).
+
+- **Deterministic.** Generated twice: the same bytes (SHA-256 of all three compared). `CW_DOCS_CHECK=1` passes.
+- **Dated.** The generated blocks say Currency Wars 4.7, HSR Wiki, 2026-12-18T18:19:33.487Z, 1★, 61 characters (the roster's 60 and Dan Heng • Permansor Terrae). They are 105, 353 and 56 lines (roster audit, gaps, investments).
+- **The archive is untouched.** Everything after the generated block is byte for byte what it was: 245, 1,946 and 146 lines, under "Historical record", with the 2026-12-03 roster tables, the stage 1 narrative and its assumptions.
+- **Kept, and now required by a test:** the VERIFIED / ASSUMED / MISSING / NOT PLAYED definitions, "Stage 1 assumptions remain open unless explicitly resolved", Height (its own reason in the list, and a paragraph), the conditional Summon Bond rows (their own reason, and a paragraph), the earlier-season formula lead with its "NOT PLAYED", and the Astropolis Merchant Guild gap (new paragraph: the upgraded sale is VERIFIED, no source gives the odds of each star, none is invented).
+- **No page text.** The generated blocks were scanned against every text of the snapshot for any run of eight words in common: two ordinary phrases in the gaps report's reasons and nothing else.
+- The roster audit's counts are the "after" row above: 10 played, 443 partly played, 618 NOT PLAYED and 112 descriptions.
+
+### Regression map: the ten defects
+
+"Original" was read with `git show 2a8a40e:<file>` at the brief's lines. "Put back" means the old behaviour was written back into the present code for one run of the named tests and then removed again; the number is how many of them failed.
+
+| Defect | Original code, as read | Regression tests | Put back |
+| --- | --- | --- | --- |
+| 1. Counters ignore the count and hit the weakest enemy | `moves.ts:390` keeps only the hits; `engine.ts:584` aims at the enemy with least HP; `engine.ts:774-778` answers once per enemy action | `cw-fight-abilities.test.ts`: "Counters: the count (defect 1)", "Counters: whom they hit (defect 1)" | count of 1: 10 failed. Weakest enemy: 16 failed |
+| 2. Memosprites deal damage twice | `kits.ts:141,163` add a helper share; `moves.ts:370-374` make the memosprite's skill the owner's turn move; `fight/squad.ts:311-313` field the helper too | `cw-fight-summons.test.ts`: "one record per summon … (defect 2)"; oracle "every summon of a kit is one unit with one owner … (defect 2)"; `cw-saved-run.test.tsx` "keeps a saved report whose fight has a memosprite …" | the memosprite's skill as the owner's turn move: 6 failed (summons 3, oracle 1, stage 2 golden 2) |
+| 3. Encounter nodes count as Boss fights | `run.ts:2272` `boss = Boss or Encounter`; `fight/assemble.ts:26` and `fight/opposition.ts:58` `boss = Boss`; `rules.ts:150,152,194` and `combat.ts:183,336` read the one flag | `cw-fight-nodes.test.ts`: "a node is described twice … (defect 3)"; `cw-fight-assembly.test.ts` "takes the node as a legacy boss flag or as a node context … (defect 3)" | an Encounter node given a Boss enemy: 10 failed |
+| 4. Healing Strength, Shield Strength and base DMG Amplification shown and never used | `parse.ts:452-453` read them; `stats.ts:111-113,131-132` show them as scaled totals; `engine.ts:405,738` size Shields and healing from `KIT_ACTIONS` (`kits.ts:41-42`) alone | `cw-provenance.test.ts` "base support and damage stats, defect 4"; `cw-coverage.test.ts` "separates the three unplayed base stats …"; `cw-data-check.test.tsx` "renders three separate unused bases …" | the label taken off the sheet: 1 failed |
+| 5. The app says the Elation engine plays what it does not | `moves.ts:245` and `kits.ts:187` call any sentence with an Elation word played; `elation.ts:123-143,168` and `fight/squad.ts:182` play a table by character name | `cw-elation-characters.test.ts`, six groups titled "defect 5"; oracle "the Elation abilities of a page …" and "refuses an Elation record …" | the blanket label: 1 failed |
+| 6. The roster audit cannot be regenerated | no generator existed | `cw-docs.test.ts` (round trip, markers, starting identities); `cw-coverage.test.ts` "position and component coverage (defect 6)" | not applicable: a new capability |
+| 7. A failed download is called a missing page | `sim.ts:86` swallows the error; `catalog.ts:78` "No wiki page yet for …"; `DataCheck.tsx:19` | `cw-data-check.test.tsx` "character page diagnostics, defect 7" | a failed download called a missing page: 2 failed |
+| 8. No source for three generic Energy values | `engine.ts:70` `{ perAction: 30, perHitTaken: 10, …, start: 0.5 }`; comment at `engine.ts:324` "as in the main game" | `cw-provenance.test.ts` "Energy sources and first Ultimate, defect 8" | one source emptied: 1 failed |
+| 9. "All other targets" read as "adjacent" | `moves.ts:124` one pattern for "adjacent", "other enemies" and "other targets"; `moves.ts:217` and `engine.ts:596` reach two neighbours | `cw-fight-abilities.test.ts` '"all other targets" is not "adjacent" (defect 9)' | read as adjacent again: 6 failed |
+| 10. The countdown doubles the wiki's Action Value | `run.ts:67-74` `cycles: 2`; `run.ts:2351` and `fight/opposition.ts:17` multiply by it | `cw-countdown.test.ts` "the countdown is the wiki's Action Value, whole (defect 10)"; `cw-fight-assembly.test.ts` "returns the countdown as base, affix delta and limit …" | twice the table: 5 failed |
+
+After each run the source file was written back and `git status` showed no change beside this task's own.
+
+### Historical assertions that were corrected
+
+Tests that existed at `2a8a40e` and asserted the old behaviour. Found with `git diff 2a8a40e -U0` on the test files that existed then (106 removed lines in 6 files); each replacement is in the test, with a comment saying what it replaced.
+
+- `currencywars-run.test.ts`
+  - "a sensible player usually clears A0 …": `rate(smart) > 0.5` and `rate(idle) < 0.2` held only on the doubled countdown. Now the same thresholds against the frozen stage 1 cohort, and the exact twelve seeds that clear today (defect 10).
+  - Surplus Value and Cost Control after a won fight: limit 300, 2 gold and 6 HP became limit 180, 1 gold and 4 HP on a Boss node of the First Plane (defect 10).
+  - `countdownOf` on a Boss and a Combat node: `actionValue × RULES.cycles − 30 + 20` became `180 − 30 + 20` and `150 − 30`, and `RULES` has no `cycles` (defect 10; the brief's lines 1939-1940).
+  - Dan Heng • Imbibitor Lunae's Counter: `[[6.4, "one", 1], [2.4, "adjacent", 1]]` with the comment '"all other targets" isn't the attacker' became the seven-hit sequence with "others" from the fourth hit (defect 9; the brief's lines 2864-2867).
+  - The memosprite test "a memosprite's skill is its owner's turn move …": the owner's turn no longer holds the memosprite's hits, `memo` and the 1.6 SPD of the owner are gone, and the gated memosprite's `memospriteShare` is gone (defect 2).
+  - Clara's typical Counter: `KIT_ACTIONS.counter` alone became the same size with the page's rule (defect 1).
+  - Anaxa's stack-paid extra hit (`A.stackedExtra`) and Tribbie's "only the strongest Follow-Up ATK on the page is played": both sentences are now their own clauses or NOT PLAYED (Task 7).
+  - Intern Development Plan: "an item the wiki hasn't named", status partial, empty bag became the Intern Projector (ASSUMED name), status full; another plan with an unnamed item still gets nothing (Task 7).
+  - The Data check note "No wiki page yet for Nobody" became "Download history unknown … ASSUMED fallback Strengths" (defect 7).
+- `cw-fight-assembly.test.ts`: `countdown(kind, av, 2, …)` giving 300, 360, 330, 320, 270, 350 became the call without `cycles` giving 150, 180, 150, 170, 120, 170 (defect 10).
+- `cw-fight-timeline.test.ts`: the same `countdown` call, and `{ base: 360, affix: -10, limit: 350 }` became `{ base: 180, affix: -10, limit: 170 }` (defect 10); and three event lists with a typical Counter, which now begin with the `counter` event that says which attack is answered, before the Counter's hit (defect 1).
+- `cw-fight-express.test.ts`: the Whistle settlement test was rebuilt (defect 10). On the Second Plane Boss countdown of 150 the old board cast no Ultimate, so it had no Whistle left to check. Two boards now keep both cases the old one covered: two stars win right after the Whistle, one star lasts the whole countdown with Light Rail at its cap.
+- `cw-fight-kitsize.test.ts`: the cache test was rebuilt (defect 10). On a countdown of 150 the two boards it compared give the same measurement, so a third board (the First Plane Boss) and a Counter kit at two enemy SPDs were added to keep the check able to fail.
+- `cw-report-oracle.test.ts`: 10 lines replaced, none weakened: the imports, the list of things the runs must meet (longer), the whole-run loop (the same two runs and more), one more seeded run beside the five (`oracle-7`, the only one in which a character falls on the wiki's countdown), and the count of refusals (29, now 39).
+- `cw-saved-run.test.tsx`: one import line. No assertion on a 2.0.1 save changed.
+
+### Golden records: a reason for every changed scenario
+
+Compared record by record at each merge of the stage (`git show <merge>:<file>`), and each changed record's name was looked up in the section of the task that changed it.
+
+- `golden-fights.json`. Task 1: all 47 fought scenarios and both whole runs (the table of "Working records re-recorded", one row each). Task 3: `main-adjacent-kit` alone (its row in "Working records"). Task 5: the recorded inputs of all 48 gained `initial` and `slot`; the fights are identical. Tasks 2, 4, 6, 7 and the two Codex tasks: nothing. This task: nothing.
+- `golden-stage2.json` (new in the stage, 61 fights: 15, 16, 11, 5 and 14 added by Tasks 3 to 7). Changed after they were first written: `s2-evernight-other-targets`, `s2-castorice-random-hits`, `s2-ashveil-follow-up` (Task 4), `s2-castorice-random-hits` (Task 5), `s2-ashveil-follow-up` (Task 7). Each has its row and reason in that task's "Working records". This task: nothing.
+- `clear-rates-stage1.json`: rewritten in Tasks 1 and 3 only, both explained there.
+- All comparisons run without `CW_GOLDEN_UPDATE` and are equal.
+
+### What did not change
+
+- `baseline-2.0.1.json`: the same blob (`a6a9171f2dbc274290fe3a7be3a083d8aa1d04a6`) at `2a8a40e`, at HEAD and in the work tree.
+- `saved-runs-2.0.1/` (`prep.json`, `result-with-report.json`, `unusable.json`): `git diff 2a8a40e` is empty. `cw-saved-run.test.tsx` passes (12 tests): the 2.0.1 preparation board opens and plays on, the old result opens without replay or payment, the unusable save is explained and cleared, a current run round trips before and after every fight, and it loads unchanged from every phase it can be saved in.
+- `package.json` and `package-lock.json`: `git diff 2a8a40e` is empty. The version is 2.0.1. No dependency was added.
+- **Coefficients.** Every top-level upper-case constant of `src/lib/currencywars` at `2a8a40e` (104) was compared as text with the present one: 93 are identical. The other 11:
+  - `RULES`: only `cycles: 2` is gone (defect 10). The Action Value table, `hpLoss`, store odds, gold and XP are identical.
+  - `ENGINE_ASSUMED`: only `energy`, which now points at `ENERGY_ASSUMED` in `fight/energy.ts` with the same 30, 10, 100, 400 and 0.5 (defect 8).
+  - `KIT_ASSUMED`: only `summonShare`, which now points at `SUMMONS_ASSUMED.helperShare` with the same four values.
+  - `MOVES_ASSUMED`: `conditional` 0.6, `stackedExtra` 1 and `memospriteShare` 0.5 were removed on purpose (Tasks 4 and 7), and three readings were added in words.
+  - `RULE_INFO`: the labels of Strength in Numbers, Intern Development Plan and Strength Through Setbacks (Tasks 4 and 7).
+  - `CW_PACK_SCHEMA` 5 became 6, with `CW_PLAYABLE_SCHEMA` 5 beside it (defect 7).
+  - `SUMMON_ASSUMED`, `KIT_ACTIONS`, `RULE_ASSUMED`, `SQUAD`, `FORMULA`: comments or neighbouring code only; the values are identical.
+- The list of "Task 1, Coefficients left unchanged" was checked item by item and still holds: the affix amounts and the floor of 50 and fallback of 150 (`fight/opposition.ts`), `ENEMY_ASSUMED`, `REF`, `EFFECT_WEIGHTS`, the 200 of `kitSize.ts`, revive 15 and 35, Caught in Recollection 5, Time Assassin 7, and the viewer's 12 Action Value per second.
+
+### The coverage and provenance handoffs, reconciled
+
+The two Codex tasks (the shared record and generator, defect 6; unused stats, Energy sources and download diagnostics, defects 4, 7 and 8) have no section of their own above. What their handoff notes say was checked against the present code.
+
+- **Starting counts** 7 / 361 / 691 / 113 on 1,172 sentences and 2 / 13 / 33 offline: reproduced (above). The pack has 60 pages, 72 environments and 298 strategies: as the note says.
+- **The three base stats** are in the record apart from the sentence totals, each NOT PLAYED with its own provenance, and on the character sheet. Shields and healing still use the ASSUMED 18% and 12% of the recipient's Max HP. Tests pass and the mutation above is caught.
+- **Energy.** Half the cost to start, 30 per action and 10 per hit taken are ASSUMED with their stated lack of a source, in one place, and printed by the generator.
+- **Download diagnostics.** Schema 6 with optional page history; schema 5 packs still play and say "Download history unknown".
+- **The snapshot's findings** each have their place: Evey's values (Task 4, the fallback only when the page lacks the sentence), the forced Skill's two sources (Task 6), the Counter King (Task 7), Intern Development Plan (the approximation applies only where the text leaves the item unnamed), the Astropolis gap (Task 7 and now the generated report).
+- **The note's snapshot path** is out of date: that file is gone (see "Sentence counts").
+
+### Verification
+
+- `tsc --noEmit`: clean. `eslint src`: clean.
+- All tests, offline: 50 files, 975 passed, 29 skipped (two are the one-time recorder of the frozen file and a developer print; the others need the snapshot).
+- All tests with `CW_PACK` on the local snapshot and `CW_DOCS_CHECK=1`: 50 files, 1,004 passed, 2 skipped (the same two).
+- Golden comparisons without `CW_GOLDEN_UPDATE`: `cw-golden.test.ts`, `cw-golden-stage2.test.ts` and `cw-stage2-measurements.test.ts` pass inside both runs.
+- **End-to-end.** `npm run test:e2e` as written cannot run here: `next build` compiles and generates all 31 pages and then fails at its last step (copying the standalone desktop server, `EPERM` on symlinks), and no Playwright browser is installed. As in the earlier tasks, the same build was served by `next start` on port 3100 and the tests were run in the installed Microsoft Edge through a temporary configuration outside the repository's files: **13 of 13 desktop and 2 of 2 mobile tests passed**, the Currency Wars ones among them, with the corrected Data check wording. The build was made after the last source change of this task. The server was stopped and the configuration and its output deleted. Nothing was downloaded.
+
+### Not run, and not checked
+
+- **`local-ai.spec.ts`** (WebGPU flags; not Currency Wars).
+- **The first snapshot.** No byte comparison of the two fetches, and nothing was re-run on the first.
+- **The new tests against the code of `2a8a40e`.** They cannot load there (other function signatures). The mapping was verified the other way round: the old lines were read, and the old behaviour was put back into the present code. Defect 6 has no old behaviour to put back.
+- **Run-assembled fights in the audit.** The witnesses play pages through `profileOf` and `simulateFight`. What `buildFight` adds for a whole squad (the squad sums of `fight/squad.ts`, Bonds, equipment) is checked by the oracle on whole runs, not sentence by sentence. `true-share` is the claim this leaves without a witness.
+- **The sharing note of Task 5** (69 kit-approximation sentences that share one live piece with another sentence of the same kit, and whose reason does not say so) was not recounted.
+- **The memosprite double path against the audit file.** Putting it back fails 6 tests in three other files and none in `cw-coverage-claims.test.ts`, whose memosprite witness reads only the memosprite's own events.
+- **The app in a browser by eye.** The new labels were read by the end-to-end test and in the source, not looked at.
+- **Roster-wide checks on a pack other than the local snapshot**, and anything that needs a new download.
