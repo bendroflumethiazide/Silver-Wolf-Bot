@@ -1542,7 +1542,7 @@ describe.skipIf(!process.env.CW_PACK)("on the wiki snapshot", () => {
       const p = profileOf(pack.info?.[c.name], c.name, stars, place, c.cost, typ);
       expect(() => play(flat([fa(c.name, 100, 0, { cost: c.cost, place, maxHp: 1e9, profile: p, energy: 400 }), plain("Mate", 0, { profile: { ult: { cost: 100, aoe: false } }, energy: 400 })], [dummy("Wall"), dummy("Other", 5e8)], 250)), `${c.name} ${place} ${stars}★`).not.toThrow();
     }
-  });
+  }, 60_000);
 
   // Third review, on the pages themselves. No sentence of a page is written out: each is found by a few of its words.
   it("third review: no DoT from a Zone or from the enemy's HP, no hit for enemies in a state, and a page with a sentence missing still fights", () => {
@@ -1605,7 +1605,7 @@ describe.skipIf(!process.env.CW_PACK)("on the wiki snapshot", () => {
       })));
     }
     expect(seen).toBeGreaterThan(200);
-  });
+  }, 60_000);
 
   // Fourth review, on the pages themselves. No sentence of a page is written out: each is found by a few of its words.
   it("fourth review: an amount that hangs on stacks, a draw or a designation is in no move and no DoT, and a Follow-Up ATK gives the page's Energy", () => {

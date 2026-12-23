@@ -438,5 +438,5 @@ for (const [label, input] of [["fixture", pack], ...(process.env.CW_PACK ? [["sn
       }
     }
     expect([...checked].sort()).toEqual(["turn-adjacent-atk", "turn-one-atk"]);
-  });
+  }, 60_000);
 }

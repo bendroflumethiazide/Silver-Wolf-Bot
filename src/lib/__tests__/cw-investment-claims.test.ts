@@ -802,7 +802,7 @@ for (const [label, pack0] of PACKS) {
       REPORT.push("snapshot: " + tested.size + " plans with targeted controls in addition to the whole runs");
     }, 120_000);
 
-    it("a plan the parser does not read changes nothing, and one it reads shows at the pick or in the run played on", () => {
+    it("a plan the parser does not read changes nothing, and one it reads shows at the pick or in the run played on", async () => {
       const silent: Plan[] = [], loud: string[] = [], where: Record<string, number> = {};
       expect(new Set(plans.map(key)).size).toBe(plans.length);
       expect(plans.some(p => p.name === CONTROL)).toBe(false);
@@ -812,6 +812,9 @@ for (const [label, pack0] of PACKS) {
       const unseen: string[] = [];
       let unchanged = 0;
       for (const plan of plans) {
+        // The snapshot's 370 whole runs take minutes. Yield between plans so the test worker can answer the runner;
+        // otherwise Vitest's 60-second RPC timeout fails the run although every test passes. The order is unchanged.
+        await new Promise(resolve => setTimeout(resolve, 0));
         const { status, missing } = effectCoverage(pack, plan.name, plan.effect);
         const stripped = status === "partial" ? withoutOmissions(plan, missing) : undefined;
         if (stripped) expect(effectCoverage(pack, stripped.name, stripped.effect).status, key(plan)).toBe("full");
