@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import React from "react";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CharacterSheet } from "../../components/currencywars/CharacterSheet";
 import { DataCheckPanel } from "../../components/currencywars/DataCheck";
+import { Investments } from "../../components/currencywars/Investments";
 import CurrencyWarsPage from "../../app/currency-wars/page";
+import { latestUpdateComment } from "../companion/comments";
 import { kvSet } from "../db";
 import { catalogOf } from "../currencywars/catalog";
 import { buildFight, teamPower } from "../currencywars/run";
@@ -66,6 +68,60 @@ function displays(pack: CwPack, name: string, match: RegExp) {
   sheet.unmount();
   return note!.level;
 }
+
+describe("investment parser wording", () => {
+  // Same name at two rarities, with different amounts of text recognised.
+  const skipped = "When the lantern glows, gain 3 Gold Coin(s)";
+  const pack: CwPack = {
+    ...P47,
+    environments: [{ name: "Lantern Stand", effect: "Gain 8 Gold Coin(s)." }],
+    strategies: [
+      { name: "Night Market", rarity: "Silver", planes: [1], effect: `Gain 7 Gold Coin(s). ${skipped}.` },
+      { name: "Night Market", rarity: "Gold", planes: [2], effect: skipped + "." },
+    ],
+  };
+
+  it("describes the run parser in the announcement without claiming a tested result", () => {
+    const { line, facts } = latestUpdateComment();
+    expect([line, ...facts].join(" ")).not.toMatch(/(?:fully|partly) simulated|every move uses the real numbers/i);
+    expect(facts.join(" ")).toMatch(/run parser.*fight/i);
+  });
+
+  it("lists the unread clauses for both partial and unread plans in Data check", () => {
+    expect(catalogOf(pack).counts).toMatchObject({ full: 1, partly: 1, none: 1 });
+    render(<DataCheckPanel pack={pack} onClose={() => {}} />);
+    const notes = screen.getByRole("heading", { name: "Investments" }).closest("section")!;
+    expect(notes.textContent).not.toMatch(/(?:fully|partly|not) simulated/i);
+    expect(screen.getByText("3 plans · 1 read in full by the run parser · 1 partly read · 1 not read")).toBeTruthy();
+    expect(screen.getByText(`The run parser read part of Night Market (Silver). Unread: ${skipped}.`)).toBeTruthy();
+    expect(screen.getByText(`The run parser could not read Night Market (Gold). Unread: ${skipped}.`)).toBeTruthy();
+  });
+
+  it("keeps each card's status, tooltip and details with the right rarity", () => {
+    render(<Investments pack={pack} />);
+    const card = (label: string) => within(screen.getByText(label, { selector: "li *" }).closest("li")!);
+    for (const [label, status, amount] of [
+      ["Lantern Stand", "Read in full by the run parser", "+8 gold"],
+      ["Silver", "Partly read", "+7 gold"],
+      ["Gold", "Not read", null],
+    ] as const) {
+      const row = card(label);
+      const badge = row.getByText(status);
+      expect(badge.title).toMatch(/run parser.*approximations.*does not show that every effect fires as written/i);
+      expect(badge.title).not.toMatch(/simulated/i);
+      if (amount) {
+        expect(badge.title).toContain(amount);
+        expect(row.getByText(`Read as: ${amount}`)).toBeTruthy();
+      } else expect(row.queryByText(/^Read as:/)).toBeNull();
+      if (label !== "Lantern Stand") {
+        expect(badge.title).toContain(`Unread: ${skipped}`);
+        expect(row.getByText(`Unread: ${skipped}`)).toBeTruthy();
+      } else expect(badge.title).not.toContain("Unread:");
+    }
+    expect(screen.getByText("Run parser: 1 read in full · 0 partly read · 0 not read.")).toBeTruthy();
+    expect(screen.getByText("Run parser: 0 read in full · 1 partly read · 1 not read.")).toBeTruthy();
+  });
+});
 
 describe("character page diagnostics, defect 7", () => {
   it("keeps successful batches on both sides of an API failure", async () => {

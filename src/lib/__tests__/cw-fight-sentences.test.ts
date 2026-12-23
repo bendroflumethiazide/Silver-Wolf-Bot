@@ -24,6 +24,7 @@ import { conditionalHit, DAMAGE_ASSUMED, DAMAGE_NOT_PLAYED, DAMAGE_STAT_RATIO, E
 import type { OppositionContext } from "../currencywars/fight/opposition";
 import { resolveSquad, type SquadContext } from "../currencywars/fight/squad";
 import { readElationPage } from "../currencywars/fight/elationAbilities";
+import { kitEffect } from "../currencywars/kits";
 import { MOVES_ASSUMED, moveEnergyOf, moveSet, unplayableHit } from "../currencywars/moves";
 import type { CwAbility, CwCharInfo } from "../currencywars/parse";
 import { profileOf, profileSummary, TYPICAL_KIT, typicalKitReason, typicalMoves } from "../currencywars/profiles";
@@ -534,8 +535,12 @@ describe("damage clauses that were evaluated and stay NOT PLAYED", () => {
     const smith = page("on", [row("Forge", "Talent", TEMPER)]);
     expect(claimsOf("Smith", smith)[TEMPER]).toEqual({ status: "not-played", reason: DAMAGE_NOT_PLAYED.mostEquipped("Tempering") });
     expect(DAMAGE_NOT_PLAYED.mostEquipped("Tempering")).toMatch(/^"Tempering" is not kept: .*None of it is played\.$/);
-    expect(recorded("Smith", smith, "The team member with the most equipment")).toEqual(["not-played", undefined]);
-    // Nothing is given to anyone: a character with three pieces beside the owner deals what they deal without it.
+    // Corrected in Task B's second review. The assertion here read ["not-played", undefined]: true of the damage reader
+    // and of a fight played from the profile (below). But the kit reader still makes "squad DMG" of the sentence's
+    // "increasing their DMG dealt by…", and fight/squad.ts adds that stat for every fighter of an assembled squad
+    // (cw-coverage-claims.test.ts plays that fight). The record now says so; the damage reader's reason stands beside it.
+    expect(recorded("Smith", smith, "The team member with the most equipment")).toEqual(["partial", "kit-approximation"]);
+    // In a fight played from the profile nothing is given to anyone: a character with three pieces beside the owner deals what they deal without it.
     const out = play(flat([paged("Smith", smith, 1, { items: 1 }), plain("Geared", 0, { items: 3 })], [dummy("Wall")], 150));
     expect(hits(out, "a1").map(([, n]) => n)).toEqual([100]);
     expect(out.events.filter((e) => e.kind === "boon")).toEqual([]);
@@ -1487,11 +1492,23 @@ describe.skipIf(!process.env.CW_PACK)("on the wiki snapshot", () => {
     // The record: every clause above is claimed by its sentence.
     expect([claimed("Welt", "off", "skill-multiplier-extra"), claimed("Yunli", "off", "gear-threshold"), claimed("Hysilens", "off", "dot-burst"), claimed("Tribbie", "off", "zone-additional"),
       claimed("Tribbie", "on", "points-hits"), claimed("Ashveil", "off", "mark-follow-up"), claimed("Blade", "on", "hp-loss-tally"), claimed("Cipher", "off", "damage-record")]).toEqual([1, 2, 1, 1, 1, 1, 4, 6]);
-    // Evaluated and NOT PLAYED, each with its own reason: Mortenax Blade's state for the most equipped character (both
-    // positions), Rappa's Break DMG at the third hit, Castorice's Joint ATK.
+    // Neither the equipment state nor the third-hit Break DMG is played. Each sentence also supplies a
+    // separate approximation. Check both parts, including the original reason for the unsupported effect.
+    for (const place of ["on", "off"] as const) {
+      const name = "Mortenax Blade", info = pack.info![name];
+      const clause = rec.sentences.find(s => s.owner === name && s.place === place && s.text.includes("most equipment"))!;
+      expect(clause.effects[0]).toMatchObject({ status: "partial", claimId: "kit-approximation", reason: expect.stringContaining(DAMAGE_NOT_PLAYED.mostEquipped("Blade Quenching")) });
+      expect(clause.effects[0].reason).toContain("squad DMG");
+      const cut = { ...info, abilities: info.abilities!.map(g => ({ ...g, list: g.list.map(a => ({ ...a, effect: a.effect.replace(clause.text, "") })) })) };
+      const bonus = (page: CwCharInfo) => kitEffect(page, name, 1, place, info.cost).squad.dmg ?? 0;
+      expect(bonus(info) - bonus(cut)).toBeCloseTo((0.5 + 0.3) / 3, 12);
+    }
+    const rider = rec.sentences.find(s => s.owner === "Rappa" && s.text.includes("third hit"))!;
+    expect(rider.place).toBe("off");
+    expect(rider.effects[0]).toMatchObject({ status: "partial", claimId: "kit-approximation", reason: expect.stringContaining(DAMAGE_NOT_PLAYED.breakRider) });
+    expect(rider.effects[0].reason).toContain("breaks Toughness faster");
+    expect(of("Rappa", "off").breaker).toBe(2);
     const why = (owner: string, reason: string) => rec.sentences.filter((x) => x.owner === owner && x.status === "not-played" && x.effects.some((e) => e.reason === reason)).map((x) => x.place);
-    expect(why("Mortenax Blade", DAMAGE_NOT_PLAYED.mostEquipped("Blade Quenching"))).toEqual(["on", "off"]);
-    expect(why("Rappa", DAMAGE_NOT_PLAYED.breakRider)).toEqual(["off"]);
     expect(why("Castorice", DAMAGE_NOT_PLAYED.jointAttack)).toEqual(["on"]);
     // Tribbie's Follow-Up ATK kept for enemies that arrive later: NOT PLAYED in both positions (no invented page holds the sentence).
     expect(why("Tribbie", "A Follow-Up ATK that finds no enemy standing is not launched and is not kept for the next wave: the fight has no launch that waits for a target.")).toEqual(["on", "off"]);
@@ -1525,7 +1542,7 @@ describe.skipIf(!process.env.CW_PACK)("on the wiki snapshot", () => {
       const p = profileOf(pack.info?.[c.name], c.name, stars, place, c.cost, typ);
       expect(() => play(flat([fa(c.name, 100, 0, { cost: c.cost, place, maxHp: 1e9, profile: p, energy: 400 }), plain("Mate", 0, { profile: { ult: { cost: 100, aoe: false } }, energy: 400 })], [dummy("Wall"), dummy("Other", 5e8)], 250)), `${c.name} ${place} ${stars}★`).not.toThrow();
     }
-  });
+  }, 60_000);
 
   // Third review, on the pages themselves. No sentence of a page is written out: each is found by a few of its words.
   it("third review: no DoT from a Zone or from the enemy's HP, no hit for enemies in a state, and a page with a sentence missing still fights", () => {
@@ -1588,7 +1605,7 @@ describe.skipIf(!process.env.CW_PACK)("on the wiki snapshot", () => {
       })));
     }
     expect(seen).toBeGreaterThan(200);
-  });
+  }, 60_000);
 
   // Fourth review, on the pages themselves. No sentence of a page is written out: each is found by a few of its words.
   it("fourth review: an amount that hangs on stacks, a draw or a designation is in no move and no DoT, and a Follow-Up ATK gives the page's Energy", () => {

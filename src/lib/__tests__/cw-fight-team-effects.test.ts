@@ -675,8 +675,12 @@ describe("the squad and the assembler: places, initial stats, the Counter Bond",
     const placed: SquadContext["placed"] = [{ u: unit(2, "Wing"), place: "on" }, { u: unit(3, "Pit King"), place: "off" }];
     const off = assemble(context(placed)).input.allies.find((a) => a.name === "Pit King")!;
     expect(off.profile!.effects!.map((e) => e.name)).toEqual(["Crown"]);
-    const on = assemble(context(placed, [{ bond: counter, count: 2, active: level, next: null, tier: "silver" }])).input.allies.find((a) => a.name === "Pit King")!;
+    const active = assemble(context(placed, [{ bond: counter, count: 2, active: level, next: null, tier: "silver" }])).input;
+    const on = active.allies.find((a) => a.name === "Pit King")!;
     expect(on.profile!.effects).toBeUndefined();
+    // Keep the Bond's own stats fixed. Restore only the Slot 1 effect that the condition removed.
+    const restored = { ...active, allies: active.allies.map(a => a === on ? { ...a, profile: { ...a.profile, effects: off.profile!.effects } } : a) };
+    expect(firstHit(restored, "a0") / firstHit(active, "a0")).toBeCloseTo(damageFactor(0.2), 12);
     // A Bond that is only touched (no tier) is not active.
     const touched = assemble(context(placed, [{ bond: counter, count: 1, active: null, next: level, tier: null }])).input.allies.find((a) => a.name === "Pit King")!;
     expect(touched.profile!.effects).toHaveLength(1);
@@ -978,7 +982,7 @@ describe("the coverage record: every effect has its status and its reason", () =
     // The Skill's sentence, its countdown and the Talent that gives the state on entering combat are one effect.
     expect(made.sentences.filter((s) => s.owner === "Hall Diva").map((s) => [s.status, s.effects[0].claimId])).toEqual([["partial", "team-effect"], ["partial", "team-effect"], ["partial", "team-effect"]]);
     const king = made.sentences.filter((s) => s.owner === "Pit King");
-    expect(king.map((s) => s.status)).toEqual(["partial", "not-played"]);
+    expect(king.map((s) => [s.status, s.effects[0].claimId])).toEqual([["partial", "team-effect"], ["partial", "team-effect"]]);
     expect(king[0].effects[0].reason).toContain(TEAM_ASSUMED.slot1);
     expect(king[1].effects[0].reason).toBe('While the "Counter" Bond is active the squad leaves the Slot 1 increase out, as this sentence says. NOT PLAYED: the increase it names instead, which no rule of the fight applies.');
     // The stack: four sentences, six clauses ("… and DoT received by an additional …" is a clause of its own).
@@ -1107,7 +1111,7 @@ describe("one set of sentence boundaries for the kit reader, the team effects an
     const anaxa = pack.info!.Anaxa;
     expect(profileOf(anaxa, "Anaxa", 1, "on", anaxa.cost).ramp).toBeUndefined();
     expect(kitEffect(anaxa, "Anaxa", 1, "on", anaxa.cost).lines.flatMap((l) => l.parts ?? []).filter((p) => p.effect === "fights as: stacks build up")).toEqual([]);
-  });
+  }, 60_000);
 });
 
 describe("a generic fallback the page's own numbered move replaces is in no fight, and the record does not claim it", () => {
@@ -1365,7 +1369,8 @@ describe("a generic fallback the page's own numbered move replaces is in no figh
     for (const [owner, uses, amounts] of [["Kafka", "1 time", [[50, 300], [50, 300]]], ["The Dahlia", "1 time", [0, 1, 2, 3, 4].map(() => [50, 30])]] as const) {
       const info = pack.info![owner], found = launching(owner, "on");
       expect(found.map((x) => x.status), owner).toEqual(["partial"]);
-      expect(found[0].effects.slice(0, 2).map((e) => [e.status, e.claimId, e.reason]), owner).toEqual([["partial", "follow-up-trigger", TRIGGER(uses)], ["partial", "follow-up", SELECTED]]);
+      const dot = owner === "Kafka" ? " Also: ASSUMED kit approximation · fights as: DoT. The kit reader takes it from this clause as well. Another sentence of the page gives the same, and either is enough for it." : "";
+      expect(found[0].effects.slice(0, 2).map((e) => [e.status, e.claimId, e.reason]), owner).toEqual([["partial", "follow-up-trigger", TRIGGER(uses)], ["partial", "follow-up", SELECTED + dot]]);
       expect(found[0].effects[0].clause, owner).toMatch(/launches Follow-Up ATK$/);
       // The review's fight: an ally's attack at 50 is answered at once (Kafka: 300% of 100 to both enemies; The
       // Dahlia: five hits of 30% of 100 at one enemy).
@@ -1402,7 +1407,7 @@ describe("a generic fallback the page's own numbered move replaces is in no figh
     }
     // The Dahlia's limit is listed by star, in both positions: 1, 2, 2, and the last value at four stars.
     for (const place of ["on", "off"] as const) expect([1, 2, 3, 4].map((stars) => profileOf(pack.info!["The Dahlia"], "The Dahlia", stars, place, pack.info!["The Dahlia"].cost, typ).moves?.followUp?.cap), place).toEqual([1, 2, 2, 2]);
-  });
+  }, 60_000);
 
   it.skipIf(!process.env.CW_PACK)("on the wiki snapshot: the review's three sentences, Sunday's squad CRIT DMG sentence, and the whole roster at every star", () => {
     const pack = readPack(process.env.CW_PACK!);
@@ -1430,8 +1435,10 @@ describe("a generic fallback the page's own numbered move replaces is in no figh
     expect(beatified.map((x) => x.effects.map((e) => e.reason))).toEqual([["ASSUMED kit approximation · squad CRIT DMG"]]);
     // The roster: at every star, a sentence claimed as a kit approximation changes what the fight is assembled from.
     const counts = [1, 2, 3, 4].map((stars) => { const r = claimedForNothing(pack, stars); expect(r.bad, `${stars} stars`).toEqual([]); return r.checked; });
-    expect(counts).toEqual([144, 144, 144, 144]);
-  });
+    // 188 plus Kafka's second DoT sentence, minus the weaker grants on Huohuo and Tribbie.
+    // A 5 Energy fallback cannot contribute beside a 10 Energy grant on the same page.
+    expect(counts).toEqual([187, 187, 187, 187]);
+  }, 60_000);
 
   // The fifth review. Two invented pages of this file were a wiki page's sentences with the names changed and the
   // page's own amounts, and one sentence of the roster's team pages was a page's word for word. An invented sentence

@@ -511,14 +511,32 @@ function smelt(s: RunState, pack: CwPack, item: string, rng: () => number): stri
 
 // --------------------------------------------------------------------------------------------- effects
 
-const CONDITIONAL = /^(when|after|each|every|if|upon|whenever|in |during|at the start of (each|every)|the first|for each)/i;
+const CONDITIONAL = /^(when|after|each|every|if|upon|whenever|in |during|at the end of combat|at the start of (each|every|a node)|at the beginning of the next|the first|for each|for every)/i;
+
+// These clauses promise more than the immediate grant. Report just the
+// unsupported part when it shares a sentence with a payment or a discount.
+// In particular Index Funds choose the starting card, but shop odds never
+// weight members of a particular Bond.
+const UNREAD_CLAUSES = [
+  /drop rate (?:of|for) .+/i, /the clumsy Peppy sometimes .+/i,
+  /refresh the Store when you level up.+/i, /open a Store with \d+ unique [^,]+/i,
+  /this equipment provides an additional .+/i, /"Whatever Dice" will randomly select .+/i,
+  /"(?:Peace Pistol|Weapon Master)" provides .+/i, /all unused "Staff Projector".+/i,
+  /Encounter Node rewards are multiplied .+/i, /sets win streak reward .+/i,
+  /increases enemy difficulty by N,.+/i, /changes max level to \d+/i,
+  /your Bond can only be activated .+/i, /the next .+character (?:purchased|you purchase).+/i,
+  /Aha Equipment can be equipped .+/i, /every time you enter a new Node, obtain \d+ free refresh[^,]*/i,
+  /It provides massive stats and (\d+ Gold Coins?)/i, /invalidates the rightmost enemy affix .+/i,
+  /"Xianzhou Fleet" has a .+chance .+/i, /the "Energy" Bond's activated .+/i,
+  /for the next \d+ Node\(s\), you will only have .+/i, /gains .+for every .+character\(s\) purchased/i,
+];
 
 /**
  * Apply the parts of an Environment/Strategy text the simulator understands; returns what it applied.
  * Anything else is listed as "not simulated".
  */
 const NUM: Record<string, number> = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
-const toNum = (x: string | undefined) => (x === undefined ? 1 : NUM[x.toLowerCase()] ?? (Number(x) || 1));
+const toNum = (x: string | undefined) => (x === undefined ? 1 : NUM[x.toLowerCase()] ?? Number(x));
 /** Items the simulator doesn't model (named in the log instead of silently ignored). */
 const UNMODELLED = /Owlbert|massive reward/i;
 
@@ -529,7 +547,7 @@ const UNMODELLED = /Owlbert|massive reward/i;
  */
 /** Short names the wiki uses in some plan texts for a character ("SAM" is Firefly's armour). */
 export const NAME_ALIAS: Record<string, string> = { SAM: "Firefly" };
-export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => number, source = "", record?: RecordPayment): [RunState, string[]] {
+export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => number, source = "", record?: RecordPayment, scheduled = false): [RunState, string[]] {
   // The wiki puts the full stop inside the quotes ('Obtains 1 "Lucky Star." The ally squad…'): move it out, so every
   // parser below sees two sentences (a named rule for the second one used to swallow the first one's item).
   const text0 = raw.replace(/"([^"]*?)([,.])"/g, '"$1"$2');
@@ -537,12 +555,14 @@ export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => n
   const [plotState, plotApplied, handled] = plotInvestment(s, text0, source);
   const [gradeState, gradeApplied, gradeHandled] = strategyInvestment(plotState, pack, text0, source, rng);
   // Named rules (rules.ts / ruleOnPick) handle their own sentences.
-  const ruled = ruleHandled(source, text0);
+  // A trigger delivers its stored text. Reapplying the pick would grant a second advanced item
+  // for Recycling Program, swallow the scheduled basic item and schedule the pick again.
+  const ruled = scheduled ? [] : ruleHandled(source, text0);
   const text = [...handled, ...gradeHandled, ...ruled].reduce((t, h) => t.replace(h, ""), text0).trim();
   let state = gradeState;
   const applied: string[] = [...plotApplied, ...gradeApplied];
   const uidBefore = gradeState.nextUid;
-  if (RULE_INFO[source]) { const [st, got] = ruleOnPick(state, pack, source, rng); state = st; applied.push(...got); }
+  if (!scheduled && RULE_INFO[source]) { const [st, got] = ruleOnPick(state, pack, source, rng); state = st; applied.push(...got); }
   const skipped: string[] = [];
   let lastEmblem: string | null = null;
   const roster = shopRoster(pack);
@@ -571,7 +591,7 @@ export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => n
     if (!part) return;
     const m = /^(\d+|an?|one|two|three|four|five|six)\s+(.*)$/i.exec(part);
     const n = toNum(m?.[1]);
-    let desc = (m ? m[2] : part).replace(/^(?:piece\(s\)|pieces?) of /i, "").trim();
+    let desc = (m ? m[2] : part).replace(/^(random )?(?:piece\(s\)|pieces?) of /i, "$1").trim();
     const starM = /^(\d)-star\s+(.*)$/i.exec(desc);
     const stars = (starM ? Math.min(3, Number(starM[1])) : 1) as 1 | 2 | 3;
     if (starM) desc = starM[2];
@@ -610,7 +630,7 @@ export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => n
         return;
       }
       if (name === "Emblem Codex") { for (const e of emblems(n)) { addItem(e); applied.push(`${e} (Emblem Codex: you'd pick one; random here)`); } return; }
-      if (name === "Peppy") { for (let i = 0; i < n; i++) addUnit("Peppy", 0, 1, emblems(toNum(/(\d+|three|two|one)\s+(?:permanently attached |random )?Emblems?/i.exec(rest)?.[1] ?? "0") || 0), true); return; }
+      if (name === "Peppy") { for (let i = 0; i < n; i++) addUnit("Peppy", 0, 1, emblems(toNum(/(\d+|three|two|one)\s+(?:permanently attached |random )?Emblems?/i.exec(rest)?.[1] ?? "0")), true); return; }
       // Short names the wiki uses in some texts: "Topaz" → "Topaz & Numby", "SAM" (Firefly's armour) → "Firefly".
       const alias = NAME_ALIAS;
       const ch = roster.find((c) => c.name === name) ?? pack.characters.find((c) => c.name === name)
@@ -624,7 +644,7 @@ export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => n
     }
     // "2-Cost character or 1-Cost character": one of the options.
     if (/ or /i.test(desc) && desc.split(/ or /i).every((o) => /\d-cost character/i.test(o))) { grantPart(`${n} ${pickOne(rng, desc.split(/ or /i))}`); return; }
-    if ((g = /^random (?:(\d)-star )?(\d)-cost (damage-dealing )?characters?/i.exec(desc)) || (g = /^(?:(\d)-star )?(\d)-cost (damage-dealing )?characters?/i.exec(desc))) {
+    if ((g = /^random (?:(\d)-star )?(\d)-cost (damage-dealing )?characters?/i.exec(desc)) || (g = /^(?:more )?(?:(\d)-star )?(\d)-cost (damage-dealing )?characters?/i.exec(desc))) {
       const st = (g[1] ? Math.min(3, Number(g[1])) : stars) as 1 | 2 | 3;
       if (g[3]) { const pool = roster.filter((c) => c.cost === Number(g![2]) && pack.info?.[c.name]?.roles.includes("DPS")); for (let i = 0; i < n && pool.length; i++) { const c = pickOne(rng, pool); addUnit(c.name, c.cost, st); } return; }
       randomUnits(n, Number(g[2]), st); return;
@@ -641,11 +661,20 @@ export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => n
       return;
     }
     if ((g = /^half of the members of "([^"]+)"/i.exec(desc))) {
-      const pool = sample(rng, roster.filter((c) => membersOf(pack, g![1]).includes(c.name)), Math.ceil(roster.filter((c) => membersOf(pack, g![1]).includes(c.name)).length / 2));
+      const members = membersOf(pack, g[1]);
+      const eligible = roster.filter(c => members.includes(c.name));
+      const pool = sample(rng, eligible, Math.ceil(eligible.length / 2));
+      // Schedule the complement of this draw. The roster at delivery can contain starters,
+      // purchases or fewer characters after sales, none of which change the two halves.
+      const other = `the other half of the members of "${g[1]}"`;
+      const rest = eligible.filter(c => !pool.includes(c)).map(c => `1 "${c.name}"`).join(", ");
+      state = { ...state, triggers: state.triggers?.map(t => t.source === source && t.text.includes(other)
+        ? { ...t, text: t.text.replace(other, rest) } : t) };
       for (const c of pool) addUnit(c.name, c.cost, 1);
       return;
     }
     if ((g = /^the other half of the members of "([^"]+)"/i.exec(desc))) {
+      // Older saves only stored the Bond name, so the first draw cannot be reconstructed.
       const owned = new Set(units(state).map((u) => u.name));
       for (const c of roster.filter((x) => membersOf(pack, g![1]).includes(x.name) && !owned.has(x.name))) addUnit(c.name, c.cost, 1);
       return;
@@ -667,7 +696,7 @@ export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => n
     if (/^(?:random |initial )?basic equipment/i.test(desc) || /^Basic Weapon Box/i.test(desc)) { for (let i = 0; i < n; i++) { const b = randomBasic(pack, rng); if (b) addItem(b); } applied.push(`${n} basic equipment`); return; }
     if (/^(?:random )?advanced equipment(?!.*recommended)/i.test(desc)) { for (let i = 0; i < n; i++) { const a = randomAdvanced(); if (a) addItem(a); } applied.push(`${n} advanced equipment`); return; }
     if ((g = /^(White|Blue|Gold|Prismatic) Crystal Ore/i.exec(desc))) { for (let i = 0; i < n; i++) addItem(oreName(g[1] as OreTier)); applied.push(oreName(g[1] as OreTier)); return; }
-    if (/^(?:cute )?Peppy\b/i.test(desc)) { for (let i = 0; i < n; i++) addUnit("Peppy", 0, 1, emblems(toNum(/(\d+|three|two|one)\s+(?:random )?Emblems?/i.exec(desc)?.[1] ?? "0") || 0), true); return; }
+    if (/^(?:cute )?Peppy\b/i.test(desc)) { for (let i = 0; i < n; i++) addUnit("Peppy", 0, 1, emblems(toNum(/(\d+|three|two|one)\s+(?:random )?Emblems?/i.exec(desc)?.[1] ?? "0")), true); return; }
     if (/^Peppi that looks exactly like your Peppy/i.test(desc)) {
       const peppy = units(state).find((u) => u.npc && u.name === "Peppy");
       if (peppy) addUnit("Peppi", 0, 1, [...peppy.items], true); else skipped.push("Peppi (you have no Peppy)");
@@ -770,6 +799,11 @@ export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => n
   // Commas inside quotes ('"Unknown," 1 "Sparxie,"') move outside so lists split cleanly.
   for (const sen of sentences) {
     if (consumed.has(sen) || CONDITIONAL.test(sen)) continue;
+    // A separate grant on the same card does not establish these unsupported effects.
+    if (/^(?:Sells all characters|Earns? \d+ Gold Coins?|Peppy takes a stroll)/i.test(sen)) {
+      skipped.push(sen.replace(/[.!]$/, ""));
+      continue;
+    }
     const cap = /interest cap increases to (\d+)|maximum Interest is increased to (\d+)/i.exec(sen);
     if (cap) { const v = Number(cap[1] ?? cap[2]); state = { ...state, interestCap: v }; applied.push(`interest cap ${v}`); }
     if (/You no longer gain Interest/i.test(sen)) { state = { ...state, interestCap: 0 }; applied.push("no interest"); }
@@ -786,15 +820,23 @@ export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => n
       const end = k + 1 < hits.length ? hits[k + 1].index ?? sen.length : sen.length;
       let chunk = sen.slice(startAt, end).replace(/[,\s]+(?:and)?\s*$/i, "");
       // Future or conditional grants stay text ("at the next Reward Node", "each time …"); they're reported below unless handled.
-      if (/\b(next|each|every|when|after|whenever|per|if|for each|at the start of|upon|once)\b/i.test(chunk.replace(/\bof (?:every|each)\b/gi, "")) && !/^(\d+|an?)\s+"?Peppy/i.test(chunk)) return;
+      if (/\b(next|each|every|when|after|whenever|per|if|for each|at the start of|upon|once)\b/i.test(chunk.replace(/\bof (?:every|each)\b/gi, "")) && !/^(\d+|an?)\s+"?Peppy/i.test(chunk)) {
+        // A second verb can introduce a conditional grant following a real immediate payment.
+        if (k > 0 && /each time you enter a new Node/i.test(chunk)) skipped.push(h[2] + " " + chunk);
+        return;
+      }
       seen.add(sen);
       chunk = chunk.replace(/\s+(?:instead|in total|immediately)$/i, "");
+      // A simultaneous increase creates room for the heal even at full HP.
+      chunk = chunk.replace(/(\d+ squad HP) and (\d+ (?:squad )?Max HP)/i, "$2 and $1");
       for (const piece of chunk.split(/,\s*(?:and\s+)?|\s+and\s+(?=(?:\d+|an?|one|two|three)\s|")/i)) grantPart(piece);
     });
   }
 
   // Conditional sentences nothing above handled: report them instead of dropping them.
   for (const sen of sentences) {
+    const omitted = UNREAD_CLAUSES.find(re => re.test(sen))?.exec(sen);
+    if (omitted) { skipped.push((omitted[1] ?? omitted[0]).replace(/[.!]$/, "")); continue; }
     if (consumed.has(sen) || seen.has(sen) || KNOWN.some((re) => re.test(sen)) || UNMODELLED.test(sen)) continue;
     if (CONDITIONAL.test(sen) || /\b(upon|once|until|whenever|each time|every time)\b/i.test(sen)) { const t = sen.replace(/[.!]$/, ""); skipped.push(t.length > 90 ? `${t.slice(0, 89).trimEnd()}…` : t); }
   }
@@ -802,7 +844,7 @@ export function applyEffect(s: RunState, pack: CwPack, raw: string, rng: () => n
     const bond = emblemBond(pack, lastEmblem);
     if (bond) { state = { ...state, dispatchBond: bond }; applied.push(`a ${bond} character at each Boss node`); }
   }
-  if (RULE_INFO[source]) state = ruleAfterGrant(state, source, uidBefore);
+  if (!scheduled && RULE_INFO[source]) state = ruleAfterGrant(state, source, uidBefore);
   if (skipped.length) applied.push(`not simulated: ${[...new Set(skipped)].join("; ")}`);
   return [state, applied];
 }
@@ -837,7 +879,7 @@ function runTriggerText(s: RunState, pack: CwPack, t: Trigger, rng: () => number
     return left ? log(levelUp(s, left.cost, record, t.source), `${t.source}: +${left.cost} XP.`) : s;
   }
   if (t.text === "__scout") return s; // handled in pickSupply
-  const [s2, applied] = applyEffect(s, pack, /^(gain|obtain|get|receive)/i.test(t.text) ? t.text : `Obtains ${t.text}`, rng, t.source, record);
+  const [s2, applied] = applyEffect(s, pack, /^(gain|obtain|get|receive)/i.test(t.text) ? t.text : `Obtains ${t.text}`, rng, t.source, record, true);
   return applied.length ? log(s2, `${t.source}: ${applied.join(", ")}.`) : s2;
 }
 
@@ -1107,7 +1149,7 @@ function tickSurprise(s0: RunState, by: number): RunState {
   return log({ ...s, gold: s.gold + r.gold, bag: [...s.bag.filter((_, k) => k !== i), ...r.items] }, `Gift of Destiny: the Surprise Box opens: +${r.gold} gold, ${r.items.join(", ")}.`);
 }
 
-function ruleAfterFight(s0: RunState, pack: CwPack, ctx: { kind: NodeKind; won: boolean; avLeft: number; idle: number; bonds: number; groupBonds: number; last: boolean; falls: number; maxPower: number }, record: RecordPayment): RunState {
+function ruleAfterFight(s0: RunState, pack: CwPack, ctx: { kind: NodeKind; won: boolean; avLeft: number; zeroDamage: number; bonds: number; groupBonds: number; last: boolean; falls: number; maxPower: number }, record: RecordPayment): RunState {
   let s = s0;
   const say = (source: string, line: string) => { record(source, s); s = log(s, line); };
   if (ctx.kind !== "Reward" && ctx.won) { s = tickSurprise(s, 1); record("Gift of Destiny", s); }
@@ -1128,7 +1170,7 @@ function ruleAfterFight(s0: RunState, pack: CwPack, ctx: { kind: NodeKind; won: 
     if (owns(s, "Interastral Peace Insurance")) { s = heal(s, 10); record("Interastral Peace Insurance", s); }
     if (owns(s, "Surplus Value") && ctx.won && ctx.avLeft > 0) { const g = Math.min(4, Math.floor(ctx.avLeft / 30)); if (g) { s = { ...s, gold: s.gold + g }; say("Surplus Value", `Surplus Value: +${g} gold.`); } }
     if (owns(s, "Cost Control") && ctx.won && ctx.avLeft > 0) { const h = Math.min(8, Math.floor(ctx.avLeft / 10)); if (h) { s = heal(s, h); record("Cost Control", s); } }
-    if (owns(s, "Hype Squad") && ctx.idle >= 2) { s = levelUp(s, Math.floor(ctx.idle / 2), record, "Hype Squad"); say("Hype Squad", `Hype Squad: +${Math.floor(ctx.idle / 2)} XP.`); }
+    if (owns(s, "Hype Squad") && ctx.zeroDamage >= 2) { s = levelUp(s, Math.floor(ctx.zeroDamage / 2), record, "Hype Squad"); say("Hype Squad", `Hype Squad: +${Math.floor(ctx.zeroDamage / 2)} XP.`); }
     if (owns(s, "Don't Underestimate Our Bond") && ctx.bonds >= 8 && !ruleN(s, "dub")) s = setRule(s, "dub", 1);
     if (owns(s, "Lifetime Employment")) { const bind = (u: Unit | null) => (u && !u.npc ? { ...u, bound: true } : u); s = { ...s, on: s.on.map(bind), off: s.off.map(bind) }; }
   }
@@ -1155,6 +1197,8 @@ function ruleCtx(s: RunState, pack: CwPack, units: CombatUnit[], av: number, nod
     // Rules read the enemies (a Boss-class enemy, the number of waves), never the node's type (rules.ts CombatCtx).
     units, av, boss: node.bossEnemy, waves: node.waves, bonds: bonds.length, sharedBonds: bonds.filter((b) => b.bond.category === "Faction" || b.bond.category === "School").length, summons,
     enemyStar: 1 + 0.9 * (g / (totalNodes - 1)), since: (n) => ruleSince(s, n),
+    // Combat Power and Diamonds Are Eternal accumulate per character on node entry.
+    num: key => ruleN(s, key),
     itemGain: (u, k) => {
       // Equipment reads the node's type (combat.ts ItemCtx).
       const ctx = { place: u.place, stars: u.stars, node: node.kind, boss: encounterOrBossNode(node.kind) };
@@ -1648,7 +1692,10 @@ export function pickSupply(s0: RunState, pack: CwPack, index: number): RunState 
   for (const x of extra) {
     const [s2, u2] = makeUnit(next, x.name, x.cost, x.stars ?? 1);
     const got = gain(s2, u2);
-    next = got ? log({ ...got, bag: x.item ? [...got.bag, x.item] : got.bag }, `Supply bonus: ${x.name}${x.item ? ` with ${x.item}` : ""}.`) : log({ ...s2, bag: x.item ? [...s2.bag, x.item] : s2.bag }, `Supply bonus: ${x.name} couldn't join (bench full); kept ${x.item || "nothing"}.`);
+    const bonus = x.items ?? (x.item ? [x.item] : []);
+    next = log(withItems(got ?? s2, bonus), got
+      ? `Supply bonus: ${x.name}${bonus.length ? " with " + bonus.join(", ") : ""}.`
+      : `Supply bonus: ${x.name} couldn't join (bench full); kept ${bonus.join(", ") || "nothing"}.`);
   }
   // Value Investing: 2 more copies of its character after each Supply.
   const value = next.ruleText?.value;
@@ -2612,7 +2659,10 @@ export function battle(s0: RunState, pack: CwPack): RunState {
   const finalNode = s.plane === RULES.planes.length - 1 && s.node === nodeKinds(s.plane, s).length - 1;
   // What is left on the countdown at the end, penalties included: the battle clock's own sum (0 when the fight had no countdown or ran out).
   const avLeft = combat.avLeft ?? 0;
-  s = ruleAfterFight(s, pack, { kind, won, avLeft: won ? avLeft : 0, idle: tp.idle.length + deployed(s).filter((u) => u.npc).length, bonds: tp.bonds.length, groupBonds: tp.bonds.filter((b) => b.bond.category === "Faction" || b.bond.category === "School").length, last: finalNode, falls: combat.falls, maxPower: Math.max(0, ...tp.per.map((p) => p.offense)) }, record);
+  // Player characters are assembled first, before helpers and the Express. Only
+  // characters in the fight qualify, including those who never got to attack.
+  const zeroDamage = combat.dealt.slice(0, tp.per.length).filter(d => d === 0).length;
+  s = ruleAfterFight(s, pack, { kind, won, avLeft: won ? avLeft : 0, zeroDamage, bonds: tp.bonds.length, groupBonds: tp.bonds.filter((b) => b.bond.category === "Faction" || b.bond.category === "School").length, last: finalNode, falls: combat.falls, maxPower: Math.max(0, ...tp.per.map((p) => p.offense)) }, record);
   // Advantage Layout after-fight effects.
   // Safety first: at 0 HP the run is over unless the Safety Mechanism catches it; healing never revives.
   if (adv.includes("safety") && s.hp <= 0 && !(s.advantageUsed ?? []).includes("safety")) s = log({ ...s, hp: 1, advantageUsed: [...(s.advantageUsed ?? []), "safety"] }, "Safety Mechanism: squad HP stays at 1.");

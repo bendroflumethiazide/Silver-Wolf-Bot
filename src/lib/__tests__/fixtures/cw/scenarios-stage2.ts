@@ -127,6 +127,46 @@ export const DAMAGE_PAGES: Record<string, CwCharInfo> = {
     drow("Barrage", "Talent", "After on-field ally characters use Ultimate, Bombardier launches Follow-Up ATK, dealing Fire DMG equal to 6.0%/8.0%/11.0% of Bombardier's Max HP to all enemies. This effect triggers up to 3 time(s) per character."),
   ]),
 };
+/**
+ * Invented pages for the kit reader's approximations (kits.ts), one part each, for cw-coverage-claims.test.ts: a piece
+ * of the profile ("heals the squad", "an ally's action advance"…) or a stat for the squad. Each sentence is in a form
+ * the kit reader recognises and says nothing else, so that what the fight does with the part can be worked out from
+ * the simulator's ASSUMED constants alone. Every name and number is invented; no sentence of a wiki page is written
+ * here, and none of this is evidence for any character.
+ */
+export const KIT_PAGES: Record<string, CwCharInfo> = {
+  Mender: dpage("off", [drow("Salve", "Talent", "Restores HP for all on-field allies.")]),
+  Warder: dpage("off", [drow("Bulwark", "Talent", "Provides a Shield to all on-field allies.")]),
+  Courier: dpage("off", [drow("Parcel", "Talent", "Regenerates Energy for one designated ally.")]),
+  Herald: dpage("off", [drow("Fanfare", "Talent", "The designated ally's action advances by 40%/50%/60%.")]),
+  Cracker: dpage("on", [drow("Chisel", "Talent", "Toughness Reduction of this unit's attacks increases by 50%.")]),
+  Stoker: dpage("on", [drow("Embers", "Talent", "Each stack increases DMG by 10%, stackable up to 5 times.")]),
+  Bloodletter: dpage("on", [drow("Tithe", "Talent", "Consumes HP equal to 20% of this unit's current HP.")]),
+  Lure: dpage("on", [drow("Decoy", "Talent", "This unit is more likely to be attacked.")]),
+  Venomer: dpage("off", [drow("Sting", "Talent", "Attacks inflict Burn on the target.")]),
+  Chaser: dpage("off", [drow("Pursuit", "Talent", "Launches a Follow-Up ATK against the target.")]),
+  Sweeper: dpage("off", [drow("Broom", "Skill", "Use during action. Deals DMG to all enemies.")]),
+  Bannerman: dpage("off", [drow("Standard", "Talent", "DMG dealt by the ally squad increases by 35%/45%/55%.")]),
+  Shieldwall: dpage("off", [drow("Phalanx", "Talent", "When on-field allies are attacked, DMG taken is reduced by 15%/20%/25%.")]),
+  Gambler: dpage("off", [drow("Odds", "Talent", "Ally squad members gain 12%/18%/24% Lucky Strike Rate.")]),
+  Highroller: dpage("off", [drow("Stakes", "Talent", "The ally squad's Lucky Strike DMG increases by 25%/35%/45%.")]),
+  Drummer: dpage("off", [drow("Cadence", "Talent", "The ally squad's SPD Amplification increases by 15%/25%/35%.")]),
+  Matriarch: dpage("off", [drow("Hearth", "Talent", "Increases the ally squad's Max HP by 20%/30%/40%.")]),
+};
+/**
+ * Invented pages under a name the built-in Elation table knows (elation.ts ELATION_KITS: "Pearl"), for the record's
+ * claim on the table's extra hit while Certified Banger is held. The first is the form the fight plays, with the
+ * table's own numbers; each of the others differs in one thing the fight does not play, and must not be claimed
+ * (Task B's second review: a 20% chance to deal 99% was claimed, because the chance was the table's 20%).
+ * The wording is invented in the reader's sentence form; no sentence of a wiki page is written here.
+ */
+export const TABLE_PAGES: Record<string, CwCharInfo> = {
+  "the table's amount": dpage("off", [drow("Gleam", "Basic ATK", 'When in possession of "Certified Banger," deals 20%/25%/36%/56% Ice Elation DMG to the target.')]),
+  "a chance of the table's size": dpage("off", [drow("Gleam", "Basic ATK", 'When in possession of "Certified Banger," there is a 20% chance to deal 99% Ice Elation DMG to the target.')]),
+  "the amount under a chance": dpage("off", [drow("Gleam", "Basic ATK", 'When in possession of "Certified Banger," has a 50% chance and deals 20%/25%/36%/56% Ice Elation DMG to the target.')]),
+  "the amount under a further condition": dpage("off", [drow("Gleam", "Basic ATK", 'When in possession of "Certified Banger," deals 20%/25%/36%/56% Ice Elation DMG to the target if its HP is below 50%.')]),
+  "another amount": dpage("off", [drow("Gleam", "Basic ATK", 'When in possession of "Certified Banger," deals 99%/99%/99%/99% Ice Elation DMG to the target.')]),
+};
 /** A character with the kit one of those pages gives them, in the page's own position. */
 const clause = (name: string, stars: 1 | 2 | 3, hitSize: number, extra: Partial<FighterIn> = {}): FighterIn => {
   const info = DAMAGE_PAGES[name], place = info.field === "off" ? "off" : "on";

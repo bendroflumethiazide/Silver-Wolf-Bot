@@ -953,7 +953,7 @@ describe("defect 5: the app says what is played and what is not, for both charac
       ["partial", "elation-gated-skill"], ["partial", "elation-highest-banger"],
       ["partial", "elation-attack-energy"], ["partial", "elation-attack-punchline"],
       ["partial", "elation-aura-elation"], ["partial", "elation-aura-dealt"],
-      ["not-played", null],
+      ["partial", "reader-input"],
     ]);
     expect(claims(TB, "off")).toEqual([
       ["partial", "compiled-damage"], ["partial", "elation-move-banger"],
@@ -994,7 +994,7 @@ describe("defect 5: the app says what is played and what is not, for both charac
     const bare = coverageOf(STAGE2_PACK).sentences.filter((s) => s.owner === EV && s.place === "on").flatMap((s) => s.effects);
     expect(bare.find((e) => /feed each other/.test(e.clause))).toMatchObject({ status: "not-played", reason: expect.stringMatching(/keeps Energy only for a position that casts an Ultimate/) });
     // The Talent that names an Elation Skill the position's page does not list.
-    expect(why(TB, "on", /can gain 100% of Aha/)).toMatchObject({ status: "not-played", reason: expect.stringMatching(/lists no Elation Skill with an amount/) });
+    expect(why(TB, "on", /can gain 100% of Aha/)).toMatchObject({ status: "partial", claimId: "reader-input", reason: expect.stringMatching(/lists no Elation Skill with an amount/) });
     // A fight shows the same: On-Field Evanescia's Ultimate and Energy do nothing for Elation (the state test above),
     // and no event of a fight with the Off-Field Trailblazer changes anyone's CRIT DMG or dispels anything.
     const out = play(elFight([fa("Sparxie", 100, 0, { stars: 2, maxHp: 1e9 }), fighter(TB, 1, "off", 4)]));
@@ -1144,7 +1144,20 @@ describe.skipIf(!process.env.CW_PACK)("defect 5, on the wiki snapshot (CW_PACK)"
     // The Off-Field Trailblazer, full at the start (160), an Ultimate that clears the first wave and a turn every 50
     // (200 SPD with the page's 160%): Ultimates at 50 and 300. The Skill's 30 Energy is not given for the turn at 50.
     const waves: EnemyIn[] = [fe("Weak", 10, { atk: 1, spd: 20 }), fe("Wall", 1e12, { atk: 1, spd: 20, wave: 2 })];
-    expect(at(fightOf(TB, "off", 0.25, { energy: 80, enemies: waves, limit: 480 }).out, "ultimate", "a1").map((e) => e.t)).toEqual([50, 300]);
+    const tb = fightOf(TB, "off", 0.25, { energy: 80, enemies: waves, limit: 480 });
+    expect(tb.profile).toMatchObject({ energyPerAttack: 10, energyPerAction: 30 });
+    expect(at(tb.out, "ultimate", "a1").map((e) => e.t)).toEqual([50, 300]);
+    const ev = fightOf(EV, "off", 0.25, { energy: 240, enemies: waves, limit: 160 });
+    expect(ev.profile.energyPerAttack).toBeUndefined();
+    expect(ev.profile.energyPerAction).toBe(30);
+    expect(at(ev.out, "ultimate", "a1").map(e => e.t)).toEqual([50]);
+    expect(text(ev.out, /Certified Banger from 30 Energy\.$/).map(e => e.t)).toEqual([100, 150]);
+    const rows = coverageOf(wiki).sentences;
+    for (const [name, out] of [[TB, tb.out], [EV, ev.out]] as const) {
+      expect([...new Set(out.events.filter(e => e.effect === "a1:turn").map(e => e.t))].slice(0, 2)).toEqual([100, 150]);
+      const gains = rows.filter(s => s.owner === name && s.place === "off").flatMap(s => s.effects).filter(e => e.claimId === "energy-action");
+      expect(gains).toMatchObject([{ status: "partial", reason: expect.stringMatching(/only.*Skill.*used/) }]);
+    }
     // Evanescia's page: three sentences for the conversion. An Instant that counts 111 Punchline gives 111 Certified
     // Banger and 100 Energy, in both positions.
     for (const place of ["on", "off"] as const) {

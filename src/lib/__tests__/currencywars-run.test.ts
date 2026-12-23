@@ -2691,15 +2691,15 @@ describe("Data check: the downloaded pack read into a catalogue and cross-checke
     expect(cardNames("{{Card List|Welt, Topaz & Numby|type=Currency Wars Character}}")).toEqual(["Welt", "Topaz & Numby"]);
   });
 
-  it("records what every plan does, with the same parser a run uses", () => {
+  it("records what the run parser recognises in every plan", () => {
     const c = catalogOf(PACK);
     const plans = [...PACK.environments!.map((e) => planKey(e.name)), ...PACK.strategies!.map((s) => planKey(s.name, s.rarity))];
     expect(plans.length).toBeGreaterThan(0);
     for (const k of plans) expect(c.plans.get(k), k).toBeDefined();
     expect(c.counts.full + c.counts.partly + c.counts.none).toBe(plans.length);
     for (const s of PACK.strategies!) expect(c.plans.get(planKey(s.name, s.rarity))).toEqual(effectCoverage(PACK, s.name, s.effect));
-    // Every plan that isn't fully simulated is listed with the reason.
-    expect(c.notes.filter((n) => n.area === "Investments" && /simulated/.test(n.text)).length).toBe(c.counts.partly + c.counts.none);
+    // Every incomplete reading is listed with the reason.
+    expect(c.notes.filter((n) => n.area === "Investments" && /The run parser .* Unread: .+/.test(n.text)).length).toBe(c.counts.partly + c.counts.none);
     expect(catalogOf(PACK)).toBe(c); // read once per pack
   });
 

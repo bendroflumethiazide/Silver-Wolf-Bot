@@ -249,7 +249,7 @@ function readKit(info: CwCharInfo | null | undefined, name: string, stars: numbe
       // Allies act sooner. A fielded summon's own extra turn or action advance is not that (defect 2: Evey's extra
       // turn was played as an advance for an ally, and is now a turn Evey takes).
       const paced = summonPace(sen, fielded);
-      if (!paced && /immediately take action|take action immediately|immediately acts?/i.test(sen) && /ally|unit|target|Bondmate|teammate/i.test(sen) && !/enemy target|Mind Control|causes them/i.test(sen)) { P.advance = Math.max(P.advance ?? 0, Math.min(KIT_ACTIONS.advanceMax, KIT_ACTIONS.advanceShare)); fights("an ally acts sooner", "advance"); }
+      if (!paced && /immediately take action|take action immediately|immediately acts?\b/i.test(sen) && /ally|unit|target|Bondmate|teammate/i.test(sen) && !/enemy target|Mind Control|causes them/i.test(sen)) { P.advance = Math.max(P.advance ?? 0, Math.min(KIT_ACTIONS.advanceMax, KIT_ACTIONS.advanceShare)); fights("an ally acts sooner", "advance"); }
       else if (!paced && ((m = new RegExp(`(?:action )?advances?(?: [a-z' ]+)? action by ${NUM}`, "i").exec(sen)) || (m = new RegExp(`action advances by ${NUM}`, "i").exec(sen)))) {
         if (toSquad || !/own|their|its|self/i.test(sen)) { P.advance = Math.max(P.advance ?? 0, Math.min(KIT_ACTIONS.advanceMax, pctOf(m, 1, stars) * KIT_ACTIONS.advanceShare)); fights("action advance for an ally", "advance"); }
         else { add(out.self, "spd", pctOf(m, 1, stars) * 0.5); done("action advance", "self"); }

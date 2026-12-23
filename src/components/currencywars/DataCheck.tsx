@@ -26,9 +26,10 @@ export function DataCheckPanel({ pack, onClose }: { pack: CwPack; onClose: () =>
   const n = c.counts;
   const plans = n.environments + n.strategies;
   const facts: [string, string][] = [
-    ["Characters", `${n.characters} · ${n.withPage} with a wiki page loaded · ${n.withNumbers} with damage numbers the simulator plays`],
+    ["Characters", `${n.characters} · ${n.withPage} with a wiki page loaded · ${n.withNumbers} with damage numbers the move reader recognizes`],
     ["Equipment", `${n.basic} basic · ${n.advanced} advanced · ${n.emblems} Emblems · ${n.recipes} recipes that work`],
-    ["Investments", `${plans} plans · ${n.full} fully simulated · ${n.partly} partly · ${n.none} not`],
+    // The run parser's reading of each plan (run.ts effectCoverage), approximations included: not a tested fight.
+    ["Investments", `${plans} plans · ${n.full} read in full by the run parser · ${n.partly} partly read · ${n.none} not read`],
     ["Bonds", `${n.bonds} Bonds · ${n.bondLevels} levels`],
     ["Ranks", `${n.ranks} rank steps${n.corrected ? ` · ${n.corrected} values smoothed` : ""}`],
     ["Opponents", `${n.opponents}`],
@@ -36,7 +37,7 @@ export function DataCheckPanel({ pack, onClose }: { pack: CwPack; onClose: () =>
   return (
     <Panel id="cw-data-check" title="Data check" actions={<Button size="sm" variant="ghost" onClick={onClose}>Close</Button>}>
       <p className="text-sm text-muted">
-        When the data is downloaded, every plan is read by the same parser a run uses, and characters, equipment, recipes, Bonds, ranks and opponents are checked against each other.
+        The run parser checks each downloaded plan. It counts approximations and conditional grants. The data check also compares characters, equipment, recipes, Bonds, ranks and opponents.
         A <b className="text-text">problem</b> flags a failed download or data that can affect play. A <b className="text-text">note</b> explains the available data or a simulator assumption.
       </p>
       <dl className="mt-3 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">

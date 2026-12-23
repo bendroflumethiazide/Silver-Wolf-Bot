@@ -9,7 +9,8 @@
  * Expected hit sizes are written out from the wiki's multipliers; only the ASSUMED constants are read from the code.
  */
 import { describe, expect, it } from "vitest";
-import { ahaSpeed, createElation, ELATION_ASSUMED, elationActors, elationPrep, type AhaState, type ElationAlly, type ElationHost, type ElationIn, type MmrTier } from "../currencywars/elation";
+import { clausesOf } from "../currencywars/abilities";
+import { ahaSpeed, createElation, ELATION_ASSUMED, elationActors, elationPrep, elationTableClaim, type AhaState, type ElationAlly, type ElationHost, type ElationIn, type MmrTier } from "../currencywars/elation";
 import { ENGINE_ASSUMED, simulateFight, type EnemyIn, type FighterIn, type FightIn, type FightOut } from "../currencywars/engine";
 import { battle, buildFight, nodeKind, step, teamPower, type RunState } from "../currencywars/run";
 import { elationSummary, type TlEvent } from "../currencywars/timeline";
@@ -17,6 +18,7 @@ import { createRng } from "../warp/simulator";
 import { fa, fe } from "./fixtures/cw/packs";
 import type { CwPack } from "../currencywars/sim";
 import { SCENARIOS, SP } from "./fixtures/cw/scenarios";
+import { TABLE_PAGES } from "./fixtures/cw/scenarios-stage2";
 
 const SCALE = ELATION_ASSUMED.damageScale;
 const AOE = ELATION_ASSUMED.aoeTargets;
@@ -27,6 +29,44 @@ const BOND = (star: 1 | 2 | 3 | 4, more: Partial<AhaState> = {}): AhaState => {
   const k = star - 1;
   return { star, strength: [0.08, 0.16, 0.24, 0.4][k], dmg: [0.04, 0.08, 0.12, 0.2][k], lucky: [0.04, 0.08, 0.12, 0.2][k], luckyDmg: [0.04, 0.08, 0.12, 0.2][k], spdAmp: 0, ...more };
 };
+
+describe("Claims for the built-in Elation table", () => {
+  it("requires possession and checks the whole sentence even when an ordinary hit precedes the extra hit", () => {
+    const gleam = TABLE_PAGES["the table's amount"].abilities![0].list[0].effect;
+    const wrong = TABLE_PAGES["another amount"].abilities![0].list[0].effect;
+    const two = gleam.replace("deals", "deals 13% Ice DMG and deals");
+    for (const stars of [1, 2, 3, 4]) {
+      const claims = (text: string) => clausesOf(text).map(c => elationTableClaim("Pearl", "Basic ATK", text, c, stars)?.claimId);
+      expect(claims(two)).toEqual([undefined, "banger-hit"]);
+      expect(claims(gleam.replace('," deals', '", additionally deals'))).toEqual(["banger-hit"]);
+      for (const text of [
+        gleam.replace("When in possession of", "Without"),
+        gleam.replace("target.", "target unless the target is Frozen."),
+        two.replace("13% Ice DMG", "13% Ice DMG when the target is Frozen"),
+        wrong.replace("deals", "increases Ice DMG by 20%, additionally deals"),
+        wrong.replace("deals", "deals 20%/25%/36%/56% Ice DMG and deals"),
+      ]) expect(claims(text), text).not.toContain("banger-hit");
+    }
+  });
+
+  it("checks every amount in a grant on ally attacks, including a second resource in the same clause", () => {
+    const banger = '2/3/4 of "Certified Banger"', punch = "1/1/2 Punchline";
+    for (const stars of [1, 2, 3, 4]) {
+      const claim = (grant: string) => {
+        const text = `After the ally squad uses an attack, Tink gains ${grant}.`;
+        return elationTableClaim("Aventurine • Waveflair", "Talent", text, text, stars)?.claimId;
+      };
+      for (const grant of [banger, punch, `${banger} and ${punch}`])
+        expect(claim(grant), grant).toBe(stars <= 3 ? "elation-ally" : undefined);
+      for (const grant of [
+        `9/9/9 of "Certified Banger" and ${punch}`,
+        `${banger} and 9/9/9 Punchline`,
+        `${banger} and 9/9/9 punchline`,
+        `${banger} and 1.1/1.1/2.2 Punchline`,
+      ]) expect(claim(grant), grant).toBeUndefined();
+    }
+  });
+});
 
 // --------------------------------------------------------------------------------------------- the state on its own
 
