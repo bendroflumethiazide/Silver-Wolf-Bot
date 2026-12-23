@@ -5,10 +5,10 @@ import { readFileSync } from "node:fs";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { RosterAudit } from "../../components/currencywars/RosterAudit";
 import { readPack } from "../../../scripts/cw-coverage-input";
-import { coverageOf, sentenceStatus } from "../currencywars/coverage";
+import { coverageOf, sentenceStatus, whyOf } from "../currencywars/coverage";
 import { GAPS, generateDocuments, PLANS, ROSTER } from "../currencywars/docgen";
-import { profileFor, TYPICAL_KIT } from "../currencywars/profiles";
-import { simulateFight } from "../currencywars/engine";
+import { profileFor, profileOf, typicalMoves, TYPICAL_KIT } from "../currencywars/profiles";
+import { simulateFight, type Profile } from "../currencywars/engine";
 import type { CwCharInfo } from "../currencywars/parse";
 import type { CwPack } from "../currencywars/sim";
 import { fa, fe } from "./fixtures/cw/packs";
@@ -280,6 +280,117 @@ describe("position and component coverage (defect 6)", () => {
       { name: "Height", types: ["Talent"], effect: "For every 1 point of Height, grants 4% additional damage." },
     ] }] }), source: "Honkai: Star Rail Wiki (Fandom)" });
     expect(verified.sentences[0].effects[0]).toMatchObject({ provenance: "VERIFIED", status: "not-played" });
+  });
+});
+
+// The same board for a page and for the page with a clause removed. Keep the roster's typical moves fixed.
+function turns(profile: Profile, place: "on" | "off", draw = 0.5, energy = 0, guardSpeed = 0) {
+  return simulateFight({
+    allies: [fa("Tester", 100, 0, { profile, stars: 1, place, energy, maxHp: 1e5, brk: -1 }),
+      fa("Guard", 100, guardSpeed, { maxHp: 1e5, brk: -1 })],
+    enemies: Array.from({ length: 5 }, (_, i) => fe("Wall " + i, 1e9, { atk: 120, spd: 200 })),
+    limit: 400, boss: false, reviveCost: 0, flat: true,
+  }, () => draw).events;
+}
+
+it("reports a displayed summon stat as a reader input when removing it changes no combat event", () => {
+  const hp = record.sentences.find(s => s.owner === "Hyacine" && s.text.includes("initially has Max HP"))!;
+  expect(hp.effects[0]).toMatchObject({ status: "not-played", reads: "a summon" });
+  expect(hp.effects[0].claimId).toBeUndefined();
+  expect(whyOf(hp.effects[0])).toContain("Removing this clause changes how the fight is set up (a summon)");
+  const info = pack.info!.Hyacine;
+  const cut = { ...info, abilities: info.abilities!.map(g => ({ ...g, list: g.list.map(a => ({ ...a, effect: a.effect.replace(hp.text, "") })) })) };
+  const original = profileFor(pack, "Hyacine", 1, "off", 4);
+  const without = profileOf(cut, "Hyacine", 1, "off", 4, typicalMoves(pack));
+  expect(original.summons).not.toEqual(without.summons);
+  expect(turns(original, "off")).toEqual(turns(without, "off"));
+});
+
+it("activating an ability does not advance an ally, while an immediate ally action does", () => {
+  const test = (effect: string) => {
+    const p = sample({ ...pack.info!.Yunli, field: "off", abilities: [{ group: "Off Field", list: [{ name: "Relay", types: ["Ultimate"], effect }] }] });
+    const events = turns(profileFor(p, "Sample", 1, "off", 4), "off", 0.5, 0, -0.2);
+    return [events.find(e => e.effect === "a1:turn")!.t, coverageOf(p).sentences[0].effects[0].reason];
+  };
+  expect(test("Immediately activates Relay against the target.")).toEqual([125, expect.not.stringContaining("an ally acts sooner")]);
+  expect(test("A designated ally immediately acts.")).toEqual([100.01, expect.stringContaining("an ally acts sooner")]);
+});
+
+describe.skipIf(!process.env.CW_PACK)("coverage and combat on the same wiki rows", () => {
+  const wiki = process.env.CW_PACK ? readPack(process.env.CW_PACK) : pack;
+  const rows = coverageOf(wiki).sentences;
+  const page = (name: string, place: "on" | "off") => {
+    const info = wiki.info![name];
+    const mine = rows.filter(s => s.owner === name && s.place === place);
+    const profile = (remove?: string, replacement = "") => profileOf(remove ? { ...info, abilities: info.abilities!.map(g => ({
+      ...g, list: g.list.map(a => ({ ...a, effect: a.effect.replace(remove, replacement) })),
+    })) } : info, name, 1, place, info.cost, typicalMoves(wiki));
+    return { mine, profile, find: (part: string) => mine.find(s => s.text.includes(part))! };
+  };
+
+  it("March repeats both amounts three times and never rolls for more hits", () => {
+    const { find, profile } = page("March 7th (The Hunt)", "off");
+    const initial = find("3 time(s) initially"), extra = find("60% fixed chance");
+    const hits = (p: Profile, draw: number) => turns(p, "off", draw).filter(e => e.effect === "a0:turn").map(e => [e.t, e.to, e.amount]);
+    const expected = (n: number) => [1, 2, 3, 4, 5, 6].flatMap(i => [120, 200].flatMap(amount => Array(n).fill([62.5 * i, "e0", amount])));
+    expect(hits(profile(initial.text), 0.5)).toEqual(expected(1));
+    for (const draw of [0, 0.599, 0.6, 0.99]) expect(hits(profile(), draw)).toEqual(expected(3));
+    expect(hits(profile(extra.text), 0)).toEqual(expected(3));
+    expect(hits(profile("60% fixed chance", "100% fixed chance"), 0)).toEqual(expected(3));
+    expect(hits(profile("up to 3 extra hits", "up to 1 extra hit"), 0)).toEqual(expected(3));
+    expect(initial.status).toBe("partial");
+    expect(initial.effects[0].reason).toContain("3 times");
+    expect(extra.status).toBe("not-played");
+    expect(extra.effects[0].reason).toMatch(/chance.*limit/);
+  });
+
+  it("Yunli On-Field draws attacks from the start, with an ordinary selection at 70%", () => {
+    const { find, profile } = page("Yunli", "on");
+    const taunt = find("Taunts all enemies");
+    const casts = (p: Profile) => turns(p, "on", 0.5, 30).filter(e => e.kind === "ultimate" && e.from === "a0").map(e => e.t);
+    expect(casts(profile())).toEqual([200, 400]);
+    expect(casts(profile(taunt.text))).toEqual([400]);
+    for (const draw of [0.6999, 0.7]) {
+      const first = turns(profile(), "on", draw).filter(e => e.kind === "hit" && e.from?.startsWith("e") && e.t === 50);
+      expect(first.map(e => [e.to, e.amount])).toEqual(Array(5).fill([draw < 0.7 ? "a0" : "a1", 120]));
+    }
+    expect(taunt.status).toBe("partial");
+    expect(taunt.effects[0].reason).toMatch(/ASSUMED.*70%.*whole fight.*Ultimate/);
+  });
+
+  it("Yunli Off-Field deals Cull on cast and Counters attacks without a stack gate or Taunt", () => {
+    const { mine, find, profile } = page("Yunli", "off");
+    const p = profile();
+    expect(p.taunt).toBeFalsy();
+    expect(mine.flatMap(s => s.effects.map(whyOf)).join(" ")).not.toMatch(/Taunt|draws attacks/i);
+    const events = turns(p, "off", 0.5, 60);
+    const attacks = [50, 100, 150, 200, 250, 300, 350, 400].flatMap(t => [0, 1, 2, 3, 4].map(i => ({ t, i })));
+    expect(events.filter(e => e.kind === "counter" && e.from === "a0").map(e => [e.t, e.to]))
+      .toEqual(attacks.map(({ t, i }) => [t, "e" + i]));
+    expect(events.filter(e => e.kind === "hit" && e.effect === "a0:counter").map(e => [e.t, e.to, e.amount]))
+      .toEqual(attacks.flatMap(({ t, i }) => [i, i - 1, i + 1].filter(j => j >= 0 && j < 5).map(j => [t, "e" + j, j === i ? 240 : 120])));
+    // After the first five Counters the three interior foes tie for lowest HP. The first is e1.
+    // A draw of 0.5 among five living enemies puts all six random hits on e2.
+    expect(events.filter(e => e.effect === "a0:ultimate" && e.t === 100).map(e => [e.to, e.amount]))
+      .toEqual([["e1", 600], ["e0", 300], ["e2", 300], ...Array(6).fill(["e2", 240])]);
+    expect(p.advance).toBeUndefined();
+    const cull = find("Immediately activates");
+    expect(cull.status).toBe("partial");
+    expect(cull.effects.map(whyOf).join(" ")).toMatch(/Intuit: Cull.*Ultimate.*stacks.*NOT PLAYED/);
+    expect(find("immediately launches a Counter").effects[0].reason).toContain("stacks");
+    for (const s of [find("When entering combat"), find("Can hold up to")]) {
+      expect(s.status).toBe("not-played");
+      expect(turns(profile(s.text), "off", 0.5, 60)).toEqual(events);
+    }
+  });
+
+  it("Sunday advances a slower ally but does not literally dispel a debuff", () => {
+    const { find, profile } = page("Sunday", "off");
+    const action = find("immediately take action");
+    const at = (p: Profile) => turns(p, "off", 0.5, 0, -0.2).find(e => e.effect === "a1:turn")!.t;
+    expect([at(profile()), at(profile(action.text))]).toEqual([100.01, 125]);
+    expect(action.effects[0].reason).toContain("an ally acts sooner");
+    expect(action.effects[1].reason).toMatch(/mitigation.*NOT PLAYED/);
   });
 });
 

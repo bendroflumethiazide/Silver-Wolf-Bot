@@ -33,7 +33,7 @@ export type Component = Source & Execution & {
   /**
    * Set on a clause that is not played and still decides how its page is read (a usage note that says when a row is
    * used; an amount the fight does not play, whose presence is why no stand-in is used): what the fight's inputs take
-   * from it. Such a clause has no claim. Taking it off the page changes a fight, and this says why.
+   * from it. A change in the inputs alone is insufficient evidence for a claim.
    */
   reads?: string;
 };
@@ -185,6 +185,9 @@ function assess(c: Context): Assessment {
     const effect = team.effects.find(e => e.sentences.includes(text));
     if (effect) return effect.status === "played" ? { status: "played", reason: effect.reason, claimId: "team-effect" } : partial(effect.reason, "team-effect");
     const not = team.unplayed.get(text);
+    // The replacement buff is unsupported, but the Bond really does suppress the Slot 1 effect.
+    if (not && team.effects.some(e => e.unless && text.startsWith(`When the "${e.unless.bond}" Bond is active, instead `)))
+      return partial(not, "team-effect");
     if (not) return absent(not);
   }
   if (/\bHeight\b/.test(clause)) {
@@ -248,13 +251,17 @@ function assess(c: Context): Assessment {
         : "The page gives no amounts for a turn move and states a gain for the " + other + " as well: that one is given with every turn, and this one is not."));
     // The engine gives a stated gain only on a turn whose move was used when the kit has a fixed gain per attack or
     // Elation abilities of its page (engine.ts, the same two conditions); for every other kit it is the turn's.
-    const moved = c.profile.energyPerAttack !== undefined || !!c.profile.elation?.abilities.length;
-    const when = moved ? "The listed gain is given on a turn on which the turn move was used (checked for a page with Elation abilities or a fixed gain per attack). " : "The listed gain is given with every turn. ";
+    const moved = c.profile.energyPerAttack !== undefined || (c.profile.energyPerAction !== undefined && !!c.profile.elation?.abilities.length);
+    const when = moved ? `The listed ${gain.amount} Energy is given only on a turn when the ${said} was used. ` : "The listed gain is given with every turn. ";
     if (moves.turnKind) return partial(when + "The " + said + " it names is the turn move the page gives amounts for." + (moved ? "" : " Whether the move was used on that turn is not checked."), "energy-action");
     return partial(when + "The page gives no amounts for a turn move, so the " + said + " it names is ASSUMED to be the turn move.", "energy-action");
   }
   if (moves.spdMult && /(?:acts|takes action) at [\d%./]+ SPD/i.test(clause))
     return partial("The turn interval uses this speed with the ASSUMED base SPD.", "turn-speed");
+  if (/fixed chance to deal .*extra hit/i.test(clause))
+    return absent("The fight makes no extra-hit chance roll after the final hit and applies no extra-hit limit.");
+  if (c.profile.taunt && /Taunts? all enemies/i.test(clause) && reaching(c).includes("fights as: draws attacks"))
+    return partial("ASSUMED kit approximation · fights as: draws attacks. For ordinary single-target attacks, enemies have a 70% chance to choose among allies drawing attacks. Otherwise they choose among all eligible allies. This applies for the whole fight. Gating Taunt on the Ultimate and ending it after the next turn are NOT PLAYED.", "kit-approximation");
 
   const hits = readHits(clause, stars).flatMap(r => r.hits);
   const adjacent = /to (?:its )?adjacent targets\.$/i.test(clause);
@@ -285,6 +292,7 @@ function assess(c: Context): Assessment {
     // and the reset of the count, an area attack's count and a defeated attacker follow ASSUMED policies.
     return partial("The Counter answers attack " + (rule?.every ?? 1) + " on " + victim
       + " at the attacker, hit by hit. ASSUMED: the listed amount is the total over the hits; the count's reset, area attacks and a defeated attacker."
+      + (/Bladed Retaliation/i.test(text) ? " The Counter needs no stacks. Gaining, holding and spending Bladed Retaliation stacks are NOT PLAYED." : "")
       + (counters.length > 1 ? " It is one of the " + counters.length + " Counters this page lists in rows of their own: each is an ability of its own, with its own count." : ""), "counter");
   }
   // A summon's own damage (fight/summons.ts): a Memosprite Skill, or an action the page gives the summon. Since
@@ -318,6 +326,13 @@ function assess(c: Context): Assessment {
   }
   const summon = summonClaim(c);
   if (summon) return summon;
+  const ultimate = c.profile.moves?.ult;
+  if (place === "off" && /Ultimate/i.test(types) && /^Immediately activates "Intuit: Cull"/i.test(text) && ultimate) {
+    if (clause.startsWith("Immediately activates"))
+      return { status: "description", reason: "Intuit: Cull is the damage of the Ultimate itself. There is no separate Counter action." };
+    if (/Bladed Retaliation/.test(clause) && hits.some(h => ultimate.some(u => u.raw === h.raw)))
+      return partial("Intuit: Cull deals the listed damage immediately on the Ultimate. The Bladed Retaliation stacks are NOT PLAYED.", "compiled-damage");
+  }
   if (hits.length && moves.moves.some(m => m.name === row.name && m.hits.some(h => hits.some(r => r.raw === h.raw)))) {
     // One Follow-Up ATK per row that lists one (moves.ts MOVES_ASSUMED.versions): with several rows, each runs.
     const rows = playedFollowUps(moves).length;
@@ -502,7 +517,7 @@ function reworded(info: CwCharInfo, text: string, to: string): CwCharInfo {
 const without = (info: CwCharInfo, text: string, clause: string) => reworded(info, text, text.replace(clause, ""));
 /** A component's reason as it is shown: with what the fight's inputs take from a clause that is not played (`reads`). */
 export const whyOf = (e: Pick<Component, "reason" | "reads">) => e.reads === undefined ? e.reason
-  : e.reason.replace(/([^.])$/, "$1.") + " It has no effect of its own in the fight, and it does decide how the page is read: without it, what the fight is assembled from differs in " + e.reads + ".";
+  : e.reason.replace(/([^.])$/, "$1.") + " Removing this clause changes how the fight is set up (" + e.reads + ").";
 /** A reason that only says nothing was found for the clause. One that names what is missing (a state, a balance, a mark) says more, and stays. */
 const NOTHING_FOUND = /^(?:No demonstrated implementation|Participation alone|No independent effect|No Elation handler|No demonstrated Elation handler|Recognised by the kit reader|Fights have no Skill Point balance)/;
 /**
@@ -512,8 +527,8 @@ const NOTHING_FOUND = /^(?:No demonstrated implementation|Participation alone|No
  * immediate action and a squad stat in a sentence that starts with a stat of the character's own likewise).
  * - What the kit reader made of the clause and the fight uses is that approximation, claimed as one.
  * - A usage note, and a clause with a named reason for not being played, keep their status and say what is read
- *   from them (`reads`): they have no effect of their own in the fight and decide how the page is read.
- * - Anything else is claimed as what it is: read, and not played as written.
+ *   from them (`reads`). For example, a displayed summon stat can change without changing any event.
+ * - Other differences need a reader-input witness showing the behaviour that changes in a fight.
  */
 function readAnyway(e: Component, base: Inputs, cut: Inputs): Component {
   const differs = inputsDiffer(base, cut);
@@ -521,6 +536,17 @@ function readAnyway(e: Component, base: Inputs, cut: Inputs): Component {
   const lost = [...base.parts]; for (const p of cut.parts) { const i = lost.indexOf(p); if (i >= 0) lost.splice(i, 1); }
   const what = differs.join(", ");
   const named = !NOTHING_FOUND.test(e.reason) && !/^Usage note/.test(e.reason);
+  const count = /deals DMG (\d+) time(?:\(s\)|s) initially/i.exec(e.clause);
+  if (count && differs.includes(READS["moves.turn"]))
+    return { ...e, status: "partial", claimId: "reader-input", reason: `The fight repeats each listed turn hit ${count[1]} times. The readers take the turn move's hits from this clause. The chance for further hits is NOT PLAYED.` };
+  // The ally named in one clause can make a later dispel count. Attribute the mitigation to the dispel.
+  if (lost.includes("dispels debuffs")) {
+    if (/dispels? \d+ debuff/i.test(e.clause))
+      return { ...e, status: "partial", claimId: "kit-approximation", reason: "ASSUMED kit approximation · squad DMG reduction. The squad gains 2% mitigation throughout the fight. Removing debuffs is NOT PLAYED." };
+    lost.splice(lost.indexOf("dispels debuffs"), 1);
+  }
+  if (lost.includes("Blade Quenching on the best-equipped member"))
+    return { ...e, status: "partial", claimId: "kit-approximation", reason: "ASSUMED kit approximation · squad DMG. The fight adds 30 percentage points to the listed increase and gives one third of that sum to the whole squad. The equipment-dependent state and additional hit are NOT PLAYED. " + e.reason };
   if (lost.length)
     return { ...e, status: "partial", claimId: "kit-approximation", reason: "ASSUMED kit approximation · " + [...new Set(lost)].join("; ") + ". The kit reader takes it from this clause; whatever else the clause says is NOT PLAYED." + (named ? " Of the rest: " + e.reason : "") };
   if (named || /^Usage note/.test(e.reason))
