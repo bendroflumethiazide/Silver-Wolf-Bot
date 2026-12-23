@@ -12,7 +12,8 @@ import {
   affixesOf, autoArrange, canSellItems, cardUses, countdownOf, gardenItem, gmAction, gmConsole, pickChoice, ODDS_TRIALS, isFrenzied, fightOdds, itemPrice, maxHpOf, strategyDifficultyOf, refreshCostOf, sellItem, toggleLock, unitPower, xpToNext, type NodeKind, type RunState, type Spot, type Unit, type Zone,
   ahaStats, choosePlotArmor, equipAha, gradeRulesOf, rerollEnvironments, rerollSupply, pickTea, placedBondStates, refreshStrategy, settle, useSwap as swapProtagonist,
 } from "@/lib/currencywars/run";
-import { boxOptions, openBox, specialNode } from "@/lib/currencywars/escapade";
+import { boxOptions, ESCAPADE_ASSUMED, openBox, specialNode } from "@/lib/currencywars/escapade";
+import { ENEMY_ASSUMED } from "@/lib/currencywars/enemies";
 import { GRADE_LABEL } from "@/lib/currencywars/strategyGrades";
 import { changeProtagonist, chooseProtagonist, PLOT_ARMOR_CONFIG, PLOT_ARMOR_RULES, plotOf, refreshPlot, selectionNode } from "@/lib/currencywars/plotArmor";
 import { specialItem } from "@/lib/currencywars/specialItems";
@@ -202,6 +203,39 @@ function RewardBreakdown({ run }: { run: RunState }) {
   );
 }
 
+/** The plain disclaimer every estimate carries (preparation strip, its explanation and the fight report). */
+export const UNCHECKED = "This simulator has not been checked against real Currency Wars fights.";
+
+const pct = (x: number) => `${Math.round(x)}%`;
+
+/** What a report's strength, enemy and win chance are. A report from 3.0.0 on (`estimates`) replayed its fight
+ * knowing the Trotter result (run.ts battle → fightOdds with knownTrotter); a 2.0.1 report is shown as it was saved. */
+export function reportBasis(r: NonNullable<RunState["last"]>): string {
+  if (!r.estimates) return "Estimate saved by an older version of this simulator, shown as it was saved.";
+  const mult = ESCAPADE_ASSUMED.trotterMult;
+  const enemy = r.trotter
+    ? `Enemy ${Math.round(r.enemy)}: the preparation page's ${Math.round(r.enemy / mult)} × ${mult} for Trotters (ASSUMED).`
+    : `Enemy ${Math.round(r.enemy)}: the same as on the preparation page.`;
+  return `The result is the one fight that was played. Win chance: the share of ${ODDS_TRIALS} simulated replays of this fight won, all ${r.trotter ? "with Trotters, as this fight had them" : "without Trotters, as this fight had none"}. ${enemy}`;
+}
+
+/** Before a fight: how the enemy and win chance are estimated. Rendered in Simple Mode too (collapsed). */
+function EstimateNotes({ factors: f, enemy, fights }: { factors: ReturnType<typeof enemyStrengthOf>["factors"]; enemy: number; fights: ReturnType<typeof fightOdds> | null }) {
+  return (
+    <div className="text-[11px] text-faint">
+      <p data-testid="estimates-disclaimer">Simulator estimates. {UNCHECKED}</p>
+      <details>
+        <summary className="cursor-pointer text-muted">How these estimates work</summary>
+        <ul className="mt-1 list-disc space-y-0.5 pl-4">
+          <li>Win chance: the share of {ODDS_TRIALS} simulated replays of this fight won{fights ? ` (${Math.round(fights.win * ODDS_TRIALS)} of ${ODDS_TRIALS})` : ""}. Each replay plays the next fight turn by turn in this simulator with different luck, and rolls any Trotter chance on its own, because the real roll stays hidden until the battle. The fight report replays it again knowing whether Trotters came.</li>
+          <li>Enemy {Math.round(enemy)}: what this simulator expects of a typical board at this node, scaled by enemy difficulty level {f.level}. The wiki&apos;s stat boosts for that level: ATK +{pct(f.boost.atk)} and SPD +{pct(f.boost.spd)} as listed; <span data-testid="hp-boost">HP +{pct(f.boost.hp)} on the wiki, +{pct(f.appliedHp)} applied (ASSUMED)</span>, because the wiki&apos;s boost is applied as (1 + boost)^{ENEMY_ASSUMED.hpExponent}: this simulator&apos;s economy does not grow strength the way the real game does. Enemy base ATK, SPD and the HP split between enemies are ASSUMED too.</li>
+          <li>{UNCHECKED} Treat every number here as this simulator&apos;s guess.</li>
+        </ul>
+      </details>
+    </div>
+  );
+}
+
 function Report({ run, pack, onNext }: { run: RunState; pack: CwPack; onNext: () => void }) {
   const r = run.last!;
   const income = r.gold.base + r.gold.streak + r.gold.interest + r.gold.drops;
@@ -211,7 +245,10 @@ function Report({ run, pack, onNext }: { run: RunState; pack: CwPack; onNext: ()
     <Panel title={<span className={r.won ? "text-ok" : "text-bad"}>{r.kind === "Reward" ? "Reward node cleared" : r.won ? "Node cleared" : "Not cleared in time"}</span>} actions={<Button variant="primary" size="sm" onClick={onNext}>Next node →</Button>}>
       <div className="grid gap-3 text-sm sm:grid-cols-3">
         <div><p className="text-xs text-muted">Fight</p><p>{r.opponent || "Enemies"}{r.enemies.length ? <span className="block text-xs text-faint">{r.enemies.join(", ")}</span> : null}</p>
-          {r.kind !== "Reward" && <p className="mt-1 text-xs text-muted">Estimated strength {Math.round(r.power)} vs {Math.round(r.enemy)} · estimated win chance {Math.round(r.chance * 100)}%</p>}</div>
+          {r.kind !== "Reward" && <>
+            <p className="mt-1 text-xs text-muted">Estimated strength {Math.round(r.power)} vs {Math.round(r.enemy)} · estimated win chance {Math.round(r.chance * 100)}%</p>
+            <p data-testid="report-estimates" className="mt-1 text-[11px] text-faint">{reportBasis(r)} {UNCHECKED}</p>
+          </>}</div>
         <div><p className="text-xs text-muted">Gold +{total}</p><p className="text-xs">Base {r.gold.base} · streak {r.gold.streak} · interest {r.gold.interest}{r.gold.drops ? ` · drops ${r.gold.drops}` : ""}{total !== income ? ` · other ${total - income}` : ""}</p>{r.item && <p className="mt-1 flex items-center gap-1 text-xs">Dropped <ItemIcon pack={pack} name={r.item} size={12} /> {r.item}</p>}
           {r.ores && r.ores.length > 0 && <p className="mt-1 flex flex-wrap items-center gap-1 text-xs">Ores: {r.ores.map((o, i) => <span key={i} className="inline-flex items-center gap-1"><ItemIcon pack={pack} name={o} size={11} />{o.replace(" Crystal Ore", "")}</span>)} <span className="text-faint">(in Items: tap to open)</span></p>}</div>
         <div><p className="text-xs text-muted">Squad</p><p className="text-xs">{!r.won && `Cleared ${Math.round(r.cleared * 100)}%. `}{r.hpLost ? `−${r.hpLost} squad HP.` : "No HP lost."} +{xp} XP.</p>
@@ -276,7 +313,7 @@ function Rules() {
         <li>Crystal Ores: tiers White, Blue, Gold and Prismatic are real, and ores hold gold, characters or equipment, but what&apos;s inside isn&apos;t published. Here: {ORE_TIERS.map((t) => `${t}: ${ORE_REWARDS[t].map((r) => r.label).join(" / ")}`).join("; ")}. Reward nodes drop {ASSUMED.rewardOres} ores (plane 1 odds {ORE_DROP_ODDS[0].map((x) => `${Math.round(x * 100)}%`).join("/")}).</li>
         <li>4.7: Trailblaze Store unlock levels (other than 2/4/6/10), {TSR_ASSUMED.stockSlots} goods in stock refreshed after each combat, &quot;Others&quot; priced in gold; Plot Armor chosen at the boss node by default, {PLOT_ARMOR_CONFIG.cheapRefreshes} paid refreshes at 1 gold then +{PLOT_ARMOR_CONFIG.escalation} each, and the non-Bond Plot Armor options (the wiki has no list); missing companion numbers (each says so on its card).</li>
         <li>Up to {ASSUMED.onFieldSlots} On-Field slots. Data check lists the parts of each Environment or Strategy that the run parser could not read.</li>
-        <li>Battles are played turn by turn (Action Value, Energy, Toughness, waves, boss phases). The roster audit shows which parts of each wiki ability the fight uses. Assumptions include how HP and DEF scaling compare with ATK, how often a Follow-Up ATK triggers, a typical attack for moves the page leaves out, and how enemy HP grows. Win chance is the same fight replayed many times.</li>
+        <li>Battles are played turn by turn (Action Value, Energy, Toughness, waves, boss phases). The roster audit shows which parts of each wiki ability the fight uses. Assumptions include how HP and DEF scaling compare with ATK, how often a Follow-Up ATK triggers, a typical attack for moves the page leaves out, and how enemy HP grows. Win chance is the share of {ODDS_TRIALS} replays of the same fight won; before a fight each replay rolls any Trotter chance itself, and the fight report replays it knowing whether Trotters came. The wiki&apos;s enemy HP boost is applied as (1 + boost)^{ENEMY_ASSUMED.hpExponent} (ASSUMED). {UNCHECKED}</li>
       </ul>
     </Notice>
   );
@@ -596,17 +633,18 @@ export function RunSim({ pack }: { pack: CwPack }) {
             {prep && (
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                 <span>Next: <b className="text-text">{NODE_LABEL[kind]}</b>{run.nodeOpponent ? ` vs ${run.nodeOpponent}` : ""}{kind !== "Reward" && av ? ` · countdown ${av} Action Value (${cycleText(av)})` : ""}{run.encounter ? ` (${run.encounter})` : ""}</span>
-                {tp && <span>Strength <b className="text-text">{Math.round(tp.power)}</b>{tp.bonus > 0 && <span className="text-cyan"> (+{Math.round(tp.bonus * 100)}% bonds)</span>} vs enemy <b className="text-text">{Math.round(enemy)}</b> · win chance ≈ <b className={chance >= 0.6 ? "text-ok" : chance >= 0.4 ? "text-amber-300" : "text-bad"}>{Math.round(chance * 100)}%</b></span>}
+                {tp && <span>Strength <b className="text-text">{Math.round(tp.power)}</b>{tp.bonus > 0 && <span className="text-cyan"> (+{Math.round(tp.bonus * 100)}% bonds)</span>} vs enemy <b className="text-text">{Math.round(enemy)}</b> · win chance ≈ <b className={chance >= 0.6 ? "text-ok" : chance >= 0.4 ? "text-amber-300" : "text-bad"}>{Math.round(chance * 100)}%</b>{fights ? <span className="text-faint"> of {ODDS_TRIALS} simulated fights</span> : null}</span>}
               </div>
             )}
             {opposition && tp && kind !== "Reward" && (() => {
               const f = opposition.factors;
               const idle = tp.idle.length;
-              return (
+              return (<>
                 <Verbose>
-                  <p className="text-[11px] text-faint">Enemy difficulty level {f.level} ({f.rank}{f.fromStrategies ? `, +${f.fromStrategies} from Strategies` : ""}): ATK +{Math.round(f.boost.atk)}% · HP +{Math.round(f.boost.hp)}% · SPD +{Math.round(f.boost.spd)}%{weakened > 0 ? <span className="text-emerald-300"> · Weakened by the Cracking Chip: enemy Max HP, DMG and SPD −{Math.round(weakened * 100)}%</span> : null}{fights ? ` · in ${ODDS_TRIALS} test fights: ${Math.round(fights.cleared * 100)}% cleared on average, ${fights.falls.toFixed(1)} knock-downs` : ""}{idle ? <span className="text-rose-300"> · {idle} idle (wrong position, no strength there)</span> : null}</p>
+                  <p data-testid="enemy-line" className="text-[11px] text-faint">Enemy difficulty level {f.level} ({f.rank}{f.fromStrategies ? `, +${f.fromStrategies} from Strategies` : ""}): ATK +{Math.round(f.boost.atk)}% · HP +{Math.round(f.boost.hp)}% on the wiki, +{Math.round(f.appliedHp)}% applied (ASSUMED) · SPD +{Math.round(f.boost.spd)}%{weakened > 0 ? <span className="text-emerald-300"> · Weakened by the Cracking Chip: enemy Max HP, DMG and SPD −{Math.round(weakened * 100)}%</span> : null}{fights ? ` · in ${ODDS_TRIALS} simulated fights, each rolling any Trotter chance itself: ${Math.round(fights.win * 100)}% won, ${Math.round(fights.cleared * 100)}% cleared on average, ${fights.falls.toFixed(1)} knock-downs` : ""}{idle ? <span className="text-rose-300"> · {idle} idle (wrong position, no strength there)</span> : null}</p>
                 </Verbose>
-              );
+                <EstimateNotes factors={f} enemy={enemy} fights={fights} />
+              </>);
             })()}
             {prep && (() => {
               const gm = gmConsole(run);
@@ -643,6 +681,7 @@ export function RunSim({ pack }: { pack: CwPack }) {
                 ) : (
                   <>
                     <p className="text-muted">Next fight ({NODE_LABEL[advice.report.next]}): <b className="text-text">{Math.round(advice.report.now.win * 100)}%</b> win chance{advice.report.now.fight && advice.report.now.win < 1 ? `, ${Math.round(advice.report.now.cleared * 100)}% of the enemy cleared on average` : ""}. Each option below was tried on a copy of your board and the fight replayed with the same luck.</p>
+                    {advice.report.now.fight && <p data-testid="advisor-trials" className="mt-0.5 text-[11px] text-faint">The advisor&apos;s own {advice.report.trials} simulated replays, the same luck for every option, so its win chance can differ from the {ODDS_TRIALS}-fight one above.</p>}
                     {advice.report.list.length ? (
                       <ul className="mt-1.5 space-y-1">
                         {advice.report.list.map((a) => (

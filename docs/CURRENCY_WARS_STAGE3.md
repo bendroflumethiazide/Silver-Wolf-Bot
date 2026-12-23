@@ -607,3 +607,156 @@ Re-recorded:
   clears none, with different nodes reached.
 - The frozen files are untouched: `baseline-2.0.1.json`, the 2.0.1 saves and the stage 1 and stage 2 measurement
   files. Their tests pass. No PACK seed pin moved.
+
+## The page: the estimates explained, and page timings after
+
+### What the page now says
+
+All of it is in `src/components/currencywars/RunSim.tsx`. Every number is read from the shared calculations in
+`run.ts` (`enemyFactors`, `enemyStrengthOf`, `fightOdds`, `ODDS_TRIALS`) and `advisor.ts`; the page computes none
+of its own.
+
+- **The preparation strip** (always shown): "Strength X vs enemy Y · win chance ≈ Z% of 40 simulated fights".
+  Below it, also in Simple Mode: "Simulator estimates. This simulator has not been checked against real Currency
+  Wars fights.", and a collapsed "How these estimates work" with three points:
+  - **the win chance** is the share of `ODDS_TRIALS` (40) simulated replays of this fight won (with the count, e.g.
+    "1 of 40"). Each replay plays the fight turn by turn with different luck and rolls any Trotter chance on its own,
+    because the real roll stays hidden until the battle. The fight report replays it again knowing whether Trotters
+    came;
+  - **the enemy**: what this simulator expects of a typical board at this node, scaled by the enemy difficulty level.
+    The wiki's ATK and SPD boosts are applied as listed. The HP boost is shown twice, side by side: "HP +66% on the
+    wiki, +20% applied (ASSUMED)", because it is applied as (1 + boost)^`ENEMY_ASSUMED.hpExponent` (0.36). Enemy base
+    ATK, SPD and the HP split are named as ASSUMED too;
+  - the disclaimer again.
+- **The enemy line** (hidden in Simple Mode, as before) shows the same HP pair, and "in 40 simulated fights, each
+  rolling any Trotter chance itself: Z% won, …% cleared on average, … knock-downs".
+- **The fight report** keeps "Estimated strength · vs · estimated win chance" and adds one line. For a 3.0.0 report
+  (`estimates: true`): the result is the one fight that was played; the win chance is the share of 40 simulated
+  replays won, all with Trotters (or all without), as this fight had them (or had none). The enemy is "the same as
+  on the preparation page", or "the preparation page's E × 0.6 for Trotters (ASSUMED)". A 2.0.1 report says
+  "Estimate saved by an older version of this simulator, shown as it was saved." Both end with the disclaimer.
+- **The advisor** names its own count: "The advisor's own 24 simulated replays, the same luck for every option, so
+  its win chance can differ from the 40-fight one above." On the browser test's hard board the strip said 3% and
+  the advisor 0%; on a 1-star Boss board 43% and 29%. Before, the page gave two different win chances with no word
+  on why. `advisor.ts` now names the count `ADVISOR_TRIALS` (24, unchanged) and reports it as
+  `AdviceReport.trials`. No advice changed.
+- **"How this simulator works"** says the same about the win chance and the HP exponent, and ends with the
+  disclaimer.
+
+The layout and styles are the page's own: the same text sizes and colours as the lines around them, and a plain
+`<details>`.
+
+### Tests
+
+- **`src/lib/__tests__/cw-stage3-page.test.tsx`** (component, jsdom), on the A2-1 board of `cw-stage3-enemy.test.ts`
+  (rule, Cracking Chip, GM HP, fauna):
+  - **both HP values are shown**: "HP +66% on the wiki, +20% applied (ASSUMED)", from `enemyFactors`, in the enemy
+    line and the explanation;
+  - the strip's strength, enemy and chance, and the explanation's enemy, level and "N of 40", equal
+    `teamPower`, `enemyStrengthOf` and `fightOdds`;
+  - in Simple Mode the enemy line is gone, while the disclaimer, the HP pair and the explanation are there;
+  - the advisor's rendered win chance and count equal `advise()`'s;
+  - **the page's enemy and the report agree** on seed `odds2` (no Trotters: equal) and `odds0` (Trotters: × 0.6). The
+    report's chance equals `fightOdds(…, knownTrotter)`, and its line names the condition and the page's enemy;
+  - **the disclaimer is present**: the exact sentence, on the strip and in the report;
+  - **old 2.0.1 saves load or end cleanly**: the 2.0.1 preparation board opens unchanged, with the explained
+    estimates of the shared calculation. The 2.0.1 report is shown as saved and says so. The unusable save is
+    explained and ended, and a new run can start.
+- **`tests/e2e/cw-estimates.spec.ts`** (Edge, against `next start -p 3100`). Its ten-unit boards are written into
+  the page's own saved run (IndexedDB kv `cwRun`) and reloaded: four On-Field and six Off-Field fixture-wiki
+  characters at level 10.
+  - `hard`: 1-star, unequipped, A8-1 Plane 3 Combat P3-4, 3% win chance;
+  - `strong`: 2-star, equipped, A0-1 Plane 2 Combat, 100%.
+
+  The test runs on `hard`, on a 1366×860 window and on Pixel 7's screen and touch. It checks:
+  - the labels, and that the explanation and the enemy line repeat the strip's numbers;
+  - no horizontal overflow;
+  - the Bonds panel beside the board on the desktop window, above it on the phone;
+  - the advisor: its count label; "Do it", which applies the option (Undo is enabled) and shows fresh advice; Undo,
+    which marks the advice stale; and "Ask again";
+  - Simple Mode keeping the disclaimer and the explanation;
+  - the battle report's line, with the page's enemy in it.
+- **Results:** the whole end-to-end set ran with a temporary Edge config in `.cw-data/pw` (git-ignored, not
+  committed). `next build` failed only at the standalone copy (EPERM, as before). 17 passed: `app.spec.ts` 13
+  (including "Latest update: Currency Wars 3.0"), `cw-estimates.spec.ts` 2 and `mobile.spec.ts` 2. The timing test
+  was skipped there and run on its own (below).
+
+### Page timings, after
+
+**Node harness.** The same harness, boards and command as "Page timings, before", with
+`CW_TIMING_OUT=.cw-data/timing-after.json` and then `timing-after-2.json`. The code is `736e92c`, the 'odds' and
+Energy tasks merged, plus this task, which changes no calculation. The 'kit' task runs at the same time and is not
+in it. Node v26.13.1, 7 repeats, median / maximum in ms:
+
+| Board | Call | Before, 1st | Before, 2nd | After, 1st | After, 2nd |
+| --- | --- | --- | --- | --- | --- |
+| A0-1, Plane 2, Combat | odds, cold | 20.0 / 28.8 | 40.5 / 106.6 | 19.0 / 25.2 | 29.2 / 31.9 |
+| A0-1, Plane 2, Combat | odds, warm | 9.0 / 11.2 | 15.3 / 28.9 | 8.3 / 11.5 | 13.0 / 14.8 |
+| A0-1, Plane 2, Combat | advisor, cold | 96.3 / 111.5 | 184.8 / 276.4 | 96.6 / 119.1 | 138.7 / 154.9 |
+| A0-1, Plane 2, Combat | advisor, warm | 77.8 / 87.0 | 135.2 / 263.6 | 73.9 / 95.3 | 122.0 / 133.1 |
+| A8-1, Plane 3, Boss | odds, cold | 20.2 / 31.0 | 26.6 / 42.8 | 17.9 / 29.3 | 19.1 / 56.7 |
+| A8-1, Plane 3, Boss | odds, warm | 11.1 / 16.3 | 15.6 / 22.3 | 9.4 / 16.2 | 12.6 / 28.9 |
+| A8-1, Plane 3, Boss | advisor, cold | 102.1 / 117.5 | 141.9 / 161.4 | 88.7 / 129.5 | 101.4 / 208.6 |
+| A8-1, Plane 3, Boss | advisor, warm | 88.4 / 99.9 | 121.7 / 142.9 | 79.3 / 100.5 | 83.1 / 134.2 |
+
+Both boards still win every trial, ending at 92.3 and 98.1 Action Value (98.0 before), and the advisor lists no
+option. Before and after are the same within this machine's spread between passes. Neither the odds task nor the
+Energy task made the page's calls slower.
+
+**Browser: main-thread blocking apart from completion.** `cw-estimates.spec.ts`, "main-thread blocking", with
+`CW_BROWSER_TIMING=1 CW_BROWSER_TIMING_REPEATS=5` and the JSON in `.cw-data/browser-timing.json`. Edge
+159.0.4402.78, the production build. Two numbers per action:
+
+- **completion**: from the click (or the reload) to the page showing the result, after the next frame;
+- **blocking**: the longest Long Task in that window (PerformanceObserver "longtask", tasks over 50 ms; 0 = none
+  over 50 ms). The total blocking time is in the JSON.
+
+These run at CPU throttling 1× (this computer) and 4× (Chromium's emulation of a slower device, not a real phone).
+5 repeats, median / maximum in ms:
+
+| Board | Action | 1×: completion | 1×: longest task | 4×: completion | 4×: longest task |
+| --- | --- | --- | --- | --- | --- |
+| hard | reload to the win chance (cold, with page start-up) | 267 / 906 | 0 / 0 | 1290 / 1369 | 194 / 213 |
+| hard | board change, win chance recomputed | 37 / 74 | 0 / 0 | 172 / 201 | 101 / 124 |
+| hard | undo, win chance recomputed | 35 / 41 | 0 / 0 | 132 / 145 | 74 / 76 |
+| hard | Ask the advisor | 115 / 118 | 88 / 106 | 447 / 484 | 392 / 421 |
+| hard | Do it (the action, then new advice) | 72 / 85 | 57 / 72 | 355 / 380 | 300 / 318 |
+| hard | undo with the advisor open | 23 / 39 | 0 / 0 | 114 / 164 | 64 / 119 |
+| hard | Ask again | 71 / 98 | 64 / 90 | 471 / 514 | 421 / 461 |
+| strong | reload to the win chance (cold, with page start-up) | 307 / 336 | 0 / 0 | 1265 / 1318 | 183 / 186 |
+| strong | board change, win chance recomputed | 34 / 38 | 0 / 0 | 151 / 177 | 95 / 105 |
+| strong | undo, win chance recomputed | 33 / 36 | 0 / 0 | 142 / 152 | 69 / 74 |
+| strong | Ask the advisor | 71 / 84 | 60 / 72 | 378 / 431 | 323 / 361 |
+
+### The worker: none was needed
+
+No `estimates.worker.ts` was added. My yardsticks are the usual web ones, not a project rule: a task over 50 ms
+counts as a Long Task, and a response within 200 ms counts as good. The measurements against them:
+
+- **The win chance**, recomputed on every board change, never made a Long Task at 1×. At 4× its longest task was
+  124 ms, and every change finished within 201 ms. It is the call that runs often, and it stays inside both
+  yardsticks.
+- **The advisor** runs only when asked. At 1× it blocked for 57–106 ms per click. At 4× it blocked for 300–461 ms:
+  over 200 ms, under half a second. Its answer appears when the block ends. Nothing is animating in between, and
+  nothing else on the page needs the thread then.
+- A worker has its own costs. The advisor's actions are functions (`Advice.apply`) and would have to be re-expressed
+  as serialisable descriptions. Results would need a staleness guard, and a second copy of the pack in the worker
+  would need loading. Those costs are not justified by blocks that are under 110 ms on this computer and appear only
+  in emulation beyond 200 ms.
+
+**What would change this decision:** a measurement on a real phone, or on the real 60-character roster, where one
+advisor click blocks for over 500 ms, or the win chance for over 200 ms. Then the place to start is the advisor.
+`advise()` already works on a copy of the run and returns plain numbers apart from `apply`. A worker would return
+option ids, and the page would map each back to the action on the main thread. It would drop any answer whose run
+is no longer the board shown (the page already keeps `advice.at` for that). The seeds are fixed strings, so the
+results stay the same.
+
+### Limits
+
+- The browser numbers are for the fixture wiki's nine invented characters, not `STAGE2_PACK` or the real roster:
+  the end-to-end test only has the fixture wiki. The Node harness on `STAGE2_PACK` takes about as long per call
+  (advisor 74–139 ms at the median), so the two agree in size, but they are different rosters.
+- 4× is Chromium's CPU throttling, not a phone. No real phone was measured.
+- The cold reload includes the page's whole start-up. It is not the win chance alone.
+- **The simulator has not been checked against real Currency Wars fights.** No observation of real fights was
+  available (stage 3 Energy task). The page now says this wherever it shows an estimate.
