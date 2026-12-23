@@ -203,8 +203,10 @@ const rep = (n: number, to: string, amount: number): Hit[] => Array.from({ lengt
 /** Moments a fixed interval apart: step, 2 × step … up to `until`. */
 const every = (step: number, until: number): number[] => Array.from({ length: Math.floor(until / step + 1e-9) }, (_, i) => r4(step * (i + 1)));
 const inOrder = (list: One[]): One[] => [...list].sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]) || a[2] - b[2]);
-/** The rows written out: one entry per event, in a fixed order. */
-const listed = (seen: Seen): One[] | null => seen && inOrder(seen.flatMap(([at, hits]) => (Array.isArray(at) ? at : [at]).flatMap((t) => hits.map(([to, amount]): One => [r4(t), to, r4(amount)]))));
+/** Expand repeated moments without losing duplicate hits or their written order. */
+const groupsOf = (seen: Seen): One[][] => (seen ?? []).flatMap(([at, hits]) =>
+  (Array.isArray(at) ? at : [at]).map(t => hits.map(([to, amount]): One => [r4(t), to, r4(amount)])));
+const listed = (seen: Seen): One[] | null => seen && inOrder(groupsOf(seen).flat());
 function digest(out: ReturnType<typeof play>): Record<string, One[]> {
   const name = new Map(out.units.map((u) => [u.id, u.name]));
   const path = new Map((out.effects ?? []).map((e) => [e.id, e.path]));
@@ -218,6 +220,27 @@ function digest(out: ReturnType<typeof play>): Record<string, One[]> {
   for (const key of Object.keys(all)) all[key] = inOrder(all[key]);
   return all;
 }
+
+/** A turn witness describes one attack per listed moment. Keep its hits in
+ * emission order, including repeats. The sorted digest alone cannot tell
+ * whether an adjacent hit was attached to the next attack at the same AV.
+ * Other paths can legitimately interleave attacks or reuse an id for DoT. */
+function checkTurns(out: ReturnType<typeof play>, key: string, seen: Seen) {
+  if (!key.startsWith("hit|turn|")) return;
+  const actors = out.units.filter(u => u.name === key.slice("hit|turn|".length));
+  expect(actors, key).toHaveLength(1);
+  const turns = new Set(out.effects?.filter(e => e.path === "turn").map(e => e.id));
+  const attacks = new Map<number, One[]>();
+  for (const e of out.events) {
+    if (e.kind !== "hit" || e.from !== actors[0].id || !turns.has(e.effect!)) continue;
+    if (e.attack === undefined) throw new Error(key + " hit without an attack");
+    const hits = attacks.get(e.attack) ?? [];
+    hits.push([r4(e.t), out.units.find(u => u.id === e.to)!.name, r4(e.amount!)]);
+    attacks.set(e.attack, hits);
+  }
+  expect([...attacks.values()], key + " hits per attack").toEqual(groupsOf(seen));
+}
+
 /** The rows a list of events is written as (CW_CLAIMS_PRINT): moments with the same events share a row. */
 function rowsOf(list: One[] | null): string {
   if (!list) return "null";
@@ -323,7 +346,8 @@ const WITNESSES: Witness[] = [
     with: [[every(62.5, 312.5), each(110)], [375, each(121)]], without: [[every(50, 300), each(110)], [[350, 400], each(121)]],
     why: "At 160% SPD a turn comes every 100 / 1.6 = 62.5: six turns inside 400. At 200% every 50: eight turns. (ASSUMED: the base SPD the share is taken of.) What a turn deals is not this sentence's: the Skill's listed 110% of ATK on each of five enemies, 110; on the last turns the same hit lands on enemies that Cinder's hits have Weakness Broken by then, who take 10% more: 121." },
   { id: "skill-multiplier-extra", on: "damage", who: "Skimmer", place: "off", has: "150% of the Skill's DMG multiplier", see: "hit|turn|Skimmer",
-    with: [[100, [["Foe 1", 80], ["Foe 1", 120], ["Foe 2", 80], ...rep(3, "Foe 3", 80), ["Foe 4", 80], ["Foe 5", 80]]], [[200, 300, 400], [["Foe 1", 80], ["Foe 2", 80], ...rep(3, "Foe 3", 80), ["Foe 3", 120], ["Foe 4", 80], ["Foe 5", 80]]]], without: [[TURNS, [["Foe 1", 80], ["Foe 2", 80], ...rep(3, "Foe 3", 80), ["Foe 4", 80], ["Foe 5", 80]]]],
+    with: [[100, [...each(80), ...rep(2, "Foe 3", 80), ["Foe 1", 120]]], [[200, 300, 400], [...each(80), ...rep(2, "Foe 3", 80), ["Foe 3", 120]]]],
+    without: [[TURNS, [...each(80), ...rep(2, "Foe 3", 80)]]],
     why: "The Skill: 80 on each of five enemies and two more instances of 80 (560, seven hits). The sentence adds one instance of 150% of the Skill's 80%, 120: 680 and eight hits a turn." },
   { id: "compiled-damage", on: "elation", who: "Evanescia", place: "off", has: "then deals 3 instance(s) of DMG", board: { ...E, energy: 1000, limit: 100 }, swap: ["150%/190%/270%", "100%/190%/270%"], see: "hit|ultimate|Evanescia",
     with: [[100, [["Foe 1", 150], ["Foe 2", 150], ...rep(3, "Foe 3", 110), ["Foe 3", 150], ["Foe 4", 150], ["Foe 5", 150]]]], without: [[100, [["Foe 1", 100], ["Foe 2", 100], ["Foe 3", 100], ...rep(3, "Foe 3", 110), ["Foe 4", 100], ["Foe 5", 100]]]],
@@ -388,7 +412,7 @@ const WITNESSES: Witness[] = [
     with: [[TURNS, each(50)]], without: null,
     why: "Guard attacks the marked enemy (Foe 1) on each of his four turns; each time she answers with 50 on each of five enemies." },
   { id: "mark-extra", on: "damage", who: "Trapper", place: "off", has: "additionally deals Lightning DMG equal to 50%", see: "hit|turn|Trapper",
-    with: [[TURNS, [["Foe 1", 50], ["Foe 1", 200]]]], without: [[TURNS, [["Foe 1", 200]]]],
+    with: [[TURNS, [["Foe 1", 200], ["Foe 1", 50]]]], without: [[TURNS, [["Foe 1", 200]]]],
     why: "Foe 1 has the mark from the start, so every Skill is on an enemy that already had it: 200 and a further 50. Without the sentence: 200." },
   { id: "mark-energy", on: "damage", who: "Trapper", place: "off", has: "regenerates a fixed amount of 7 Energy", swap: ["7 Energy", "30 Energy"], see: "ultimate||Trapper",
     with: [[300, [["", 0]]]], without: [[[200, 400], [["", 0]]]],
@@ -1091,10 +1115,22 @@ function ordinary(pack: CwPack, s: Sentence, e: Part) {
     }
   }
   if (e.claimId === "turn-one-atk" || e.claimId === "turn-adjacent-atk") {
-    const amount = select(/([\d.,/%]+%) of/.exec(e.clause)![1]);
-    const target = e.claimId === "turn-one-atk" ? "Foe 1" : "Foe 2";
-    const turn = run({}, p => ({ moves: { turn: p.moves!.turn } }));
-    expect(turn["hit|turn|" + who], e.id).toContainEqual([100, target, amount]);
+    // Check the whole attack once. Membership alone accepts a duplicate
+    // adjacent hit, even if the main and adjacent amounts are both right.
+    const parts = s.effects.filter(x => x.claimId === "turn-one-atk" || x.claimId === "turn-adjacent-atk");
+    if (e !== parts[0]) return;
+    const hits: Hit[] = parts.map(x => [
+      x.claimId === "turn-one-atk" ? "Foe 1" : "Foe 2",
+      select(/([\d.,/%]+%) of/.exec(x.clause)![1]),
+    ]);
+    if (who === "Guinaifen") {
+      // The additional row gives 3/4/5/6 random hits (draw 0.5 selects
+      // Foe 3) and one adjacent amount, half the random hit, on Foe 2.
+      const random = (s.place === "on" ? [40, 50, 72, 112] : [120, 150, 216, 336])[star - 1];
+      hits.push(...rep(star + 2, "Foe 3", random), ["Foe 2", random / 2]);
+    }
+    const out = play(pack, who, s.place, info, { stars: star, limit: 100 }, p => ({ moves: { turn: p.moves!.turn } }));
+    checkTurns(out, "hit|turn|" + who, [[100, hits]]);
   }
 }
 
@@ -1301,7 +1337,12 @@ function compiled(pack: CwPack, rows: Sentence[]) {
     case "Double Entry": entry(each(pct(60)), main(pct(150))); if (fourth) turn(main(pct(100))); break;
     case "Grave Keeper": turn(main(hp(80))); break;
     case "Pet Keeper": case "Topaz & Numby": turn(main(pct(240)), adjacent(pct(160))); break;
-    case "Rear Riders": case "Twin Riders": turn(main(pct(200) / 5, 5), adjacent(pct(90) / 3, 3)); break;
+    case "Rear Riders": case "Twin Riders": {
+      // The adjacent rider accompanies main hits three, four and five.
+      const hit = pct(200) / 5, rider = pct(90) / 3;
+      turn(main(hit, 2), ...Array.from({ length: 3 }, () => [...main(hit), ...adjacent(rider)]));
+      break;
+    }
     case "Dawn Medic": ult(main(pct(300))); break;
     case "Mech Ward": case "Siege Ward": case "Clara": turn(each(pct(on ? 80 : 160))); break;
     case "Appraiser": ult(each(pct(210))); if (fourth) turn(main(pct(90))); break;
@@ -1382,8 +1423,10 @@ function compiled(pack: CwPack, rows: Sentence[]) {
   // Partner attack every third allied attack (or second for the generic Follow-Up).
   const reactive = who === "Xueyi" || who === "Cerydra";
   const due = who === "Xueyi" ? 200 : 300;
-  const result = digest(play(pack, who, s.place, sourcePage(pack, s), { stars: star, energy: 1000, limit: 100, foes: "attack" },
-    p => ({ ult: p.ult, moves: p.moves && { turn: p.moves.turn, ult: p.moves.ult, entry: p.moves.entry, entryRows: p.moves.entryRows, dot: p.moves.dot } })));
+  const out = play(pack, who, s.place, sourcePage(pack, s), { stars: star, energy: 1000, limit: 100, foes: "attack" },
+    p => ({ ult: p.ult, moves: p.moves && { turn: p.moves.turn, ult: p.moves.ult, entry: p.moves.entry, entryRows: p.moves.entryRows, dot: p.moves.dot } }));
+  const result = digest(out);
+  if (expectations.turn) checkTurns(out, "hit|turn|" + who, [[100, expectations.turn]]);
   if (reactive) {
     const more = digest(play(pack, who, s.place, sourcePage(pack, s), { stars: star, energy: 0, limit: due },
       p => ({ moves: p.moves && { turn: p.moves.turn, followUp: p.moves.followUp } })));
@@ -1431,12 +1474,12 @@ function statEvent(f: FighterIn, channel: string, draw = 0.5) {
   const at = 100 / (1 + speed) * (lucky ? 0.985 + 0.015 * draw : 1);
   const d = digest(out);
   if (channel === "mit") {
-    expect(d["hit|enemy|Dummy"][0]).toEqual([50, f.name, r4(100 * (1 - f.mit))]);
+    expect(d["hit|enemy|Dummy"]).toEqual(listed([[[50, 100], [[f.name, 100 * (1 - f.mit)]]]]));
   } else if (channel === "maxHp") {
     expect(d["hit|self-cost|" + f.name]).toEqual([[100, f.name, r4(f.maxHp * 0.08)]]);
   } else {
     const hit = base * (lucky ? 0.9 + 0.2 * draw : 1) * (lucky && draw < f.lucky ? 2 + f.luckyDmg : 1);
-    expect(d["hit|turn|" + f.name][0]).toEqual([r4(at), "Dummy", r4(hit)]);
+    expect(d["hit|turn|" + f.name]).toEqual(listed([[every(at, 110), [["Dummy", hit]]]]));
   }
 }
 
@@ -1817,6 +1860,8 @@ describe("Currency Wars stage 2: every claim of the coverage record has a behavi
       if (process.env.CW_CLAIMS_PRINT) DUMP.push(...played.events.filter((e) => e.kind === "hit" && /elation/.test(e.effect ?? "")).slice(0, 80).map((e) => `      control ${r4(e.t)} ${e.kind} ${e.amount === undefined ? "" : r4(e.amount)} ${e.text ?? ""}`));
       // Event by event: each moment, each recipient, each amount.
       expect({ with: seen, without: control }, w.why).toEqual({ with: listed(w.with), without: listed(w.without) });
+      checkTurns(out, w.see, w.with);
+      checkTurns(played, w.see, w.without);
       w.also?.(out);
       if (w.see.startsWith("hit|elation|")) {
         // Where the raw hit says how much Certified Banger it counted, that is the count its amount was worked out with.
@@ -1829,7 +1874,11 @@ describe("Currency Wars stage 2: every claim of the coverage record has a behavi
       }
       if (w.edge) {
         // Just short of the condition, the sentence must make no difference: both fights show the same, written, events.
-        const at = (page: CwCharInfo) => digest(play(pack, w.who, w.place, page, w.edge!.board))[w.see] ?? null;
+        const at = (page: CwCharInfo) => {
+          const result = play(pack, w.who, w.place, page, w.edge!.board);
+          checkTurns(result, w.see, w.edge!.both);
+          return digest(result)[w.see] ?? null;
+        };
         expect({ with: at(info), without: at(edited) }, "at the edge of the condition").toEqual({ with: listed(w.edge.both), without: listed(w.edge.both) });
       }
       if (w.table) {
