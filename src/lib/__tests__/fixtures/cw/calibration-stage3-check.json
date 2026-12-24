@@ -1,0 +1,2902 @@
+{
+ "format": 1,
+ "revision": "c7529fd",
+ "pack": {
+  "sha256": "a3f088c3fd64e565494836eac202e75af1ee0bc5895fe3ba27191afe73d141af",
+  "version": "4.7",
+  "characters": 60
+ },
+ "labels": [
+  "v100-arranged-c7529fd",
+  "v100-unarranged-c7529fd"
+ ],
+ "trialsPerBoard": 40,
+ "bootstrapDraws": 5000,
+ "about": "Independent v0-v99, corrected scripts/cw-calibrate.ts player. Clear intervals are 95% Wilson fractions. Character Ultimates and AV exclude Reward. Observed fights are settled results. Each original Combat or Boss board is replayed both ways before settlement. Subgroups identify the original node. Differences are Boss minus Combat in percentage points. cluster95 resamples whole runs and is null without between-run variation. noTrotterWins is the same Combat trials with Trotters off. See docs/CURRENCY_WARS_STAGE3_CHECKS.md.",
+ "table": {
+  "arranged": {
+   "A0-1": {
+    "seeds": "v0-v99",
+    "runs": 100,
+    "completed": 100,
+    "cleared": 100,
+    "clearRate": 1,
+    "wilson95": [
+     0.963,
+     1
+    ],
+    "nonReward": {
+     "fights": 1498,
+     "wins": 1484,
+     "winRate": 0.9907,
+     "ultimatesPerFight": 0.7971,
+     "avLeftPerFight": 52.6847,
+     "limitPerFight": 132.0093
+    },
+    "planes": {
+     "P1": {
+      "observed": {
+       "combat": {
+        "fights": 300,
+        "wins": 298
+       },
+       "boss": {
+        "fights": 100,
+        "wins": 100
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 100,
+        "combat": {
+         "fights": 300,
+         "wins": 298
+        },
+        "boss": {
+         "fights": 100,
+         "wins": 100
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 100,
+        "boards": 400,
+        "trials": 16000,
+        "combatWins": 15900,
+        "bossWins": 15955,
+        "bossOnly": 60,
+        "combatOnly": 5,
+        "differencePoints": 0.3438,
+        "cluster95": [
+         0,
+         0.875
+        ],
+        "noTrotterWins": 15900,
+        "withoutTrottersPoints": 0.3438
+       },
+       "ordinary": {
+        "runs": 100,
+        "boards": 200,
+        "trials": 8000,
+        "combatWins": 7965,
+        "bossWins": 7964,
+        "bossOnly": 4,
+        "combatOnly": 5,
+        "differencePoints": -0.0125,
+        "cluster95": [
+         -0.0375,
+         0
+        ],
+        "noTrotterWins": 7965,
+        "withoutTrottersPoints": -0.0125
+       },
+       "elite": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 3965,
+        "bossWins": 3991,
+        "bossOnly": 26,
+        "combatOnly": 0,
+        "differencePoints": 0.65,
+        "cluster95": [
+         0,
+         1.95
+        ],
+        "noTrotterWins": 3965,
+        "withoutTrottersPoints": 0.65
+       },
+       "boss": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 3970,
+        "bossWins": 4000,
+        "bossOnly": 30,
+        "combatOnly": 0,
+        "differencePoints": 0.75,
+        "cluster95": [
+         0,
+         2.25
+        ],
+        "noTrotterWins": 3970,
+        "withoutTrottersPoints": 0.75
+       }
+      }
+     },
+     "P2": {
+      "observed": {
+       "combat": {
+        "fights": 298,
+        "wins": 298
+       },
+       "boss": {
+        "fights": 100,
+        "wins": 100
+       },
+       "trotters": 2,
+       "reachedBoss": {
+        "runs": 100,
+        "combat": {
+         "fights": 298,
+         "wins": 298
+        },
+        "boss": {
+         "fights": 100,
+         "wins": 100
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 100,
+        "boards": 398,
+        "trials": 15920,
+        "combatWins": 15897,
+        "bossWins": 15920,
+        "bossOnly": 23,
+        "combatOnly": 0,
+        "differencePoints": 0.1445,
+        "cluster95": [
+         0,
+         0.3851
+        ],
+        "noTrotterWins": 15897,
+        "withoutTrottersPoints": 0.1445
+       },
+       "ordinary": {
+        "runs": 100,
+        "boards": 199,
+        "trials": 7960,
+        "combatWins": 7960,
+        "bossWins": 7960,
+        "bossOnly": 0,
+        "combatOnly": 0,
+        "differencePoints": 0,
+        "cluster95": null,
+        "noTrotterWins": 7960,
+        "withoutTrottersPoints": 0
+       },
+       "elite": {
+        "runs": 99,
+        "boards": 99,
+        "trials": 3960,
+        "combatWins": 3960,
+        "bossWins": 3960,
+        "bossOnly": 0,
+        "combatOnly": 0,
+        "differencePoints": 0,
+        "cluster95": null,
+        "noTrotterWins": 3960,
+        "withoutTrottersPoints": 0
+       },
+       "boss": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 3977,
+        "bossWins": 4000,
+        "bossOnly": 23,
+        "combatOnly": 0,
+        "differencePoints": 0.575,
+        "cluster95": [
+         0,
+         1.525
+        ],
+        "noTrotterWins": 3977,
+        "withoutTrottersPoints": 0.575
+       }
+      }
+     },
+     "P3": {
+      "observed": {
+       "combat": {
+        "fights": 300,
+        "wins": 292
+       },
+       "boss": {
+        "fights": 100,
+        "wins": 98
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 100,
+        "combat": {
+         "fights": 300,
+         "wins": 292
+        },
+        "boss": {
+         "fights": 100,
+         "wins": 98
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 100,
+        "boards": 400,
+        "trials": 16000,
+        "combatWins": 15368,
+        "bossWins": 15879,
+        "bossOnly": 630,
+        "combatOnly": 119,
+        "differencePoints": 3.1938,
+        "cluster95": [
+         0.0375,
+         6.7563
+        ],
+        "noTrotterWins": 15368,
+        "withoutTrottersPoints": 3.1938
+       },
+       "ordinary": {
+        "runs": 100,
+        "boards": 201,
+        "trials": 8040,
+        "combatWins": 7809,
+        "bossWins": 7999,
+        "bossOnly": 231,
+        "combatOnly": 41,
+        "differencePoints": 2.3632,
+        "cluster95": [
+         -0.297,
+         5.6527
+        ],
+        "noTrotterWins": 7809,
+        "withoutTrottersPoints": 2.3632
+       },
+       "elite": {
+        "runs": 99,
+        "boards": 99,
+        "trials": 3960,
+        "combatWins": 3825,
+        "bossWins": 3923,
+        "bossOnly": 135,
+        "combatOnly": 37,
+        "differencePoints": 2.4747,
+        "cluster95": [
+         -1.2879,
+         6.5909
+        ],
+        "noTrotterWins": 3825,
+        "withoutTrottersPoints": 2.4747
+       },
+       "boss": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 3734,
+        "bossWins": 3957,
+        "bossOnly": 264,
+        "combatOnly": 41,
+        "differencePoints": 5.575,
+        "cluster95": [
+         0.975,
+         10.625
+        ],
+        "noTrotterWins": 3734,
+        "withoutTrottersPoints": 5.575
+       }
+      }
+     }
+    }
+   },
+   "A2-1": {
+    "seeds": "v0-v99",
+    "runs": 100,
+    "completed": 100,
+    "cleared": 98,
+    "clearRate": 0.98,
+    "wilson95": [
+     0.93,
+     0.9945
+    ],
+    "nonReward": {
+     "fights": 1499,
+     "wins": 1433,
+     "winRate": 0.956,
+     "ultimatesPerFight": 1.1548,
+     "avLeftPerFight": 44.2262,
+     "limitPerFight": 131.988
+    },
+    "planes": {
+     "P1": {
+      "observed": {
+       "combat": {
+        "fights": 200,
+        "wins": 198
+       },
+       "boss": {
+        "fights": 100,
+        "wins": 97
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 100,
+        "combat": {
+         "fights": 200,
+         "wins": 198
+        },
+        "boss": {
+         "fights": 100,
+         "wins": 97
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 100,
+        "boards": 300,
+        "trials": 12000,
+        "combatWins": 11711,
+        "bossWins": 11822,
+        "bossOnly": 181,
+        "combatOnly": 70,
+        "differencePoints": 0.925,
+        "cluster95": [
+         -0.325,
+         2.275
+        ],
+        "noTrotterWins": 11711,
+        "withoutTrottersPoints": 0.925
+       },
+       "ordinary": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 4000,
+        "bossWins": 4000,
+        "bossOnly": 0,
+        "combatOnly": 0,
+        "differencePoints": 0,
+        "cluster95": null,
+        "noTrotterWins": 4000,
+        "withoutTrottersPoints": 0
+       },
+       "elite": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 3910,
+        "bossWins": 3915,
+        "bossOnly": 60,
+        "combatOnly": 55,
+        "differencePoints": 0.125,
+        "cluster95": [
+         -2.75,
+         2.925
+        ],
+        "noTrotterWins": 3910,
+        "withoutTrottersPoints": 0.125
+       },
+       "boss": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 3801,
+        "bossWins": 3907,
+        "bossOnly": 121,
+        "combatOnly": 15,
+        "differencePoints": 2.65,
+        "cluster95": [
+         0.4,
+         5.65
+        ],
+        "noTrotterWins": 3801,
+        "withoutTrottersPoints": 2.65
+       }
+      }
+     },
+     "P2": {
+      "observed": {
+       "combat": {
+        "fights": 200,
+        "wins": 195
+       },
+       "boss": {
+        "fights": 100,
+        "wins": 95
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 100,
+        "combat": {
+         "fights": 200,
+         "wins": 195
+        },
+        "boss": {
+         "fights": 100,
+         "wins": 95
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 100,
+        "boards": 300,
+        "trials": 12000,
+        "combatWins": 11547,
+        "bossWins": 11635,
+        "bossOnly": 268,
+        "combatOnly": 180,
+        "differencePoints": 0.7333,
+        "cluster95": [
+         -1.3833,
+         2.65
+        ],
+        "noTrotterWins": 11547,
+        "withoutTrottersPoints": 0.7333
+       },
+       "ordinary": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 3983,
+        "bossWins": 3960,
+        "bossOnly": 15,
+        "combatOnly": 38,
+        "differencePoints": -0.575,
+        "cluster95": [
+         -2.85,
+         1.125
+        ],
+        "noTrotterWins": 3983,
+        "withoutTrottersPoints": -0.575
+       },
+       "elite": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 3812,
+        "bossWins": 3865,
+        "bossOnly": 114,
+        "combatOnly": 61,
+        "differencePoints": 1.325,
+        "cluster95": [
+         -2.025,
+         4.85
+        ],
+        "noTrotterWins": 3812,
+        "withoutTrottersPoints": 1.325
+       },
+       "boss": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 3752,
+        "bossWins": 3810,
+        "bossOnly": 139,
+        "combatOnly": 81,
+        "differencePoints": 1.45,
+        "cluster95": [
+         -2.425,
+         5.325
+        ],
+        "noTrotterWins": 3752,
+        "withoutTrottersPoints": 1.45
+       }
+      }
+     },
+     "P3": {
+      "observed": {
+       "combat": {
+        "fights": 198,
+        "wins": 168
+       },
+       "boss": {
+        "fights": 99,
+        "wins": 96
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 99,
+        "combat": {
+         "fights": 196,
+         "wins": 168
+        },
+        "boss": {
+         "fights": 99,
+         "wins": 96
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 100,
+        "boards": 297,
+        "trials": 11880,
+        "combatWins": 9920,
+        "bossWins": 11258,
+        "bossOnly": 1478,
+        "combatOnly": 140,
+        "differencePoints": 11.2626,
+        "cluster95": [
+         6.6191,
+         16.2793
+        ],
+        "noTrotterWins": 9920,
+        "withoutTrottersPoints": 11.2626
+       },
+       "ordinary": {
+        "runs": 99,
+        "boards": 99,
+        "trials": 3960,
+        "combatWins": 3467,
+        "bossWins": 3711,
+        "bossOnly": 313,
+        "combatOnly": 69,
+        "differencePoints": 6.1616,
+        "cluster95": [
+         1.0101,
+         11.5909
+        ],
+        "noTrotterWins": 3467,
+        "withoutTrottersPoints": 6.1616
+       },
+       "elite": {
+        "runs": 99,
+        "boards": 99,
+        "trials": 3960,
+        "combatWins": 3206,
+        "bossWins": 3728,
+        "bossOnly": 569,
+        "combatOnly": 47,
+        "differencePoints": 13.1818,
+        "cluster95": [
+         7.0455,
+         19.697
+        ],
+        "noTrotterWins": 3206,
+        "withoutTrottersPoints": 13.1818
+       },
+       "boss": {
+        "runs": 99,
+        "boards": 99,
+        "trials": 3960,
+        "combatWins": 3247,
+        "bossWins": 3819,
+        "bossOnly": 596,
+        "combatOnly": 24,
+        "differencePoints": 14.4444,
+        "cluster95": [
+         8.6364,
+         20.9343
+        ],
+        "noTrotterWins": 3247,
+        "withoutTrottersPoints": 14.4444
+       }
+      }
+     }
+    }
+   },
+   "A4-1": {
+    "seeds": "v0-v99",
+    "runs": 100,
+    "completed": 100,
+    "cleared": 89,
+    "clearRate": 0.89,
+    "wilson95": [
+     0.8137,
+     0.9375
+    ],
+    "nonReward": {
+     "fights": 1489,
+     "wins": 1306,
+     "winRate": 0.8771,
+     "ultimatesPerFight": 1.6387,
+     "avLeftPerFight": 34.6153,
+     "limitPerFight": 131.867
+    },
+    "planes": {
+     "P1": {
+      "observed": {
+       "combat": {
+        "fights": 200,
+        "wins": 192
+       },
+       "boss": {
+        "fights": 100,
+        "wins": 89
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 100,
+        "combat": {
+         "fights": 200,
+         "wins": 192
+        },
+        "boss": {
+         "fights": 100,
+         "wins": 89
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 100,
+        "boards": 300,
+        "trials": 12000,
+        "combatWins": 11161,
+        "bossWins": 10995,
+        "bossOnly": 530,
+        "combatOnly": 696,
+        "differencePoints": -1.3833,
+        "cluster95": [
+         -5.3333,
+         2.475
+        ],
+        "noTrotterWins": 11156,
+        "withoutTrottersPoints": -1.3417
+       },
+       "ordinary": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 3976,
+        "bossWins": 3770,
+        "bossOnly": 15,
+        "combatOnly": 221,
+        "differencePoints": -5.15,
+        "cluster95": [
+         -9.325,
+         -1.625
+        ],
+        "noTrotterWins": 3976,
+        "withoutTrottersPoints": -5.15
+       },
+       "elite": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 3595,
+        "bossWins": 3586,
+        "bossOnly": 238,
+        "combatOnly": 247,
+        "differencePoints": -0.225,
+        "cluster95": [
+         -6.4,
+         5.85
+        ],
+        "noTrotterWins": 3595,
+        "withoutTrottersPoints": -0.225
+       },
+       "boss": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 3590,
+        "bossWins": 3639,
+        "bossOnly": 277,
+        "combatOnly": 228,
+        "differencePoints": 1.225,
+        "cluster95": [
+         -4.5,
+         7.45
+        ],
+        "noTrotterWins": 3585,
+        "withoutTrottersPoints": 1.35
+       }
+      }
+     },
+     "P2": {
+      "observed": {
+       "combat": {
+        "fights": 200,
+        "wins": 181
+       },
+       "boss": {
+        "fights": 100,
+        "wins": 89
+       },
+       "trotters": 1,
+       "reachedBoss": {
+        "runs": 100,
+        "combat": {
+         "fights": 200,
+         "wins": 181
+        },
+        "boss": {
+         "fights": 100,
+         "wins": 89
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 100,
+        "boards": 300,
+        "trials": 12000,
+        "combatWins": 10456,
+        "bossWins": 10191,
+        "bossOnly": 660,
+        "combatOnly": 925,
+        "differencePoints": -2.2083,
+        "cluster95": [
+         -6.35,
+         1.925
+        ],
+        "noTrotterWins": 10438,
+        "withoutTrottersPoints": -2.0583
+       },
+       "ordinary": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 3787,
+        "bossWins": 3435,
+        "bossOnly": 64,
+        "combatOnly": 416,
+        "differencePoints": -8.8,
+        "cluster95": [
+         -14.5,
+         -3.475
+        ],
+        "noTrotterWins": 3787,
+        "withoutTrottersPoints": -8.8
+       },
+       "elite": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 3425,
+        "bossWins": 3268,
+        "bossOnly": 214,
+        "combatOnly": 371,
+        "differencePoints": -3.925,
+        "cluster95": [
+         -10.25,
+         2.375
+        ],
+        "noTrotterWins": 3416,
+        "withoutTrottersPoints": -3.7
+       },
+       "boss": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 3244,
+        "bossWins": 3488,
+        "bossOnly": 382,
+        "combatOnly": 138,
+        "differencePoints": 6.1,
+        "cluster95": [
+         0.475,
+         12.225
+        ],
+        "noTrotterWins": 3235,
+        "withoutTrottersPoints": 6.325
+       }
+      }
+     },
+     "P3": {
+      "observed": {
+       "combat": {
+        "fights": 197,
+        "wins": 136
+       },
+       "boss": {
+        "fights": 95,
+        "wins": 79
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 95,
+        "combat": {
+         "fights": 188,
+         "wins": 136
+        },
+        "boss": {
+         "fights": 95,
+         "wins": 79
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 100,
+        "boards": 292,
+        "trials": 11680,
+        "combatWins": 7697,
+        "bossWins": 9597,
+        "bossOnly": 2389,
+        "combatOnly": 489,
+        "differencePoints": 16.2671,
+        "cluster95": [
+         10.3253,
+         22.3625
+        ],
+        "noTrotterWins": 7678,
+        "withoutTrottersPoints": 16.4298
+       },
+       "ordinary": {
+        "runs": 99,
+        "boards": 99,
+        "trials": 3960,
+        "combatWins": 2998,
+        "bossWins": 3197,
+        "bossOnly": 431,
+        "combatOnly": 232,
+        "differencePoints": 5.0253,
+        "cluster95": [
+         -1.5152,
+         11.4394
+        ],
+        "noTrotterWins": 2997,
+        "withoutTrottersPoints": 5.0505
+       },
+       "elite": {
+        "runs": 98,
+        "boards": 98,
+        "trials": 3920,
+        "combatWins": 2370,
+        "bossWins": 3249,
+        "bossOnly": 986,
+        "combatOnly": 107,
+        "differencePoints": 22.4235,
+        "cluster95": [
+         14.7194,
+         30.5612
+        ],
+        "noTrotterWins": 2362,
+        "withoutTrottersPoints": 22.6276
+       },
+       "boss": {
+        "runs": 95,
+        "boards": 95,
+        "trials": 3800,
+        "combatWins": 2329,
+        "bossWins": 3151,
+        "bossOnly": 972,
+        "combatOnly": 150,
+        "differencePoints": 21.6316,
+        "cluster95": [
+         13.2105,
+         30.3684
+        ],
+        "noTrotterWins": 2319,
+        "withoutTrottersPoints": 21.8947
+       }
+      }
+     }
+    }
+   },
+   "A6-1": {
+    "seeds": "v0-v99",
+    "runs": 100,
+    "completed": 100,
+    "cleared": 50,
+    "clearRate": 0.5,
+    "wilson95": [
+     0.4038,
+     0.5962
+    ],
+    "nonReward": {
+     "fights": 1331,
+     "wins": 927,
+     "winRate": 0.6965,
+     "ultimatesPerFight": 2.1886,
+     "avLeftPerFight": 22.4252,
+     "limitPerFight": 133.6251
+    },
+    "planes": {
+     "P1": {
+      "observed": {
+       "combat": {
+        "fights": 200,
+        "wins": 144
+       },
+       "boss": {
+        "fights": 100,
+        "wins": 70
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 100,
+        "combat": {
+         "fights": 200,
+         "wins": 144
+        },
+        "boss": {
+         "fights": 100,
+         "wins": 70
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 100,
+        "boards": 300,
+        "trials": 12000,
+        "combatWins": 8555,
+        "bossWins": 8277,
+        "bossOnly": 1211,
+        "combatOnly": 1489,
+        "differencePoints": -2.3167,
+        "cluster95": [
+         -8.55,
+         3.95
+        ],
+        "noTrotterWins": 8545,
+        "withoutTrottersPoints": -2.2333
+       },
+       "ordinary": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 3399,
+        "bossWins": 2990,
+        "bossOnly": 269,
+        "combatOnly": 678,
+        "differencePoints": -10.225,
+        "cluster95": [
+         -18.425,
+         -1.95
+        ],
+        "noTrotterWins": 3399,
+        "withoutTrottersPoints": -10.225
+       },
+       "elite": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 2572,
+        "bossWins": 2473,
+        "bossOnly": 387,
+        "combatOnly": 486,
+        "differencePoints": -2.475,
+        "cluster95": [
+         -9.9,
+         4.925
+        ],
+        "noTrotterWins": 2572,
+        "withoutTrottersPoints": -2.475
+       },
+       "boss": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 2584,
+        "bossWins": 2814,
+        "bossOnly": 555,
+        "combatOnly": 325,
+        "differencePoints": 5.75,
+        "cluster95": [
+         -1.675,
+         13.1
+        ],
+        "noTrotterWins": 2574,
+        "withoutTrottersPoints": 6
+       }
+      }
+     },
+     "P2": {
+      "observed": {
+       "combat": {
+        "fights": 199,
+        "wins": 131
+       },
+       "boss": {
+        "fights": 92,
+        "wins": 56
+       },
+       "trotters": 1,
+       "reachedBoss": {
+        "runs": 92,
+        "combat": {
+         "fights": 183,
+         "wins": 130
+        },
+        "boss": {
+         "fights": 92,
+         "wins": 56
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 100,
+        "boards": 291,
+        "trials": 11640,
+        "combatWins": 7424,
+        "bossWins": 6748,
+        "bossOnly": 1033,
+        "combatOnly": 1709,
+        "differencePoints": -5.8076,
+        "cluster95": [
+         -12.9024,
+         0.7881
+        ],
+        "noTrotterWins": 7374,
+        "withoutTrottersPoints": -5.378
+       },
+       "ordinary": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 2841,
+        "bossWins": 2286,
+        "bossOnly": 280,
+        "combatOnly": 835,
+        "differencePoints": -13.875,
+        "cluster95": [
+         -22.55,
+         -5.45
+        ],
+        "noTrotterWins": 2831,
+        "withoutTrottersPoints": -13.625
+       },
+       "elite": {
+        "runs": 99,
+        "boards": 99,
+        "trials": 3960,
+        "combatWins": 2326,
+        "bossWins": 2293,
+        "bossOnly": 466,
+        "combatOnly": 499,
+        "differencePoints": -0.8333,
+        "cluster95": [
+         -8.9899,
+         7.5253
+        ],
+        "noTrotterWins": 2312,
+        "withoutTrottersPoints": -0.4798
+       },
+       "boss": {
+        "runs": 92,
+        "boards": 92,
+        "trials": 3680,
+        "combatWins": 2257,
+        "bossWins": 2169,
+        "bossOnly": 287,
+        "combatOnly": 375,
+        "differencePoints": -2.3913,
+        "cluster95": [
+         -9.5924,
+         4.4022
+        ],
+        "noTrotterWins": 2231,
+        "withoutTrottersPoints": -1.6848
+       }
+      }
+     },
+     "P3": {
+      "observed": {
+       "combat": {
+        "fights": 149,
+        "wins": 80
+       },
+       "boss": {
+        "fights": 57,
+        "wins": 39
+       },
+       "trotters": 2,
+       "reachedBoss": {
+        "runs": 57,
+        "combat": {
+         "fights": 111,
+         "wins": 75
+        },
+        "boss": {
+         "fights": 57,
+         "wins": 39
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 82,
+        "boards": 206,
+        "trials": 8240,
+        "combatWins": 4042,
+        "bossWins": 4802,
+        "bossOnly": 2116,
+        "combatOnly": 1356,
+        "differencePoints": 9.2233,
+        "cluster95": [
+         -1.9024,
+         19.7705
+        ],
+        "noTrotterWins": 4011,
+        "withoutTrottersPoints": 9.5995
+       },
+       "ordinary": {
+        "runs": 80,
+        "boards": 80,
+        "trials": 3200,
+        "combatWins": 1755,
+        "bossWins": 1905,
+        "bossOnly": 594,
+        "combatOnly": 444,
+        "differencePoints": 4.6875,
+        "cluster95": [
+         -5.125,
+         14.7813
+        ],
+        "noTrotterWins": 1742,
+        "withoutTrottersPoints": 5.0938
+       },
+       "elite": {
+        "runs": 69,
+        "boards": 69,
+        "trials": 2760,
+        "combatWins": 1204,
+        "bossWins": 1524,
+        "bossOnly": 804,
+        "combatOnly": 484,
+        "differencePoints": 11.5942,
+        "cluster95": [
+         -2.3188,
+         25.0362
+        ],
+        "noTrotterWins": 1194,
+        "withoutTrottersPoints": 11.9565
+       },
+       "boss": {
+        "runs": 57,
+        "boards": 57,
+        "trials": 2280,
+        "combatWins": 1083,
+        "bossWins": 1373,
+        "bossOnly": 718,
+        "combatOnly": 428,
+        "differencePoints": 12.7193,
+        "cluster95": [
+         -3.6842,
+         28.0263
+        ],
+        "noTrotterWins": 1075,
+        "withoutTrottersPoints": 13.0702
+       }
+      }
+     }
+    }
+   },
+   "A8-1": {
+    "seeds": "v0-v99",
+    "runs": 100,
+    "completed": 100,
+    "cleared": 2,
+    "clearRate": 0.02,
+    "wilson95": [
+     0.0055,
+     0.07
+    ],
+    "nonReward": {
+     "fights": 963,
+     "wins": 308,
+     "winRate": 0.3198,
+     "ultimatesPerFight": 2.5711,
+     "avLeftPerFight": 8.5711,
+     "limitPerFight": 139.621
+    },
+    "planes": {
+     "P1": {
+      "observed": {
+       "combat": {
+        "fights": 200,
+        "wins": 77
+       },
+       "boss": {
+        "fights": 100,
+        "wins": 30
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 100,
+        "combat": {
+         "fights": 200,
+         "wins": 77
+        },
+        "boss": {
+         "fights": 100,
+         "wins": 30
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 100,
+        "boards": 300,
+        "trials": 12000,
+        "combatWins": 4739,
+        "bossWins": 3161,
+        "bossOnly": 837,
+        "combatOnly": 2415,
+        "differencePoints": -13.15,
+        "cluster95": [
+         -19.475,
+         -6.8167
+        ],
+        "noTrotterWins": 4731,
+        "withoutTrottersPoints": -13.0833
+       },
+       "ordinary": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 1782,
+        "bossWins": 1078,
+        "bossOnly": 294,
+        "combatOnly": 998,
+        "differencePoints": -17.6,
+        "cluster95": [
+         -26.875,
+         -8.375
+        ],
+        "noTrotterWins": 1782,
+        "withoutTrottersPoints": -17.6
+       },
+       "elite": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 1261,
+        "bossWins": 917,
+        "bossOnly": 284,
+        "combatOnly": 628,
+        "differencePoints": -8.6,
+        "cluster95": [
+         -16.425,
+         -1.05
+        ],
+        "noTrotterWins": 1261,
+        "withoutTrottersPoints": -8.6
+       },
+       "boss": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 1696,
+        "bossWins": 1166,
+        "bossOnly": 259,
+        "combatOnly": 789,
+        "differencePoints": -13.25,
+        "cluster95": [
+         -21.425,
+         -5.525
+        ],
+        "noTrotterWins": 1688,
+        "withoutTrottersPoints": -13.05
+       }
+      }
+     },
+     "P2": {
+      "observed": {
+       "combat": {
+        "fights": 185,
+        "wins": 35
+       },
+       "boss": {
+        "fights": 51,
+        "wins": 11
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 51,
+        "combat": {
+         "fights": 101,
+         "wins": 35
+        },
+        "boss": {
+         "fights": 51,
+         "wins": 11
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 100,
+        "boards": 236,
+        "trials": 9440,
+        "combatWins": 1889,
+        "bossWins": 1434,
+        "bossOnly": 735,
+        "combatOnly": 1190,
+        "differencePoints": -4.8199,
+        "cluster95": [
+         -11.1076,
+         1.4286
+        ],
+        "noTrotterWins": 1875,
+        "withoutTrottersPoints": -4.6716
+       },
+       "ordinary": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 1029,
+        "bossWins": 642,
+        "bossOnly": 304,
+        "combatOnly": 691,
+        "differencePoints": -9.675,
+        "cluster95": [
+         -17.95,
+         -1.3
+        ],
+        "noTrotterWins": 1021,
+        "withoutTrottersPoints": -9.475
+       },
+       "elite": {
+        "runs": 85,
+        "boards": 85,
+        "trials": 3400,
+        "combatWins": 449,
+        "bossWins": 325,
+        "bossOnly": 168,
+        "combatOnly": 292,
+        "differencePoints": -3.6471,
+        "cluster95": [
+         -10.4412,
+         2.5882
+        ],
+        "noTrotterWins": 443,
+        "withoutTrottersPoints": -3.4706
+       },
+       "boss": {
+        "runs": 51,
+        "boards": 51,
+        "trials": 2040,
+        "combatWins": 411,
+        "bossWins": 467,
+        "bossOnly": 263,
+        "combatOnly": 207,
+        "differencePoints": 2.7451,
+        "cluster95": [
+         -7.9902,
+         13.4314
+        ],
+        "noTrotterWins": 411,
+        "withoutTrottersPoints": 2.7451
+       }
+      }
+     },
+     "P3": {
+      "observed": {
+       "combat": {
+        "fights": 36,
+        "wins": 8
+       },
+       "boss": {
+        "fights": 4,
+        "wins": 1
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 4,
+        "combat": {
+         "fights": 8,
+         "wins": 5
+        },
+        "boss": {
+         "fights": 4,
+         "wins": 1
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 27,
+        "boards": 40,
+        "trials": 1600,
+        "combatWins": 309,
+        "bossWins": 338,
+        "bossOnly": 176,
+        "combatOnly": 147,
+        "differencePoints": 1.8125,
+        "cluster95": [
+         -9.5732,
+         14.2143
+        ],
+        "noTrotterWins": 309,
+        "withoutTrottersPoints": 1.8125
+       },
+       "ordinary": {
+        "runs": 27,
+        "boards": 27,
+        "trials": 1080,
+        "combatWins": 200,
+        "bossWins": 207,
+        "bossOnly": 107,
+        "combatOnly": 100,
+        "differencePoints": 0.6481,
+        "cluster95": [
+         -12.8704,
+         13.7963
+        ],
+        "noTrotterWins": 200,
+        "withoutTrottersPoints": 0.6481
+       },
+       "elite": {
+        "runs": 9,
+        "boards": 9,
+        "trials": 360,
+        "combatWins": 66,
+        "bossWins": 68,
+        "bossOnly": 47,
+        "combatOnly": 45,
+        "differencePoints": 0.5556,
+        "cluster95": [
+         -20.5556,
+         23.6111
+        ],
+        "noTrotterWins": 66,
+        "withoutTrottersPoints": 0.5556
+       },
+       "boss": {
+        "runs": 4,
+        "boards": 4,
+        "trials": 160,
+        "combatWins": 43,
+        "bossWins": 63,
+        "bossOnly": 22,
+        "combatOnly": 2,
+        "differencePoints": 12.5,
+        "cluster95": [
+         0,
+         26.25
+        ],
+        "noTrotterWins": 43,
+        "withoutTrottersPoints": 12.5
+       }
+      }
+     }
+    }
+   }
+  },
+  "unarranged": {
+   "A0-1": {
+    "seeds": "v0-v99",
+    "runs": 100,
+    "completed": 100,
+    "cleared": 72,
+    "clearRate": 0.72,
+    "wilson95": [
+     0.6251,
+     0.7986
+    ],
+    "nonReward": {
+     "fights": 1440,
+     "wins": 1021,
+     "winRate": 0.709,
+     "ultimatesPerFight": 1.0319,
+     "avLeftPerFight": 20.7374,
+     "limitPerFight": 132.3611
+    },
+    "planes": {
+     "P1": {
+      "observed": {
+       "combat": {
+        "fights": 300,
+        "wins": 203
+       },
+       "boss": {
+        "fights": 100,
+        "wins": 87
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 100,
+        "combat": {
+         "fights": 300,
+         "wins": 203
+        },
+        "boss": {
+         "fights": 100,
+         "wins": 87
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 100,
+        "boards": 400,
+        "trials": 16000,
+        "combatWins": 10785,
+        "bossWins": 13656,
+        "bossOnly": 3344,
+        "combatOnly": 473,
+        "differencePoints": 17.9438,
+        "cluster95": [
+         12.85,
+         23.3438
+        ],
+        "noTrotterWins": 10785,
+        "withoutTrottersPoints": 17.9438
+       },
+       "ordinary": {
+        "runs": 100,
+        "boards": 200,
+        "trials": 8000,
+        "combatWins": 5721,
+        "bossWins": 6979,
+        "bossOnly": 1422,
+        "combatOnly": 164,
+        "differencePoints": 15.725,
+        "cluster95": [
+         11.1375,
+         20.6875
+        ],
+        "noTrotterWins": 5721,
+        "withoutTrottersPoints": 15.725
+       },
+       "elite": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 2347,
+        "bossWins": 3246,
+        "bossOnly": 1003,
+        "combatOnly": 104,
+        "differencePoints": 22.475,
+        "cluster95": [
+         14.8,
+         30.425
+        ],
+        "noTrotterWins": 2347,
+        "withoutTrottersPoints": 22.475
+       },
+       "boss": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 2717,
+        "bossWins": 3431,
+        "bossOnly": 919,
+        "combatOnly": 205,
+        "differencePoints": 17.85,
+        "cluster95": [
+         9.875,
+         26.4
+        ],
+        "noTrotterWins": 2717,
+        "withoutTrottersPoints": 17.85
+       }
+      }
+     },
+     "P2": {
+      "observed": {
+       "combat": {
+        "fights": 297,
+        "wins": 227
+       },
+       "boss": {
+        "fights": 98,
+        "wins": 81
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 98,
+        "combat": {
+         "fights": 294,
+         "wins": 227
+        },
+        "boss": {
+         "fights": 98,
+         "wins": 81
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 99,
+        "boards": 395,
+        "trials": 15800,
+        "combatWins": 11473,
+        "bossWins": 13562,
+        "bossOnly": 2619,
+        "combatOnly": 530,
+        "differencePoints": 13.2215,
+        "cluster95": [
+         7.9873,
+         18.6929
+        ],
+        "noTrotterWins": 11473,
+        "withoutTrottersPoints": 13.2215
+       },
+       "ordinary": {
+        "runs": 99,
+        "boards": 198,
+        "trials": 7920,
+        "combatWins": 6483,
+        "bossWins": 6903,
+        "bossOnly": 809,
+        "combatOnly": 389,
+        "differencePoints": 5.303,
+        "cluster95": [
+         0.0884,
+         10.5177
+        ],
+        "noTrotterWins": 6483,
+        "withoutTrottersPoints": 5.303
+       },
+       "elite": {
+        "runs": 99,
+        "boards": 99,
+        "trials": 3960,
+        "combatWins": 2553,
+        "bossWins": 3356,
+        "bossOnly": 879,
+        "combatOnly": 76,
+        "differencePoints": 20.2778,
+        "cluster95": [
+         13.2576,
+         27.3232
+        ],
+        "noTrotterWins": 2553,
+        "withoutTrottersPoints": 20.2778
+       },
+       "boss": {
+        "runs": 98,
+        "boards": 98,
+        "trials": 3920,
+        "combatWins": 2437,
+        "bossWins": 3303,
+        "bossOnly": 931,
+        "combatOnly": 65,
+        "differencePoints": 22.0918,
+        "cluster95": [
+         14.6173,
+         30.0255
+        ],
+        "noTrotterWins": 2437,
+        "withoutTrottersPoints": 22.0918
+       }
+      }
+     },
+     "P3": {
+      "observed": {
+       "combat": {
+        "fights": 273,
+        "wins": 153
+       },
+       "boss": {
+        "fights": 76,
+        "wins": 66
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 76,
+        "combat": {
+         "fights": 228,
+         "wins": 150
+        },
+        "boss": {
+         "fights": 76,
+         "wins": 66
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 97,
+        "boards": 349,
+        "trials": 13960,
+        "combatWins": 7482,
+        "bossWins": 11775,
+        "bossOnly": 4502,
+        "combatOnly": 209,
+        "differencePoints": 30.7521,
+        "cluster95": [
+         24.0098,
+         38.0594
+        ],
+        "noTrotterWins": 7482,
+        "withoutTrottersPoints": 30.7521
+       },
+       "ordinary": {
+        "runs": 97,
+        "boards": 179,
+        "trials": 7160,
+        "combatWins": 4280,
+        "bossWins": 6030,
+        "bossOnly": 1885,
+        "combatOnly": 135,
+        "differencePoints": 24.4413,
+        "cluster95": [
+         17.8689,
+         31.6111
+        ],
+        "noTrotterWins": 4280,
+        "withoutTrottersPoints": 24.4413
+       },
+       "elite": {
+        "runs": 94,
+        "boards": 94,
+        "trials": 3760,
+        "combatWins": 1664,
+        "bossWins": 3065,
+        "bossOnly": 1444,
+        "combatOnly": 43,
+        "differencePoints": 37.2606,
+        "cluster95": [
+         28.6702,
+         46.0638
+        ],
+        "noTrotterWins": 1664,
+        "withoutTrottersPoints": 37.2606
+       },
+       "boss": {
+        "runs": 76,
+        "boards": 76,
+        "trials": 3040,
+        "combatWins": 1538,
+        "bossWins": 2680,
+        "bossOnly": 1173,
+        "combatOnly": 31,
+        "differencePoints": 37.5658,
+        "cluster95": [
+         28.0592,
+         47.3684
+        ],
+        "noTrotterWins": 1538,
+        "withoutTrottersPoints": 37.5658
+       }
+      }
+     }
+    }
+   },
+   "A2-1": {
+    "seeds": "v0-v99",
+    "runs": 100,
+    "completed": 100,
+    "cleared": 40,
+    "clearRate": 0.4,
+    "wilson95": [
+     0.3094,
+     0.498
+    ],
+    "nonReward": {
+     "fights": 1320,
+     "wins": 676,
+     "winRate": 0.5121,
+     "ultimatesPerFight": 1.3553,
+     "avLeftPerFight": 13.0475,
+     "limitPerFight": 134.125
+    },
+    "planes": {
+     "P1": {
+      "observed": {
+       "combat": {
+        "fights": 200,
+        "wins": 89
+       },
+       "boss": {
+        "fights": 99,
+        "wins": 72
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 99,
+        "combat": {
+         "fights": 198,
+         "wins": 89
+        },
+        "boss": {
+         "fights": 99,
+         "wins": 72
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 100,
+        "boards": 299,
+        "trials": 11960,
+        "combatWins": 5418,
+        "bossWins": 8627,
+        "bossOnly": 3459,
+        "combatOnly": 250,
+        "differencePoints": 26.8311,
+        "cluster95": [
+         20.4866,
+         33.3528
+        ],
+        "noTrotterWins": 5418,
+        "withoutTrottersPoints": 26.8311
+       },
+       "ordinary": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 2215,
+        "bossWins": 3196,
+        "bossOnly": 1090,
+        "combatOnly": 109,
+        "differencePoints": 24.525,
+        "cluster95": [
+         16.975,
+         32.225
+        ],
+        "noTrotterWins": 2215,
+        "withoutTrottersPoints": 24.525
+       },
+       "elite": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 1522,
+        "bossWins": 2646,
+        "bossOnly": 1147,
+        "combatOnly": 23,
+        "differencePoints": 28.1,
+        "cluster95": [
+         20.95,
+         35.875
+        ],
+        "noTrotterWins": 1522,
+        "withoutTrottersPoints": 28.1
+       },
+       "boss": {
+        "runs": 99,
+        "boards": 99,
+        "trials": 3960,
+        "combatWins": 1681,
+        "bossWins": 2785,
+        "bossOnly": 1222,
+        "combatOnly": 118,
+        "differencePoints": 27.8788,
+        "cluster95": [
+         19.1414,
+         36.7424
+        ],
+        "noTrotterWins": 1681,
+        "withoutTrottersPoints": 27.8788
+       }
+      }
+     },
+     "P2": {
+      "observed": {
+       "combat": {
+        "fights": 195,
+        "wins": 95
+       },
+       "boss": {
+        "fights": 97,
+        "wins": 64
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 97,
+        "combat": {
+         "fights": 191,
+         "wins": 95
+        },
+        "boss": {
+         "fights": 97,
+         "wins": 64
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 99,
+        "boards": 292,
+        "trials": 11680,
+        "combatWins": 5325,
+        "bossWins": 7879,
+        "bossOnly": 2880,
+        "combatOnly": 326,
+        "differencePoints": 21.8664,
+        "cluster95": [
+         15.6724,
+         28.3218
+        ],
+        "noTrotterWins": 5306,
+        "withoutTrottersPoints": 22.0291
+       },
+       "ordinary": {
+        "runs": 99,
+        "boards": 99,
+        "trials": 3960,
+        "combatWins": 2168,
+        "bossWins": 2809,
+        "bossOnly": 818,
+        "combatOnly": 177,
+        "differencePoints": 16.1869,
+        "cluster95": [
+         9.2172,
+         23.5354
+        ],
+        "noTrotterWins": 2161,
+        "withoutTrottersPoints": 16.3636
+       },
+       "elite": {
+        "runs": 96,
+        "boards": 96,
+        "trials": 3840,
+        "combatWins": 1493,
+        "bossWins": 2567,
+        "bossOnly": 1127,
+        "combatOnly": 53,
+        "differencePoints": 27.9688,
+        "cluster95": [
+         19.8177,
+         36.4323
+        ],
+        "noTrotterWins": 1481,
+        "withoutTrottersPoints": 28.2813
+       },
+       "boss": {
+        "runs": 97,
+        "boards": 97,
+        "trials": 3880,
+        "combatWins": 1664,
+        "bossWins": 2503,
+        "bossOnly": 935,
+        "combatOnly": 96,
+        "differencePoints": 21.6237,
+        "cluster95": [
+         13.8402,
+         29.3814
+        ],
+        "noTrotterWins": 1664,
+        "withoutTrottersPoints": 21.6237
+       }
+      }
+     },
+     "P3": {
+      "observed": {
+       "combat": {
+        "fights": 149,
+        "wins": 55
+       },
+       "boss": {
+        "fights": 49,
+        "wins": 33
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 49,
+        "combat": {
+         "fights": 96,
+         "wins": 54
+        },
+        "boss": {
+         "fights": 49,
+         "wins": 33
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 87,
+        "boards": 198,
+        "trials": 7920,
+        "combatWins": 2680,
+        "bossWins": 5499,
+        "bossOnly": 2984,
+        "combatOnly": 165,
+        "differencePoints": 35.5934,
+        "cluster95": [
+         27.4342,
+         43.8889
+        ],
+        "noTrotterWins": 2673,
+        "withoutTrottersPoints": 35.6818
+       },
+       "ordinary": {
+        "runs": 84,
+        "boards": 84,
+        "trials": 3360,
+        "combatWins": 1168,
+        "bossWins": 2272,
+        "bossOnly": 1156,
+        "combatOnly": 52,
+        "differencePoints": 32.8571,
+        "cluster95": [
+         24.1667,
+         41.7857
+        ],
+        "noTrotterWins": 1161,
+        "withoutTrottersPoints": 33.0655
+       },
+       "elite": {
+        "runs": 65,
+        "boards": 65,
+        "trials": 2600,
+        "combatWins": 801,
+        "bossWins": 1871,
+        "bossOnly": 1132,
+        "combatOnly": 62,
+        "differencePoints": 41.1538,
+        "cluster95": [
+         30.5,
+         52
+        ],
+        "noTrotterWins": 801,
+        "withoutTrottersPoints": 41.1538
+       },
+       "boss": {
+        "runs": 49,
+        "boards": 49,
+        "trials": 1960,
+        "combatWins": 711,
+        "bossWins": 1356,
+        "bossOnly": 696,
+        "combatOnly": 51,
+        "differencePoints": 32.9082,
+        "cluster95": [
+         20.7653,
+         45.2551
+        ],
+        "noTrotterWins": 711,
+        "withoutTrottersPoints": 32.9082
+       }
+      }
+     }
+    }
+   },
+   "A4-1": {
+    "seeds": "v0-v99",
+    "runs": 100,
+    "completed": 100,
+    "cleared": 19,
+    "clearRate": 0.19,
+    "wilson95": [
+     0.1251,
+     0.2778
+    ],
+    "nonReward": {
+     "fights": 1187,
+     "wins": 438,
+     "winRate": 0.369,
+     "ultimatesPerFight": 1.6883,
+     "avLeftPerFight": 8.1596,
+     "limitPerFight": 135.973
+    },
+    "planes": {
+     "P1": {
+      "observed": {
+       "combat": {
+        "fights": 200,
+        "wins": 64
+       },
+       "boss": {
+        "fights": 99,
+        "wins": 55
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 99,
+        "combat": {
+         "fights": 198,
+         "wins": 64
+        },
+        "boss": {
+         "fights": 99,
+         "wins": 55
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 100,
+        "boards": 299,
+        "trials": 11960,
+        "combatWins": 3375,
+        "bossWins": 6776,
+        "bossOnly": 3893,
+        "combatOnly": 492,
+        "differencePoints": 28.4365,
+        "cluster95": [
+         21.2416,
+         35.2926
+        ],
+        "noTrotterWins": 3368,
+        "withoutTrottersPoints": 28.495
+       },
+       "ordinary": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 1515,
+        "bossWins": 2480,
+        "bossOnly": 1156,
+        "combatOnly": 191,
+        "differencePoints": 24.125,
+        "cluster95": [
+         15.825,
+         32.55
+        ],
+        "noTrotterWins": 1515,
+        "withoutTrottersPoints": 24.125
+       },
+       "elite": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 879,
+        "bossWins": 2266,
+        "bossOnly": 1500,
+        "combatOnly": 113,
+        "differencePoints": 34.675,
+        "cluster95": [
+         25.35,
+         43.75
+        ],
+        "noTrotterWins": 879,
+        "withoutTrottersPoints": 34.675
+       },
+       "boss": {
+        "runs": 99,
+        "boards": 99,
+        "trials": 3960,
+        "combatWins": 981,
+        "bossWins": 2030,
+        "bossOnly": 1237,
+        "combatOnly": 188,
+        "differencePoints": 26.4899,
+        "cluster95": [
+         17.5,
+         35.3283
+        ],
+        "noTrotterWins": 974,
+        "withoutTrottersPoints": 26.6667
+       }
+      }
+     },
+     "P2": {
+      "observed": {
+       "combat": {
+        "fights": 195,
+        "wins": 60
+       },
+       "boss": {
+        "fights": 85,
+        "wins": 38
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 85,
+        "combat": {
+         "fights": 169,
+         "wins": 59
+        },
+        "boss": {
+         "fights": 85,
+         "wins": 38
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 99,
+        "boards": 280,
+        "trials": 11200,
+        "combatWins": 3294,
+        "bossWins": 5049,
+        "bossOnly": 2470,
+        "combatOnly": 715,
+        "differencePoints": 15.6696,
+        "cluster95": [
+         8.9362,
+         22.7046
+        ],
+        "noTrotterWins": 3283,
+        "withoutTrottersPoints": 15.7679
+       },
+       "ordinary": {
+        "runs": 99,
+        "boards": 99,
+        "trials": 3960,
+        "combatWins": 1506,
+        "bossWins": 1824,
+        "bossOnly": 681,
+        "combatOnly": 363,
+        "differencePoints": 8.0303,
+        "cluster95": [
+         -0.1515,
+         15.9091
+        ],
+        "noTrotterWins": 1497,
+        "withoutTrottersPoints": 8.2576
+       },
+       "elite": {
+        "runs": 96,
+        "boards": 96,
+        "trials": 3840,
+        "combatWins": 922,
+        "bossWins": 1702,
+        "bossOnly": 959,
+        "combatOnly": 179,
+        "differencePoints": 20.3125,
+        "cluster95": [
+         12.1615,
+         28.6198
+        ],
+        "noTrotterWins": 920,
+        "withoutTrottersPoints": 20.3646
+       },
+       "boss": {
+        "runs": 85,
+        "boards": 85,
+        "trials": 3400,
+        "combatWins": 866,
+        "bossWins": 1523,
+        "bossOnly": 830,
+        "combatOnly": 173,
+        "differencePoints": 19.3235,
+        "cluster95": [
+         10.1471,
+         28.6765
+        ],
+        "noTrotterWins": 866,
+        "withoutTrottersPoints": 19.3235
+       }
+      }
+     },
+     "P3": {
+      "observed": {
+       "combat": {
+        "fights": 107,
+        "wins": 26
+       },
+       "boss": {
+        "fights": 23,
+        "wins": 16
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 23,
+        "combat": {
+         "fights": 46,
+         "wins": 23
+        },
+        "boss": {
+         "fights": 23,
+         "wins": 16
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 63,
+        "boards": 130,
+        "trials": 5200,
+        "combatWins": 1132,
+        "bossWins": 2600,
+        "bossOnly": 1628,
+        "combatOnly": 160,
+        "differencePoints": 28.2308,
+        "cluster95": [
+         17.2845,
+         39
+        ],
+        "noTrotterWins": 1132,
+        "withoutTrottersPoints": 28.2308
+       },
+       "ordinary": {
+        "runs": 63,
+        "boards": 63,
+        "trials": 2520,
+        "combatWins": 592,
+        "bossWins": 1145,
+        "bossOnly": 657,
+        "combatOnly": 104,
+        "differencePoints": 21.9444,
+        "cluster95": [
+         11.8254,
+         32.1032
+        ],
+        "noTrotterWins": 592,
+        "withoutTrottersPoints": 21.9444
+       },
+       "elite": {
+        "runs": 44,
+        "boards": 44,
+        "trials": 1760,
+        "combatWins": 292,
+        "bossWins": 858,
+        "bossOnly": 617,
+        "combatOnly": 51,
+        "differencePoints": 32.1591,
+        "cluster95": [
+         17.9545,
+         46.4773
+        ],
+        "noTrotterWins": 292,
+        "withoutTrottersPoints": 32.1591
+       },
+       "boss": {
+        "runs": 23,
+        "boards": 23,
+        "trials": 920,
+        "combatWins": 248,
+        "bossWins": 597,
+        "bossOnly": 354,
+        "combatOnly": 5,
+        "differencePoints": 37.9348,
+        "cluster95": [
+         20.8696,
+         56.5217
+        ],
+        "noTrotterWins": 248,
+        "withoutTrottersPoints": 37.9348
+       }
+      }
+     }
+    }
+   },
+   "A6-1": {
+    "seeds": "v0-v99",
+    "runs": 100,
+    "completed": 100,
+    "cleared": 1,
+    "clearRate": 0.01,
+    "wilson95": [
+     0.0018,
+     0.0545
+    ],
+    "nonReward": {
+     "fights": 845,
+     "wins": 120,
+     "winRate": 0.142,
+     "ultimatesPerFight": 1.9101,
+     "avLeftPerFight": 3.2675,
+     "limitPerFight": 142.9704
+    },
+    "planes": {
+     "P1": {
+      "observed": {
+       "combat": {
+        "fights": 200,
+        "wins": 31
+       },
+       "boss": {
+        "fights": 100,
+        "wins": 15
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 100,
+        "combat": {
+         "fights": 200,
+         "wins": 31
+        },
+        "boss": {
+         "fights": 100,
+         "wins": 15
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 100,
+        "boards": 300,
+        "trials": 12000,
+        "combatWins": 1473,
+        "bossWins": 2506,
+        "bossOnly": 1740,
+        "combatOnly": 707,
+        "differencePoints": 8.6083,
+        "cluster95": [
+         2.725,
+         14.4667
+        ],
+        "noTrotterWins": 1473,
+        "withoutTrottersPoints": 8.6083
+       },
+       "ordinary": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 747,
+        "bossWins": 1156,
+        "bossOnly": 742,
+        "combatOnly": 333,
+        "differencePoints": 10.225,
+        "cluster95": [
+         2.25,
+         18.3
+        ],
+        "noTrotterWins": 747,
+        "withoutTrottersPoints": 10.225
+       },
+       "elite": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 382,
+        "bossWins": 778,
+        "bossOnly": 593,
+        "combatOnly": 197,
+        "differencePoints": 9.9,
+        "cluster95": [
+         2.375,
+         17.05
+        ],
+        "noTrotterWins": 382,
+        "withoutTrottersPoints": 9.9
+       },
+       "boss": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 344,
+        "bossWins": 572,
+        "bossOnly": 405,
+        "combatOnly": 177,
+        "differencePoints": 5.7,
+        "cluster95": [
+         -0.5,
+         11.85
+        ],
+        "noTrotterWins": 344,
+        "withoutTrottersPoints": 5.7
+       }
+      }
+     },
+     "P2": {
+      "observed": {
+       "combat": {
+        "fights": 169,
+        "wins": 15
+       },
+       "boss": {
+        "fights": 24,
+        "wins": 7
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 24,
+        "combat": {
+         "fights": 47,
+         "wins": 12
+        },
+        "boss": {
+         "fights": 24,
+         "wins": 7
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 99,
+        "boards": 193,
+        "trials": 7720,
+        "combatWins": 564,
+        "bossWins": 1089,
+        "bossOnly": 689,
+        "combatOnly": 164,
+        "differencePoints": 6.8005,
+        "cluster95": [
+         2.3889,
+         11.5657
+        ],
+        "noTrotterWins": 562,
+        "withoutTrottersPoints": 6.8264
+       },
+       "ordinary": {
+        "runs": 99,
+        "boards": 99,
+        "trials": 3960,
+        "combatWins": 310,
+        "bossWins": 444,
+        "bossOnly": 286,
+        "combatOnly": 152,
+        "differencePoints": 3.3838,
+        "cluster95": [
+         -1.3889,
+         8.2576
+        ],
+        "noTrotterWins": 308,
+        "withoutTrottersPoints": 3.4343
+       },
+       "elite": {
+        "runs": 70,
+        "boards": 70,
+        "trials": 2800,
+        "combatWins": 127,
+        "bossWins": 377,
+        "bossOnly": 250,
+        "combatOnly": 0,
+        "differencePoints": 8.9286,
+        "cluster95": [
+         3.5714,
+         15.1786
+        ],
+        "noTrotterWins": 127,
+        "withoutTrottersPoints": 8.9286
+       },
+       "boss": {
+        "runs": 24,
+        "boards": 24,
+        "trials": 960,
+        "combatWins": 127,
+        "bossWins": 268,
+        "bossOnly": 153,
+        "combatOnly": 12,
+        "differencePoints": 14.6875,
+        "cluster95": [
+         4.4792,
+         27.5
+        ],
+        "noTrotterWins": 127,
+        "withoutTrottersPoints": 14.6875
+       }
+      }
+     },
+     "P3": {
+      "observed": {
+       "combat": {
+        "fights": 12,
+        "wins": 2
+       },
+       "boss": {
+        "fights": 1,
+        "wins": 1
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 1,
+        "combat": {
+         "fights": 2,
+         "wins": 2
+        },
+        "boss": {
+         "fights": 1,
+         "wins": 1
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 9,
+        "boards": 13,
+        "trials": 520,
+        "combatWins": 144,
+        "bossWins": 289,
+        "bossOnly": 145,
+        "combatOnly": 0,
+        "differencePoints": 27.8846,
+        "cluster95": [
+         6.6176,
+         56.0714
+        ],
+        "noTrotterWins": 144,
+        "withoutTrottersPoints": 27.8846
+       },
+       "ordinary": {
+        "runs": 9,
+        "boards": 9,
+        "trials": 360,
+        "combatWins": 64,
+        "bossWins": 164,
+        "bossOnly": 100,
+        "combatOnly": 0,
+        "differencePoints": 27.7778,
+        "cluster95": [
+         8.8889,
+         50.8333
+        ],
+        "noTrotterWins": 64,
+        "withoutTrottersPoints": 27.7778
+       },
+       "elite": {
+        "runs": 3,
+        "boards": 3,
+        "trials": 120,
+        "combatWins": 40,
+        "bossWins": 85,
+        "bossOnly": 45,
+        "combatOnly": 0,
+        "differencePoints": 37.5,
+        "cluster95": [
+         0,
+         100
+        ],
+        "noTrotterWins": 40,
+        "withoutTrottersPoints": 37.5
+       },
+       "boss": {
+        "runs": 1,
+        "boards": 1,
+        "trials": 40,
+        "combatWins": 40,
+        "bossWins": 40,
+        "bossOnly": 0,
+        "combatOnly": 0,
+        "differencePoints": 0,
+        "cluster95": null,
+        "noTrotterWins": 40,
+        "withoutTrottersPoints": 0
+       }
+      }
+     }
+    }
+   },
+   "A8-1": {
+    "seeds": "v0-v99",
+    "runs": 100,
+    "completed": 100,
+    "cleared": 0,
+    "clearRate": 0,
+    "wilson95": [
+     0,
+     0.037
+    ],
+    "nonReward": {
+     "fights": 667,
+     "wins": 22,
+     "winRate": 0.033,
+     "ultimatesPerFight": 1.7976,
+     "avLeftPerFight": 0.7366,
+     "limitPerFight": 146.7241
+    },
+    "planes": {
+     "P1": {
+      "observed": {
+       "combat": {
+        "fights": 200,
+        "wins": 4
+       },
+       "boss": {
+        "fights": 99,
+        "wins": 2
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 99,
+        "combat": {
+         "fights": 198,
+         "wins": 4
+        },
+        "boss": {
+         "fights": 99,
+         "wins": 2
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 100,
+        "boards": 299,
+        "trials": 11960,
+        "combatWins": 203,
+        "bossWins": 362,
+        "bossOnly": 220,
+        "combatOnly": 61,
+        "differencePoints": 1.3294,
+        "cluster95": [
+         0.2926,
+         2.4749
+        ],
+        "noTrotterWins": 203,
+        "withoutTrottersPoints": 1.3294
+       },
+       "ordinary": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 63,
+        "bossWins": 132,
+        "bossOnly": 106,
+        "combatOnly": 37,
+        "differencePoints": 1.725,
+        "cluster95": [
+         -0.775,
+         4.65
+        ],
+        "noTrotterWins": 63,
+        "withoutTrottersPoints": 1.725
+       },
+       "elite": {
+        "runs": 100,
+        "boards": 100,
+        "trials": 4000,
+        "combatWins": 80,
+        "bossWins": 87,
+        "bossOnly": 11,
+        "combatOnly": 4,
+        "differencePoints": 0.175,
+        "cluster95": [
+         -0.15,
+         0.525
+        ],
+        "noTrotterWins": 80,
+        "withoutTrottersPoints": 0.175
+       },
+       "boss": {
+        "runs": 99,
+        "boards": 99,
+        "trials": 3960,
+        "combatWins": 60,
+        "bossWins": 143,
+        "bossOnly": 103,
+        "combatOnly": 20,
+        "differencePoints": 2.096,
+        "cluster95": [
+         0.1768,
+         4.2929
+        ],
+        "noTrotterWins": 60,
+        "withoutTrottersPoints": 2.096
+       }
+      }
+     },
+     "P2": {
+      "observed": {
+       "combat": {
+        "fights": 109,
+        "wins": 4
+       },
+       "boss": {
+        "fights": 2,
+        "wins": 0
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 2,
+        "combat": {
+         "fights": 4,
+         "wins": 1
+        },
+        "boss": {
+         "fights": 2,
+         "wins": 0
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 84,
+        "boards": 111,
+        "trials": 4440,
+        "combatWins": 61,
+        "bossWins": 31,
+        "bossOnly": 28,
+        "combatOnly": 58,
+        "differencePoints": -0.6757,
+        "cluster95": [
+         -2.9279,
+         1.3131
+        ],
+        "noTrotterWins": 61,
+        "withoutTrottersPoints": -0.6757
+       },
+       "ordinary": {
+        "runs": 84,
+        "boards": 84,
+        "trials": 3360,
+        "combatWins": 61,
+        "bossWins": 31,
+        "bossOnly": 28,
+        "combatOnly": 58,
+        "differencePoints": -0.8929,
+        "cluster95": [
+         -3.8988,
+         1.6964
+        ],
+        "noTrotterWins": 61,
+        "withoutTrottersPoints": -0.8929
+       },
+       "elite": {
+        "runs": 25,
+        "boards": 25,
+        "trials": 1000,
+        "combatWins": 0,
+        "bossWins": 0,
+        "bossOnly": 0,
+        "combatOnly": 0,
+        "differencePoints": 0,
+        "cluster95": null,
+        "noTrotterWins": 0,
+        "withoutTrottersPoints": 0
+       },
+       "boss": {
+        "runs": 2,
+        "boards": 2,
+        "trials": 80,
+        "combatWins": 0,
+        "bossWins": 0,
+        "bossOnly": 0,
+        "combatOnly": 0,
+        "differencePoints": 0,
+        "cluster95": null,
+        "noTrotterWins": 0,
+        "withoutTrottersPoints": 0
+       }
+      }
+     },
+     "P3": {
+      "observed": {
+       "combat": {
+        "fights": 1,
+        "wins": 0
+       },
+       "boss": {
+        "fights": 0,
+        "wins": 0
+       },
+       "trotters": 0,
+       "reachedBoss": {
+        "runs": 0,
+        "combat": {
+         "fights": 0,
+         "wins": 0
+        },
+        "boss": {
+         "fights": 0,
+         "wins": 0
+        }
+       }
+      },
+      "paired": {
+       "all": {
+        "runs": 1,
+        "boards": 1,
+        "trials": 40,
+        "combatWins": 0,
+        "bossWins": 0,
+        "bossOnly": 0,
+        "combatOnly": 0,
+        "differencePoints": 0,
+        "cluster95": null,
+        "noTrotterWins": 0,
+        "withoutTrottersPoints": 0
+       },
+       "ordinary": {
+        "runs": 1,
+        "boards": 1,
+        "trials": 40,
+        "combatWins": 0,
+        "bossWins": 0,
+        "bossOnly": 0,
+        "combatOnly": 0,
+        "differencePoints": 0,
+        "cluster95": null,
+        "noTrotterWins": 0,
+        "withoutTrottersPoints": 0
+       },
+       "elite": {
+        "runs": 0,
+        "boards": 0,
+        "trials": 0,
+        "combatWins": 0,
+        "bossWins": 0,
+        "bossOnly": 0,
+        "combatOnly": 0,
+        "differencePoints": null,
+        "cluster95": null,
+        "noTrotterWins": 0,
+        "withoutTrottersPoints": null
+       },
+       "boss": {
+        "runs": 0,
+        "boards": 0,
+        "trials": 0,
+        "combatWins": 0,
+        "bossWins": 0,
+        "bossOnly": 0,
+        "combatOnly": 0,
+        "differencePoints": null,
+        "cluster95": null,
+        "noTrotterWins": 0,
+        "withoutTrottersPoints": null
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

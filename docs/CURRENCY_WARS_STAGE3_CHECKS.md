@@ -699,3 +699,245 @@ to roster size alone.
 - Recording stayed off. The only addition under `fixtures/cw` is the shared
   timing helper. No existing fixture changed against `272c8a9`. The baseline,
   2.0.1 saves and frozen stage 1 and 2 measurements also match `5eac971`.
+
+## Independent stage 3b check on v0–v99
+
+I used the merged simulation at `c7529fd` and the approved 60-character wiki 4.7
+snapshot (SHA-256 `a3f088c3fd64e565494836eac202e75af1ee0bc5895fe3ba27191afe73d141af`).
+These are simulated runs. No real battle observations were available. Boss
+strength stays at 1.6, HP scale at 1.08 and all other balance settings stay
+fixed. No parameter was fitted to these seeds.
+
+### Clear rates and fights
+
+The corrected `scripts/cw-calibrate.ts` player buys and equips in both policies.
+It keeps looking through the bag after the starting wrench. Arranged uses
+`autoArrange` before equipment and again afterwards. Unarranged skips both calls.
+Each row uses all 100 seeds, so the number cleared is also the percentage.
+The intervals are 95% Wilson score intervals. Fight averages exclude Reward
+and count character Ultimates only. AV left includes penalties.
+
+| Policy | Rank | Cleared out of 100 (95% interval, %) | Fights | Ultimates per fight | Mean AV left / limit |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Arranged | A0-1 | 100 (96.3–100) | 1,498 | 0.80 | 52.7 / 132.0 |
+| Arranged | A2-1 | 98 (93.0–99.4) | 1,499 | 1.15 | 44.2 / 132.0 |
+| Arranged | A4-1 | 89 (81.4–93.7) | 1,489 | 1.64 | 34.6 / 131.9 |
+| Arranged | A6-1 | 50 (40.4–59.6) | 1,331 | 2.19 | 22.4 / 133.6 |
+| Arranged | A8-1 | 2 (0.6–7.0) | 963 | 2.57 | 8.6 / 139.6 |
+| Unarranged | A0-1 | 72 (62.5–79.9) | 1,440 | 1.03 | 20.7 / 132.4 |
+| Unarranged | A2-1 | 40 (30.9–49.8) | 1,320 | 1.36 | 13.0 / 134.1 |
+| Unarranged | A4-1 | 19 (12.5–27.8) | 1,187 | 1.69 | 8.2 / 136.0 |
+| Unarranged | A6-1 | 1 (0.2–5.4) | 845 | 1.91 | 3.3 / 143.0 |
+| Unarranged | A8-1 | 0 (0–3.7) | 667 | 1.80 | 0.7 / 146.7 |
+
+**The target is the human's judgement.** It applies to arranged runs on
+the snapshot. It asks for clears within about five percentage points of
+2.0.1 through A6 and below 5% at A8 within sampling uncertainty. No game
+data establishes that target.
+
+The historical comparison uses `v2.0.1-0a6eecc` in
+`calibration-stage3-reference.json`. The final comparison uses
+`final-sz200` in `calibration-stage3-final.json`. Both use s0–s99 and z0–z99.
+Differences are v minus the indicated reference in percentage points.
+Approximate 95% intervals use independent samples because v shares no seeds
+with either reference. For rates p and q with Wilson bounds L and U, subtract
+the root sum of squares of (p − Lp) and (Uq − q) from p − q for the lower end.
+For the upper end add the root sum of squares of (Up − p) and (q − Lq).
+All intervals here use counts before rounding.
+
+| Rank | v (%) | 2.0.1 (%) | Difference vs 2.0.1 (95%) | Final (%) | Difference vs final (95%) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A0-1 | 100 | 100 | 0 (−3.7 to +1.9) | 100 | 0 (−3.7 to +1.9) |
+| A2-1 | 98 | 99.5 | −1.5 (−6.5 to +1.2) | 99.5 | −1.5 (−6.5 to +1.2) |
+| A4-1 | 89 | 93.5 | −4.5 (−12.6 to +1.9) | 89 | 0 (−8.4 to +7.0) |
+| A6-1 | 50 | 49 | +1 (−10.8 to +12.8) | 45 | +5 (−6.9 to +16.7) |
+| A8-1 | 2 | 4 | −2 (−6.0 to +3.4) | 6 | −4 (−8.4 to +1.6) |
+
+**Verdict.** The point estimates meet the target. Through A6 the gaps
+against the brief's separate corrected 2.0.1 row are 0, −0.5, −4 and +5
+points. Neither comparison establishes equivalence within five points.
+A8's interval includes 5%, so the true rate could still be above it. The
+final s-only cohort cleared 100/99/89/39/7%. Its biggest difference from v
+is A6 (+11 points for v, approximate interval −2.7 to +24.2). There was no
+miss beyond uncertainty to escalate.
+
+### What was paired
+
+1. **All** counts each played Combat and Boss on its own plane using the
+   settled report. Strategy and actual Encounter fights stay out. A0's
+   Encounter slots play as Combat and count as such.
+2. **Reached** keeps only runs that fought that plane's Boss, including
+   Boss losses. The Boss column is unchanged. This removes early exits
+   from the Combat denominator but selects on survival. A run can buy,
+   deploy and equip between fights. This is the same-run comparison called
+   “matched” in the final calibration. Neither observed column bounds the
+   effect of switching fight type on a fixed squad.
+3. **Paired** intercepts `playRun` at the supplied `battle` function after
+   preparation on every observed Combat and Boss, including early exits.
+   It copies the layout and changes only the current slot for the other
+   kind. The plane, node, tick, rank, purchases, deployment, equipment,
+   affixes, Frenzy and other outside modifiers stay fixed. Each side
+   calls `teamPower` separately before `fightTrial` builds the fight.
+   Kind-specific rules, stats, waves, phases and countdowns therefore
+   apply on the correct side. Only the original battle advances the run.
+
+The ordinary Combat plan has five Normal enemies. The last Combat plan
+adds two Elites in wave two in place of one Normal. A Boss slot converted
+to Combat becomes the last Combat. The summary splits boards by original
+kind into ordinary Combat, Elite Combat and Boss so that this distinction
+is visible. The simulation's wave sizes are ASSUMED. Boss phase counts
+are VERIFIED. The original A0 layout is retained when an Encounter slot
+already plays as Combat.
+
+Each board gets 40 paired trials. Both sides start with
+`paired:<rank>:<run seed>:<plane>:<node>:<tick>:<trial>` (zero-based
+indices). Different enemies and action orders can consume different
+numbers of draws. Combat rolls eligible Trotters on the separate
+`:trotter` stream. Boss has none. A third replay forces Trotters off for
+Combat with the same combat seed. Paired wins are engine wins before
+settlement. The played reports can also include a Woof Woof Dan save.
+The trial comparison measures fight type at boards the player actually
+prepared. It does not measure how the player would have prepared for a
+different fight or how a change would affect later fights.
+
+Every prepared board has equal weight. Δ is 100 × (Boss wins − Combat wins)
+divided by the number of trial pairs. For each rank, plane, policy and
+subgroup, 5,000 bootstrap draws resample contributing runs with replacement.
+All visits and trials from one run stay together, and the denominator is
+recomputed per draw. The interval uses the 2.5th and 97.5th percentiles.
+This avoids treating repeated boards or the 40 trials as independent runs.
+An absent interval means fewer than two runs or no variation in run-level
+differences. Small samples and near-ceiling rates make these pointwise
+intervals fragile. No correction for multiple comparisons was applied.
+
+### Results by plane
+
+The first three count columns show observed wins / fights. The last four
+columns show matched trials. “Runs” counts seeds with at least one board
+in that comparison. Both paired win counts use the same denominator
+(“pairs”). A positive Δ means Boss was won more often. The two policies
+together gave 7,919 boards and 316,760 trial pairs. The two policies use
+the same seeds and are reported separately.
+
+#### Arranged
+
+| Rank | Plane | Combat all | Combat reached | Boss | Runs / boards / pairs | Combat wins | Boss wins | Δ points (95%) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A0-1 | P1 | 298/300 | 298/300 | 100/100 | 100 / 400 / 16000 | 15900 | 15955 | +0.3 (0.0 to +0.9) |
+| A0-1 | P2 | 298/298 | 298/298 | 100/100 | 100 / 398 / 15920 | 15897 | 15920 | +0.1 (0.0 to +0.4) |
+| A0-1 | P3 | 292/300 | 292/300 | 98/100 | 100 / 400 / 16000 | 15368 | 15879 | +3.2 (+0.04 to +6.8) |
+| A2-1 | P1 | 198/200 | 198/200 | 97/100 | 100 / 300 / 12000 | 11711 | 11822 | +0.9 (−0.3 to +2.3) |
+| A2-1 | P2 | 195/200 | 195/200 | 95/100 | 100 / 300 / 12000 | 11547 | 11635 | +0.7 (−1.4 to +2.6) |
+| A2-1 | P3 | 168/198 | 168/196 | 96/99 | 100 / 297 / 11880 | 9920 | 11258 | +11.3 (+6.6 to +16.3) |
+| A4-1 | P1 | 192/200 | 192/200 | 89/100 | 100 / 300 / 12000 | 11161 | 10995 | −1.4 (−5.3 to +2.5) |
+| A4-1 | P2 | 181/200 | 181/200 | 89/100 | 100 / 300 / 12000 | 10456 | 10191 | −2.2 (−6.3 to +1.9) |
+| A4-1 | P3 | 136/197 | 136/188 | 79/95 | 100 / 292 / 11680 | 7697 | 9597 | +16.3 (+10.3 to +22.4) |
+| A6-1 | P1 | 144/200 | 144/200 | 70/100 | 100 / 300 / 12000 | 8555 | 8277 | −2.3 (−8.6 to +4.0) |
+| A6-1 | P2 | 131/199 | 130/183 | 56/92 | 100 / 291 / 11640 | 7424 | 6748 | −5.8 (−12.9 to +0.8) |
+| A6-1 | P3 | 80/149 | 75/111 | 39/57 | 82 / 206 / 8240 | 4042 | 4802 | +9.2 (−1.9 to +19.8) |
+| A8-1 | P1 | 77/200 | 77/200 | 30/100 | 100 / 300 / 12000 | 4739 | 3161 | −13.2 (−19.5 to −6.8) |
+| A8-1 | P2 | 35/185 | 35/101 | 11/51 | 100 / 236 / 9440 | 1889 | 1434 | −4.8 (−11.1 to +1.4) |
+| A8-1 | P3 | 8/36 | 5/8 | 1/4 | 27 / 40 / 1600 | 309 | 338 | +1.8 (−9.6 to +14.2) |
+
+#### Unarranged
+
+| Rank | Plane | Combat all | Combat reached | Boss | Runs / boards / pairs | Combat wins | Boss wins | Δ points (95%) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A0-1 | P1 | 203/300 | 203/300 | 87/100 | 100 / 400 / 16000 | 10785 | 13656 | +17.9 (+12.8 to +23.3) |
+| A0-1 | P2 | 227/297 | 227/294 | 81/98 | 99 / 395 / 15800 | 11473 | 13562 | +13.2 (+8.0 to +18.7) |
+| A0-1 | P3 | 153/273 | 150/228 | 66/76 | 97 / 349 / 13960 | 7482 | 11775 | +30.8 (+24.0 to +38.1) |
+| A2-1 | P1 | 89/200 | 89/198 | 72/99 | 100 / 299 / 11960 | 5418 | 8627 | +26.8 (+20.5 to +33.4) |
+| A2-1 | P2 | 95/195 | 95/191 | 64/97 | 99 / 292 / 11680 | 5325 | 7879 | +21.9 (+15.7 to +28.3) |
+| A2-1 | P3 | 55/149 | 54/96 | 33/49 | 87 / 198 / 7920 | 2680 | 5499 | +35.6 (+27.4 to +43.9) |
+| A4-1 | P1 | 64/200 | 64/198 | 55/99 | 100 / 299 / 11960 | 3375 | 6776 | +28.4 (+21.2 to +35.3) |
+| A4-1 | P2 | 60/195 | 59/169 | 38/85 | 99 / 280 / 11200 | 3294 | 5049 | +15.7 (+8.9 to +22.7) |
+| A4-1 | P3 | 26/107 | 23/46 | 16/23 | 63 / 130 / 5200 | 1132 | 2600 | +28.2 (+17.3 to +39.0) |
+| A6-1 | P1 | 31/200 | 31/200 | 15/100 | 100 / 300 / 12000 | 1473 | 2506 | +8.6 (+2.7 to +14.5) |
+| A6-1 | P2 | 15/169 | 12/47 | 7/24 | 99 / 193 / 7720 | 564 | 1089 | +6.8 (+2.4 to +11.6) |
+| A6-1 | P3 | 2/12 | 2/2 | 1/1 | 9 / 13 / 520 | 144 | 289 | +27.9 (+6.6 to +56.1) |
+| A8-1 | P1 | 4/200 | 4/198 | 2/99 | 100 / 299 / 11960 | 203 | 362 | +1.3 (+0.3 to +2.5) |
+| A8-1 | P2 | 4/109 | 1/4 | 0/2 | 84 / 111 / 4440 | 61 | 31 | −0.7 (−2.9 to +1.3) |
+| A8-1 | P3 | 0/1 | — | — | 1 / 1 / 40 | 0 | 0 | 0.0 (—) |
+
+### What changed when the boards were held fixed
+
+**Arranged A6-1, Plane 3.** The brief saw roughly 57% Boss wins against
+46% Combat wins. On v seeds the played fights gave 68.4% against 53.7%.
+Restricting Combat to Boss-reaching runs raised Combat to 67.6%. That
+almost closes the observed gap. Earlier Combat wins help a run survive
+to face the Boss, and the surviving squad can change before it gets there.
+
+On the **same prepared squads** the Boss won 58.3% and Combat 49.1%.
+There were 2,116 pairs won only against the Boss and 1,356 won only against
+Combat. The 760 extra Boss wins give **+9.2 points** across 8,240 pairs.
+The run-level interval (−1.9 to +19.8) includes zero. These results are
+compatible with the Boss being easier, but A6 alone does not settle it.
+
+| Source | Runs / boards / pairs | Combat wins | Boss wins | Δ points (95%) | Boss only | Combat only | Δ without Trotters |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| all | 82 / 206 / 8240 | 4042 | 4802 | +9.2 (−1.9 to +19.8) | 2116 | 1356 | +9.6 |
+| ordinary | 80 / 80 / 3200 | 1755 | 1905 | +4.7 (−5.1 to +14.8) | 594 | 444 | +5.1 |
+| elite | 69 / 69 / 2760 | 1204 | 1524 | +11.6 (−2.3 to +25.0) | 804 | 484 | +12.0 |
+| boss | 57 / 57 / 2280 | 1083 | 1373 | +12.7 (−3.7 to +28.0) | 718 | 428 | +13.1 |
+
+The three source rows can include the same runs. Ordinary boards show
+a smaller difference than boards facing Elites on the Combat side.
+Forcing Trotters off changes the overall A6 Plane 3 gap by less than half
+a point (4,011 Combat wins instead of 4,042). Six of the 5,669 originally
+played Combat fights across both policies had Trotters. The trial stream
+rolls its own, independently of those six.
+
+On arranged A6 the paired differences on Planes 1 and 2 are −2.3 and
+−5.8 points, both intervals including zero. On Plane 3 at A2 and A4 the
+paired differences are +11.3 and +16.3 points with intervals above zero.
+At A4 the gap was +5.0 on ordinary boards, +22.4 on Elite boards and
++21.6 on Boss boards. Selection affects the observed comparisons, but
+the easier Boss on some fixed boards remains visible. The earlier
+same-run comparison in `CURRENCY_WARS_STAGE3.md` cannot establish that
+selection alone explains the difference. At A8 only four arranged runs
+reached the last Boss. The single unarranged A8 Plane 3 board tells us
+very little. No difficulty change was made.
+
+### Reproduction and checks
+
+`cw-stage3-independent.test.ts` requires both `CW_PACK` and
+`CW_INDEPENDENT=1` for the sweep. From a clean PowerShell session at the
+repository root, with `CW_PACK` set to the approved JSON, run
+
+```powershell
+$env:CW_INDEPENDENT = '1'
+node --import 'data:text/javascript,globalThis.__dirname=process.cwd()' node_modules/vitest/vitest.mjs run --configLoader runner --no-cache cw-stage3-independent.test.ts
+```
+
+That command plays the plain and instrumented cohorts and compares the
+derived summary with `src/lib/__tests__/fixtures/cw/calibration-stage3-check.json`.
+Only `CW_CHECK_WRITE=1` in an explicit sweep writes the summary. The
+offline tests check the two layouts and their resolved squads, the
+run-level bootstrap on synthetic data and the counts in the record.
+
+For the first pass I used the existing `cw-calibration.test.ts -t local`
+runner with `CW_CALIBRATE` set to the same path as `CW_PACK`. For each
+policy and rank I ran `CW_CAL_SEEDS=v0-v49` then `v50-v99` into one fresh
+`CW_CALIBRATE_OUT` at `.cw-data/v-c7529fd/<policy>-<rank>.json`. I set
+`CW_CAL_POLICIES` and `CW_CAL_RANKS` to the individual policy and rank.
+Labels were `v100-arranged-c7529fd` and `v100-unarranged-c7529fd`.
+All 20 batches exited successfully. The recording sweep used
+`CW_CHECK_INPUT=.cw-data/v-c7529fd` to read those ten plain results,
+checking the hash and exact keys before replay. Only derived summaries
+are tracked. The snapshot and individual runs stay outside Git.
+
+Both explicit sweeps passed. All 1,000 instrumented runs matched the plain
+runs by key, including every recorded fight, choices taken, ending node,
+HP and result. A second process with neither `CW_CHECK_INPUT` nor
+`CW_CHECK_WRITE` replayed both policies from the snapshot and matched
+the entire derived JSON by value. The recording sweep took 679 seconds
+and the self-contained verification took 912 seconds. The two overlapped.
+
+I also checked all 30 plane groups against the plain batches. With
+`CW_PACK` alone, the independent test file passed its three short tests
+and skipped the sweep. The coordinator's typecheck, lint and complete
+offline suite passed (72 files, 1,166 passed, 67 skipped). This check
+ran the gated snapshot measurement and focused snapshot tests. It leaves
+the full release snapshot suite to the release task. No simulation or
+existing fixture changed. The 2.0.1 baseline and saves and the frozen
+stage 1 and 2 measurements still match `5eac971`.
