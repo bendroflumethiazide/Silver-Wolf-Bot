@@ -120,7 +120,7 @@ No snapshot was in this worktree or any other on this computer. The one memory n
 So every number in this "Starting measurements" section is on `STAGE2_PACK`, the offline roster that has ability
 pages. It is kept as the record of what was measured then, with that limit.
 
-**Stage 3b correction.** The stage 3 brief's real-roster table, its Ultimates and its target (100/97/74/31) were
+**Stage 3b correction.** The stage 3 brief's real-roster table, its Ultimates and its original target were
 measured by a player that stopped handing out equipment at the starting wrench. They are wrong and are no longer
 repeated here. The approved snapshot (sha256 `a3f088c3…d141af`, 60 characters) became available in stage 3b; the
 real-roster figures are measured with this script and recorded in the stage 3b sections below
@@ -750,6 +750,11 @@ These run at CPU throttling 1× (this computer) and 4× (Chromium's emulation of
 
 ### The worker: none was needed
 
+**Stage 3b update.** This was the decision on the earlier fixture measurements.
+The later production test on the approved wiki snapshot crossed the thresholds below
+at 4× CPU throttling. See the final browser table in `CURRENCY_WARS_STAGE3_CHECKS.md`
+before using these numbers to judge performance on slower devices.
+
 No `estimates.worker.ts` was added. My yardsticks are the usual web ones, not a project rule: a task over 50 ms
 counts as a Long Task, and a response within 200 ms counts as good. The measurements against them:
 
@@ -803,9 +808,8 @@ chose it on 2026-12-23. The old value and the reason are written beside it in th
 - **The target is a judgement by the human, not data from the game:** with `autoArrange` on the real wiki snapshot,
   clear rates within about 5 points of 2.0.1 at A0-1 to A6-1, and A8-1 below 5% within its margin of error. Nothing
   here was checked against real Currency Wars fights.
-- **Superseded:** an earlier version of this section, and the stage 3 brief, used a target of 100/97/74/31. Those
-  figures were measured by a player that stopped handing out equipment at the starting wrench. They are wrong and are
-  not used.
+- The human replaced the original target after finding that the old player stopped handing out equipment at the
+  starting wrench.
 
 ### The real-roster figures
 
@@ -865,7 +869,7 @@ sensible runs clear (12 at the time). `live` = STAGE2_PACK arranged A0-1 s0–s3
   47 points.
 - **Boss against Combat offline, at 1.2** (fights won / fought, Combat / Boss, all runs): every plane's Boss is won more
   often than its Combat nodes at every rank, for example A6-1 Plane 1 142/200 (71%) / 90/100 (90%), A8-1 Plane 2
-  108/199 (54%) / 89/93 (96%). On matched boards (only the runs that reached a plane's Boss, with their own Combat
+  108/199 (54%) / 89/93 (96%). On matched runs (only the runs that reached a plane's Boss, with their own Combat
   fights there) the Boss is still won more often: A8-1 Plane 3 95/120 (79%) against 56/60 (93%). Even boss 2.0 leaves
   Plane 2 at A8-1 with the Boss ahead (Combat 106/193, Boss 52/85). So the Boss rule cannot be asserted offline, and no
   test does.
@@ -912,8 +916,9 @@ again, and every difference is at a Boss node or follows from one. `CW_GOLDEN_UP
   - `main-affix-brawl-boss`: still won, at 198.8 of 200 (was 192); Satisfying Brawl's +20 still shows.
   - `main-boss-p3`, `main-boss-p3-rewards`, `main-revive35-falls` and `elation-bond5-boss-early-win`: the same result,
     end, kills, falls and events count in the index; only the damage dealt, the enemy HP and the time left inside the
-    fight moved. `express-forward2-boss` is still won at 99.1 of 150, with one event more (14). `main-boss-p3` still wins inside the last 100 AV with an
-    Ultimate; `main-revive35-falls` still falls twice (70 AV of penalty).
+    fight moved. `express-forward2-boss` is still won at 99.1 of 150, with one event more (14). `main-boss-p3` still wins
+    inside the last 100 AV with Ultimate Instant and zero character Ultimates. `main-revive35-falls` still falls twice
+    (70 AV of penalty).
   - `main-boss-p3-loss`: still lost, 9.3% cleared instead of 12.5%.
   - `run-s3-smart`: loses its Plane 2 Boss and is over after 12 fights, not 16 (its 7th battle's chance 17.5% → 0).
   - `run-full47`: its Plane 1 Boss, lost before, is lost with 20.3% cleared instead of 27.1%.
@@ -943,8 +948,9 @@ again, and every difference is at a Boss node or follows from one. `CW_GOLDEN_UP
   Average 0.493 → 0.459.
 - **`boards-stage3.json`** (the stage 2 cohorts and boards): the 6 Boss enemy-HP boards rise by exactly 1.6/1.2
   (final / countdown alone 1 → 1.333; Plane 1 Boss 26,277 → 35,035 HP); no Combat board moved. PACK's sensible cohort
-  12 → 6, as above. The STAGE2_PACK cohort with buying clears **35 of 40** (37 before), still more than half; without
-  buying it still clears none, and s9 is defeated one node sooner (P2-4, not P2-5).
+  12 → 6, as above. In PACK's passive cohort s9 is defeated one node sooner (P2-5 → P2-4).
+  The STAGE2_PACK cohort with buying clears **35 of 40** (37 before, losing s13 and s39), still more than half.
+  Without buying it still clears none, with changed records for s13, s18, s24 and s25.
 - **Unchanged:** `golden-stage2.json` (its test passes as it was), `baseline-2.0.1.json`, the 2.0.1 saves,
   `clear-rates-stage1.json`, `clear-rates-stage2-final.json` and `clear-rates-stage2-countdown.json`. Their hash and
   content tests pass.
@@ -1054,8 +1060,8 @@ Ultimates at A0/A2/A4/A6/A8, measured [brief]:
 - 2.0.1's countdown left is 122.7 / 264.0 at A0-1 and 15.8 / 281.1 at A8-1. Its countdowns are on a scale about
   twice as long, so only the fraction left compares with today's: 46% against 1.6's 40% at A0-1, and 5.6% against
   6.0% at A8-1.
-- 2.0.1 was played as one s0–s99, z0–z99 batch. Its rounded kit-size cache makes batch order matter. Today's cache is
-  exact, so order does not matter for 1.6, as the 500 identical overlapping runs above confirm.
+- 2.0.1 was played as one s0–s99, z0–z99 batch per rank. Its rounded kit-size cache makes batch order matter. Today's
+  exact cache is checked in both orders in `cw-fight-kitsize.test.ts`. The 500 repeated runs check the same seed order.
 
 ### Boss against Combat by plane (`arranged`, 200 runs)
 
@@ -1074,13 +1080,13 @@ fights of the runs that went on to fight that plane's Boss. The Boss column is t
 | A8-1 | P2 | 89/360 (24.7%) | 83/182 (45.6%) | 25/93 (26.9%) |
 | A8-1 | P3 | 21/91 (23.1%) | 17/30 (56.7%) | 5/15 (33.3%) |
 
-- **The remaining Plane 3 difference is a selection effect.** Over all runs the Plane 3 Boss is still won more often
-  than Plane 3 Combat: at A6-1, 59.1% against 47.6%, which is the brief's 57% against 46%. The all-runs Combat figure
-  includes the weaker boards that lose before the Boss.
-- On matched boards, the runs that fought the Boss, the Plane 3 Boss is harder than their Combat: 59.1% against
-  68.0% at A6-1. The same holds at A4-1 (76.5 against 78.9) and A8-1 (5 of 15 against 17 of 30).
-- The matched figure leans the other way, because reaching the Boss selects boards that won their Combats, so the
-  true like-for-like gap lies between the two. Either way the Plane 3 Boss is no longer clearly easier than Combat.
+- **The Plane 3 comparison depends on which runs are counted.** At A6-1 the Boss win rate is 59.1% against
+  47.6% for all Combat fights (the brief reported 57% against 46%). The Combat figure includes runs that ended
+  before the Boss.
+- Restricting Combat to runs that fought that plane's Boss raises the Combat rate to 68.0% at A6-1. The Boss win rate
+  is also lower in this comparison at A4-1 (76.5 against 78.9) and A8-1 (5 of 15 against 17 of 30).
+- This matches runs only. Squads, equipment and progression can change between fights, and reaching the Boss depends
+  on earlier results. Neither comparison establishes which fight is harder on an identical board.
 - As decided, no further difficulty change was made for it.
 - The 100-run cohort shows the same pattern. At A6-1 Plane 3: Combat 69/152 over all runs, 69/101 matched, Boss
   31/51.
@@ -1092,7 +1098,7 @@ to A6-1, and A8-1 below 5% within its margin of error.
 
 The comparison uses the 200-run row, the most precise one. It is set against both the corrected 2.0.1 figures of the
 brief and 2.0.1 measured here on the same 200 seeds. The ± is an approximate 95% margin of the difference, treating
-the two cohorts as independent. It is wider than the true margin, because the seeds are shared.
+the two cohorts as independent. Shared seeds can correlate the results, so the paired margin can differ.
 
 | Rank | 1.6 | 2.0.1, brief | Difference | 2.0.1, measured | Difference ± margin |
 | --- | --- | --- | --- | --- | --- |
@@ -1110,7 +1116,8 @@ the two cohorts as independent. It is wider than the true margin, because the se
   - The brief's 1.6 row is 4.5%, and 2.0.1 measured here is 4.0% (2.0–7.7), which also straddles 5%.
   - On 100 runs (s0–s99) A8-1 is 7% (3.4–13.7), again with 5% inside its interval.
 - **The 100-run A6-1, 39% (30.0–48.8),** is 6 points under the brief's 2.0.1 and 10 under the measured 2.0.1 on point
-  estimates. Its interval is wide and includes both. The 200-run cohort, which contains these 100 runs, is 45.0%.
+  estimates. Its interval includes 45% and just excludes 49%. On the same s0–s99 alone the 2.0.1 reference cleared
+  46 of 100. The 200-run 1.6 cohort, which contains these 100 runs, is 45.0%.
 
 The target is not missed beyond the margin, so no question was sent to the human.
 

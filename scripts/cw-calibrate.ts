@@ -263,8 +263,8 @@ function wins(fights: readonly FightRow[]) {
 /**
  * Boss against Combat on each plane, two ways. `all`: every Combat and every Boss fight on that plane (a later plane
  * has only the runs that got there). `reachedBoss`: only the runs that fought that plane's Boss, with their own Combat
- * fights on the same plane, so both rates come from the same boards (no run that fell before the Boss lowers the
- * Combat rate). "Combat" is the node kind Combat alone: Strategy and Encounter nodes are counted apart, in byPlaneAndKind.
+ * fights on the same plane. These are the same runs, but squads can change between fights.
+ * "Combat" is the node kind Combat alone. Strategy and Encounter nodes are counted apart in byPlaneAndKind.
  */
 export function bossVsCombat(rows: readonly RunRow[]) {
   const planes = [...new Set(rows.flatMap((r) => r.fights.map((f) => f.plane)))].sort((a, b) => a - b);

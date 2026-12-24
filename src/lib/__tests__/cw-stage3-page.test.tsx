@@ -224,6 +224,23 @@ describe("the estimates the preparation page shows", () => {
 });
 
 describe("the page's enemy and the fight report agree", () => {
+  it("shows the same nontrivial 40-trial chance before and after an ordinary fight", async () => {
+    const s = SCENARIOS.find(sc => sc.name === "main-twin-dragons")!.state();
+    const win = fightOdds(s, SP, 40).win;
+    expect(win).toBeGreaterThan(0);
+    expect(win).toBeLessThan(1);
+    await mount(s, SP);
+    const button = await screen.findByRole("button", { name: "Battle" });
+    const chance = strip().chance;
+    expect(chance).toBe(Math.round(win * 100));
+    fireEvent.click(button);
+    await waitFor(async () => expect((await stored())?.phase).toBe("result"));
+    expect((await stored())!.last).toMatchObject({ chance: win, trotter: false });
+    fireEvent.click(screen.getByRole("button", { name: "Skip" }));
+    fireEvent.click(screen.getByRole("button", { name: /See results/ }));
+    expect(screen.getByText(/^Estimated strength/).textContent).toContain(`estimated win chance ${chance}%`);
+  });
+
   it.each([["odds2", false], ["odds0", true]] as const)("on %s (Trotters %s)", async (seed, trotter) => {
     const s = board(seed);
     const want = expected(s, SP);
@@ -239,6 +256,11 @@ describe("the page's enemy and the fight report agree", () => {
     fireEvent.click(screen.getByRole("button", { name: "Skip" }));
     fireEvent.click(screen.getByRole("button", { name: /See results/ }));
     const line = text("report-estimates");
+    // This board can only get Trotters from Fantastic Fauna. The report records no source.
+    expect(s.escapade?.trotters).toBeFalsy();
+    const notice = screen.queryByText(/^Trotters!/);
+    expect(!!notice).toBe(trotter);
+    if (trotter) expect(notice!.textContent).not.toContain("Bubble Wolf");
     expect(screen.getByText(/^Estimated strength/).textContent).toBe(`Estimated strength ${Math.round(report.power)} vs ${Math.round(report.enemy)} · estimated win chance ${Math.round(report.chance * 100)}%`);
     expect(line).toContain(`the share of ${ODDS_TRIALS} simulated replays of this fight won, all ${trotter ? "with Trotters, as this fight had them" : "without Trotters, as this fight had none"}`);
     expect(line).toContain(trotter

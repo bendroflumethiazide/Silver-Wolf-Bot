@@ -10,10 +10,12 @@ import { installCwWiki, installGameData } from "./fixtures";
  *
  * The ten-unit boards are the run the page saved, rewritten in IndexedDB the way the page stores it (kv "cwRun") and
  * reloaded: four On-Field and six Off-Field characters of the fixture wiki, level 10, 20 gold, two basics in the bag.
- * - `hard`: 1-star and unequipped at the A8-1 Plane 3 Combat P3-4: mostly lost (3% on seed estimates-e2e), so the
+ * - `hard`: 1-star and unequipped at the A8-1 Plane 3 Combat P3-4: mostly lost, so the
  *   fights run the whole countdown, the slow case; the advisor has things to suggest, and the fight leads to a report;
  * - `strong`: 2-star and equipped at the A0-1 Plane 2 Combat (as in the Node harness, cw-stage3-timing.test.ts): won
  *   every time, early.
+ * With CW_BROWSER_TIMING=1 and CW_PACK, the timing test uses the Node harness's two boards on that snapshot.
+ * The desktop and phone assertions always use the fixture wiki.
  */
 
 const UNCHECKED = "This simulator has not been checked against real Currency Wars fights.";
@@ -37,6 +39,38 @@ const BOARDS = {
   strong: { label: "ten 2-star, equipped, A0-1 Plane 2 Combat", rank: "A0-1", plane: 1, node: 0, stars: 2, equipped: true },
 } as const;
 type Board = (typeof BOARDS)[keyof typeof BOARDS];
+
+/** Load a local snapshot and its saved squad together, outside the timed reload. */
+async function snapshotBoards(page: Page, path: string) {
+  const { readPack } = await import("../../scripts/cw-coverage-input");
+  const { BOARDS: boards, timingBoard } = await import("../../src/lib/__tests__/fixtures/cw/timing");
+  const pack = readPack(path);
+  await installGameData(page);
+  await page.goto("/currency-wars");
+  await expect(page.getByRole("button", { name: "Download Currency Wars data" })).toBeVisible();
+  return [boards[1], boards[0]].map(at => ({
+    label: `wiki ${pack.version}, ${pack.characters.length} characters, ${at.label}`,
+    load: async () => {
+      const run = timingBoard(pack, at);
+      // The saved squad is already in preparation, past the companion reveal dialog.
+      if (run.escapade) run.escapade.revealed = true;
+      await page.evaluate(async ({ pack, run }) => {
+        const db = await new Promise<IDBDatabase>((ok, ko) => { const r = indexedDB.open("astral-companion"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+        await new Promise<void>((ok, ko) => {
+          const tx = db.transaction("kv", "readwrite");
+          tx.objectStore("kv").put({ key: "cwPack", value: pack });
+          tx.objectStore("kv").put({ key: "cwRun", value: run });
+          tx.oncomplete = () => ok();
+          tx.onabort = () => ko(tx.error);
+        });
+        db.close();
+      }, { pack, run });
+      await page.reload();
+      await expect(page.getByRole("button", { name: /^On-Field slot \d: / })).toHaveCount(4);
+      await expect(page.getByRole("button", { name: /^Off-Field slot \d: / })).toHaveCount(6);
+    },
+  }));
+}
 
 /** Rewrites the saved run into a ten-unit board and reloads the page on it. */
 async function tenUnits(page: Page, at: Board = BOARDS.hard) {
@@ -225,7 +259,10 @@ test.describe("main-thread blocking (CW_BROWSER_TIMING=1)", () => {
       w.__long = [];
       new PerformanceObserver((list) => { for (const e of list.getEntries()) w.__long.push({ start: e.startTime, duration: e.duration }); }).observe({ type: "longtask", buffered: true });
     });
-    await startRun(page, "estimates-e2e");
+    const path = process.env.CW_PACK;
+    if (!path) await startRun(page, "estimates-e2e");
+    const boards = path ? await snapshotBoards(page, path)
+      : [BOARDS.hard, BOARDS.strong].map(at => ({ label: at.label, load: () => tenUnits(page, at) }));
     const cdp = await page.context().newCDPSession(page);
     const out: Record<string, { completionMs: number[]; longestTaskMs: number[]; blockingMs: number[] }> = {};
     const add = (key: string, r: { completion: number; longest: number; blocking: number }) => {
@@ -242,7 +279,14 @@ test.describe("main-thread blocking (CW_BROWSER_TIMING=1)", () => {
       const ok = () => { const el = document.querySelector(done.selector); return done.present ? !!el && (!done.text || (el.textContent ?? "").includes(done.text)) : !el; };
       const t0 = performance.now();
       btn.click();
-      await new Promise<void>((r) => { const check = () => (ok() ? r() : requestAnimationFrame(check)); check(); });
+      await new Promise<void>((resolve, reject) => {
+        const check = () => {
+          if (ok()) return resolve();
+          if (performance.now() - t0 > 15_000) return reject(new Error(`After ${button}, expected ${JSON.stringify(done)}`));
+          requestAnimationFrame(check);
+        };
+        check();
+      });
       await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
       const t1 = performance.now();
       await new Promise((r) => setTimeout(r, 100));
@@ -254,10 +298,11 @@ test.describe("main-thread blocking (CW_BROWSER_TIMING=1)", () => {
     const benched: Done = { selector: '[aria-label^="Bench slot 1: "]', present: true };
     const stale: Done = { selector: '[aria-label="Advisor"]', present: true, text: "The board changed since the advisor looked" };
     const strips: Record<string, string> = {};
-    for (const board of [BOARDS.hard, BOARDS.strong]) for (const rate of [1, 4]) {
+    for (const board of boards) for (const rate of [1, 4]) {
       await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
-      await tenUnits(page, board);
+      await board.load();
       strips[board.label] = (await readEstimates(page)).line;
+      console.log(`Timing ${board.label} at ${rate}x: ${strips[board.label]}`);
       await cdp.send("Emulation.setCPUThrottlingRate", { rate });
       const key = (what: string) => `${board.label} · ${rate}x · ${what}`;
       for (let i = 0; i < repeats; i++) {
@@ -272,12 +317,12 @@ test.describe("main-thread blocking (CW_BROWSER_TIMING=1)", () => {
         });
         add(key("reload to the win chance (cold, with page start-up)"), { completion, ...load });
         // Warm: a board change recomputes the win chance (On-Field slot 1 to the bench, then undo it).
-        await page.getByRole("button", { name: /^On-Field slot 1: / }).click();
+        await page.getByRole("button", { name: /^On-Field slot 1: / }).click({ timeout: 15_000 });
         add(key("board change, win chance recomputed"), await timeClick("^To bench$", benched));
         add(key("undo, win chance recomputed"), await timeClick("^Undo", { ...benched, present: false }));
         // The advisor: asked, then (where it suggests something) "Do it", which applies the option and asks again.
         add(key("Ask the advisor"), await timeClick("Ask the advisor", advisorShown));
-        if (board === BOARDS.hard) {
+        if (board === boards[0]) {
           add(key("Do it (the action, then new advice)"), await timeClick("^Do it$", { selector: '[aria-label="Board tools"]', present: true, text: "Undo (1)" }));
           add(key("undo with the advisor open (win chance recomputed)"), await timeClick("^Undo", stale));
           add(key("Ask again"), await timeClick("^Ask again$", advisorShown));
@@ -292,7 +337,7 @@ test.describe("main-thread blocking (CW_BROWSER_TIMING=1)", () => {
       longestTask: { median: median(v.longestTaskMs), max: Math.max(...v.longestTaskMs) },
       blocking: { median: median(v.blockingMs), max: Math.max(...v.blockingMs) }, raw: v,
     }]));
-    const doc = { boards: "fixture wiki, 4 On-Field + 6 Off-Field, level 10 (cw-estimates.spec.ts BOARDS, tenUnits)", strips, repeats, browser: page.context().browser()?.version(), summary };
+    const doc = { boards: path ? "CW_PACK, 4 On-Field + 6 Off-Field, level 10 (timingBoard)" : "fixture wiki, 4 On-Field + 6 Off-Field, level 10 (cw-estimates.spec.ts BOARDS, tenUnits)", strips, repeats, browser: page.context().browser()?.version(), summary };
     console.log(JSON.stringify(doc, null, 1));
     if (process.env.CW_BROWSER_TIMING_OUT) writeFileSync(resolve(process.env.CW_BROWSER_TIMING_OUT), JSON.stringify(doc, null, 1) + "\n");
   });
