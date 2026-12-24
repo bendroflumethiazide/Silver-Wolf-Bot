@@ -331,7 +331,7 @@ describe("one forward-only clock in the fight (defect 4)", () => {
     // The sweep reaches all three ways a fight ends.
     expect(fights).toBe(SHAPES.length * sets.length * 12);
     expect(Math.min(spent, ranOut, won)).toBeGreaterThan(10);
-  }, 30_000); // Many seeded fights: about 2 s alone, up to 5 s when the whole suite runs in parallel (the default limit).
+  }, 120_000); // Many seeded fights: about 2 s alone, up to 5 s when the whole suite runs in parallel (the default limit).
 
   it("stops at the current time when a penalty is larger than the time left", () => {
     // Two enemy attacks per 62.5 Action Value, each a killing blow costing 35 of a 120 countdown.

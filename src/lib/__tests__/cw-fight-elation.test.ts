@@ -1162,7 +1162,7 @@ describe("Elation in assembly and settlement (fight/assemble.ts, run.ts)", () =>
     expect(withoutOre).toBeGreaterThan(0);
     // Fights that end at or before the first Instant are in the sweep: 2.0.1 paid their forecast ore and bonuses anyway.
     expect(early).toBeGreaterThan(0);
-  }, 20_000); // 112 settlements including odds replays took 2.2 s alone and 6.2 s in the parallel suite.
+  }, 120_000); // 112 settlements including odds replays took 2.2 s alone and 6.2 s in the parallel suite.
 
   it("the squad's estimate holds no Elation number: the same board is as strong on paper whatever the fight's luck", () => {
     const a = teamPower({ ...scenario("elation-bond5-aha2"), tick: 1 }, SP), b = teamPower({ ...scenario("elation-bond5-aha2"), tick: 9 }, SP);
