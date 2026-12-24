@@ -350,8 +350,13 @@ describe.skipIf(!process.env.CW_PACK)("coverage and combat on the same wiki rows
     const { find, profile } = page("Yunli", "on");
     const taunt = find("Taunts all enemies");
     const casts = (p: Profile) => turns(p, "on", 0.5, 30).filter(e => e.kind === "ultimate" && e.from === "a0").map(e => e.t);
-    expect(casts(profile())).toEqual([200, 400]);
-    expect(casts(profile(taunt.text))).toEqual([400]);
+    // Stage 3 Energy: 80% of the On-Field card's 240 plus 30 opens at 222.
+    // Five hits at 50 add 100 before the first check. Each later turn follows ten hits and a +60 action.
+    // Without Taunt the guard takes every hit. Only the second turn starts with enough Energy (282).
+    const on = profile(), without = profile(taunt.text);
+    expect([on.ult?.cost, without.ult?.cost]).toEqual([240, 240]);
+    expect(casts(on)).toEqual([100, 200, 300, 400]);
+    expect(casts(without)).toEqual([200]);
     for (const draw of [0.6999, 0.7]) {
       const first = turns(profile(), "on", draw).filter(e => e.kind === "hit" && e.from?.startsWith("e") && e.t === 50);
       expect(first.map(e => [e.to, e.amount])).toEqual(Array(5).fill([draw < 0.7 ? "a0" : "a1", 120]));
