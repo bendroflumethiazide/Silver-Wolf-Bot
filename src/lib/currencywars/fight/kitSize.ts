@@ -83,8 +83,12 @@ function interpolate(x: number, step: number, sample: (at: number) => Estimate):
 }
 
 export function estimateKit(play: typeof simulateFight, profile: Profile, ref: Board): Estimate {
-  // Ally SPD is a bonus fraction, enemy SPD is in points.
-  return interpolate(ref.spd * 100, SPD_STEP, (bonus) =>
+  // Adding fractional bonuses can put an exact grid point a few ulps either side
+  // of the boundary. Snap only that noise, leaving the cache key and played SPD alone.
+  const points = ref.spd * 100;
+  const nearest = Math.round(points / SPD_STEP) * SPD_STEP;
+  const onGrid = Math.abs(points - nearest) <= 2 * Number.EPSILON * Math.max(SPD_STEP, Math.abs(points));
+  return interpolate(onGrid ? nearest : points, SPD_STEP, (bonus) =>
     interpolate(ref.enemySpd, SPD_STEP, (enemySpd) => {
       const sample = (energy: number) => referenceSample(play, profile, { ...ref, spd: bonus / 100, enemySpd, energy });
       return profile.ult ? interpolate(ref.energy, GENERIC_ENERGY.perHitTaken.value, sample) : sample(ref.energy);

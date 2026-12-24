@@ -393,3 +393,93 @@ remain unchanged.
 * **Ore roll.** `elation-malevolent-smirk` finishes at the same time but has
   84 hit events instead of 88. The changed fight consumes different draws from
   the stream used for settlement and the ore changes from Blue to White.
+
+## Stage 3b snapshot suite
+
+These checks started on `9f70a00`, the same tree as `5eac971`, before the Boss change.
+`CW_PACK` pointed to the approved 60-character snapshot dated 2026-12-23
+(SHA-256 `a3f088c3fd64e565494836eac202e75af1ee0bc5895fe3ba27191afe73d141af`).
+Both assertion failures reproduced individually. The traces below use the simulator.
+No real fight was available for comparison.
+
+### Two outdated tests
+
+* **Yunli On-Field** in `cw-coverage`. The On-Field card lists 240 Energy.
+  The ability text says it consumes 120. The existing reader uses the card for the
+  cast threshold and the engine deducts that cost. This check describes that behaviour.
+  With the ASSUMED stage 3 defaults, Yunli starts at 0.8 × 240 + 30 bonus = 222.
+  At a fixed draw of 0.5, Taunt directs five hits to her at 50 AV, adding 100.
+  She casts at 100 before acting. Each following check comes after a gain of 60
+  for her action and ten hits worth 200. She casts again at 200, 300 and 400.
+  Removing the Taunt sentence sends every hit to the guard. The four checks then
+  see 222, 282, 102 and 162 Energy, so she casts only at 200. The old expectations
+  (200 and 400 with Taunt, 400 without) used 0.5/30/10. Both profiles still have
+  the same cost. The 0.6999 and 0.7 target checks and partial-coverage evidence remain.
+* **Gold Investment** in `cw-investment-claims`. The delayed-payment test took an
+  extra Strategy on both sides. The blank card used for later picks inherits the
+  first snapshot Strategy's Prismatic grade. Only the control took it free.
+  Both sides entered the second Reward fight at `audit:6`. Replaying assembly
+  and the fight with a counted copy of that stream showed why the inventories
+  already differed before the second node entry.
+
+  | Before the correction | Enemy level | HP per enemy | Hits | Draws through fight | Second ore draw (one-based) | Ore |
+  | --- | ---: | ---: | ---: | ---: | ---: | --- |
+  | Plan | 4 | 343.58 | 7 | 28 | 31 (0.973896) | Gold |
+  | Control | 1 | 329.53 | 6 | 25 | 28 (0.518118) | White |
+
+  Reward gold and the first ore consume the two intervening draws. Both walks now
+  take the same blank card through the same selection step. The banked-refresh
+  cases compare every battle's tick and enemy level as well as the original
+  inventory, grant timing and refresh checks. All 21 snapshot plans with delayed
+  grants passed the focused check. Neither correction changed the game rules.
+
+### Regression checks
+
+* **Kit size.** At enemy SPD 130 the Topaz reference gave a factor of
+  1.0000000000000004 for a bonus of `0.1 + 0.2` and 1 for `0.3`.
+  Both expressions near the 30-point boundary, `0.1 + 0.2` and `0.7 - 0.4`, now sample
+  only 30. The estimator snaps only within two machine epsilons scaled to the
+  point magnitude or one grid step, whichever is greater. All three requests
+  keep separate exact cache entries. A bonus of 0.299999 still samples 20 and 30
+  and gives a distinct factor. Repeating each cached request plays no extra fight.
+* **Advisor.** On an empty field the panel claimed 0% and a +100% gain from
+  deploying the bench. Silver Wolf also gave 0% in the full view. With only
+  Rewards and Supply left the advisor claimed 100% and a replay. The new page
+  tests reproduced each message before the fix. The panel now checks whether
+  the advisor actually simulated the current squad. It distinguishes a missing
+  deployment from the end of the plane's fights, and keeps the deployment action
+  without claiming a measured gain. A deployed squad losing every trial still
+  shows 0% and the trial count. A Reward before a Strategy still shows the
+  Strategy forecast, even though the Reward itself has no trials.
+* **Elation settlement.** The 112-fight comparison took 6.204 s in the initial
+  suite and 2.167 s alone. Only this test gets a 20 s timeout. Its event,
+  report and ore checks are unchanged.
+
+### Suite results before tuning
+
+The original snapshot run had 1,209 passes, 9 skips and 4 failures in 68 files.
+Besides the two assertions and Elation above, the unrelated warp simulator's
+long-run rates test took 5.625 s and hit its 5 s timeout. It passed alone in
+3.900 s and was left unchanged. Vitest also reported two worker timeouts
+calling `onTaskUpdate`. After the fixes, both coordinator runs got through
+typecheck and lint and passed all 1,142 active offline tests, but each exited
+with one such worker timeout. The two-worker snapshot run likewise passed
+1,217 tests with 9 skips and exited with one worker timeout.
+
+The focused snapshot run after the fixes passed all 11 selected cases across
+the five test files. The kit and page regressions include controls that passed
+before and after the fix, including the valid 0% forecast and Reward look-ahead.
+
+For a clean exit I repeated the full suite with a single Vitest worker.
+The command from the repository root was
+`node --import 'data:text/javascript,globalThis.__dirname=process.cwd()' node_modules/vitest/vitest.mjs run --configLoader runner --pool=threads --minWorkers=1 --maxWorkers=1`.
+Both runs exited 0 with all 68 files passing.
+
+| Run | Passed | Skipped | Duration |
+| --- | ---: | ---: | ---: |
+| Offline | 1,142 | 66 | 193.79 s |
+| `CW_PACK` set to the approved snapshot, with `--reporter=verbose` | 1,217 | 9 | 583.43 s |
+
+Both runs included the golden fights, live measurements and 2.0.1 save checks.
+Recording was off. The entire `src/lib/__tests__/fixtures/cw/` directory was
+unchanged against `5eac971`.
