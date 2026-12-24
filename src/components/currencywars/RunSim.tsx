@@ -277,7 +277,7 @@ function Report({ run, pack, onNext }: { run: RunState; pack: CwPack; onNext: ()
         <div><p className="text-xs text-muted">Squad</p><p className="text-xs">{!r.won && `Cleared ${Math.round(r.cleared * 100)}%. `}{r.hpLost ? `−${r.hpLost} squad HP.` : "No HP lost."} +{xp} XP.</p>
           {r.combat && <p className="text-xs text-muted">{r.combat.kills} defeated · {r.combat.falls} falls{r.combat.avLeft !== null && ` · ${Math.floor(r.combat.avLeft)} AV left`}</p>}
           {r.saved && <p className="mt-1 text-xs text-ok">Woof Woof Dan turned this failed fight into a Perfect Clear!</p>}
-          {r.trotter && <p className="mt-1 text-xs text-amber-200">Trotters! (Bubble Wolf) Easier fight{r.won && ", extra ore"}.</p>}
+          {r.trotter && <p className="mt-1 text-xs text-amber-200">Trotters! Easier fight{r.won && ", extra ore"}.</p>}
           {r.elation && <p className="mt-1 text-xs text-[#ffb3a5]">Elation: {r.elation.instants} Aha Instant{r.elation.instants === 1 ? "" : "s"} (Aha SPD {r.elation.ahaSpd}), Punchline {r.elation.punchlineStart} → {r.elation.punchlinePeak}, {r.elation.luckyStrikes} Lucky Strike{r.elation.luckyStrikes === 1 ? "" : "s"}, {r.elation.damage === undefined ? `about ${Math.round(r.elation.share * 100)}% of the squad's strength (an estimate from an older version)` : `${r.elation.damage.toLocaleString()} Elation DMG (${Math.round(r.elation.share * 100)}% of the squad's DMG)`}{r.elation.hiddenMmr !== undefined ? `, Hidden MMR ${r.elation.hiddenMmr}` : ""}{r.elation.ore ? ", Aha dropped a crystal ore" : ""}.</p>}
           {r.express && <p className="mt-1 text-xs text-amber-200">Astral Express: {r.express.collisions} collision{r.express.collisions === 1 ? "" : "s"}{r.express.bonus !== undefined ? ` (older estimate, +${Math.round(r.express.bonus * 100)}% strength)` : ` · ${r.express.rail} Light Rail stacks · +${r.express.fuel} TP from Fuel`}.</p>}
           {run.tsr && <p className="mt-1 text-xs text-muted">Trailblaze Power now {run.tsr.tp}.</p>}</div>
@@ -723,7 +723,7 @@ export function RunSim({ pack }: { pack: CwPack }) {
                           </li>
                         ))}
                       </ul>
-                    ) : advice.report.now.fight && <p className="mt-1 text-muted">Nothing in the shop or your Items would improve the next fight. Saving gold for interest is fine here.</p>}
+                    ) : advice.report.now.fight && <p className="mt-1 text-muted">The advisor found no clear improvement among the moves it compared for this fight.</p>}
                     {advice.report.tips.length > 0 && <ul className="mt-1.5 list-disc pl-4 text-muted">{advice.report.tips.map((t) => <li key={t}>{t}</li>)}</ul>}
                     {advice.report.now.fight && <Verbose><p className="mt-1 text-[10px] text-faint">The advisor uses this simulator&apos;s own fights, so it is only as right as the simulator. It looks at the next fight, not the whole run.</p></Verbose>}
                   </>

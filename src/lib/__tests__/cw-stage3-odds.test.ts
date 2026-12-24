@@ -117,6 +117,40 @@ describe("seeded odds", () => {
 });
 
 describe("advisor from a Reward node", () => {
+  it("uses the same 24 fight and Trotter seeds for each candidate at the forecast node", () => {
+    const s: RunState = { ...fauna("options"), bag: ["Folding Knife"], layout: [[], ["Reward", "Supply", "Strategy", "Combat", "Boss"]] };
+    const rng = vi.spyOn(random, "createRng");
+    try {
+      const a = advise(s, SP);
+      expect([a.node, a.next, a.trials]).toEqual([2, "Strategy", 24]);
+      const calls = rng.mock.calls.map(([k]) => String(k)).filter(k => k.startsWith("advisor:"));
+      const expected = Array.from({ length: 24 }, (_, i) => `advisor:options:1-2:${i}`);
+      // Besides the current squad and auto-arrange, at least one item placement must be played.
+      for (const suffix of ["", ":trotter"]) {
+        const seeds = calls.filter(k => k.endsWith(":trotter") === !!suffix);
+        expect(seeds.length).toBeGreaterThanOrEqual(3 * 24);
+        for (let i = 0; i < seeds.length; i += 24) expect(seeds.slice(i, i + 24)).toEqual(expected.map(k => k + suffix));
+      }
+    } finally { rng.mockRestore(); }
+  });
+
+  it("looks past nodes converted to Rewards by Planet of Entertainment on entry", () => {
+    const s: RunState = {
+      ...board(), gold: 180, layout: [[], ["Reward", "Supply", "Strategy", "Combat", "Boss"]],
+      strategies: [{ name: "Resolution: Planet of Entertainment", rarity: "Prismatic", planes: [1], effect: "" }],
+      shop: [{ name: "Kafka", cost: 5, stars: 1 }],
+    };
+    const after = battle(s, SP);
+    expect(after.layout![1]).toEqual(["Reward", "Reward", "Reward", "Reward", "Boss"]);
+    const report = advise(s, SP);
+    expect([report.next, report.node]).toEqual(["Boss", 4]);
+    expect(report.now).toEqual(outlook({ ...s, layout: after.layout, node: 4 }, SP, 24));
+    expect(report.list.some(a => a.id === "buy-0")).toBe(false);
+    expect(report.tips.join(" ")).toContain("less than 180 gold");
+    expect(advise({ ...s, gold: 185 }, SP).tips.join(" ")).not.toContain("less than 180 gold");
+    expect(advise({ ...s, gold: 179 }, SP)).toMatchObject({ next: "Strategy", node: 2 });
+  });
+
   it("skips Supply and selects Strategy before Combat", () => {
     const s: RunState = { ...board(), layout: [[], ["Reward", "Supply", "Strategy", "Combat", "Boss"]] };
     const advice = advise(s, SP, 5);

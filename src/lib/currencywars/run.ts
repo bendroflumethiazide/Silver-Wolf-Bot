@@ -2350,7 +2350,7 @@ export function equipAha(s0: RunState, pack: CwPack, bagIndex: number): RunState
   return note(s0, "Aha takes basic or advanced equipment.");
 }
 
-const planetActivates = (s: RunState) => owns(s, "Resolution: Planet of Entertainment") && s.gold >= 180 && !ruleN(s, "planet");
+export const planetActivates = (s: RunState) => owns(s, "Resolution: Planet of Entertainment") && s.gold >= 180 && !ruleN(s, "planet");
 
 /** Planet converts all later Combat nodes on entry. Preview the same Elite wave before battle rewrites the layout. */
 function isLastCombat(s: RunState, kind: NodeKind) {

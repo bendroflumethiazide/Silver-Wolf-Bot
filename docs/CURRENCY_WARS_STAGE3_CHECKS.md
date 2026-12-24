@@ -483,3 +483,219 @@ Both runs exited 0 with all 68 files passing.
 Both runs included the golden fights, live measurements and 2.0.1 save checks.
 Recording was off. The entire `src/lib/__tests__/fixtures/cw/` directory was
 unchanged against `5eac971`.
+
+## Stage 3b independent checks before the v seeds
+
+I checked the merged code at `272c8a9` with Boss 1.6, HP scale 1.08, the chosen
+ASSUMED Energy values and the existing Express cap. The wiki tests used the
+approved 4.7 snapshot (60 characters, SHA-256
+`a3f088c3fd64e565494836eac202e75af1ee0bc5895fe3ba27191afe73d141af`).
+All fights here are simulator fights. No classification or balance value changed.
+
+### Two defects reproduced and fixed
+
+- On a Reward node with Resolution: Planet of Entertainment and 180 gold,
+  `battle` converts later non-Boss nodes to Rewards. The advisor forecast Strategy
+  at index 2 even though the next fight was the Boss at index 4. The regression
+  in `cw-stage3-odds.test.ts` checks the actual converted layout, forecast and
+  24-trial outlook. The advisor now uses the same activation condition as battle.
+  A purchase that would change the forecast opponent is excluded with a reminder,
+  so it cannot earn a gain by switching fights. At 179 gold the forecast stays
+  Strategy. At 185 the five-gold purchase keeps the Boss. This remains a replay
+  with the current squad, without predicting intervening rewards.
+- The `odds0` page test rolled Trotters from Fantastic Fauna with Bubble Wolf
+  inactive. The old notice credited Bubble Wolf. The save records a boolean only,
+  so the notice now reports the easier fight and the extra ore on a win without
+  naming a source. The new assertion failed on the old notice and passed after
+  the change. The `odds2` miss showed no such notice in either version.
+
+The changes affect the advice and displayed report only. The battle still applies
+the original conversion, the calibration player never asks for advice and no save,
+golden, seed pin or calibration cohort needed rewriting.
+
+### How the regressions failed
+
+I used a fresh Vitest process per change, recording disabled. An ignored Vite
+pre-transform supplied the historical file from `git show` where a revision is
+listed below. Otherwise it replaced just the specified expression or values in
+memory. All 40 such runs failed assertions. Together with the direct check of
+the old Bubble Wolf notice, the failure logs named 65 distinct tests. I matched
+each name to a pass in the unmodified snapshot suite. Running without the
+transform uses the checked-out files. The extra fault injections exercise
+invariants and do not imply that every fault shipped in a previous version.
+
+| Test file or group | Isolated change | Failure on that change |
+| --- | --- | --- |
+| `cw-stage3-energy` | Restore 0.5 / 30 / 10 | The run lost its cast at 100 AV. The opening, action, incoming hit and pre-action checks also failed. |
+| Energy boundaries | Require more than the cost instead of allowing equality | The cast exactly at the cost at 100 AV disappeared. |
+| Energy overrides, three separate changes | Ignore the fight override, default a listed zero by truthiness, ignore the per-attack exception | The old-Energy control cast, the zero-gain case cast at 200, and the per-attack case cast at 200 instead of 300. |
+| `cw-coverage`, snapshot Yunli | Restore 0.5 / 30 / 10 | Casts reverted to 200 and 400. The current 100, 200, 300 and 400 expectation and 70% targeting checks remain. |
+| `cw-investment-claims`, Gold Investment | Use the free control grant again | At matching ticks 4 and 6 the Prismatic run faced level 4 and the control level 1. The new check catches this before the shifted ore roll can obscure the payment test. |
+| `cw-stage3-kit-rate` | Use a single discrete sample | The opening Energy boundary jumped by 3 where the test requires less than 0.01. |
+| Kit reference | Restore 300 AV and enemy SPD 100 | Listed move sizing gave 2.953846 instead of 3.2. |
+| `cw-fight-kitsize` and kit rate | Round SPD, enemy SPD and Energy in the cache key | Distinct requests collided. The profile/input case kept four entries where seven were needed. |
+| FIFO, two changes | Remove eviction, then separately move entries on read | The oldest request was still cached when it should have been replayed. Refreshing on read also changed the expected simulation count. |
+| SPD boundary | Load `fight/kitSize.ts` from `5eac971` | The computed 0.1 + 0.2 grid request gave 1.0000000000000004 instead of exactly 1. The merged fix already handles this, including one sample, distinct nearby keys and replay. |
+| `cw-stage3-odds` and `cw-stage3-page` | Use the stepped tick, 24 trials and no known outcome in the report | On `main-twin-dragons` the report had 0.125 against 0.20 on the page. Changing only the tick gave 0.225. Changing only the count gave 0.25. The mounted page now checks the strip, saved chance and opened report. |
+| Trotter previews | Force all preview rolls to miss | The `odds0` mixture fell from 0.475 to 0.275. |
+| Conditional reports | Omit the known roll | `odds0` had 0.475 instead of 1 and `odds2` had 0.45 instead of 0.325. Using truthiness for the known roll separately broke just the miss. |
+| Hidden stream | Use the battle's hidden seed in preview | The RNG spy saw `odds0:trotter:3` before battle and the mixture became 1. |
+| Lucky Strike | Reuse one combat seed for all trials | The 12 first Elation hits lost their variation. The historical test already passed with separate seeds. |
+| Advisor options | Insert the candidate tick into the replay seed | The Bubble Wolf and Fauna outlook shifted from 0.65 to 0.40. The new spy checks every block of 24 combat and Trotter seeds for the original squad, arrangement and item choices. |
+| Advisor count and target, separate changes | Use 30 trials or skip Strategy | The forecast returned 30 instead of 24, or Combat at index 3 instead of Strategy at 2. Restoring `advisor.ts` from `272c8a9` separately failed the Planet case above. |
+| `cw-stage3-enemy` and page | Omit weakness and GM HP in the report, or show raw strength on the page | Report strength was about 653.91 instead of 411.96 on the hit case. The separate page change failed the preparation strip comparison. |
+| Applied HP | Show the listed boost as the applied one | 66% replaced the ASSUMED 20.016% for the test row. |
+| Layout | Ignore Planet when deciding the last Combat | Preview strength 1155.22 disagreed with battle's 1270.75. |
+| `cw-stage3-boss`, `cw-stage3-balance` | Restore Boss 1.2, then separately scale only Boss HP by 1.2/1.6 | The first change failed the model pin and strength comparisons. The HP-only change passed the strength checks but failed all six countdown-scaled HP comparisons across both packs and all planes. |
+| Empty-board advice | Load `RunSim.tsx` from `5eac971` | False 0% odds appeared with nobody deployed, including in the companion line. Reward with no upcoming fight showed 100%. The deployed 0% and valid Reward forecast controls still passed. |
+| Separate luck, three changes | Reuse the combat seed for Trotters, remove the active Virus, or roll the real encounter at the preparation tick | The mixture changed to 0.425. Removing the item broke the Virus and Virus+ witnesses. Moving the tick turned an expected hit into a miss. |
+| Wiki origin | Treat every boost as listed | The corrected 104% was credited to the wiki even though the listed value was 60%. The missing and interpolated row test also failed. |
+| Explanation, three changes | Clear the disclaimer, hide the Reward look-ahead, or label both reports as misses | The page lost the unchecked warning, the Strategy target explanation or the known Trotter hit wording respectively. |
+| Saved report | Ignore the older report marker | A 2.0.1 report claimed current replays instead of identifying the saved estimate. |
+
+### Whole-roster kit sweep
+
+`CW_KIT_SWEEP=1` with `CW_PACK` set to the snapshot passed all eight tests in
+`cw-stage3-kit-rate.test.ts`. Each method saw the same pairs at ±0.001 SPD
+bonus and ±0.01 Energy around the sampled points. These are maximum absolute
+changes in the kit damage ratio, with all legal positions and stars 1–3.
+
+| Roster | Profiles | Requests per method | Axis | Single sample | Eight countdowns | Current interpolation |
+| --- | ---: | ---: | --- | ---: | ---: | ---: |
+| STAGE2_PACK | 78 | 9,360 | SPD | 38.4521 | 2.5195 | 0.3845 |
+| STAGE2_PACK | 78 | 9,360 | Energy | 3 | 0.2964 | 0.0030 |
+| Wiki | 258 | 32,760 | SPD | 788.0411 | 166.5249 | 12.5112 |
+| Wiki | 258 | 32,760 | Energy | 73.3091 | 44.8 | 0.2150 |
+
+The wiki includes much larger ratios. The largest remaining SPD change was
+King Pom-Pom Off-Field, three stars, 125 AV wave, around a one-third bonus
+(1195.14 to 1207.65). The Energy peak was Jade Off-Field, three stars,
+100 AV wave, around 10 Energy (188.82 to 189.04). For Ultimate holders alone,
+the fixture SPD peak was 0.03 with interpolation. The sweep measures smoothness
+at these boundaries. It cannot validate the absolute ratios against real fights.
+
+### Seven repetitions of the preparation calculations
+
+Run `cw-stage3-timing.test.ts` with `CW_TIMING=1 CW_TIMING_REPEATS=7` once
+without `CW_PACK`, then with the approved snapshot. I ran them sequentially
+on a Ryzen 5 5600X (12 logical CPUs), Node v26.13.1, without a concurrent
+build, browser, suite or calibration job of my own. Machine-wide busy time
+from the idle and total CPU counter deltas was about 48% and 50% respectively
+in pass 1 and 49% and 47% in pass 2, including the tests. I repeated the
+measurements after extracting the same board setup for Playwright.
+The board uses the first eligible names on each roster,
+four On-Field and six Off-Field, two stars, equipped. Cold uses a fresh pack
+copy and empty kit cache. Warm immediately repeats that call. Results agreed
+cold and warm. Times are median / maximum milliseconds for team power plus
+40 trials or the advisor's 24 trials per option, excluding setup and rendering.
+
+| Pass | Roster | Board | Odds cold | Odds warm | Advisor cold | Advisor warm |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| 1 | STAGE2_PACK | A0-1 P2 Combat | 19.5 / 27.7 | 8.5 / 11.0 | 93.7 / 113.2 | 73.7 / 87.4 |
+| 1 | STAGE2_PACK | A8-1 P3 Boss | 19.7 / 38.1 | 10.6 / 19.8 | 108.6 / 115.8 | 96.3 / 115.7 |
+| 1 | Wiki | A0-1 P2 Combat | 181.1 / 329.8 | 14.2 / 27.2 | 321.8 / 421.0 | 154.0 / 169.7 |
+| 1 | Wiki | A8-1 P3 Boss | 170.0 / 251.8 | 29.2 / 37.3 | 411.3 / 511.3 | 261.7 / 264.4 |
+| 2 | STAGE2_PACK | A0-1 P2 Combat | 24.7 / 31.4 | 10.4 / 12.3 | 106.6 / 132.2 | 95.3 / 99.1 |
+| 2 | STAGE2_PACK | A8-1 P3 Boss | 20.3 / 37.6 | 11.4 / 21.1 | 108.3 / 142.8 | 94.6 / 120.6 |
+| 2 | Wiki | A0-1 P2 Combat | 191.6 / 328.8 | 16.3 / 25.6 | 338.9 / 510.7 | 138.8 / 180.1 |
+| 2 | Wiki | A8-1 P3 Boss | 171.7 / 216.5 | 28.1 / 38.4 | 415.6 / 469.2 | 261.1 / 270.1 |
+
+All four boards won 40/40, ending at 91.9, 102.7, 41.4 and 89.2 AV respectively.
+Only the wiki Boss board listed improvements (two). Comparing the first pass
+after the stage 3 page change with pass 1 here, STAGE2_PACK warm odds medians moved from 8.3 and 9.4 ms
+to 8.5 and 10.6 ms. Warm advisor medians went from 73.9 and 79.3 ms to 73.7
+and 96.3 ms. The earlier pass preceded the kit and Boss changes. The full
+wiki roster costs substantially more, especially for a cold estimate. The
+fixture browser figures below cannot establish responsiveness on the wiki.
+
+### Final production browser timings
+
+I ran `tests/e2e/cw-estimates.spec.ts` in Edge 159.0.4402.78, one Playwright
+worker, with `CW_BROWSER_TIMING=1 CW_BROWSER_TIMING_REPEATS=5`. The production
+server ran on loopback with `next start` after the build finished. No build,
+calibration or suite ran alongside the reported browser passes. Machine-wide
+CPU busy time including the browser and server averaged about 50% for the
+snapshot and 53% for the fixture.
+
+- With `CW_PACK` the timing test puts the approved pack and the two Node
+  boards from `fixtures/cw/timing.ts` in IndexedDB before the measured reload.
+  The first setup left the companion dialog open, blocking the slot click.
+  The saved preparation board now marks the reveal complete, and waits for
+  clicks are bounded. Both boards displayed 100% over 40 fights.
+- Without `CW_PACK` the browser fixture retains its own two boards. A8 is a
+  one-star unequipped Plane 3 Combat squad (0% over 40 fights). A0 is the
+  two-star equipped Plane 2 Combat squad (100%). All boards have ten units.
+  Only the A8 boards exercise applying a suggested action and asking again.
+- The fixture's desktop and phone layout, interaction and report tests passed
+  at 1366×860 and with Playwright's Pixel 7 viewport, mobile mode, scale, user
+  agent and touch. Both timing runs use the desktop viewport. 4× means CPU
+  throttling in Chromium. No physical phone was measured.
+- Each cell is median / maximum ms over five repeats. Completion ends after
+  the visible update and next frame for clicks. Reload includes startup through
+  the visible win chance. Longest is the longest observed main-thread Long Task
+  in that window, with 0 when none reached 50 ms.
+
+| Roster | Action | 1× completion | 1× longest | 4× completion | 4× longest |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Fixture A8 | reload to the win chance (cold, with page start-up) | 255 / 305 | 0 / 0 | 1308 / 1434 | 217 / 225 |
+| Fixture A8 | board change, win chance recomputed | 31 / 59 | 0 / 0 | 165 / 177 | 106 / 117 |
+| Fixture A8 | undo, win chance recomputed | 27 / 33 | 0 / 0 | 143 / 162 | 80 / 96 |
+| Fixture A8 | Ask the advisor | 97 / 122 | 87 / 102 | 526 / 541 | 466 / 484 |
+| Fixture A8 | Do it (the action, then new advice) | 64 / 76 | 53 / 67 | 379 / 387 | 319 / 324 |
+| Fixture A8 | undo with the advisor open (win chance recomputed) | 18 / 24 | 0 / 0 | 116 / 175 | 71 / 127 |
+| Fixture A8 | Ask again | 73 / 82 | 67 / 72 | 427 / 477 | 388 / 437 |
+| Fixture A0 | reload to the win chance (cold, with page start-up) | 312 / 517 | 0 / 0 | 1297 / 1399 | 193 / 201 |
+| Fixture A0 | board change, win chance recomputed | 26 / 34 | 0 / 0 | 154 / 161 | 95 / 101 |
+| Fixture A0 | undo, win chance recomputed | 28 / 37 | 0 / 0 | 143 / 151 | 74 / 83 |
+| Fixture A0 | Ask the advisor | 68 / 74 | 60 / 63 | 388 / 390 | 329 / 331 |
+| Wiki A8 | reload to the win chance (cold, with page start-up) | 775 / 824 | 232 / 296 | 2846 / 2972 | 1358 / 1409 |
+| Wiki A8 | board change, win chance recomputed | 63 / 95 | 0 / 54 | 318 / 388 | 261 / 311 |
+| Wiki A8 | undo, win chance recomputed | 55 / 90 | 0 / 0 | 279 / 297 | 204 / 226 |
+| Wiki A8 | Ask the advisor | 280 / 295 | 267 / 284 | 1689 / 1809 | 1639 / 1757 |
+| Wiki A8 | Do it (the action, then new advice) | 174 / 193 | 167 / 186 | 1078 / 1193 | 1034 / 1135 |
+| Wiki A8 | undo with the advisor open (win chance recomputed) | 34 / 37 | 0 / 0 | 213 / 274 | 170 / 216 |
+| Wiki A8 | Ask again | 222 / 223 | 214 / 218 | 1414 / 1496 | 1396 / 1461 |
+| Wiki A0 | reload to the win chance (cold, with page start-up) | 516 / 764 | 213 / 215 | 2749 / 2805 | 1273 / 1374 |
+| Wiki A0 | board change, win chance recomputed | 41 / 49 | 0 / 0 | 220 / 274 | 163 / 211 |
+| Wiki A0 | undo, win chance recomputed | 34 / 42 | 0 / 0 | 211 / 229 | 135 / 140 |
+| Wiki A0 | Ask the advisor | 177 / 193 | 168 / 177 | 1006 / 1025 | 957 / 976 |
+
+On the fixture, board changes and undo again showed no Long Task at 1×.
+At 4× the worst such task was 127 ms and completion reached 177 ms
+(previously 124 and 201 ms). The longest advisor task went from 106 to
+102 ms at 1× and from 461 to 484 ms at 4×. These are separate passes on
+a shared machine.
+
+**The snapshot changes the performance assessment.** At 1× the A8 Boss board
+change completed within 95 ms, but asking the advisor took up to 295 ms.
+At 4× those maxima rose to 388 and 1,809 ms, including individual tasks of
+311 and 1,757 ms. This crosses the earlier thresholds for reconsidering
+background work on slower devices. The advisor is the first candidate.
+The simulation stays synchronous in this check. The two rosters also differ
+in board composition and the A8 fight type, so the gap cannot be attributed
+to roster size alone.
+
+### Checks and packaging
+
+- The coordinator's `run_tests` passed typecheck, `eslint src` and the full
+  offline suite on the final code. All 71 files passed, with 1,163 tests
+  passing and 66 skipped (66.03 s for Vitest).
+- The complete suite with `CW_PACK` set to the approved snapshot passed
+  twice, including the 370-plan investment audit. The final run after the
+  report and timing test changes used `--configLoader runner --no-cache
+  --reporter=verbose`. All 71 files passed, with 1,238 tests passing and
+  9 skipped (345.27 s, exit 0). The kit sweep and timings ran separately.
+- For the production server I ran `next build` before launching Playwright.
+  The first build could not resolve `eslint-plugin-react-hooks` in Next's
+  lint step. On the final UI I set the build process's `NODE_PATH` to the
+  existing pnpm dependencies of `eslint-config-next` with
+  `$env:NODE_PATH = node -p "require('path').resolve(require.resolve('eslint-config-next'),'../..')"`.
+  Compilation (13.2 s), lint, type checks and generation of 31/31 pages
+  succeeded. The build exited 1 at standalone copying because Windows denied
+  the `@next/env` symlink (EPERM). Standalone packaging remains unverified.
+  Both Playwright runs exited 0 against the compiled app. The fixture pass
+  covered desktop, phone emulation and timing. The snapshot pass covered
+  timing. The server was stopped after the runs.
+- Recording stayed off. The only addition under `fixtures/cw` is the shared
+  timing helper. No existing fixture changed against `272c8a9`. The baseline,
+  2.0.1 saves and frozen stage 1 and 2 measurements also match `5eac971`.
