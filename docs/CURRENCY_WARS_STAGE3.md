@@ -1087,6 +1087,11 @@ fights of the runs that went on to fight that plane's Boss. The Boss column is t
   is also lower in this comparison at A4-1 (76.5 against 78.9) and A8-1 (5 of 15 against 17 of 30).
 - This matches runs only. Squads, equipment and progression can change between fights, and reaching the Boss depends
   on earlier results. Neither comparison establishes which fight is harder on an identical board.
+- **Identical boards, measured later** (`CURRENCY_WARS_STAGE3_CHECKS.md`, "Independent stage 3b check on v0–v99";
+  `calibration-stage3-check.json`): every prepared squad was replayed against both kinds with the same 40 seeds. On
+  Plane 3 the Boss is still won more often: +9.2 points at A6-1 (95% run-level interval −1.9 to +19.8), +11.3 at
+  A2-1 and +16.3 at A4-1 (both intervals above zero), most of it against the plane's last, Elite Combat. So
+  selection does not explain the whole gap. Planes 1 and 2 at A6-1 are −2.3 and −5.8, both intervals including zero.
 - As decided, no further difficulty change was made for it.
 - The 100-run cohort shows the same pattern. At A6-1 Plane 3: Combat 69/152 over all runs, 69/101 matched, Boss
   31/51.

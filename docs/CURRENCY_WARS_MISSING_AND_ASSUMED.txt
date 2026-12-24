@@ -25,9 +25,9 @@ Earlier-season lead only (wiki.biligame.com/sr/货币战争/伤害乘区, edited
 It gives raw healing × Healing Strength / 100 and raw shield × Shield Strength / 100 with a node base HP cap,
 Strength as base Strength × its increases, and DMG Amplification as (1 + amplification) × (1 + independent amplification).
 These formulas are NOT PLAYED.
-ASSUMED starting Energy · Half the Ultimate cost. The only stated basis was a historical code comment comparing it with the main game.
-ASSUMED 30 Energy per action · No stated source for the gain per action.
-ASSUMED 10 Energy per hit taken · No stated source for the gain per hit taken.
+ASSUMED starting Energy · Half the Ultimate cost (the stage 1 value, whose only stated basis was a historical code comment comparing it with the main game), plus the generic gain of the one action that came before 2.0.1's second turn: on the halved countdown that turn is the first, so its gain is counted from the start. 0.5 + 30/100 = 0.8, where 100 is the cost every Ultimate lists on the offline roster (STAGE2_PACK) and the Elation stand-in's cost. Kept on the real wiki roster too: the human decided in stage 3b (2026-12-23) that the Energy values stay as they are, because no numbers from real fights are available.
+ASSUMED 60 Energy per action · No stated source for the gain per action. 2.0.1's 30, doubled: the countdown was halved and SPD was not, so one action is twice the share of the fight it was (30 × 2 = 60).
+ASSUMED 20 Energy per hit taken · No stated source for the gain per hit taken. 2.0.1's 10, doubled for the same reason: half as many incoming hits per fight (10 × 2 = 20).
 A listed gain of zero overrides the generic gain. A listed cost of zero has no confirmed casting rule.
 Absent character data uses ASSUMED same-cost median Strengths or the built-in table if the cost has no pages.
 On a readable page a missing ordinary Strength field counts as zero. Older packs lack download history.
