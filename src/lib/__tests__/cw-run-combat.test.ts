@@ -80,7 +80,9 @@ describe("battle engine: the fight decides the result", () => {
     const rule = (name: string) => ({ name, effect: "", rarity: "Silver" as const, planes: [1, 2, 3] });
     const s: RunState = {
       // Stage 3 kit sizing: settle:0 now loses. The next one-fall win preserves both exact payments.
-      ...SCENARIOS.find((x) => x.name === "main-combat-p1")!.state(), seed: "settle:2", rank: "A3-1", plane: 0, node: 8, hp: 50, gold: 50, affixes: ["Boss Enhancement"],
+      // Stage 3b (MODEL.kind.boss 1.2 -> 1.6): settle:2 now loses this Boss fight. Of settle:0-39 at A3-1, settle:33 is
+      // the only one-fall win left, and it keeps both exact payments (1 gold and 4 HP; 2.0.1 would pay 2 and 8).
+      ...SCENARIOS.find((x) => x.name === "main-combat-p1")!.state(), seed: "settle:33", rank: "A3-1", plane: 0, node: 8, hp: 50, gold: 50, affixes: ["Boss Enhancement"],
       on: pad([unit(1, "Welt", 1)], 4), off: pad([unit(2, "Natasha", 3), unit(3, "Luocha", 3)], 6), strategies: [rule("Surplus Value"), rule("Cost Control")],
     };
     const after = battle(s, SP);

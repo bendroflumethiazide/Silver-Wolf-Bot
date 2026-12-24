@@ -17,7 +17,7 @@
 export const GENERIC_ENERGY = {
   start: {
     value: 0.8, status: "ASSUMED",
-    source: "Half the Ultimate cost (the stage 1 value, whose only stated basis was a historical code comment comparing it with the main game), plus the generic gain of the one action that came before 2.0.1's second turn: on the halved countdown that turn is the first, so its gain is counted from the start. 0.5 + 30/100 = 0.8, where 100 is the cost every Ultimate lists on the offline roster (STAGE2_PACK) and the Elation stand-in's cost. On a real roster, recompute 30 / its median listed cost.",
+    source: "Half the Ultimate cost (the stage 1 value, whose only stated basis was a historical code comment comparing it with the main game), plus the generic gain of the one action that came before 2.0.1's second turn: on the halved countdown that turn is the first, so its gain is counted from the start. 0.5 + 30/100 = 0.8, where 100 is the cost every Ultimate lists on the offline roster (STAGE2_PACK) and the Elation stand-in's cost. Kept on the real wiki roster too: the human decided in stage 3b (2026-12-23) that the Energy values stay as they are, because no numbers from real fights are available.",
   },
   perAction: {
     value: 60, status: "ASSUMED",

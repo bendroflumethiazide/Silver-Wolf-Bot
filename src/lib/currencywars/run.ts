@@ -133,8 +133,13 @@ export const MODEL = {
   /** Win chance = 1 / (1 + e^(-steepness × (ratio − 1))). */
   steepness: 6,
   enemyScale: 1.0,
-  /** Enemy strength by node type (a boss is one target that takes every hit in full; waves waste overkill). */
-  kind: { combat: 0.95, boss: 1.2 },
+  /**
+   * Enemy strength by node type (a boss is one target that takes every hit in full; waves waste overkill). ASSUMED.
+   * `boss` was 1.2 until stage 3b. The human chose 1.6 on 2026-12-23 (hpScale stays 1.08): on the real wiki roster,
+   * with 1.2, Boss nodes were won more often than Combat nodes (A6-1 Plane 1, 87% against 72%); with 1.6 they are level
+   * or harder on Planes 1 and 2, within noise (docs/CURRENCY_WARS_STAGE3.md, "Tuning difficulty"). Not from real fights.
+   */
+  kind: { combat: 0.95, boss: 1.6 },
   /** Expected player level at the start, at each plane's boss. */
   levelCurve: [3, 6, 8, 9],
 } as const;
