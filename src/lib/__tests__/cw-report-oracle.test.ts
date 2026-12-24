@@ -984,11 +984,15 @@ type Driver = (on: (after: RunState, before: RunState) => void) => RunState;
  * longest of the seeds full47 and oracle-47-0 to oracle-47-11 (15 fights, both bosses won, lost on Plane 3; the others
  * end after 12 or 13).
  * A later task that moves these fights on purpose corrects the list and says why in the stage document.
+ * Stage 3b (MODEL.kind.boss 1.2 -> 1.6): run-s3-smart loses its Plane 2 Boss, which it used to win (BW -> BL), and is
+ * over after 12 fights instead of 16. It is still the PACK run of more than 10 fights. run-47-buying loses its Plane 1
+ * Boss (BW -> BL), still wins its Plane 2 Boss, and is over after 14 fights instead of 15. It is still the longest of
+ * full47 and oracle-47-0 to oracle-47-11 (the others end after 11 to 13), so the seed stays.
  */
 const RUN_WITNESSES: { name: string; pack: CwPack; play: Driver; fights: string }[] = [
-  { name: "run-s3-smart", pack: PACK, play: WHOLE_RUNS.find((r) => r.name === "run-s3-smart")!.play, fights: "RW RW SL CL CL CL BL CL SL CL CL BW CL SW CW CL" },
+  { name: "run-s3-smart", pack: PACK, play: WHOLE_RUNS.find((r) => r.name === "run-s3-smart")!.play, fights: "RW RW SL CL CL CL BL CL SL CL CL BL" },
   { name: "run-full47", pack: P47, play: WHOLE_RUNS.find((r) => r.name === "run-full47")!.play, fights: "RW RW SL CL CL CL BL CL SL CL" },
-  { name: "run-47-buying", pack: P47, play: (on) => play47("oracle-47-11", true, on), fights: "RW RW SW CW CL CL BW CL SL CL CL BW CL SL CL" },
+  { name: "run-47-buying", pack: P47, play: (on) => play47("oracle-47-11", true, on), fights: "RW RW SW CW CL CL BL CL SL CL CL BW CL SL" },
 ];
 /** A Combat node on which Bubble Wolf's Trotters turn up: the first tick whose own roll (15% with the fauna layout) brings them. */
 const trotters = (): RunState => {
@@ -2116,10 +2120,11 @@ describe("the report against an independent reading of the events", () => {
       expect(end.result, run.name).not.toBeNull();
       lengths[run.name] = fought.length;
     }
-    // Each run on its own, not a total: 16, 10 and 15 fights. The original "more than 10" holds for a run on each pack.
-    expect(lengths).toEqual({ "run-s3-smart": 16, "run-full47": 10, "run-47-buying": 15 });
+    // Each run on its own, not a total: 12, 10 and 14 fights (16, 10 and 15 before stage 3b's Boss value).
+    // The original "more than 10" holds for a run on each pack.
+    expect(lengths).toEqual({ "run-s3-smart": 12, "run-full47": 10, "run-47-buying": 14 });
     for (const pack of [PACK, P47]) expect(Math.max(...RUN_WITNESSES.filter((r) => r.pack === pack).map((r) => lengths[r.name])), "the longest run on each pack").toBeGreaterThan(10);
-    expect(t.fights, "fights in the whole runs").toBe(41);
+    expect(t.fights, "fights in the whole runs").toBe(36);
     for (const kind of ["Reward", "Strategy", "Combat", "Boss"]) expect(t.kinds[kind] ?? 0, `${kind} nodes in the whole runs`).toBeGreaterThan(0);
     met(t, "kills", "Reward gold", "Streak", "Aha Instant", "Squad HP charged", "countdown ran out");
     expect(Math.min(t.wins, t.losses, t.elation, t.rolls), "won, lost and Elation fights and rolls in the whole runs").toBeGreaterThan(5);
@@ -2184,8 +2189,10 @@ describe("the report against an independent reading of the events", () => {
     }
     // Stage 2 had 59 wins and 13 losses. Changing generic Energy gave 55 and 17,
     // plus 2 and 9 for s13 without buying. The shorter kit reference and fractional
-    // cast estimates add two wins overall. Each report must still follow its events.
-    expect([t.fights, t.wins, t.losses, t.kinds]).toEqual([83, 59, 24, { Reward: 20, Strategy: 13, Combat: 39, Boss: 11 }]);
+    // cast estimates add two wins overall. Stage 3b's Boss value (1.2 -> 1.6): s2 with buying loses its Plane 2 Boss
+    // (won before), and s13 without buying is over one fight sooner (its last Combat, a loss, is not reached): 82 fights,
+    // 58 won, 24 lost. Every other run plays the same fights. Each report must still follow its events.
+    expect([t.fights, t.wins, t.losses, t.kinds]).toEqual([82, 58, 24, { Reward: 20, Strategy: 13, Combat: 38, Boss: 11 }]);
     met(t, "kills", "Reward gold", "Streak", "Interest", "Base income", "Squad HP charged", "Uncleared node", "countdown ran out", "Action Value left", "Boss node: one Boss enemy", "Elite enemies", "Ultimate Instant");
     // The kits of stage 2 fought in them: memosprites as units of their own, a Counter kit, Elation pages, team effects.
     for (const name of ["Evernight", "Evey", "Hyacine", "Little Ica", "Castorice", "Netherwing", "Robin • Summeretto", "Summer Songbirds", "Yunli", "Black Swan", "Jiaoqiu", "Cipher", "Evanescia", "Topaz & Numby"]) expect([...names], name).toContain(name);

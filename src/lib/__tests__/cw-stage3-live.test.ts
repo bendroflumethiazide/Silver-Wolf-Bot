@@ -9,12 +9,9 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { kitSizeCacheSize, profileFactor, resetKitSizeCache } from "../currencywars/engine";
 import { KIT_SIZE_CAPACITY } from "../currencywars/fight/kitSize";
-import { chooseProtagonist, eligible } from "../currencywars/plotArmor";
-import { advance, battle, chooseEnvironment, choosePlotArmor, newRun, pickStrategy, pickSupply, pickTea, skipSupply, type RunState } from "../currencywars/run";
-import type { CwPack } from "../currencywars/sim";
-import { prepare } from "./fixtures/cw/packs";
+import { cohortOn } from "./fixtures/cw/cohorts";
 import { STAGE2_PACK } from "./fixtures/cw/roster-stage2";
-import { buildGolden, canon, clearCohort, COHORT_SEEDS, firstDiff, labTable, MEASURE_ORDER, oddsTable, pretty, stable, type Json } from "./fixtures/cw/scenarios";
+import { buildGolden, canon, clearCohort, firstDiff, labTable, MEASURE_ORDER, oddsTable, pretty, stable, type Json } from "./fixtures/cw/scenarios";
 import { changeOf, hpRows, measure, ORDER, points, rateInputs, type Cohort, type CountdownRecord, type Rates } from "./fixtures/cw/measurements";
 
 const DIR = fileURLToPath(new URL("./fixtures/cw/", import.meta.url));
@@ -68,27 +65,6 @@ const ratesText = (v: LiveRates): string => {
   return `{\n${[part("format", v.format, 0), part("about", v.about, 0), part("order", v.order, 1), part("against 2.0.1", v["against 2.0.1"], 4),
     part("clearRates", v.clearRates, 3), part("fightOdds", v.fightOdds, 1), part("teamLab", v.teamLab, 3)].join(",\n")}\n}\n`;
 };
-
-/** packs.ts autoplay with the pack as an argument: the same choices in the same order. */
-function autoplayOn(pack: CwPack, seed: string, smart: boolean): RunState {
-  let s = newRun(pack, seed, "A0-1");
-  for (let guard = 0; guard < 600 && s.phase !== "over"; guard++) {
-    if (s.phase === "environment") s = chooseEnvironment(s, pack, 0);
-    else if (s.phase === "teaBreak") s = pickTea(s, pack, 0);
-    else if (s.phase === "plotArmor") s = s.plotArmor!.current!.uid === undefined ? chooseProtagonist(s, pack, eligible(s)[0].uid) : choosePlotArmor(s, pack, 0);
-    else if (s.phase === "strategy") s = pickStrategy(s, pack, 0);
-    else if (s.phase === "supply") { const n = pickSupply(s, pack, 0); s = n.phase === "supply" ? skipSupply(n, pack) : n; }
-    else if (s.phase === "encounter") s = { ...s, phase: "prep", encounter: "easy" };
-    else if (s.phase === "result") s = advance(s, pack);
-    else { if (smart) s = prepare(s, pack); s = battle(s, pack); }
-  }
-  return s;
-}
-function cohortOn(pack: CwPack, smart: boolean): Cohort {
-  const runs = COHORT_SEEDS.map((seed) => { const s = autoplayOn(pack, seed, smart); return { seed, result: s.result, phase: s.phase, plane: s.plane, node: s.node, hp: s.hp, wins: s.stats.wins, losses: s.stats.losses }; });
-  const cleared = runs.filter((r) => r.result === "cleared").length;
-  return { cleared, of: runs.length, rate: cleared / runs.length, allOver: runs.every((r) => r.phase === "over"), runs };
-}
 
 const FINAL_ABOUT = "Stage 3 on the stage 2 boards and cohorts, including the STAGE2_PACK roster with ability pages. Recorded by cw-stage3-live.test.ts with CW_GOLDEN_UPDATE=1.";
 const short = (c: Cohort) => ({ cleared: c.cleared, of: c.of, rate: c.rate });

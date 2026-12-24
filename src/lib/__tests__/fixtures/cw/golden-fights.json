@@ -8,11 +8,11 @@
   "main-reward-p1 | Reward P1-2 A0-1 | won | cleared 100% | end 99.5 of none | kills 4 | falls 0 | penalty 0 | events 13",
   "main-encounter-easy | Encounter P1-7 A2-1 | won | cleared 100% | end 98.8 of 150 | kills 5 | falls 0 | penalty 0 | events 14",
   "main-encounter-hard | Encounter P1-7 A2-1 | won | cleared 100% | end 99.9 of 150 | kills 5 | falls 0 | penalty 0 | events 20",
-  "main-boss-p1 | Boss P1-9 A0-1 | won | cleared 100% | end 98.9 of 180 | kills 1 | falls 0 | penalty 0 | events 15",
+  "main-boss-p1 | Boss P1-9 A0-1 | won | cleared 100% | end 179.6 of 180 | kills 1 | falls 0 | penalty 0 | events 19",
   "main-boss-p3 | Boss P3-7 A0-1 | won | cleared 100% | end 98.9 of 150 | kills 1 | falls 0 | penalty 0 | events 10",
   "main-boss-p3-rewards | Boss P3-7 A0-1 | won | cleared 100% | end 0 of 150 | kills 1 | falls 0 | penalty 0 | events 5",
   "main-revive35-falls | Boss P3-7 A3-1 | lost | cleared 0% | end 91.6 of 150 | kills 0 | falls 2 | penalty 70 | events 10",
-  "main-boss-p3-loss | Boss P3-7 A0-1 | lost | cleared 12.5% | end 150 of 150 | kills 0 | falls 0 | penalty 0 | events 8",
+  "main-boss-p3-loss | Boss P3-7 A0-1 | lost | cleared 9.3% | end 150 of 150 | kills 0 | falls 0 | penalty 0 | events 8",
   "main-star-shifting | Combat P1-4 A0-1 | lost | cleared 44.1% | end 150 of 150 | kills 2 | falls 0 | penalty 0 | events 8",
   "main-natural-3star | Combat P1-4 A0-1 | lost | cleared 46.1% | end 150 of 150 | kills 2 | falls 0 | penalty 0 | events 9",
   "main-ftl-4star-page | Combat P1-4 A0-1 | lost | cleared 45.5% | end 150 of 150 | kills 2 | falls 0 | penalty 0 | events 8",
@@ -25,10 +25,10 @@
   "main-belobog-robot | Combat P1-6 A0-1 | won | cleared 100% | end 99.7 of 150 | kills 6 | falls 0 | penalty 0 | events 30",
   "main-adjacent-kit | Combat P1-4 A0-1 | lost | cleared 94.7% | end 150 of 150 | kills 4 | falls 0 | penalty 0 | events 13",
   "main-overkill | Combat P1-4 A0-1 | won | cleared 100% | end 99.2 of 150 | kills 5 | falls 0 | penalty 0 | events 12",
-  "main-affix-showdown-boss | Boss P1-9 A2-1 | won | cleared 100% | end 99 of 150 | kills 1 | falls 0 | penalty 0 | events 16",
+  "main-affix-showdown-boss | Boss P1-9 A2-1 | lost | cleared 90.2% | end 150 of 150 | kills 0 | falls 0 | penalty 0 | events 18",
   "main-affix-showdown-encounter | Encounter P1-7 A2-1 | won | cleared 100% | end 98.8 of 170 | kills 5 | falls 0 | penalty 0 | events 14",
   "main-affix-brawl-combat | Combat P1-4 A2-1 | won | cleared 100% | end 98.8 of 120 | kills 5 | falls 0 | penalty 0 | events 12",
-  "main-affix-brawl-boss | Boss P1-9 A2-1 | won | cleared 100% | end 192 of 200 | kills 1 | falls 0 | penalty 0 | events 29",
+  "main-affix-brawl-boss | Boss P1-9 A2-1 | won | cleared 100% | end 198.8 of 200 | kills 1 | falls 0 | penalty 0 | events 31",
   "main-affix-jail | Combat P1-6 A2-1 | lost | cleared 76.4% | end 150 of 150 | kills 4 | falls 0 | penalty 0 | events 25",
   "main-lucky-items | Combat P1-6 A2-1 | won | cleared 100% | end 98.7 of 150 | kills 6 | falls 0 | penalty 0 | events 26",
   "main-affix-lost-luck | Combat P1-6 A2-1 | won | cleared 100% | end 96 of 150 | kills 6 | falls 0 | penalty 0 | events 25",
@@ -49,7 +49,7 @@
   "express-forward4-spd | Combat P3-4 A0-1 | won | cleared 100% | end 16.7 of 100 | kills 6 | falls 0 | penalty 0 | events 16",
   "express-whistle | Combat P2-4 A0-1 | lost | cleared 97% | end 125 of 125 | kills 5 | falls 0 | penalty 0 | events 25",
   "express-whistle-only | Combat P1-6 A0-1 | lost | cleared 84.3% | end 150 of 150 | kills 5 | falls 0 | penalty 0 | events 14",
-  "express-forward2-boss | Boss P2-7 A0-1 | won | cleared 100% | end 99.1 of 150 | kills 1 | falls 0 | penalty 0 | events 13",
+  "express-forward2-boss | Boss P2-7 A0-1 | won | cleared 100% | end 99.1 of 150 | kills 1 | falls 0 | penalty 0 | events 14",
   "engine-waves-win | won | cleared 100% | end 198.8 of 300 | kills 5 | falls 0 | penalty 0 | events 17",
   "engine-flat-loss | lost | cleared 1.5% | end 300 of 300 | kills 0 | falls 0 | penalty 0 | events 8",
   "engine-boss-phases-instant | won | cleared 100% | end 384.4 of 450 | kills 1 | falls 0 | penalty 0 | events 27",
@@ -60,7 +60,7 @@
   "engine-elation-helpers | won | cleared 100% | end 266.2 of 300 | kills 5 | falls 0 | penalty 0 | events 106",
   "engine-assassins-no-penalty | lost | cleared 22.8% | end 263 of 300 | kills 1 | falls 4 | penalty 37 | events 24",
   "engine-delay-freeze-affixes | lost | cleared 5.4% | end 210 of 300 | kills 0 | falls 6 | penalty 90 | events 29",
-  "run-s3-smart | 16 fights | defeated | HP 0",
+  "run-s3-smart | 12 fights | defeated | HP 0",
   "run-full47 | 10 fights | defeated | HP 0"
  ],
  "since 2.0.1": {
@@ -98,11 +98,11 @@
     "main-reward-p1: earned, gold, ultimates",
     "main-encounter-easy: breaks, dealt, end, enemyHp, limit",
     "main-encounter-hard: bag, breaks, chance, dealt, end, enemyHp, item, limit",
-    "main-boss-p1: dealt, end, enemyHp, limit, ultimates",
-    "main-boss-p3: dealt, end, enemyHp, limit, ultimates",
-    "main-boss-p3-rewards: dealt, end, enemyHp, limit",
-    "main-revive35-falls: cleared, dealt, end, enemyHp, falls, limit, penalty",
-    "main-boss-p3-loss: cleared, dealt, end, enemyHp, falls, hp, hpLost, limit, penalty",
+    "main-boss-p1: chance, dealt, end, enemy, enemyHp, limit, ultimates",
+    "main-boss-p3: dealt, end, enemy, enemyHp, limit, ultimates",
+    "main-boss-p3-rewards: dealt, end, enemy, enemyHp, limit",
+    "main-revive35-falls: cleared, dealt, end, enemy, enemyHp, falls, limit, penalty",
+    "main-boss-p3-loss: cleared, dealt, end, enemy, enemyHp, falls, hp, hpLost, limit, penalty",
     "main-star-shifting: breaks, chance, cleared, dealt, end, enemyHp, hp, hpLost, kills, limit, ultimates",
     "main-natural-3star: breaks, chance, cleared, dealt, end, enemyHp, hp, hpLost, kills, limit, ultimates",
     "main-ftl-4star-page: chance, cleared, dealt, end, enemyHp, hp, hpLost, kills, limit, power, reportWon, streak, ultimates, won",
@@ -115,10 +115,10 @@
     "main-belobog-robot: dealt, end, enemyHp, limit, power, ultimates",
     "main-adjacent-kit: chance, cleared, dealt, end, enemyHp, hp, hpLost, kills, limit, reportWon, streak, won",
     "main-overkill: dealt, end, enemyHp, limit",
-    "main-affix-showdown-boss: dealt, end, enemyHp, limit",
+    "main-affix-showdown-boss: chance, cleared, dealt, end, enemy, enemyHp, hp, hpLost, kills, limit, reportWon, streak, won",
     "main-affix-showdown-encounter: breaks, dealt, end, enemyHp, limit",
     "main-affix-brawl-combat: dealt, end, enemyHp, limit",
-    "main-affix-brawl-boss: dealt, end, enemyHp, limit",
+    "main-affix-brawl-boss: dealt, end, enemy, enemyHp, limit",
     "main-affix-jail: chance, cleared, dealt, end, enemyHp, hp, hpLost, kills, limit, reportWon, streak, ultimates, won",
     "main-lucky-items: dealt, end, enemyHp, limit, ultimates",
     "main-affix-lost-luck: dealt, end, enemyHp, limit, ultimates",
@@ -132,14 +132,14 @@
     "elation-silver-wolf-mmr: dealt, elation, end, enemyHp, limit, power",
     "elation-malevolent-smirk: bag, chance, dealt, elation, end, enemyHp, limit, ores, power",
     "elation-sparkle-laughter: cleared, dealt, elation, end, enemyHp, hp, hpLost, kills, limit, power",
-    "elation-bond5-boss-early-win: dealt, elation, end, enemyHp, limit, power",
+    "elation-bond5-boss-early-win: dealt, elation, end, enemy, enemyHp, limit, power",
     "express-warp: chance, cleared, dealt, end, enemyHp, express, hp, hpLost, kills, limit, power, reportWon, streak, won",
     "express-forward2-fuel-rail: dealt, end, enemyHp, express, limit, power, trailblazePower",
     "express-forward2-early-win: dealt, enemyHp, express, limit, power, trailblazePower",
     "express-forward4-spd: dealt, end, enemyHp, express, limit, power",
     "express-whistle: chance, cleared, dealt, end, enemyHp, express, hp, hpLost, kills, limit, power, reportWon, streak, trailblazePower, won",
     "express-whistle-only: chance, cleared, dealt, end, enemyHp, express, hp, hpLost, kills, limit, power, reportWon, streak, won",
-    "express-forward2-boss: dealt, end, enemyHp, express, limit, power, trailblazePower"
+    "express-forward2-boss: dealt, end, enemy, enemyHp, express, limit, power, trailblazePower"
    ],
    "removed": [],
    "same": 0
@@ -1622,14 +1622,14 @@
    },
    "family": "main",
    "fight": {
-    "avLeft": 81.09030323685147,
+    "avLeft": 0.4444602149483785,
     "breaks": 0,
     "cleared": 1,
     "dealt": [
-     10702.083895219184,
-     1015.123538941748,
+     13252.630277691826,
+     2241.0394121276668,
      7083.633079960502,
-     3855.6722854148666,
+     8838.07738717536,
      3620.0892727208493
     ],
     "effects": [
@@ -1657,7 +1657,7 @@
      {"id":"a4:overkill","owner":"a4","path":"overkill","source":"overkill carried to the next enemy"},
      {"id":"e0:enemy","owner":"e0","path":"enemy","source":"attack"}
     ],
-    "end": 98.90969676314853,
+    "end": 179.55553978505162,
     "events": [
      {"amount":3404.97592297471,"attack":1,"effect":"a0:entry","from":"a0","kind":"hit","lucky":false,"seq":0,"t":0,"text":"Kafka: enters combat","to":"e0"},
      {"amount":3366.8763287992124,"attack":1,"effect":"a0:entry","from":"a0","kind":"hit","lucky":false,"seq":1,"t":0,"to":"e0"},
@@ -1665,15 +1665,19 @@
      {"amount":160.21361815754344,"attack":1,"effect":"a0:dot","from":"a0","kind":"hit","lucky":false,"seq":3,"t":93.45997370670464,"to":"e0"},
      {"amount":400.611460606519,"attack":2,"effect":"e0:enemy","from":"e0","kind":"hit","seq":4,"t":93.45997370670464,"to":"a2"},
      {"amount":7083.633079960502,"attack":3,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":5,"t":95.49112615797921,"to":"e0"},
-     {"kind":"phase","seq":6,"t":95.49112615797921,"text":"Savage God, Mad King, Incarnation of Strife: phase 2","to":"e0"},
-     {"amount":2376.974370723494,"attack":4,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":7,"t":95.49112615797921,"text":"Kafka: Follow-Up ATK","to":"e0"},
-     {"amount":3620.0892727208493,"attack":5,"effect":"a4:turn","from":"a4","kind":"hit","lucky":false,"seq":8,"t":98.6084137641592,"to":"e0"},
+     {"amount":2376.974370723494,"attack":4,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":6,"t":95.49112615797921,"text":"Kafka: Follow-Up ATK","to":"e0"},
+     {"amount":3620.0892727208493,"attack":5,"effect":"a4:turn","from":"a4","kind":"hit","lucky":false,"seq":7,"t":98.6084137641592,"to":"e0"},
+     {"kind":"phase","seq":8,"t":98.6084137641592,"text":"Savage God, Mad King, Incarnation of Strife: phase 2","to":"e0"},
      {"amount":156,"from":"a4","kind":"heal","seq":9,"t":98.6084137641592,"text":"Luocha heals Welt","to":"a2"},
      {"amount":1393.0436545642262,"attack":6,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":10,"t":98.62531653197948,"to":"e0"},
      {"amount":1015.123538941748,"attack":7,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":11,"t":98.62531653197948,"text":"Feixiao: Follow-Up ATK","to":"e0"},
-     {"amount":3855.6722854148666,"attack":8,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":12,"t":98.90969676314853,"to":"e0"},
-     {"kind":"kill","seq":13,"t":98.90969676314853,"text":"Savage God, Mad King, Incarnation of Strife defeated","to":"e0"},
-     {"kind":"end","seq":14,"t":98.90969676314853,"text":"All enemies defeated"}
+     {"amount":8838.07738717536,"attack":8,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":12,"t":98.90969676314853,"to":"e0"},
+     {"amount":2314.618523935172,"attack":9,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":13,"t":98.90969676314853,"text":"Kafka: Follow-Up ATK","to":"e0"},
+     {"amount":1225.9158731859186,"attack":10,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":14,"t":99.53684036096092,"to":"e0"},
+     {"amount":160.21361815754344,"attack":1,"effect":"a0:dot","from":"a0","kind":"hit","lucky":false,"seq":15,"t":179.55553978505162,"to":"e0"},
+     {"amount":75.71424037992406,"attack":4,"effect":"a0:dot","from":"a0","kind":"hit","lucky":false,"seq":16,"t":179.55553978505162,"to":"e0"},
+     {"kind":"kill","seq":17,"t":179.55553978505162,"text":"Savage God, Mad King, Incarnation of Strife defeated","to":"e0"},
+     {"kind":"end","seq":18,"t":179.55553978505162,"text":"All enemies defeated"}
     ],
     "falls": 0,
     "kills": 1,
@@ -1686,7 +1690,9 @@
      {"id":"a2","t":95.49112615797921},
      {"id":"a4","t":98.6084137641592},
      {"id":"a0","t":98.62531653197948},
-     {"id":"a3","t":98.90969676314853}
+     {"id":"a3","t":98.90969676314853},
+     {"id":"a1","t":99.53684036096092},
+     {"id":"e0","t":179.55553978505162}
     ],
     "ultimates": 0,
     "units": [
@@ -1695,7 +1701,7 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"Welt","place":"on","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Natasha","place":"off","side":"ally","stars":2},
      {"cost":3,"id":"a4","idle":false,"maxHp":1400,"name":"Luocha","place":"off","side":"ally","stars":1},
-     {"boss":true,"id":"e0","maxHp":26276.602072257152,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"side":"enemy","wave":1}
+     {"boss":true,"id":"e0","maxHp":35035.4694296762,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"side":"enemy","wave":1}
     ],
     "won": true
    },
@@ -1710,7 +1716,7 @@
     ],
     "boss": true,
     "enemies": [
-     {"atk":452.48,"boss":true,"hp":26276.602072257152,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"spd":116.15,"wave":1}
+     {"atk":452.48,"boss":true,"hp":35035.4694296762,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"spd":116.15,"wave":1}
     ],
     "idleItems": 0,
     "limit": 180,
@@ -1720,14 +1726,14 @@
    "inputReplays": true,
    "name": "main-boss-p1",
    "report": {
-    "chance": 1,
+    "chance": 0.7,
     "cleared": 1,
     "combat": {
-     "avLeft": 81.09030323685147,
+     "avLeft": 0.4444602149483785,
      "breaks": 0,
      "cleared": 1,
-     "dealt": [10702.083895219184,1015.123538941748,7083.633079960502,3855.6722854148666,3620.0892727208493],
-     "end": 98.90969676314853,
+     "dealt": [13252.630277691826,2241.0394121276668,7083.633079960502,8838.07738717536,3620.0892727208493],
+     "end": 179.55553978505162,
      "falls": 0,
      "kills": 1,
      "penalty": 0,
@@ -1738,7 +1744,7 @@
     "enemies": [
      "Savage God, Mad King, Incarnation of Strife"
     ],
-    "enemy": 1351.6770613301,
+    "enemy": 1802.2360817734673,
     "estimates": true,
     "gold": {
      "base": 6,
@@ -1865,7 +1871,7 @@
     "dealt": [
      8328.782208278242,
      12921.123233601453,
-     15278.989941714883,
+     33257.73085467512,
      17407.32735528611
     ],
     "effects": [
@@ -1894,8 +1900,8 @@
      {"amount":17407.32735528611,"attack":3,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":3,"t":98.68965732411016,"to":"e0"},
      {"kind":"phase","seq":4,"t":98.68965732411016,"text":"Savage God, Mad King, Incarnation of Strife: phase 2","to":"e0"},
      {"amount":8328.782208278242,"attack":4,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":5,"t":98.77334355958737,"to":"e0"},
-     {"kind":"phase","seq":6,"t":98.77334355958737,"text":"Savage God, Mad King, Incarnation of Strife: phase 3","to":"e0"},
-     {"amount":15278.989941714883,"attack":5,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":7,"t":98.90233942819759,"to":"e0"},
+     {"amount":33257.73085467512,"attack":5,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":6,"t":98.90233942819759,"to":"e0"},
+     {"kind":"phase","seq":7,"t":98.90233942819759,"text":"Savage God, Mad King, Incarnation of Strife: phase 3","to":"e0"},
      {"kind":"kill","seq":8,"t":98.90233942819759,"text":"Savage God, Mad King, Incarnation of Strife defeated","to":"e0"},
      {"kind":"end","seq":9,"t":98.90233942819759,"text":"All enemies defeated"}
     ],
@@ -1918,7 +1924,7 @@
      {"cost":1,"id":"a1","idle":false,"maxHp":1600,"name":"Welt","place":"on","side":"ally","stars":3},
      {"cost":3,"id":"a2","idle":false,"maxHp":2240,"name":"Luocha","place":"on","side":"ally","stars":3},
      {"cost":2,"id":"a3","idle":false,"maxHp":1920,"name":"Natasha","place":"off","side":"ally","stars":3},
-     {"boss":true,"id":"e0","maxHp":53936.222738880686,"name":"Savage God, Mad King, Incarnation of Strife","phases":3,"side":"enemy","wave":1}
+     {"boss":true,"id":"e0","maxHp":71914.96365184092,"name":"Savage God, Mad King, Incarnation of Strife","phases":3,"side":"enemy","wave":1}
     ],
     "won": true
    },
@@ -1932,7 +1938,7 @@
     ],
     "boss": true,
     "enemies": [
-     {"atk":678.72,"boss":true,"hp":53936.222738880686,"name":"Savage God, Mad King, Incarnation of Strife","phases":3,"spd":116.15,"wave":1}
+     {"atk":678.72,"boss":true,"hp":71914.96365184092,"name":"Savage God, Mad King, Incarnation of Strife","phases":3,"spd":116.15,"wave":1}
     ],
     "idleItems": 0,
     "limit": 150,
@@ -1948,7 +1954,7 @@
      "avLeft": 51.09766057180241,
      "breaks": 0,
      "cleared": 1,
-     "dealt": [8328.782208278242,12921.123233601453,15278.989941714883,17407.32735528611],
+     "dealt": [8328.782208278242,12921.123233601453,33257.73085467512,17407.32735528611],
      "end": 98.90233942819759,
      "falls": 0,
      "kills": 1,
@@ -1960,7 +1966,7 @@
     "enemies": [
      "Savage God, Mad King, Incarnation of Strife"
     ],
-    "enemy": 3329.396465363005,
+    "enemy": 4439.195287150674,
     "estimates": true,
     "gold": {
      "base": 6,
@@ -2089,7 +2095,7 @@
     "breaks": 0,
     "cleared": 1,
     "dealt": [
-     53936.222738880686,
+     71914.96365184092,
      0,
      0,
      0,
@@ -2122,7 +2128,7 @@
     ],
     "end": 0,
     "events": [
-     {"amount":53936.222738880686,"attack":1,"effect":"a0:entry","from":"a0","kind":"hit","lucky":false,"seq":0,"t":0,"text":"Kafka: enters combat","to":"e0"},
+     {"amount":71914.96365184092,"attack":1,"effect":"a0:entry","from":"a0","kind":"hit","lucky":false,"seq":0,"t":0,"text":"Kafka: enters combat","to":"e0"},
      {"kind":"phase","seq":1,"t":0,"text":"Savage God, Mad King, Incarnation of Strife: phase 2","to":"e0"},
      {"kind":"phase","seq":2,"t":0,"text":"Savage God, Mad King, Incarnation of Strife: phase 3","to":"e0"},
      {"kind":"kill","seq":3,"t":0,"text":"Savage God, Mad King, Incarnation of Strife defeated","to":"e0"},
@@ -2142,7 +2148,7 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1600,"name":"Welt","place":"on","side":"ally","stars":3},
      {"cost":3,"id":"a3","idle":false,"maxHp":2240,"name":"Luocha","place":"on","side":"ally","stars":3},
      {"cost":2,"id":"a4","idle":false,"maxHp":1920,"name":"Natasha","place":"off","side":"ally","stars":3},
-     {"boss":true,"id":"e0","maxHp":53936.222738880686,"name":"Savage God, Mad King, Incarnation of Strife","phases":3,"side":"enemy","wave":1}
+     {"boss":true,"id":"e0","maxHp":71914.96365184092,"name":"Savage God, Mad King, Incarnation of Strife","phases":3,"side":"enemy","wave":1}
     ],
     "won": true
    },
@@ -2157,7 +2163,7 @@
     ],
     "boss": true,
     "enemies": [
-     {"atk":678.72,"boss":true,"hp":53936.222738880686,"name":"Savage God, Mad King, Incarnation of Strife","phases":3,"spd":116.15,"wave":1}
+     {"atk":678.72,"boss":true,"hp":71914.96365184092,"name":"Savage God, Mad King, Incarnation of Strife","phases":3,"spd":116.15,"wave":1}
     ],
     "idleItems": 0,
     "limit": 150,
@@ -2173,7 +2179,7 @@
      "avLeft": 150,
      "breaks": 0,
      "cleared": 1,
-     "dealt": [53936.222738880686,0,0,0,0],
+     "dealt": [71914.96365184092,0,0,0,0],
      "end": 0,
      "falls": 0,
      "kills": 1,
@@ -2185,7 +2191,7 @@
     "enemies": [
      "Savage God, Mad King, Incarnation of Strife"
     ],
-    "enemy": 3329.396465363005,
+    "enemy": 4439.195287150674,
     "estimates": true,
     "gold": {
      "base": 6,
@@ -2373,7 +2379,7 @@
      {"cost":1,"id":"a0","idle":false,"maxHp":1000,"name":"Welt","place":"on","side":"ally","stars":1},
      {"cost":1,"id":"a1","idle":false,"maxHp":1000,"name":"March 7th (The Hunt)","place":"on","side":"ally","stars":1},
      {"cost":2,"id":"a2","idle":false,"maxHp":1200,"name":"Natasha","place":"off","side":"ally","stars":1},
-     {"boss":true,"id":"e0","maxHp":117386.99779400988,"name":"Savage God, Mad King, Incarnation of Strife","phases":3,"side":"enemy","wave":1}
+     {"boss":true,"id":"e0","maxHp":156515.99705867982,"name":"Savage God, Mad King, Incarnation of Strife","phases":3,"side":"enemy","wave":1}
     ],
     "won": false
    },
@@ -2389,7 +2395,7 @@
     ],
     "boss": true,
     "enemies": [
-     {"atk":806.4,"boss":true,"hp":117386.99779400988,"name":"Savage God, Mad King, Incarnation of Strife","phases":3,"spd":323.8400000000001,"wave":1}
+     {"atk":806.4,"boss":true,"hp":156515.99705867982,"name":"Savage God, Mad King, Incarnation of Strife","phases":3,"spd":323.8400000000001,"wave":1}
     ],
     "idleItems": 0,
     "limit": 150,
@@ -2417,7 +2423,7 @@
     "enemies": [
      "Savage God, Mad King, Incarnation of Strife"
     ],
-    "enemy": 4287.639630141349,
+    "enemy": 5716.852840188466,
     "estimates": true,
     "gold": {
      "base": 6,
@@ -2543,7 +2549,7 @@
    "fight": {
     "avLeft": 0,
     "breaks": 0,
-    "cleared": 0.12466407033301118,
+    "cleared": 0.09349805274975836,
     "dealt": [
      2437.305106810527,
      1956.2771880067887,
@@ -2592,7 +2598,7 @@
      {"cost":3,"id":"a0","idle":false,"maxHp":1400,"name":"Feixiao","place":"on","side":"ally","stars":1},
      {"cost":1,"id":"a1","idle":false,"maxHp":1000,"name":"Welt","place":"on","side":"ally","stars":1},
      {"cost":2,"id":"a2","idle":false,"maxHp":1200,"name":"Natasha","place":"off","side":"ally","stars":1},
-     {"boss":true,"id":"e0","maxHp":53936.222738880686,"name":"Savage God, Mad King, Incarnation of Strife","phases":3,"side":"enemy","wave":1}
+     {"boss":true,"id":"e0","maxHp":71914.96365184092,"name":"Savage God, Mad King, Incarnation of Strife","phases":3,"side":"enemy","wave":1}
     ],
     "won": false
    },
@@ -2605,7 +2611,7 @@
     ],
     "boss": true,
     "enemies": [
-     {"atk":678.72,"boss":true,"hp":53936.222738880686,"name":"Savage God, Mad King, Incarnation of Strife","phases":3,"spd":116.15,"wave":1}
+     {"atk":678.72,"boss":true,"hp":71914.96365184092,"name":"Savage God, Mad King, Incarnation of Strife","phases":3,"spd":116.15,"wave":1}
     ],
     "idleItems": 0,
     "limit": 150,
@@ -2616,11 +2622,11 @@
    "name": "main-boss-p3-loss",
    "report": {
     "chance": 0,
-    "cleared": 0.12466407033301118,
+    "cleared": 0.09349805274975836,
     "combat": {
      "avLeft": 0,
      "breaks": 0,
-     "cleared": 0.12466407033301118,
+     "cleared": 0.09349805274975836,
      "dealt": [2437.305106810527,1956.2771880067887,2330.3267701994628],
      "end": 150,
      "falls": 0,
@@ -2633,7 +2639,7 @@
     "enemies": [
      "Savage God, Mad King, Incarnation of Strife"
     ],
-    "enemy": 3329.396465363005,
+    "enemy": 4439.195287150674,
     "estimates": true,
     "gold": {
      "base": 6,
@@ -5602,10 +5608,10 @@
    "after": {
     "bag": [],
     "gold": 61,
-    "hp": 100,
+    "hp": 89,
     "level": 10,
     "log": [
-     "P1-9 Boss vs Strifront Legion: cleared · +11 gold."
+     "P1-9 Boss vs Strifront Legion: not cleared (−11 HP) · +11 gold."
     ],
     "maxHp": null,
     "node": 8,
@@ -5614,30 +5620,30 @@
     "plane": 0,
     "result": null,
     "stats": {
-     "bestStreak": 1,
+     "bestStreak": 0,
      "goldEarned": 11,
      "interest": 5,
-     "losses": 0,
+     "losses": 1,
      "refreshes": 0,
-     "wins": 1,
+     "wins": 0,
      "xpBought": 0
     },
-    "streak": 1,
+    "streak": 0,
     "tick": 3,
     "trailblazePower": null,
     "xp": 0
    },
    "family": "main",
    "fight": {
-    "avLeft": 50.98780845734291,
+    "avLeft": 0,
     "breaks": 0,
-    "cleared": 1,
+    "cleared": 0.9018141009946344,
     "dealt": [
      12598.767861907927,
-     3370.4917464489927,
+     6009.457891067994,
      6531.694881864549,
      8183.640535219629,
-     0
+     3572.1727996100403
     ],
     "effects": [
      {"id":"a0:turn","owner":"a0","path":"turn","source":"turn move"},
@@ -5664,7 +5670,7 @@
      {"id":"a4:overkill","owner":"a4","path":"overkill","source":"overkill carried to the next enemy"},
      {"id":"e0:enemy","owner":"e0","path":"enemy","source":"attack"}
     ],
-    "end": 99.01219154265709,
+    "end": 150,
     "events": [
      {"amount":3098.285292463007,"attack":1,"effect":"a0:entry","from":"a0","kind":"hit","lucky":false,"seq":0,"t":0,"text":"Kafka: enters combat","to":"e0"},
      {"amount":3197.1521550747207,"attack":1,"effect":"a0:entry","from":"a0","kind":"hit","lucky":false,"seq":1,"t":0,"to":"e0"},
@@ -5673,18 +5679,20 @@
      {"amount":450.3444769386292,"attack":2,"effect":"e0:enemy","from":"e0","kind":"hit","seq":4,"t":74.9110956764165,"to":"a1"},
      {"amount":6531.694881864549,"attack":3,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":5,"t":96.04824824950461,"to":"e0"},
      {"amount":2505.868249243307,"attack":4,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":6,"t":96.04824824950461,"text":"Kafka: Follow-Up ATK","to":"e0"},
-     {"kind":"phase","seq":7,"t":96.04824824950461,"text":"Savage God, Mad King, Incarnation of Strife: phase 2","to":"e0"},
-     {"amount":1196.375668267701,"attack":5,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":8,"t":98.63913568737917,"to":"e0"},
-     {"amount":8183.640535219629,"attack":6,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":9,"t":98.76359905861318,"to":"e0"},
+     {"amount":1196.375668267701,"attack":5,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":7,"t":98.63913568737917,"to":"e0"},
+     {"amount":8183.640535219629,"attack":6,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":8,"t":98.76359905861318,"to":"e0"},
+     {"kind":"phase","seq":9,"t":98.76359905861318,"text":"Savage God, Mad King, Incarnation of Strife: phase 2","to":"e0"},
      {"amount":2440.872878701649,"attack":7,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":10,"t":98.76359905861318,"text":"Kafka: Follow-Up ATK","to":"e0"},
      {"amount":1012.4183114919373,"attack":8,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":11,"t":98.76359905861318,"text":"Feixiao: Follow-Up ATK","to":"e0"},
      {"from":"a1","kind":"ultimate","seq":12,"t":99.01219154265709,"text":"Feixiao: Ultimate"},
-     {"amount":2358.0734349570553,"attack":9,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":13,"t":99.01219154265709,"to":"e0"},
-     {"kind":"kill","seq":14,"t":99.01219154265709,"text":"Savage God, Mad King, Incarnation of Strife defeated","to":"e0"},
-     {"kind":"end","seq":15,"t":99.01219154265709,"text":"All enemies defeated"}
+     {"amount":3760.4732092997538,"attack":9,"effect":"a1:ultimate","from":"a1","kind":"hit","lucky":false,"seq":13,"t":99.01219154265709,"to":"e0"},
+     {"amount":1236.566370276303,"attack":10,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":14,"t":99.01219154265709,"to":"e0"},
+     {"amount":3572.1727996100403,"attack":11,"effect":"a4:turn","from":"a4","kind":"hit","lucky":false,"seq":15,"t":99.2391266945051,"to":"e0"},
+     {"amount":218.4,"from":"a4","kind":"heal","seq":16,"t":99.2391266945051,"text":"Luocha heals Feixiao","to":"a1"},
+     {"kind":"end","seq":17,"t":150,"text":"Out of Action Value"}
     ],
     "falls": 0,
-    "kills": 1,
+    "kills": 0,
     "limit": 150,
     "penalties": [],
     "penalty": 0,
@@ -5694,7 +5702,8 @@
      {"id":"a2","t":96.04824824950461},
      {"id":"a0","t":98.63913568737917},
      {"id":"a3","t":98.76359905861318},
-     {"id":"a1","t":99.01219154265709}
+     {"id":"a1","t":99.01219154265709},
+     {"id":"a4","t":99.2391266945051}
     ],
     "ultimates": 1,
     "units": [
@@ -5703,9 +5712,9 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"Welt","place":"on","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Natasha","place":"off","side":"ally","stars":2},
      {"cost":3,"id":"a4","idle":false,"maxHp":1400,"name":"Luocha","place":"off","side":"ally","stars":1},
-     {"boss":true,"id":"e0","maxHp":30684.5950254411,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"side":"enemy","wave":1}
+     {"boss":true,"id":"e0","maxHp":40912.79336725481,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"side":"enemy","wave":1}
     ],
-    "won": true
+    "won": false
    },
    "input": {
     "affixes": [
@@ -5720,7 +5729,7 @@
     ],
     "boss": true,
     "enemies": [
-     {"atk":501.76000000000005,"boss":true,"hp":30684.5950254411,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"spd":121.9,"wave":1}
+     {"atk":501.76000000000005,"boss":true,"hp":40912.79336725481,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"spd":121.9,"wave":1}
     ],
     "idleItems": 0,
     "limit": 150,
@@ -5730,25 +5739,25 @@
    "inputReplays": true,
    "name": "main-affix-showdown-boss",
    "report": {
-    "chance": 1,
-    "cleared": 1,
+    "chance": 0.225,
+    "cleared": 0.9018141009946344,
     "combat": {
-     "avLeft": 50.98780845734291,
+     "avLeft": 0,
      "breaks": 0,
-     "cleared": 1,
-     "dealt": [12598.767861907927,3370.4917464489927,6531.694881864549,8183.640535219629,0],
-     "end": 99.01219154265709,
+     "cleared": 0.9018141009946344,
+     "dealt": [12598.767861907927,6009.457891067994,6531.694881864549,8183.640535219629,3572.1727996100403],
+     "end": 150,
      "falls": 0,
-     "kills": 1,
+     "kills": 0,
      "penalty": 0,
      "squadHpHits": 0,
      "ultimates": 1,
-     "won": true
+     "won": false
     },
     "enemies": [
      "Savage God, Mad King, Incarnation of Strife"
     ],
-    "enemy": 1578.4256700329781,
+    "enemy": 2104.5675600439713,
     "estimates": true,
     "gold": {
      "base": 6,
@@ -5756,18 +5765,19 @@
      "interest": 5,
      "streak": 0
     },
-    "hpLost": 0,
+    "hpLost": 11,
     "kind": "Boss",
     "opponent": "Strifront Legion",
     "ores": [],
     "payments": [
+     {"hp":-11,"source":"Uncleared node"},
      {"gold":6,"source":"Base income"},
      {"gold":5,"source":"Interest"}
     ],
     "power": 1280.8120972592146,
     "saved": false,
     "trotter": false,
-    "won": true,
+    "won": false,
     "xp": 0
    },
    "state": {
@@ -6365,14 +6375,14 @@
    },
    "family": "main",
    "fight": {
-    "avLeft": 7.962243565102995,
+    "avLeft": 1.194974456448108,
     "breaks": 0,
     "cleared": 1,
     "dealt": [
      10025.765435609757,
-     1264.871648360612,
-     13408.456861270986,
-     4350.430308739819,
+     2360.597134305754,
+     19713.634879954017,
+     7177.725145925353,
      1635.0707714599287
     ],
     "effects": [
@@ -6400,7 +6410,7 @@
      {"id":"a4:overkill","owner":"a4","path":"overkill","source":"overkill carried to the next enemy"},
      {"id":"e0:enemy","owner":"e0","path":"enemy","source":"attack"}
     ],
-    "end": 192.037756434897,
+    "end": 198.8050255435519,
     "events": [
      {"amount":3203.0273156267945,"attack":1,"effect":"a0:entry","from":"a0","kind":"hit","lucky":false,"seq":0,"t":0,"text":"Kafka: enters combat","to":"e0"},
      {"amount":2939.3100260056867,"attack":1,"effect":"a0:entry","from":"a0","kind":"hit","lucky":false,"seq":1,"t":0,"to":"e0"},
@@ -6410,27 +6420,29 @@
      {"amount":1282.5122108317425,"attack":4,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":5,"t":95.88391028105085,"text":"Kafka: Follow-Up ATK","to":"e0"},
      {"amount":4350.430308739819,"attack":5,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":6,"t":98.80502554355189,"to":"e0"},
      {"amount":685.2841950741733,"attack":6,"effect":"a1:turn","from":"a1","kind":"hit","lucky":false,"seq":7,"t":99.63778594718315,"to":"e0"},
-     {"kind":"phase","seq":8,"t":99.63778594718315,"text":"Savage God, Mad King, Incarnation of Strife: phase 2","to":"e0"},
-     {"amount":681.9834579055874,"attack":7,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":9,"t":99.8445416262839,"to":"e0"},
-     {"amount":579.5874532864386,"attack":8,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":10,"t":99.8445416262839,"text":"Feixiao: Follow-Up ATK","to":"e0"},
-     {"amount":1635.0707714599287,"attack":9,"effect":"a4:turn","from":"a4","kind":"hit","lucky":false,"seq":11,"t":99.9843517083209,"to":"e0"},
-     {"amount":1117.864334452226,"attack":10,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":12,"t":99.9843517083209,"text":"Kafka: Follow-Up ATK","to":"e0"},
-     {"amount":216,"from":"a4","kind":"heal","seq":13,"t":99.9843517083209,"text":"Luocha heals Kafka","to":"a0"},
-     {"kind":"ultimate","seq":14,"t":160.48392514721888,"text":"Ultimate Instant: the squad deals 200% DMG"},
-     {"amount":160.21361815754344,"attack":1,"effect":"a0:dot","from":"a0","kind":"hit","lucky":false,"seq":15,"t":160.48392514721888,"to":"e0"},
-     {"amount":160.21361815754344,"attack":4,"effect":"a0:dot","from":"a0","kind":"hit","lucky":false,"seq":16,"t":160.48392514721888,"to":"e0"},
-     {"amount":160.21361815754344,"attack":7,"effect":"a0:dot","from":"a0","kind":"hit","lucky":false,"seq":17,"t":160.48392514721888,"to":"e0"},
-     {"amount":160.21361815754344,"attack":10,"effect":"a0:dot","from":"a0","kind":"hit","lucky":false,"seq":18,"t":160.48392514721888,"to":"e0"},
-     {"amount":419.60589071273813,"attack":11,"effect":"e0:enemy","from":"e0","kind":"hit","seq":19,"t":160.48392514721888,"to":"a1"},
-     {"from":"a2","kind":"ultimate","seq":20,"t":192.037756434897,"text":"Welt: Ultimate"},
-     {"amount":3513.886504673532,"attack":12,"effect":"a2:ultimate","from":"a2","kind":"hit","lucky":false,"seq":21,"t":192.037756434897,"to":"e0"},
+     {"amount":681.9834579055874,"attack":7,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":8,"t":99.8445416262839,"to":"e0"},
+     {"amount":579.5874532864386,"attack":8,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":9,"t":99.8445416262839,"text":"Feixiao: Follow-Up ATK","to":"e0"},
+     {"amount":1635.0707714599287,"attack":9,"effect":"a4:turn","from":"a4","kind":"hit","lucky":false,"seq":10,"t":99.9843517083209,"to":"e0"},
+     {"amount":1117.864334452226,"attack":10,"effect":"a0:follow-up","from":"a0","kind":"hit","lucky":false,"seq":11,"t":99.9843517083209,"text":"Kafka: Follow-Up ATK","to":"e0"},
+     {"amount":216,"from":"a4","kind":"heal","seq":12,"t":99.9843517083209,"text":"Luocha heals Kafka","to":"a0"},
+     {"kind":"ultimate","seq":13,"t":160.48392514721888,"text":"Ultimate Instant: the squad deals 200% DMG"},
+     {"amount":160.21361815754344,"attack":1,"effect":"a0:dot","from":"a0","kind":"hit","lucky":false,"seq":14,"t":160.48392514721888,"to":"e0"},
+     {"amount":160.21361815754344,"attack":4,"effect":"a0:dot","from":"a0","kind":"hit","lucky":false,"seq":15,"t":160.48392514721888,"to":"e0"},
+     {"amount":160.21361815754344,"attack":7,"effect":"a0:dot","from":"a0","kind":"hit","lucky":false,"seq":16,"t":160.48392514721888,"to":"e0"},
+     {"amount":160.21361815754344,"attack":10,"effect":"a0:dot","from":"a0","kind":"hit","lucky":false,"seq":17,"t":160.48392514721888,"to":"e0"},
+     {"amount":419.60589071273813,"attack":11,"effect":"e0:enemy","from":"e0","kind":"hit","seq":18,"t":160.48392514721888,"to":"a1"},
+     {"from":"a2","kind":"ultimate","seq":19,"t":192.037756434897,"text":"Welt: Ultimate"},
+     {"amount":3513.886504673532,"attack":12,"effect":"a2:ultimate","from":"a2","kind":"hit","lucky":false,"seq":20,"t":192.037756434897,"to":"e0"},
+     {"kind":"phase","seq":21,"t":192.037756434897,"text":"Savage God, Mad King, Incarnation of Strife: phase 2","to":"e0"},
      {"amount":1733.2002108728807,"attack":12,"effect":"a2:ultimate","from":"a2","kind":"hit","lucky":false,"seq":22,"t":192.037756434897,"to":"e0"},
      {"amount":1590.310421424816,"attack":12,"effect":"a2:ultimate","from":"a2","kind":"hit","lucky":false,"seq":23,"t":192.037756434897,"to":"e0"},
      {"amount":1499.6247136801042,"attack":12,"effect":"a2:ultimate","from":"a2","kind":"hit","lucky":false,"seq":24,"t":192.037756434897,"to":"e0"},
      {"amount":1828.399715023976,"attack":12,"effect":"a2:ultimate","from":"a2","kind":"hit","lucky":false,"seq":25,"t":192.037756434897,"to":"e0"},
-     {"amount":298.5824911782736,"attack":13,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":26,"t":192.037756434897,"to":"e0"},
-     {"kind":"kill","seq":27,"t":192.037756434897,"text":"Savage God, Mad King, Incarnation of Strife defeated","to":"e0"},
-     {"kind":"end","seq":28,"t":192.037756434897,"text":"All enemies defeated"}
+     {"amount":6603.760509861303,"attack":13,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":26,"t":192.037756434897,"to":"e0"},
+     {"amount":1095.725485945142,"attack":14,"effect":"a1:follow-up","from":"a1","kind":"hit","lucky":false,"seq":27,"t":192.037756434897,"text":"Feixiao: Follow-Up ATK","to":"e0"},
+     {"amount":2827.2948371855337,"attack":15,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":28,"t":198.8050255435519,"to":"e0"},
+     {"kind":"kill","seq":29,"t":198.8050255435519,"text":"Savage God, Mad King, Incarnation of Strife defeated","to":"e0"},
+     {"kind":"end","seq":30,"t":198.8050255435519,"text":"All enemies defeated"}
     ],
     "falls": 0,
     "kills": 1,
@@ -6446,7 +6458,8 @@
      {"id":"a0","t":99.8445416262839},
      {"id":"a4","t":99.9843517083209},
      {"id":"e0","t":160.48392514721888},
-     {"id":"a2","t":192.037756434897}
+     {"id":"a2","t":192.037756434897},
+     {"id":"a3","t":198.8050255435519}
     ],
     "ultimates": 1,
     "units": [
@@ -6455,7 +6468,7 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1300,"name":"Welt","place":"on","side":"ally","stars":2},
      {"cost":2,"id":"a3","idle":false,"maxHp":1560,"name":"Natasha","place":"off","side":"ally","stars":2},
      {"cost":3,"id":"a4","idle":false,"maxHp":1400,"name":"Luocha","place":"off","side":"ally","stars":1},
-     {"boss":true,"id":"e0","maxHp":30684.5950254411,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"side":"enemy","wave":1}
+     {"boss":true,"id":"e0","maxHp":40912.79336725481,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"side":"enemy","wave":1}
     ],
     "won": true
    },
@@ -6472,7 +6485,7 @@
     ],
     "boss": true,
     "enemies": [
-     {"atk":501.76000000000005,"boss":true,"hp":30684.5950254411,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"spd":121.9,"wave":1}
+     {"atk":501.76000000000005,"boss":true,"hp":40912.79336725481,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"spd":121.9,"wave":1}
     ],
     "idleItems": 0,
     "limit": 200,
@@ -6485,11 +6498,11 @@
     "chance": 1,
     "cleared": 1,
     "combat": {
-     "avLeft": 7.962243565102995,
+     "avLeft": 1.194974456448108,
      "breaks": 0,
      "cleared": 1,
-     "dealt": [10025.765435609757,1264.871648360612,13408.456861270986,4350.430308739819,1635.0707714599287],
-     "end": 192.037756434897,
+     "dealt": [10025.765435609757,2360.597134305754,19713.634879954017,7177.725145925353,1635.0707714599287],
+     "end": 198.8050255435519,
      "falls": 0,
      "kills": 1,
      "penalty": 0,
@@ -6500,7 +6513,7 @@
     "enemies": [
      "Savage God, Mad King, Incarnation of Strife"
     ],
-    "enemy": 1578.4256700329781,
+    "enemy": 2104.5675600439713,
     "estimates": true,
     "gold": {
      "base": 6,
@@ -10439,7 +10452,7 @@
     "dealt": [
      448.2257886996075,
      1382.6466249464395,
-     21147.1074972785,
+     29905.97485469753,
      867.5908821667334,
      1338.8201974475996,
      1092.2110817182727
@@ -10519,7 +10532,7 @@
      {"kind":"punchline","mmr":80,"punchline":0,"seq":46,"t":55.31192669793984,"text":"24 Punchline consumed."},
      {"kind":"punchline","mmr":84,"punchline":4,"seq":47,"t":55.31192669793984,"text":"Elation characters: +4 Punchline (4)"},
      {"kind":"ultimate","seq":48,"t":88.45790119968504,"text":"Ultimate Instant: the squad deals 200% DMG"},
-     {"amount":21147.1074972785,"attack":6,"effect":"a2:turn","from":"a2","kind":"hit","lucky":true,"seq":49,"t":88.45790119968504,"text":"Sparkle: Lucky Strike! 21147","to":"e0"},
+     {"amount":29905.97485469753,"attack":6,"effect":"a2:turn","from":"a2","kind":"hit","lucky":true,"seq":49,"t":88.45790119968504,"text":"Sparkle: Lucky Strike! 29906","to":"e0"},
      {"kind":"phase","seq":50,"t":88.45790119968504,"text":"Savage God, Mad King, Incarnation of Strife: phase 2","to":"e0"},
      {"kind":"kill","seq":51,"t":88.45790119968504,"text":"Savage God, Mad King, Incarnation of Strife defeated","to":"e0"},
      {"kind":"end","seq":52,"t":88.45790119968504,"text":"All enemies defeated"}
@@ -10546,7 +10559,7 @@
      {"cost":2,"id":"a3","idle":false,"maxHp":1920,"name":"Sparxie","place":"off","side":"ally","stars":3},
      {"cost":3,"id":"a4","idle":false,"maxHp":2240,"name":"Yao Guang","place":"off","side":"ally","stars":3},
      {"cost":5,"id":"a5","idle":false,"maxHp":1,"name":"Aha","place":"on","side":"ally","stars":1,"summon":{"bond":"Elation","emoji":"🎭","note":"2★ Aha: Interplay of Tragicomedy in every Aha Instant","once":"bond:Elation","spd":181}},
-     {"boss":true,"id":"e0","maxHp":26276.602072257152,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"side":"enemy","wave":1}
+     {"boss":true,"id":"e0","maxHp":35035.4694296762,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"side":"enemy","wave":1}
     ],
     "won": true
    },
@@ -10570,7 +10583,7 @@
      "mmr": {"0":[{"at":180,"mult":1.2352941176470589}]}
     },
     "enemies": [
-     {"atk":452.48,"boss":true,"hp":26276.602072257152,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"spd":116.15,"wave":1}
+     {"atk":452.48,"boss":true,"hp":35035.4694296762,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"spd":116.15,"wave":1}
     ],
     "idleItems": 0,
     "limit": 180,
@@ -10586,7 +10599,7 @@
      "avLeft": 91.54209880031496,
      "breaks": 0,
      "cleared": 1,
-     "dealt": [448.2257886996075,1382.6466249464395,21147.1074972785,867.5908821667334,1338.8201974475996,1092.2110817182727],
+     "dealt": [448.2257886996075,1382.6466249464395,29905.97485469753,867.5908821667334,1338.8201974475996,1092.2110817182727],
      "end": 88.45790119968504,
      "falls": 0,
      "kills": 1,
@@ -10605,12 +10618,12 @@
      "participants": ["Yao Guang","Sparxie","Aventurine • Waveflair","Silver Wolf LV.999"],
      "punchlinePeak": 24,
      "punchlineStart": 4,
-     "share": 0.19521148742418162
+     "share": 0.1464086155681363
     },
     "enemies": [
      "Savage God, Mad King, Incarnation of Strife"
     ],
-    "enemy": 1351.6770613301,
+    "enemy": 1802.2360817734673,
     "estimates": true,
     "gold": {
      "base": 6,
@@ -12360,14 +12373,14 @@
    },
    "family": "express",
    "fight": {
-    "avLeft": 50.93585702544078,
+    "avLeft": 50.92346868116874,
     "breaks": 0,
     "cleared": 1,
     "dealt": [
      21791.536230186233,
      0,
-     0,
-     13588.644119307472,
+     3406.6930574563958,
+     23215.32822358227,
      3719.951135699833
     ],
     "effects": [
@@ -12389,7 +12402,7 @@
      {"id":"a4:overkill","owner":"a4","path":"overkill","source":"overkill carried to the next enemy"},
      {"id":"e0:enemy","owner":"e0","path":"enemy","source":"attack"}
     ],
-    "end": 99.06414297455922,
+    "end": 99.07653131883126,
     "events": [
      {"attack":1,"effect":"store:express","from":"a4","fuel":5,"kind":"collision","seq":0,"t":33.333333333333336,"text":"Astral Express collision"},
      {"amount":1222.5369627129114,"attack":1,"effect":"store:express","from":"a4","kind":"hit","lucky":false,"seq":1,"t":33.333333333333336,"to":"e0"},
@@ -12400,10 +12413,11 @@
      {"attack":2,"effect":"store:express","from":"a4","kind":"rail","seq":6,"stacks":2,"t":66.66666666666667,"text":"Light Rail ×2"},
      {"amount":589.8375543544443,"attack":3,"effect":"e0:enemy","from":"e0","kind":"hit","seq":7,"t":89.61858728189331,"to":"a0"},
      {"amount":21791.536230186233,"attack":4,"effect":"a0:turn","from":"a0","kind":"hit","lucky":false,"seq":8,"t":91.85735110519023,"to":"e0"},
-     {"kind":"phase","seq":9,"t":91.85735110519023,"text":"Savage God, Mad King, Incarnation of Strife: phase 2","to":"e0"},
-     {"amount":13588.644119307472,"attack":5,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":10,"t":99.06414297455922,"to":"e0"},
-     {"kind":"kill","seq":11,"t":99.06414297455922,"text":"Savage God, Mad King, Incarnation of Strife defeated","to":"e0"},
-     {"kind":"end","seq":12,"t":99.06414297455922,"text":"All enemies defeated"}
+     {"amount":23215.32822358227,"attack":5,"effect":"a3:turn","from":"a3","kind":"hit","lucky":false,"seq":9,"t":99.06414297455922,"to":"e0"},
+     {"kind":"phase","seq":10,"t":99.06414297455922,"text":"Savage God, Mad King, Incarnation of Strife: phase 2","to":"e0"},
+     {"amount":3406.6930574563958,"attack":6,"effect":"a2:turn","from":"a2","kind":"hit","lucky":false,"seq":11,"t":99.07653131883126,"to":"e0"},
+     {"kind":"kill","seq":12,"t":99.07653131883126,"text":"Savage God, Mad King, Incarnation of Strife defeated","to":"e0"},
+     {"kind":"end","seq":13,"t":99.07653131883126,"text":"All enemies defeated"}
     ],
     "falls": 0,
     "kills": 1,
@@ -12416,7 +12430,8 @@
      {"id":"a4","t":66.66666666666667},
      {"id":"e0","t":89.61858728189331},
      {"id":"a0","t":91.85735110519023},
-     {"id":"a3","t":99.06414297455922}
+     {"id":"a3","t":99.06414297455922},
+     {"id":"a2","t":99.07653131883126}
     ],
     "ultimates": 0,
     "units": [
@@ -12425,7 +12440,7 @@
      {"cost":1,"id":"a2","idle":false,"maxHp":1600,"name":"March 7th (The Hunt)","place":"off","side":"ally","stars":3},
      {"cost":2,"id":"a3","idle":false,"maxHp":1920,"name":"Sunday","place":"off","side":"ally","stars":3},
      {"cost":5,"id":"a4","idle":false,"maxHp":1,"name":"Astral Express","place":"on","side":"ally","stars":1,"summon":{"bond":"Trailblaze Silver Rail","emoji":"🚂","note":"300 SPD","once":"store:express","spd":300}},
-     {"boss":true,"id":"e0","maxHp":39100.13148519354,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"side":"enemy","wave":1}
+     {"boss":true,"id":"e0","maxHp":52133.50864692473,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"side":"enemy","wave":1}
     ],
     "won": true
    },
@@ -12440,7 +12455,7 @@
     ],
     "boss": true,
     "enemies": [
-     {"atk":565.6,"boss":true,"hp":39100.13148519354,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"spd":116.15,"wave":1}
+     {"atk":565.6,"boss":true,"hp":52133.50864692473,"name":"Savage God, Mad King, Incarnation of Strife","phases":2,"spd":116.15,"wave":1}
     ],
     "idleItems": 0,
     "limit": 150,
@@ -12453,11 +12468,11 @@
     "chance": 1,
     "cleared": 1,
     "combat": {
-     "avLeft": 50.93585702544078,
+     "avLeft": 50.92346868116874,
      "breaks": 0,
      "cleared": 1,
-     "dealt": [21791.536230186233,0,0,13588.644119307472,3719.951135699833],
-     "end": 99.06414297455922,
+     "dealt": [21791.536230186233,0,3406.6930574563958,23215.32822358227,3719.951135699833],
+     "end": 99.07653131883126,
      "falls": 0,
      "kills": 1,
      "penalty": 0,
@@ -12468,7 +12483,7 @@
     "enemies": [
      "Savage God, Mad King, Incarnation of Strife"
     ],
-    "enemy": 2413.5883632835516,
+    "enemy": 3218.117817711403,
     "estimates": true,
     "express": {
      "collisions": 2,
@@ -13729,16 +13744,16 @@
     {
      "at": "P1-9",
      "bag": 4,
-     "chance": 0.175,
-     "cleared": 0.945913855854531,
+     "chance": 0,
+     "cleared": 0.7094353918908983,
      "earned": {"base":6,"drops":0,"interest":1,"streak":0},
      "end": 180,
-     "enemy": 1351.6770613301,
+     "enemy": 1802.2360817734673,
      "falls": 0,
-     "fight": "7250b2160ab67fb952f5d10e48b24dad831e534ba6bc66b6133dfebc1c0a2534",
+     "fight": "5ba910fd2734f4c547ae9b6f522fecfac5a1bcec81b0ec1db19d7012cee50a2b",
      "gold": 21,
-     "hp": 67,
-     "hpLost": 11,
+     "hp": 65,
+     "hpLost": 13,
      "kills": 0,
      "kind": "Boss",
      "level": 6,
@@ -13760,7 +13775,7 @@
      "falls": 0,
      "fight": "fd3c796fc3a9ee7641a77829c0ec35c749ddfef5922f23853822d25f9c91d09e",
      "gold": 10,
-     "hp": 55,
+     "hp": 53,
      "hpLost": 12,
      "kills": 3,
      "kind": "Combat",
@@ -13783,7 +13798,7 @@
      "falls": 0,
      "fight": "82665b8d47ae68bd952ed75e996a9d3ce624ab4858bfae4d7440aa5bd24f9434",
      "gold": 10,
-     "hp": 44,
+     "hp": 42,
      "hpLost": 11,
      "kills": 4,
      "kind": "Strategy",
@@ -13806,7 +13821,7 @@
      "falls": 0,
      "fight": "5ae669f519278b07b2bac6986843455aacbad353d019cdb6cf1aed0fcc13a5f8",
      "gold": 11,
-     "hp": 31,
+     "hp": 29,
      "hpLost": 13,
      "kills": 5,
      "kind": "Combat",
@@ -13829,7 +13844,7 @@
      "falls": 0,
      "fight": "a287ff2bdf4b7e4da85d12b20acaf4f0e309dd0842f38805c94dc25645819313",
      "gold": 10,
-     "hp": 19,
+     "hp": 17,
      "hpLost": 12,
      "kills": 4,
      "kind": "Combat",
@@ -13844,140 +13859,48 @@
     {
      "at": "P2-7",
      "bag": 5,
-     "chance": 0.85,
-     "cleared": 1,
+     "chance": 0.025,
+     "cleared": 0.7749986077012496,
      "earned": {"base":6,"drops":0,"interest":0,"streak":0},
-     "end": 99.98277232132386,
-     "enemy": 2513.0398655829517,
+     "end": 150,
+     "enemy": 3350.71982077727,
      "falls": 0,
-     "fight": "1c21c9ceda9c9994a5d9e0cf330ee762327ac52c9db94bcc22a1aef49993ca7c",
+     "fight": "a9f863722290c33fcaca4adc6f9b1ad3d1021c450015c40a474500ad85e336af",
      "gold": 11,
-     "hp": 19,
-     "hpLost": 0,
-     "kills": 1,
+     "hp": 0,
+     "hpLost": 17,
+     "kills": 0,
      "kind": "Boss",
      "level": 8,
      "limit": 150,
      "penalty": 0,
      "power": 1820.112044817927,
-     "streak": 1,
-     "trailblazePower": null,
-     "won": true
-    },
-    {
-     "at": "P3-1",
-     "bag": 5,
-     "chance": 0.25,
-     "cleared": 0.8340378786215158,
-     "earned": {"base":6,"drops":0,"interest":0,"streak":0},
-     "end": 100,
-     "enemy": 2112.0033473002404,
-     "falls": 0,
-     "fight": "76a2b4db59c37b278daa2fdea839dc2b3911036011c569866469afc469e23933",
-     "gold": 12,
-     "hp": 2,
-     "hpLost": 17,
-     "kills": 4,
-     "kind": "Combat",
-     "level": 8,
-     "limit": 100,
-     "penalty": 0,
-     "power": 1929.1596638655462,
-     "streak": 0,
-     "trailblazePower": null,
-     "won": false
-    },
-    {
-     "at": "P3-2",
-     "bag": 5,
-     "chance": 0.875,
-     "cleared": 1,
-     "earned": {"base":6,"drops":0,"interest":0,"streak":0},
-     "end": 99.65996487124357,
-     "enemy": 2196.7063885079187,
-     "falls": 0,
-     "fight": "27f413c1e3dd4b1ebd334a46f71e8d4023534248e025811700f508834f4727c6",
-     "gold": 11,
-     "hp": 2,
-     "hpLost": 0,
-     "kills": 5,
-     "kind": "Strategy",
-     "level": 8,
-     "limit": 100,
-     "penalty": 0,
-     "power": 2202.5420168067226,
-     "streak": 1,
-     "trailblazePower": null,
-     "won": true
-    },
-    {
-     "at": "P3-4",
-     "bag": 6,
-     "chance": 0.175,
-     "cleared": 1,
-     "earned": {"base":6,"drops":0,"interest":0,"streak":1},
-     "end": 99.18493897083681,
-     "enemy": 2759.942856428983,
-     "falls": 0,
-     "fight": "cbb2768f1e9c9f1e70bacd678d7d2ebc78e8676b3bc8b66ea55efc54ed16e936",
-     "gold": 12,
-     "hp": 2,
-     "hpLost": 0,
-     "kills": 6,
-     "kind": "Combat",
-     "level": 8,
-     "limit": 100,
-     "penalty": 0,
-     "power": 2202.5420168067226,
-     "streak": 2,
-     "trailblazePower": null,
-     "won": true
-    },
-    {
-     "at": "P3-5",
-     "bag": 6,
-     "chance": 0.1,
-     "cleared": 0.8591210496543209,
-     "earned": {"base":6,"drops":0,"interest":0,"streak":0},
-     "end": 100,
-     "enemy": 2603.888048065049,
-     "falls": 0,
-     "fight": "9ea7980a22d9003fbbbdf7a5a2ed3f0bf6c578b701971b467a9cb80319007894",
-     "gold": 10,
-     "hp": 0,
-     "hpLost": 2,
-     "kills": 4,
-     "kind": "Combat",
-     "level": 8,
-     "limit": 100,
-     "penalty": 0,
-     "power": 2202.5420168067226,
      "streak": 0,
      "trailblazePower": null,
      "won": false
     }
    ],
    "final": {
-    "gold": 10,
+    "gold": 11,
     "hp": 0,
     "level": 8,
-    "node": 4,
+    "node": 6,
     "phase": "over",
-    "plane": 2,
+    "plane": 1,
     "result": "defeated",
-    "state": "36bb51fc59075c5c7a50e4265d0e62abe619ebc94b8bb9c6a6f6a61e90cfae5e",
+    "state": "35343906df132ea43248285a592b8f41cd33d90d5380708aeb8d5c70be5d43bf",
     "stats": {
-     "bestStreak": 2,
-     "goldEarned": 141,
+     "bestStreak": 0,
+     "goldEarned": 116,
      "interest": 3,
-     "losses": 11,
+     "losses": 10,
      "oresOpened": 5,
      "refreshes": 0,
-     "wins": 3,
+     "wins": 0,
      "xpBought": 25
     },
     "streak": 0,
-    "tick": 109,
+    "tick": 89,
     "trailblazePower": null
    },
    "name": "run-s3-smart"
@@ -14127,15 +14050,15 @@
      "at": "P1-9",
      "bag": 9,
      "chance": 0,
-     "cleared": 0.2705771946259733,
+     "cleared": 0.20293289596947997,
      "earned": {"base":6,"drops":0,"interest":0,"streak":0},
      "end": 180,
-     "enemy": 1370.166968457045,
+     "enemy": 1826.88929127606,
      "falls": 0,
-     "fight": "2d9f44d153aca68cea19306b6a71bd0a8fb29715afbe3f4dbeecb198a87a6648",
+     "fight": "89a13fa4c21401495acd00cdaf1d89ea3e39a085e24f597c751feb59682fa5cd",
      "gold": 66,
-     "hp": 50,
-     "hpLost": 17,
+     "hp": 49,
+     "hpLost": 18,
      "kills": 0,
      "kind": "Boss",
      "level": 6,
@@ -14157,7 +14080,7 @@
      "falls": 0,
      "fight": "0c27ab0c3e35d7657502cb646acf3967bc96c896e35d95055a1440986cc76721",
      "gold": 72,
-     "hp": 32,
+     "hp": 31,
      "hpLost": 18,
      "kills": 1,
      "kind": "Combat",
@@ -14180,7 +14103,7 @@
      "falls": 0,
      "fight": "598f3a0f2c19ba1dd80e1c41fdf566b49c0f98f615d60e7e36a16fd556a52828",
      "gold": 78,
-     "hp": 14,
+     "hp": 13,
      "hpLost": 18,
      "kills": 1,
      "kind": "Strategy",
@@ -14204,7 +14127,7 @@
      "fight": "76ba31716504eead8b30b7f42775a77e91ebd10dc11fbd9efc29492069dc4b21",
      "gold": 84,
      "hp": 0,
-     "hpLost": 14,
+     "hpLost": 13,
      "kills": 1,
      "kind": "Combat",
      "level": 6,
@@ -14224,7 +14147,7 @@
     "phase": "over",
     "plane": 1,
     "result": "defeated",
-    "state": "3f778ed1505889712a03330815b4cb1c8b94e9414203ea59f0a708ce21320df3",
+    "state": "adb01b4083ba7aace0ab63a3d29a7dc3c80686da3741feea2f85b99ecedfea9f",
     "stats": {
      "bestStreak": 0,
      "goldEarned": 69,
