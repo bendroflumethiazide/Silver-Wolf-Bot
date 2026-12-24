@@ -437,7 +437,7 @@ No real fight was available for comparison.
 
 * **Kit size.** At enemy SPD 130 the Topaz reference gave a factor of
   1.0000000000000004 for a bonus of `0.1 + 0.2` and 1 for `0.3`.
-  Both sums near the 30-point boundary, `0.1 + 0.2` and `0.7 - 0.4`, now sample
+  Both expressions near the 30-point boundary, `0.1 + 0.2` and `0.7 - 0.4`, now sample
   only 30. The estimator snaps only within two machine epsilons scaled to the
   point magnitude or one grid step, whichever is greater. All three requests
   keep separate exact cache entries. A bonus of 0.299999 still samples 20 and 30
@@ -454,3 +454,32 @@ No real fight was available for comparison.
 * **Elation settlement.** The 112-fight comparison took 6.204 s in the initial
   suite and 2.167 s alone. Only this test gets a 20 s timeout. Its event,
   report and ore checks are unchanged.
+
+### Suite results before tuning
+
+The original snapshot run had 1,209 passes, 9 skips and 4 failures in 68 files.
+Besides the two assertions and Elation above, the unrelated warp simulator's
+long-run rates test took 5.625 s and hit its 5 s timeout. It passed alone in
+3.900 s and was left unchanged. Vitest also reported two worker timeouts
+calling `onTaskUpdate`. After the fixes, both coordinator runs got through
+typecheck and lint and passed all 1,142 active offline tests, but each exited
+with one such worker timeout. The two-worker snapshot run likewise passed
+1,217 tests with 9 skips and exited with one worker timeout.
+
+The focused snapshot run after the fixes passed all 11 selected cases across
+the five test files. The kit and page regressions include controls that passed
+before and after the fix, including the valid 0% forecast and Reward look-ahead.
+
+For a clean exit I repeated the full suite with a single Vitest worker.
+The command from the repository root was
+`node --import 'data:text/javascript,globalThis.__dirname=process.cwd()' node_modules/vitest/vitest.mjs run --configLoader runner --pool=threads --minWorkers=1 --maxWorkers=1`.
+Both runs exited 0 with all 68 files passing.
+
+| Run | Passed | Skipped | Duration |
+| --- | ---: | ---: | ---: |
+| Offline | 1,142 | 66 | 193.79 s |
+| `CW_PACK` set to the approved snapshot, with `--reporter=verbose` | 1,217 | 9 | 583.43 s |
+
+Both runs included the golden fights, live measurements and 2.0.1 save checks.
+Recording was off. The entire `src/lib/__tests__/fixtures/cw/` directory was
+unchanged against `5eac971`.
