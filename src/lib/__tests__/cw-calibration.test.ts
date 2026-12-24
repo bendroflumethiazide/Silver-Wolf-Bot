@@ -228,6 +228,29 @@ describe("summaries", () => {
     expect(s.byPlaneAndKind["P1 Boss"]).toMatchObject({ fights: 1, wins: 0 });
   });
 
+  it("Boss against Combat by plane: over all runs, and only over the runs that reached that plane's Boss", () => {
+    const f = (plane: number, kind: string, won: boolean) => ({ plane, kind, won, ults: 0, avLeft: 0, limit: 150 });
+    const s = summarize([
+      // Reaches the Plane 1 Boss and wins it; one Combat won, one lost; a Strategy fight is not Combat.
+      row({ seed: "a", fights: [f(0, "Combat", true), f(0, "Combat", false), f(0, "Strategy", false), f(0, "Boss", true), f(1, "Combat", true)] }),
+      // Falls before the Plane 1 Boss: its Combat fights count in "all" only.
+      row({ seed: "b", fights: [f(0, "Combat", false), f(0, "Combat", false)] }),
+      // Reaches the Plane 1 Boss and loses it.
+      row({ seed: "c", fights: [f(0, "Combat", true), f(0, "Boss", false)] }),
+    ]);
+    expect(Object.keys(s.bossVsCombat)).toEqual(["P1", "P2"]);
+    const p1 = s.bossVsCombat.P1;
+    expect(p1.all.combat).toMatchObject({ fights: 5, wins: 2, winRate: 0.4 });
+    expect(p1.all.boss).toMatchObject({ fights: 2, wins: 1, winRate: 0.5 });
+    expect(p1.reachedBoss.runs).toBe(2);
+    expect(p1.reachedBoss.combat).toMatchObject({ fights: 3, wins: 2, winRate: 0.6667 });
+    expect(p1.reachedBoss.boss).toEqual(p1.all.boss);
+    expect(p1.reachedBoss.combat.wilson95).toEqual(wilson(2, 3).map((x) => Math.round(x * 1e4) / 1e4));
+    // Plane 2: one Combat fight and no Boss reached, so the matched view is empty.
+    expect(s.bossVsCombat.P2.all.combat).toMatchObject({ fights: 1, wins: 1 });
+    expect(s.bossVsCombat.P2.reachedBoss).toMatchObject({ runs: 0, combat: { fights: 0, winRate: null }, boss: { fights: 0, winRate: null } });
+  });
+
   it("a run whose fight cannot start stops there, incomplete", () => {
     const stuck: RunApi = { ...CURRENT, battle: (s) => s };
     const { row: r } = playRun(stuck, STAGE2_PACK, "s0", "A0-1", "passive");

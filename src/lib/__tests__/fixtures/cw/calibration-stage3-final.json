@@ -1,0 +1,4757 @@
+{
+ "format": 1,
+ "about": "Stage 3b final calibration on the approved 60-character wiki 4.7 snapshot (sha256 a3f088c3...d141af), code 0d941a8 (MODEL.kind.boss 1.6, hpScale 1.08; tune and snapshot tasks merged). Simulated runs, not real fights. scripts/cw-calibrate.ts through cw-calibration.test.ts, current code, one fresh process per rank (CW_CAL_RANKS), each rank to its own results file, then merged here. final-s100: arranged and unarranged, s0-s99, 100 runs per rank and policy. final-sz200: arranged, s0-s99 then z0-z99, 200 runs per rank, played separately for comparison with the 200-run 1.6 row of the stage 3b brief (100/98/89/41.5/4.5). Its s0-s99 runs are identical, fight by fight, to final-s100 arranged (500 of 500). Every run completed. bossVsCombat: Combat nodes against the plane's Boss, over all runs and over only the runs that fought that Boss (their own Combat fights on that plane). The target (arranged within about 5 points of 2.0.1 at A0-A6, A8 below 5% within its margin) is the human's judgement, not data from the game. See docs/CURRENCY_WARS_STAGE3.md, 'Final difficulty (stage 3b)'.",
+ "player": [
+  "In preparation: take the first option of any pending choice (Good Fortune Token, Exclusive Endorsement, Aha's template) before anything else, and again after preparing; a fight starts only from preparation with nothing pending.",
+  "Policies 'arranged' and 'unarranged' then prepare (scripts/cw-calibrate.ts prepareWith): buy Experience while below level 8 and holding the Experience cost + 6 gold; buy every Store offer that leaves at least 4 gold at its full price (3 copies for a 2-star offer); open every Crystal Ore that opens; move bench characters to a free slot of their wiki position (Off-Field pages Off-Field, others On-Field); hand out each bag item to the first deployed character (On-Field first) who takes it: equipment is worn, a Good Fortune Token, Privilege Card or Imagenae Plot Armor is used, a weapon box opens on its first option; wrenches, the Smelting Furnace, projectors, garden items and timers are kept. Only actions the game accepts count.",
+  "Policy 'arranged' calls autoArrange before handing out equipment and again after. Policy 'unarranged' never does. Policy 'passive' does none of the preparing.",
+  "Every other choice takes its first option: Environment, Tea Break, Plot Armor (first eligible protagonist, first option), Strategy, Supply (first pick, else skip). Every Encounter is played easy.",
+  "Ultimates per fight count casts by a character (report.combat.ultimates, or Ultimate events with an actor); Ultimate Instant is never counted. Countdown left includes penalties. Reward fights have no countdown and are left out of 'nonReward'."
+ ],
+ "rosters": {
+  "a3f088c3fd64e565494836eac202e75af1ee0bc5895fe3ba27191afe73d141af": {
+   "pack": {
+    "sha256": "a3f088c3fd64e565494836eac202e75af1ee0bc5895fe3ba27191afe73d141af",
+    "version": "4.7",
+    "characters": 60
+   },
+   "table": {
+    "final-s100": {
+     "arranged": {
+      "A0-1": {
+       "seeds": "s0…s99 (100)",
+       "runs": 100,
+       "completed": 100,
+       "cleared": 100,
+       "clearRate": 1,
+       "wilson95": [
+        0.963,
+        1
+       ],
+       "choicesTaken": 3,
+       "fights": {
+        "fights": 1901,
+        "wins": 1892,
+        "winRate": 0.9953,
+        "ultimatesPerFight": 0.6639,
+        "avLeftPerFight": 52.7594,
+        "limitPerFight": 132
+       },
+       "nonReward": {
+        "fights": 1500,
+        "wins": 1491,
+        "winRate": 0.994,
+        "ultimatesPerFight": 0.818,
+        "avLeftPerFight": 52.7594,
+        "limitPerFight": 132
+       },
+       "byKind": {
+        "Boss": {
+         "fights": 300,
+         "wins": 299,
+         "winRate": 0.9967,
+         "ultimatesPerFight": 1.7,
+         "avLeftPerFight": 65.9186,
+         "limitPerFight": 160
+        },
+        "Combat": {
+         "fights": 900,
+         "wins": 894,
+         "winRate": 0.9933,
+         "ultimatesPerFight": 0.6333,
+         "avLeftPerFight": 49.329,
+         "limitPerFight": 125
+        },
+        "Reward": {
+         "fights": 401,
+         "wins": 401,
+         "winRate": 1,
+         "ultimatesPerFight": 0.0873,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "Strategy": {
+         "fights": 300,
+         "wins": 298,
+         "winRate": 0.9933,
+         "ultimatesPerFight": 0.49,
+         "avLeftPerFight": 49.8914,
+         "limitPerFight": 125
+        }
+       },
+       "byPlaneAndKind": {
+        "P1 Boss": {
+         "fights": 100,
+         "wins": 100,
+         "winRate": 1,
+         "ultimatesPerFight": 1.7,
+         "avLeftPerFight": 73.4176,
+         "limitPerFight": 180
+        },
+        "P1 Combat": {
+         "fights": 300,
+         "wins": 300,
+         "winRate": 1,
+         "ultimatesPerFight": 0.4833,
+         "avLeftPerFight": 66.0626,
+         "limitPerFight": 150
+        },
+        "P1 Reward": {
+         "fights": 251,
+         "wins": 251,
+         "winRate": 1,
+         "ultimatesPerFight": 0.0359,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P1 Strategy": {
+         "fights": 100,
+         "wins": 99,
+         "winRate": 0.99,
+         "ultimatesPerFight": 0.29,
+         "avLeftPerFight": 63.7502,
+         "limitPerFight": 150
+        },
+        "P2 Boss": {
+         "fights": 100,
+         "wins": 100,
+         "winRate": 1,
+         "ultimatesPerFight": 1.43,
+         "avLeftPerFight": 63.4008,
+         "limitPerFight": 150
+        },
+        "P2 Combat": {
+         "fights": 300,
+         "wins": 300,
+         "winRate": 1,
+         "ultimatesPerFight": 0.68,
+         "avLeftPerFight": 48.7397,
+         "limitPerFight": 125
+        },
+        "P2 Reward": {
+         "fights": 59,
+         "wins": 59,
+         "winRate": 1,
+         "ultimatesPerFight": 0.1017,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P2 Strategy": {
+         "fights": 100,
+         "wins": 100,
+         "winRate": 1,
+         "ultimatesPerFight": 0.57,
+         "avLeftPerFight": 49.9333,
+         "limitPerFight": 125
+        },
+        "P3 Boss": {
+         "fights": 100,
+         "wins": 99,
+         "winRate": 0.99,
+         "ultimatesPerFight": 1.97,
+         "avLeftPerFight": 60.9375,
+         "limitPerFight": 150
+        },
+        "P3 Combat": {
+         "fights": 300,
+         "wins": 294,
+         "winRate": 0.98,
+         "ultimatesPerFight": 0.7367,
+         "avLeftPerFight": 33.1846,
+         "limitPerFight": 100
+        },
+        "P3 Reward": {
+         "fights": 91,
+         "wins": 91,
+         "winRate": 1,
+         "ultimatesPerFight": 0.2198,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P3 Strategy": {
+         "fights": 100,
+         "wins": 99,
+         "winRate": 0.99,
+         "ultimatesPerFight": 0.61,
+         "avLeftPerFight": 35.9907,
+         "limitPerFight": 100
+        }
+       },
+       "bossVsCombat": {
+        "P1": {
+         "all": {
+          "combat": {
+           "fights": 300,
+           "wins": 300,
+           "winRate": 1,
+           "wilson95": [
+            0.9874,
+            1
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 100,
+           "winRate": 1,
+           "wilson95": [
+            0.963,
+            1
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 100,
+          "combat": {
+           "fights": 300,
+           "wins": 300,
+           "winRate": 1,
+           "wilson95": [
+            0.9874,
+            1
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 100,
+           "winRate": 1,
+           "wilson95": [
+            0.963,
+            1
+           ]
+          }
+         }
+        },
+        "P2": {
+         "all": {
+          "combat": {
+           "fights": 300,
+           "wins": 300,
+           "winRate": 1,
+           "wilson95": [
+            0.9874,
+            1
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 100,
+           "winRate": 1,
+           "wilson95": [
+            0.963,
+            1
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 100,
+          "combat": {
+           "fights": 300,
+           "wins": 300,
+           "winRate": 1,
+           "wilson95": [
+            0.9874,
+            1
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 100,
+           "winRate": 1,
+           "wilson95": [
+            0.963,
+            1
+           ]
+          }
+         }
+        },
+        "P3": {
+         "all": {
+          "combat": {
+           "fights": 300,
+           "wins": 294,
+           "winRate": 0.98,
+           "wilson95": [
+            0.9571,
+            0.9908
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 99,
+           "winRate": 0.99,
+           "wilson95": [
+            0.9455,
+            0.9982
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 100,
+          "combat": {
+           "fights": 300,
+           "wins": 294,
+           "winRate": 0.98,
+           "wilson95": [
+            0.9571,
+            0.9908
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 99,
+           "winRate": 0.99,
+           "wilson95": [
+            0.9455,
+            0.9982
+           ]
+          }
+         }
+        }
+       }
+      },
+      "A2-1": {
+       "seeds": "s0…s99 (100)",
+       "runs": 100,
+       "completed": 100,
+       "cleared": 99,
+       "clearRate": 0.99,
+       "wilson95": [
+        0.9455,
+        0.9982
+       ],
+       "choicesTaken": 7,
+       "fights": {
+        "fights": 1899,
+        "wins": 1849,
+        "winRate": 0.9737,
+        "ultimatesPerFight": 0.9563,
+        "avLeftPerFight": 43.3058,
+        "limitPerFight": 132.0093
+       },
+       "nonReward": {
+        "fights": 1498,
+        "wins": 1448,
+        "winRate": 0.9666,
+        "ultimatesPerFight": 1.1809,
+        "avLeftPerFight": 43.3058,
+        "limitPerFight": 132.0093
+       },
+       "byKind": {
+        "Boss": {
+         "fights": 299,
+         "wins": 289,
+         "winRate": 0.9666,
+         "ultimatesPerFight": 2.2742,
+         "avLeftPerFight": 53.0758,
+         "limitPerFight": 160.0334
+        },
+        "Combat": {
+         "fights": 600,
+         "wins": 573,
+         "winRate": 0.955,
+         "ultimatesPerFight": 0.995,
+         "avLeftPerFight": 38.4232,
+         "limitPerFight": 125
+        },
+        "Encounter": {
+         "fights": 299,
+         "wins": 294,
+         "winRate": 0.9833,
+         "ultimatesPerFight": 0.8562,
+         "avLeftPerFight": 45.6919,
+         "limitPerFight": 125.0836
+        },
+        "Reward": {
+         "fights": 401,
+         "wins": 401,
+         "winRate": 1,
+         "ultimatesPerFight": 0.1172,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "Strategy": {
+         "fights": 300,
+         "wins": 292,
+         "winRate": 0.9733,
+         "ultimatesPerFight": 0.7867,
+         "avLeftPerFight": 40.9556,
+         "limitPerFight": 125
+        }
+       },
+       "byPlaneAndKind": {
+        "P1 Boss": {
+         "fights": 100,
+         "wins": 99,
+         "winRate": 0.99,
+         "ultimatesPerFight": 2.3,
+         "avLeftPerFight": 61.077,
+         "limitPerFight": 180
+        },
+        "P1 Combat": {
+         "fights": 200,
+         "wins": 195,
+         "winRate": 0.975,
+         "ultimatesPerFight": 0.9,
+         "avLeftPerFight": 53.4551,
+         "limitPerFight": 150
+        },
+        "P1 Encounter": {
+         "fights": 100,
+         "wins": 100,
+         "winRate": 1,
+         "ultimatesPerFight": 0.75,
+         "avLeftPerFight": 62.5452,
+         "limitPerFight": 150
+        },
+        "P1 Reward": {
+         "fights": 251,
+         "wins": 251,
+         "winRate": 1,
+         "ultimatesPerFight": 0.0478,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P1 Strategy": {
+         "fights": 100,
+         "wins": 98,
+         "winRate": 0.98,
+         "ultimatesPerFight": 0.57,
+         "avLeftPerFight": 54.5273,
+         "limitPerFight": 150
+        },
+        "P2 Boss": {
+         "fights": 100,
+         "wins": 98,
+         "winRate": 0.98,
+         "ultimatesPerFight": 1.9,
+         "avLeftPerFight": 51.6962,
+         "limitPerFight": 150
+        },
+        "P2 Combat": {
+         "fights": 200,
+         "wins": 199,
+         "winRate": 0.995,
+         "ultimatesPerFight": 0.975,
+         "avLeftPerFight": 39.5484,
+         "limitPerFight": 125
+        },
+        "P2 Encounter": {
+         "fights": 100,
+         "wins": 100,
+         "winRate": 1,
+         "ultimatesPerFight": 0.88,
+         "avLeftPerFight": 46.7242,
+         "limitPerFight": 125
+        },
+        "P2 Reward": {
+         "fights": 59,
+         "wins": 59,
+         "winRate": 1,
+         "ultimatesPerFight": 0.1356,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P2 Strategy": {
+         "fights": 100,
+         "wins": 99,
+         "winRate": 0.99,
+         "ultimatesPerFight": 0.87,
+         "avLeftPerFight": 41.0083,
+         "limitPerFight": 125
+        },
+        "P3 Boss": {
+         "fights": 99,
+         "wins": 92,
+         "winRate": 0.9293,
+         "ultimatesPerFight": 2.6263,
+         "avLeftPerFight": 46.3874,
+         "limitPerFight": 150
+        },
+        "P3 Combat": {
+         "fights": 200,
+         "wins": 179,
+         "winRate": 0.895,
+         "ultimatesPerFight": 1.11,
+         "avLeftPerFight": 22.2661,
+         "limitPerFight": 100
+        },
+        "P3 Encounter": {
+         "fights": 99,
+         "wins": 94,
+         "winRate": 0.9495,
+         "ultimatesPerFight": 0.9394,
+         "avLeftPerFight": 27.6255,
+         "limitPerFight": 100
+        },
+        "P3 Reward": {
+         "fights": 91,
+         "wins": 91,
+         "winRate": 1,
+         "ultimatesPerFight": 0.2967,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P3 Strategy": {
+         "fights": 100,
+         "wins": 95,
+         "winRate": 0.95,
+         "ultimatesPerFight": 0.92,
+         "avLeftPerFight": 27.3311,
+         "limitPerFight": 100
+        }
+       },
+       "bossVsCombat": {
+        "P1": {
+         "all": {
+          "combat": {
+           "fights": 200,
+           "wins": 195,
+           "winRate": 0.975,
+           "wilson95": [
+            0.9428,
+            0.9893
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 99,
+           "winRate": 0.99,
+           "wilson95": [
+            0.9455,
+            0.9982
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 100,
+          "combat": {
+           "fights": 200,
+           "wins": 195,
+           "winRate": 0.975,
+           "wilson95": [
+            0.9428,
+            0.9893
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 99,
+           "winRate": 0.99,
+           "wilson95": [
+            0.9455,
+            0.9982
+           ]
+          }
+         }
+        },
+        "P2": {
+         "all": {
+          "combat": {
+           "fights": 200,
+           "wins": 199,
+           "winRate": 0.995,
+           "wilson95": [
+            0.9722,
+            0.9991
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 98,
+           "winRate": 0.98,
+           "wilson95": [
+            0.93,
+            0.9945
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 100,
+          "combat": {
+           "fights": 200,
+           "wins": 199,
+           "winRate": 0.995,
+           "wilson95": [
+            0.9722,
+            0.9991
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 98,
+           "winRate": 0.98,
+           "wilson95": [
+            0.93,
+            0.9945
+           ]
+          }
+         }
+        },
+        "P3": {
+         "all": {
+          "combat": {
+           "fights": 200,
+           "wins": 179,
+           "winRate": 0.895,
+           "wilson95": [
+            0.8448,
+            0.9303
+           ]
+          },
+          "boss": {
+           "fights": 99,
+           "wins": 92,
+           "winRate": 0.9293,
+           "wilson95": [
+            0.8612,
+            0.9653
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 99,
+          "combat": {
+           "fights": 198,
+           "wins": 179,
+           "winRate": 0.904,
+           "wilson95": [
+            0.855,
+            0.9377
+           ]
+          },
+          "boss": {
+           "fights": 99,
+           "wins": 92,
+           "winRate": 0.9293,
+           "wilson95": [
+            0.8612,
+            0.9653
+           ]
+          }
+         }
+        }
+       }
+      },
+      "A4-1": {
+       "seeds": "s0…s99 (100)",
+       "runs": 100,
+       "completed": 100,
+       "cleared": 89,
+       "clearRate": 0.89,
+       "wilson95": [
+        0.8137,
+        0.9375
+       ],
+       "choicesTaken": 6,
+       "fights": {
+        "fights": 1882,
+        "wins": 1717,
+        "winRate": 0.9123,
+        "ultimatesPerFight": 1.3502,
+        "avLeftPerFight": 33.6781,
+        "limitPerFight": 131.9306
+       },
+       "nonReward": {
+        "fights": 1484,
+        "wins": 1319,
+        "winRate": 0.8888,
+        "ultimatesPerFight": 1.6476,
+        "avLeftPerFight": 33.6781,
+        "limitPerFight": 131.9306
+       },
+       "byKind": {
+        "Boss": {
+         "fights": 293,
+         "wins": 255,
+         "winRate": 0.8703,
+         "ultimatesPerFight": 2.7543,
+         "avLeftPerFight": 40.5418,
+         "limitPerFight": 160.1365
+        },
+        "Combat": {
+         "fights": 597,
+         "wins": 523,
+         "winRate": 0.876,
+         "ultimatesPerFight": 1.4372,
+         "avLeftPerFight": 29.8742,
+         "limitPerFight": 124.7822
+        },
+        "Encounter": {
+         "fights": 295,
+         "wins": 275,
+         "winRate": 0.9322,
+         "ultimatesPerFight": 1.3356,
+         "avLeftPerFight": 37.3026,
+         "limitPerFight": 125.6271
+        },
+        "Reward": {
+         "fights": 398,
+         "wins": 398,
+         "winRate": 1,
+         "ultimatesPerFight": 0.2412,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "Strategy": {
+         "fights": 299,
+         "wins": 266,
+         "winRate": 0.8896,
+         "ultimatesPerFight": 1.291,
+         "avLeftPerFight": 30.971,
+         "limitPerFight": 124.7826
+        }
+       },
+       "byPlaneAndKind": {
+        "P1 Boss": {
+         "fights": 100,
+         "wins": 97,
+         "winRate": 0.97,
+         "ultimatesPerFight": 2.63,
+         "avLeftPerFight": 49.6639,
+         "limitPerFight": 179.9
+        },
+        "P1 Combat": {
+         "fights": 200,
+         "wins": 190,
+         "winRate": 0.95,
+         "ultimatesPerFight": 1.285,
+         "avLeftPerFight": 45.4618,
+         "limitPerFight": 149.7
+        },
+        "P1 Encounter": {
+         "fights": 100,
+         "wins": 98,
+         "winRate": 0.98,
+         "ultimatesPerFight": 1.13,
+         "avLeftPerFight": 54.8018,
+         "limitPerFight": 150.2
+        },
+        "P1 Reward": {
+         "fights": 251,
+         "wins": 251,
+         "winRate": 1,
+         "ultimatesPerFight": 0.1434,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P1 Strategy": {
+         "fights": 100,
+         "wins": 95,
+         "winRate": 0.95,
+         "ultimatesPerFight": 0.97,
+         "avLeftPerFight": 44.177,
+         "limitPerFight": 149.7
+        },
+        "P2 Boss": {
+         "fights": 100,
+         "wins": 87,
+         "winRate": 0.87,
+         "ultimatesPerFight": 2.54,
+         "avLeftPerFight": 39.3269,
+         "limitPerFight": 149.9
+        },
+        "P2 Combat": {
+         "fights": 199,
+         "wins": 185,
+         "winRate": 0.9296,
+         "ultimatesPerFight": 1.5377,
+         "avLeftPerFight": 28.7114,
+         "limitPerFight": 124.6985
+        },
+        "P2 Encounter": {
+         "fights": 100,
+         "wins": 96,
+         "winRate": 0.96,
+         "ultimatesPerFight": 1.42,
+         "avLeftPerFight": 36.1115,
+         "limitPerFight": 125.2
+        },
+        "P2 Reward": {
+         "fights": 59,
+         "wins": 59,
+         "winRate": 1,
+         "ultimatesPerFight": 0.3051,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P2 Strategy": {
+         "fights": 100,
+         "wins": 93,
+         "winRate": 0.93,
+         "ultimatesPerFight": 1.54,
+         "avLeftPerFight": 29.944,
+         "limitPerFight": 124.7
+        },
+        "P3 Boss": {
+         "fights": 93,
+         "wins": 71,
+         "winRate": 0.7634,
+         "ultimatesPerFight": 3.1183,
+         "avLeftPerFight": 32.0394,
+         "limitPerFight": 149.8925
+        },
+        "P3 Combat": {
+         "fights": 198,
+         "wins": 148,
+         "winRate": 0.7475,
+         "ultimatesPerFight": 1.4899,
+         "avLeftPerFight": 15.298,
+         "limitPerFight": 99.697
+        },
+        "P3 Encounter": {
+         "fights": 95,
+         "wins": 81,
+         "winRate": 0.8526,
+         "ultimatesPerFight": 1.4632,
+         "avLeftPerFight": 20.136,
+         "limitPerFight": 100.2105
+        },
+        "P3 Reward": {
+         "fights": 88,
+         "wins": 88,
+         "winRate": 1,
+         "ultimatesPerFight": 0.4773,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P3 Strategy": {
+         "fights": 99,
+         "wins": 78,
+         "winRate": 0.7879,
+         "ultimatesPerFight": 1.3636,
+         "avLeftPerFight": 18.6691,
+         "limitPerFight": 99.697
+        }
+       },
+       "bossVsCombat": {
+        "P1": {
+         "all": {
+          "combat": {
+           "fights": 200,
+           "wins": 190,
+           "winRate": 0.95,
+           "wilson95": [
+            0.9104,
+            0.9726
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 97,
+           "winRate": 0.97,
+           "wilson95": [
+            0.9155,
+            0.9897
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 100,
+          "combat": {
+           "fights": 200,
+           "wins": 190,
+           "winRate": 0.95,
+           "wilson95": [
+            0.9104,
+            0.9726
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 97,
+           "winRate": 0.97,
+           "wilson95": [
+            0.9155,
+            0.9897
+           ]
+          }
+         }
+        },
+        "P2": {
+         "all": {
+          "combat": {
+           "fights": 199,
+           "wins": 185,
+           "winRate": 0.9296,
+           "wilson95": [
+            0.8854,
+            0.9576
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 87,
+           "winRate": 0.87,
+           "wilson95": [
+            0.7902,
+            0.9224
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 100,
+          "combat": {
+           "fights": 199,
+           "wins": 185,
+           "winRate": 0.9296,
+           "wilson95": [
+            0.8854,
+            0.9576
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 87,
+           "winRate": 0.87,
+           "wilson95": [
+            0.7902,
+            0.9224
+           ]
+          }
+         }
+        },
+        "P3": {
+         "all": {
+          "combat": {
+           "fights": 198,
+           "wins": 148,
+           "winRate": 0.7475,
+           "wilson95": [
+            0.6826,
+            0.8029
+           ]
+          },
+          "boss": {
+           "fights": 93,
+           "wins": 71,
+           "winRate": 0.7634,
+           "wilson95": [
+            0.6677,
+            0.8383
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 93,
+          "combat": {
+           "fights": 185,
+           "wins": 148,
+           "winRate": 0.8,
+           "wilson95": [
+            0.7365,
+            0.8513
+           ]
+          },
+          "boss": {
+           "fights": 93,
+           "wins": 71,
+           "winRate": 0.7634,
+           "wilson95": [
+            0.6677,
+            0.8383
+           ]
+          }
+         }
+        }
+       }
+      },
+      "A6-1": {
+       "seeds": "s0…s99 (100)",
+       "runs": 100,
+       "completed": 100,
+       "cleared": 39,
+       "clearRate": 0.39,
+       "wilson95": [
+        0.3002,
+        0.488
+       ],
+       "choicesTaken": 6,
+       "fights": {
+        "fights": 1682,
+        "wins": 1230,
+        "winRate": 0.7313,
+        "ultimatesPerFight": 1.918,
+        "avLeftPerFight": 21.7201,
+        "limitPerFight": 133.6483
+       },
+       "nonReward": {
+        "fights": 1328,
+        "wins": 876,
+        "winRate": 0.6596,
+        "ultimatesPerFight": 2.3253,
+        "avLeftPerFight": 21.7201,
+        "limitPerFight": 133.6483
+       },
+       "byKind": {
+        "Boss": {
+         "fights": 243,
+         "wins": 156,
+         "winRate": 0.642,
+         "ultimatesPerFight": 3.3992,
+         "avLeftPerFight": 24.2762,
+         "limitPerFight": 162.2634
+        },
+        "Combat": {
+         "fights": 551,
+         "wins": 339,
+         "winRate": 0.6152,
+         "ultimatesPerFight": 2.1107,
+         "avLeftPerFight": 18.552,
+         "limitPerFight": 126.6334
+        },
+        "Encounter": {
+         "fights": 257,
+         "wins": 195,
+         "winRate": 0.7588,
+         "ultimatesPerFight": 2.1206,
+         "avLeftPerFight": 26.5017,
+         "limitPerFight": 129.2996
+        },
+        "Reward": {
+         "fights": 354,
+         "wins": 354,
+         "winRate": 1,
+         "ultimatesPerFight": 0.3898,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "Strategy": {
+         "fights": 277,
+         "wins": 186,
+         "winRate": 0.6715,
+         "ultimatesPerFight": 2,
+         "avLeftPerFight": 21.3433,
+         "limitPerFight": 126.5343
+        }
+       },
+       "byPlaneAndKind": {
+        "P1 Boss": {
+         "fights": 100,
+         "wins": 72,
+         "winRate": 0.72,
+         "ultimatesPerFight": 3.35,
+         "avLeftPerFight": 28.8977,
+         "limitPerFight": 179.8
+        },
+        "P1 Combat": {
+         "fights": 200,
+         "wins": 146,
+         "winRate": 0.73,
+         "ultimatesPerFight": 1.875,
+         "avLeftPerFight": 29.1244,
+         "limitPerFight": 149.4
+        },
+        "P1 Encounter": {
+         "fights": 100,
+         "wins": 87,
+         "winRate": 0.87,
+         "ultimatesPerFight": 1.96,
+         "avLeftPerFight": 40.3823,
+         "limitPerFight": 150.4
+        },
+        "P1 Reward": {
+         "fights": 251,
+         "wins": 251,
+         "winRate": 1,
+         "ultimatesPerFight": 0.3347,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P1 Strategy": {
+         "fights": 100,
+         "wins": 78,
+         "winRate": 0.78,
+         "ultimatesPerFight": 1.6,
+         "avLeftPerFight": 32.698,
+         "limitPerFight": 149.4
+        },
+        "P2 Boss": {
+         "fights": 92,
+         "wins": 53,
+         "winRate": 0.5761,
+         "ultimatesPerFight": 3.3261,
+         "avLeftPerFight": 21.6407,
+         "limitPerFight": 149.7826
+        },
+        "P2 Combat": {
+         "fights": 199,
+         "wins": 124,
+         "winRate": 0.6231,
+         "ultimatesPerFight": 2.3568,
+         "avLeftPerFight": 16.1822,
+         "limitPerFight": 124.397
+        },
+        "P2 Encounter": {
+         "fights": 98,
+         "wins": 68,
+         "winRate": 0.6939,
+         "ultimatesPerFight": 2.2245,
+         "avLeftPerFight": 20.8544,
+         "limitPerFight": 125.4082
+        },
+        "P2 Reward": {
+         "fights": 55,
+         "wins": 55,
+         "winRate": 1,
+         "ultimatesPerFight": 0.5455,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P2 Strategy": {
+         "fights": 100,
+         "wins": 65,
+         "winRate": 0.65,
+         "ultimatesPerFight": 2.35,
+         "avLeftPerFight": 18.1365,
+         "limitPerFight": 124.4
+        },
+        "P3 Boss": {
+         "fights": 51,
+         "wins": 31,
+         "winRate": 0.6078,
+         "ultimatesPerFight": 3.6275,
+         "avLeftPerFight": 19.9683,
+         "limitPerFight": 150.3922
+        },
+        "P3 Combat": {
+         "fights": 152,
+         "wins": 69,
+         "winRate": 0.4539,
+         "ultimatesPerFight": 2.0987,
+         "avLeftPerFight": 7.7434,
+         "limitPerFight": 99.6053
+        },
+        "P3 Encounter": {
+         "fights": 59,
+         "wins": 40,
+         "winRate": 0.678,
+         "ultimatesPerFight": 2.2203,
+         "avLeftPerFight": 12.3556,
+         "limitPerFight": 100
+        },
+        "P3 Reward": {
+         "fights": 48,
+         "wins": 48,
+         "winRate": 1,
+         "ultimatesPerFight": 0.5,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P3 Strategy": {
+         "fights": 77,
+         "wins": 43,
+         "winRate": 0.5584,
+         "ultimatesPerFight": 2.0649,
+         "avLeftPerFight": 10.7616,
+         "limitPerFight": 99.6104
+        }
+       },
+       "bossVsCombat": {
+        "P1": {
+         "all": {
+          "combat": {
+           "fights": 200,
+           "wins": 146,
+           "winRate": 0.73,
+           "wilson95": [
+            0.6646,
+            0.7868
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 72,
+           "winRate": 0.72,
+           "wilson95": [
+            0.6251,
+            0.7986
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 100,
+          "combat": {
+           "fights": 200,
+           "wins": 146,
+           "winRate": 0.73,
+           "wilson95": [
+            0.6646,
+            0.7868
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 72,
+           "winRate": 0.72,
+           "wilson95": [
+            0.6251,
+            0.7986
+           ]
+          }
+         }
+        },
+        "P2": {
+         "all": {
+          "combat": {
+           "fights": 199,
+           "wins": 124,
+           "winRate": 0.6231,
+           "wilson95": [
+            0.5541,
+            0.6875
+           ]
+          },
+          "boss": {
+           "fights": 92,
+           "wins": 53,
+           "winRate": 0.5761,
+           "wilson95": [
+            0.4741,
+            0.672
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 92,
+          "combat": {
+           "fights": 183,
+           "wins": 123,
+           "winRate": 0.6721,
+           "wilson95": [
+            0.6012,
+            0.736
+           ]
+          },
+          "boss": {
+           "fights": 92,
+           "wins": 53,
+           "winRate": 0.5761,
+           "wilson95": [
+            0.4741,
+            0.672
+           ]
+          }
+         }
+        },
+        "P3": {
+         "all": {
+          "combat": {
+           "fights": 152,
+           "wins": 69,
+           "winRate": 0.4539,
+           "wilson95": [
+            0.3769,
+            0.5333
+           ]
+          },
+          "boss": {
+           "fights": 51,
+           "wins": 31,
+           "winRate": 0.6078,
+           "wilson95": [
+            0.4708,
+            0.7297
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 51,
+          "combat": {
+           "fights": 101,
+           "wins": 69,
+           "winRate": 0.6832,
+           "wilson95": [
+            0.5871,
+            0.7658
+           ]
+          },
+          "boss": {
+           "fights": 51,
+           "wins": 31,
+           "winRate": 0.6078,
+           "wilson95": [
+            0.4708,
+            0.7297
+           ]
+          }
+         }
+        }
+       }
+      },
+      "A8-1": {
+       "seeds": "s0…s99 (100)",
+       "runs": 100,
+       "completed": 100,
+       "cleared": 7,
+       "clearRate": 0.07,
+       "wilson95": [
+        0.0343,
+        0.1375
+       ],
+       "choicesTaken": 2,
+       "fights": {
+        "fights": 1255,
+        "wins": 592,
+        "winRate": 0.4717,
+        "ultimatesPerFight": 2.0964,
+        "avLeftPerFight": 8.5973,
+        "limitPerFight": 139.4233
+       },
+       "nonReward": {
+        "fights": 971,
+        "wins": 308,
+        "winRate": 0.3172,
+        "ultimatesPerFight": 2.5077,
+        "avLeftPerFight": 8.5973,
+        "limitPerFight": 139.4233
+       },
+       "byKind": {
+        "Boss": {
+         "fights": 154,
+         "wins": 40,
+         "winRate": 0.2597,
+         "ultimatesPerFight": 3.2727,
+         "avLeftPerFight": 9.26,
+         "limitPerFight": 168.6364
+        },
+        "Combat": {
+         "fights": 426,
+         "wins": 128,
+         "winRate": 0.3005,
+         "ultimatesPerFight": 2.3451,
+         "avLeftPerFight": 6.9792,
+         "limitPerFight": 132.6056
+        },
+        "Encounter": {
+         "fights": 178,
+         "wins": 72,
+         "winRate": 0.4045,
+         "ultimatesPerFight": 2.5449,
+         "avLeftPerFight": 12.5168,
+         "limitPerFight": 138.2022
+        },
+        "Reward": {
+         "fights": 284,
+         "wins": 284,
+         "winRate": 1,
+         "ultimatesPerFight": 0.6901,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "Strategy": {
+         "fights": 213,
+         "wins": 68,
+         "winRate": 0.3192,
+         "ultimatesPerFight": 2.2488,
+         "avLeftPerFight": 8.079,
+         "limitPerFight": 132.9577
+        }
+       },
+       "byPlaneAndKind": {
+        "P1 Boss": {
+         "fights": 100,
+         "wins": 25,
+         "winRate": 0.25,
+         "ultimatesPerFight": 3.24,
+         "avLeftPerFight": 8.4688,
+         "limitPerFight": 179.5
+        },
+        "P1 Combat": {
+         "fights": 200,
+         "wins": 68,
+         "winRate": 0.34,
+         "ultimatesPerFight": 2.295,
+         "avLeftPerFight": 10.8395,
+         "limitPerFight": 148.5
+        },
+        "P1 Encounter": {
+         "fights": 100,
+         "wins": 44,
+         "winRate": 0.44,
+         "ultimatesPerFight": 2.52,
+         "avLeftPerFight": 15.5351,
+         "limitPerFight": 151
+        },
+        "P1 Reward": {
+         "fights": 251,
+         "wins": 251,
+         "winRate": 1,
+         "ultimatesPerFight": 0.7012,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P1 Strategy": {
+         "fights": 100,
+         "wins": 39,
+         "winRate": 0.39,
+         "ultimatesPerFight": 1.99,
+         "avLeftPerFight": 12.583,
+         "limitPerFight": 148.5
+        },
+        "P2 Boss": {
+         "fights": 46,
+         "wins": 12,
+         "winRate": 0.2609,
+         "ultimatesPerFight": 3.1739,
+         "avLeftPerFight": 9.5521,
+         "limitPerFight": 148.4783
+        },
+        "P2 Combat": {
+         "fights": 182,
+         "wins": 47,
+         "winRate": 0.2582,
+         "ultimatesPerFight": 2.4945,
+         "avLeftPerFight": 3.4998,
+         "limitPerFight": 123.3516
+        },
+        "P2 Encounter": {
+         "fights": 64,
+         "wins": 22,
+         "winRate": 0.3438,
+         "ultimatesPerFight": 2.8125,
+         "avLeftPerFight": 8.366,
+         "limitPerFight": 126.25
+        },
+        "P2 Reward": {
+         "fights": 25,
+         "wins": 25,
+         "winRate": 1,
+         "ultimatesPerFight": 0.64,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P2 Strategy": {
+         "fights": 94,
+         "wins": 21,
+         "winRate": 0.2234,
+         "ultimatesPerFight": 2.5319,
+         "avLeftPerFight": 4.0501,
+         "limitPerFight": 123.4043
+        },
+        "P3 Boss": {
+         "fights": 8,
+         "wins": 3,
+         "winRate": 0.375,
+         "ultimatesPerFight": 4.25,
+         "avLeftPerFight": 17.4698,
+         "limitPerFight": 148.75
+        },
+        "P3 Combat": {
+         "fights": 44,
+         "wins": 13,
+         "winRate": 0.2955,
+         "ultimatesPerFight": 1.9545,
+         "avLeftPerFight": 3.8244,
+         "limitPerFight": 98.6364
+        },
+        "P3 Encounter": {
+         "fights": 14,
+         "wins": 6,
+         "winRate": 0.4286,
+         "ultimatesPerFight": 1.5,
+         "avLeftPerFight": 9.9329,
+         "limitPerFight": 101.4286
+        },
+        "P3 Reward": {
+         "fights": 8,
+         "wins": 8,
+         "winRate": 1,
+         "ultimatesPerFight": 0.5,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P3 Strategy": {
+         "fights": 19,
+         "wins": 8,
+         "winRate": 0.4211,
+         "ultimatesPerFight": 2.2105,
+         "avLeftPerFight": 4.3064,
+         "limitPerFight": 98.4211
+        }
+       },
+       "bossVsCombat": {
+        "P1": {
+         "all": {
+          "combat": {
+           "fights": 200,
+           "wins": 68,
+           "winRate": 0.34,
+           "wilson95": [
+            0.2779,
+            0.4081
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 25,
+           "winRate": 0.25,
+           "wilson95": [
+            0.1755,
+            0.343
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 100,
+          "combat": {
+           "fights": 200,
+           "wins": 68,
+           "winRate": 0.34,
+           "wilson95": [
+            0.2779,
+            0.4081
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 25,
+           "winRate": 0.25,
+           "wilson95": [
+            0.1755,
+            0.343
+           ]
+          }
+         }
+        },
+        "P2": {
+         "all": {
+          "combat": {
+           "fights": 182,
+           "wins": 47,
+           "winRate": 0.2582,
+           "wilson95": [
+            0.2001,
+            0.3264
+           ]
+          },
+          "boss": {
+           "fights": 46,
+           "wins": 12,
+           "winRate": 0.2609,
+           "wilson95": [
+            0.156,
+            0.4026
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 46,
+          "combat": {
+           "fights": 90,
+           "wins": 45,
+           "winRate": 0.5,
+           "wilson95": [
+            0.3988,
+            0.6012
+           ]
+          },
+          "boss": {
+           "fights": 46,
+           "wins": 12,
+           "winRate": 0.2609,
+           "wilson95": [
+            0.156,
+            0.4026
+           ]
+          }
+         }
+        },
+        "P3": {
+         "all": {
+          "combat": {
+           "fights": 44,
+           "wins": 13,
+           "winRate": 0.2955,
+           "wilson95": [
+            0.1816,
+            0.4422
+           ]
+          },
+          "boss": {
+           "fights": 8,
+           "wins": 3,
+           "winRate": 0.375,
+           "wilson95": [
+            0.1368,
+            0.6943
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 8,
+          "combat": {
+           "fights": 16,
+           "wins": 10,
+           "winRate": 0.625,
+           "wilson95": [
+            0.3864,
+            0.8152
+           ]
+          },
+          "boss": {
+           "fights": 8,
+           "wins": 3,
+           "winRate": 0.375,
+           "wilson95": [
+            0.1368,
+            0.6943
+           ]
+          }
+         }
+        }
+       }
+      }
+     },
+     "unarranged": {
+      "A0-1": {
+       "seeds": "s0…s99 (100)",
+       "runs": 100,
+       "completed": 100,
+       "cleared": 70,
+       "clearRate": 0.7,
+       "wilson95": [
+        0.6041,
+        0.7811
+       ],
+       "choicesTaken": 8,
+       "fights": {
+        "fights": 1800,
+        "wins": 1373,
+        "winRate": 0.7628,
+        "ultimatesPerFight": 0.8067,
+        "avLeftPerFight": 20.8606,
+        "limitPerFight": 132.6774
+       },
+       "nonReward": {
+        "fights": 1423,
+        "wins": 996,
+        "winRate": 0.6999,
+        "ultimatesPerFight": 0.981,
+        "avLeftPerFight": 20.8606,
+        "limitPerFight": 132.6774
+       },
+       "byKind": {
+        "Boss": {
+         "fights": 271,
+         "wins": 230,
+         "winRate": 0.8487,
+         "ultimatesPerFight": 1.8561,
+         "avLeftPerFight": 35.7299,
+         "limitPerFight": 161.0701
+        },
+        "Combat": {
+         "fights": 860,
+         "wins": 564,
+         "winRate": 0.6558,
+         "ultimatesPerFight": 0.8093,
+         "avLeftPerFight": 17.1696,
+         "limitPerFight": 126.1047
+        },
+        "Reward": {
+         "fights": 377,
+         "wins": 377,
+         "winRate": 1,
+         "ultimatesPerFight": 0.1485,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "Strategy": {
+         "fights": 292,
+         "wins": 202,
+         "winRate": 0.6918,
+         "ultimatesPerFight": 0.6747,
+         "avLeftPerFight": 17.9313,
+         "limitPerFight": 125.6849
+        }
+       },
+       "byPlaneAndKind": {
+        "P1 Boss": {
+         "fights": 100,
+         "wins": 86,
+         "winRate": 0.86,
+         "ultimatesPerFight": 1.8,
+         "avLeftPerFight": 38.2832,
+         "limitPerFight": 180
+        },
+        "P1 Combat": {
+         "fights": 300,
+         "wins": 211,
+         "winRate": 0.7033,
+         "ultimatesPerFight": 0.6667,
+         "avLeftPerFight": 26.8645,
+         "limitPerFight": 150
+        },
+        "P1 Reward": {
+         "fights": 251,
+         "wins": 251,
+         "winRate": 1,
+         "ultimatesPerFight": 0.0677,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P1 Strategy": {
+         "fights": 100,
+         "wins": 67,
+         "winRate": 0.67,
+         "ultimatesPerFight": 0.41,
+         "avLeftPerFight": 27.8953,
+         "limitPerFight": 150
+        },
+        "P2 Boss": {
+         "fights": 98,
+         "wins": 78,
+         "winRate": 0.7959,
+         "ultimatesPerFight": 1.6531,
+         "avLeftPerFight": 32.3489,
+         "limitPerFight": 150
+        },
+        "P2 Combat": {
+         "fights": 298,
+         "wins": 209,
+         "winRate": 0.7013,
+         "ultimatesPerFight": 0.9631,
+         "avLeftPerFight": 14.6222,
+         "limitPerFight": 125
+        },
+        "P2 Reward": {
+         "fights": 58,
+         "wins": 58,
+         "winRate": 1,
+         "ultimatesPerFight": 0.2069,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P2 Strategy": {
+         "fights": 100,
+         "wins": 75,
+         "winRate": 0.75,
+         "ultimatesPerFight": 0.91,
+         "avLeftPerFight": 15.4645,
+         "limitPerFight": 125
+        },
+        "P3 Boss": {
+         "fights": 73,
+         "wins": 66,
+         "winRate": 0.9041,
+         "ultimatesPerFight": 2.2055,
+         "avLeftPerFight": 36.7712,
+         "limitPerFight": 150
+        },
+        "P3 Combat": {
+         "fights": 262,
+         "wins": 144,
+         "winRate": 0.5496,
+         "ultimatesPerFight": 0.7977,
+         "avLeftPerFight": 8.966,
+         "limitPerFight": 100
+        },
+        "P3 Reward": {
+         "fights": 68,
+         "wins": 68,
+         "winRate": 1,
+         "ultimatesPerFight": 0.3971,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P3 Strategy": {
+         "fights": 92,
+         "wins": 60,
+         "winRate": 0.6522,
+         "ultimatesPerFight": 0.7065,
+         "avLeftPerFight": 9.7821,
+         "limitPerFight": 100
+        }
+       },
+       "bossVsCombat": {
+        "P1": {
+         "all": {
+          "combat": {
+           "fights": 300,
+           "wins": 211,
+           "winRate": 0.7033,
+           "wilson95": [
+            0.6493,
+            0.7522
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 86,
+           "winRate": 0.86,
+           "wilson95": [
+            0.7786,
+            0.9147
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 100,
+          "combat": {
+           "fights": 300,
+           "wins": 211,
+           "winRate": 0.7033,
+           "wilson95": [
+            0.6493,
+            0.7522
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 86,
+           "winRate": 0.86,
+           "wilson95": [
+            0.7786,
+            0.9147
+           ]
+          }
+         }
+        },
+        "P2": {
+         "all": {
+          "combat": {
+           "fights": 298,
+           "wins": 209,
+           "winRate": 0.7013,
+           "wilson95": [
+            0.6471,
+            0.7505
+           ]
+          },
+          "boss": {
+           "fights": 98,
+           "wins": 78,
+           "winRate": 0.7959,
+           "wilson95": [
+            0.7057,
+            0.8638
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 98,
+          "combat": {
+           "fights": 294,
+           "wins": 209,
+           "winRate": 0.7109,
+           "wilson95": [
+            0.6566,
+            0.7597
+           ]
+          },
+          "boss": {
+           "fights": 98,
+           "wins": 78,
+           "winRate": 0.7959,
+           "wilson95": [
+            0.7057,
+            0.8638
+           ]
+          }
+         }
+        },
+        "P3": {
+         "all": {
+          "combat": {
+           "fights": 262,
+           "wins": 144,
+           "winRate": 0.5496,
+           "wilson95": [
+            0.4891,
+            0.6087
+           ]
+          },
+          "boss": {
+           "fights": 73,
+           "wins": 66,
+           "winRate": 0.9041,
+           "wilson95": [
+            0.815,
+            0.9528
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 73,
+          "combat": {
+           "fights": 219,
+           "wins": 141,
+           "winRate": 0.6438,
+           "wilson95": [
+            0.5784,
+            0.7043
+           ]
+          },
+          "boss": {
+           "fights": 73,
+           "wins": 66,
+           "winRate": 0.9041,
+           "wilson95": [
+            0.815,
+            0.9528
+           ]
+          }
+         }
+        }
+       }
+      },
+      "A2-1": {
+       "seeds": "s0…s99 (100)",
+       "runs": 100,
+       "completed": 100,
+       "cleared": 48,
+       "clearRate": 0.48,
+       "wilson95": [
+        0.3846,
+        0.5768
+       ],
+       "choicesTaken": 4,
+       "fights": {
+        "fights": 1722,
+        "wins": 1135,
+        "winRate": 0.6591,
+        "ultimatesPerFight": 1.0755,
+        "avLeftPerFight": 15.1217,
+        "limitPerFight": 133.6397
+       },
+       "nonReward": {
+        "fights": 1360,
+        "wins": 773,
+        "winRate": 0.5684,
+        "ultimatesPerFight": 1.2949,
+        "avLeftPerFight": 15.1217,
+        "limitPerFight": 133.6397
+       },
+       "byKind": {
+        "Boss": {
+         "fights": 256,
+         "wins": 181,
+         "winRate": 0.707,
+         "ultimatesPerFight": 2.0938,
+         "avLeftPerFight": 29.2865,
+         "limitPerFight": 161.7188
+        },
+        "Combat": {
+         "fights": 557,
+         "wins": 278,
+         "winRate": 0.4991,
+         "ultimatesPerFight": 1.1293,
+         "avLeftPerFight": 10.0554,
+         "limitPerFight": 126.8402
+        },
+        "Encounter": {
+         "fights": 266,
+         "wins": 169,
+         "winRate": 0.6353,
+         "ultimatesPerFight": 1.1654,
+         "avLeftPerFight": 16.0426,
+         "limitPerFight": 128.1955
+        },
+        "Reward": {
+         "fights": 362,
+         "wins": 362,
+         "winRate": 1,
+         "ultimatesPerFight": 0.2514,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "Strategy": {
+         "fights": 281,
+         "wins": 145,
+         "winRate": 0.516,
+         "ultimatesPerFight": 1.0178,
+         "avLeftPerFight": 11.3878,
+         "limitPerFight": 126.6904
+        }
+       },
+       "byPlaneAndKind": {
+        "P1 Boss": {
+         "fights": 100,
+         "wins": 72,
+         "winRate": 0.72,
+         "ultimatesPerFight": 2,
+         "avLeftPerFight": 32.2033,
+         "limitPerFight": 180
+        },
+        "P1 Combat": {
+         "fights": 200,
+         "wins": 100,
+         "winRate": 0.5,
+         "ultimatesPerFight": 1.015,
+         "avLeftPerFight": 16.0634,
+         "limitPerFight": 150
+        },
+        "P1 Encounter": {
+         "fights": 100,
+         "wins": 69,
+         "winRate": 0.69,
+         "ultimatesPerFight": 1.13,
+         "avLeftPerFight": 25.3802,
+         "limitPerFight": 150
+        },
+        "P1 Reward": {
+         "fights": 251,
+         "wins": 251,
+         "winRate": 1,
+         "ultimatesPerFight": 0.2032,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P1 Strategy": {
+         "fights": 100,
+         "wins": 51,
+         "winRate": 0.51,
+         "ultimatesPerFight": 0.89,
+         "avLeftPerFight": 16.6667,
+         "limitPerFight": 150
+        },
+        "P2 Boss": {
+         "fights": 100,
+         "wins": 66,
+         "winRate": 0.66,
+         "ultimatesPerFight": 1.88,
+         "avLeftPerFight": 26.2241,
+         "limitPerFight": 150
+        },
+        "P2 Combat": {
+         "fights": 198,
+         "wins": 114,
+         "winRate": 0.5758,
+         "ultimatesPerFight": 1.404,
+         "avLeftPerFight": 8.1773,
+         "limitPerFight": 125
+        },
+        "P2 Encounter": {
+         "fights": 100,
+         "wins": 64,
+         "winRate": 0.64,
+         "ultimatesPerFight": 1.38,
+         "avLeftPerFight": 11.7896,
+         "limitPerFight": 125
+        },
+        "P2 Reward": {
+         "fights": 59,
+         "wins": 59,
+         "winRate": 1,
+         "ultimatesPerFight": 0.339,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P2 Strategy": {
+         "fights": 100,
+         "wins": 57,
+         "winRate": 0.57,
+         "ultimatesPerFight": 1.26,
+         "avLeftPerFight": 10.0926,
+         "limitPerFight": 125
+        },
+        "P3 Boss": {
+         "fights": 56,
+         "wins": 43,
+         "winRate": 0.7679,
+         "ultimatesPerFight": 2.6429,
+         "avLeftPerFight": 29.5465,
+         "limitPerFight": 150
+        },
+        "P3 Combat": {
+         "fights": 159,
+         "wins": 64,
+         "winRate": 0.4025,
+         "ultimatesPerFight": 0.9308,
+         "avLeftPerFight": 4.8369,
+         "limitPerFight": 100
+        },
+        "P3 Encounter": {
+         "fights": 66,
+         "wins": 36,
+         "winRate": 0.5455,
+         "ultimatesPerFight": 0.8939,
+         "avLeftPerFight": 8.3387,
+         "limitPerFight": 100
+        },
+        "P3 Reward": {
+         "fights": 52,
+         "wins": 52,
+         "winRate": 1,
+         "ultimatesPerFight": 0.3846,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P3 Strategy": {
+         "fights": 81,
+         "wins": 37,
+         "winRate": 0.4568,
+         "ultimatesPerFight": 0.8765,
+         "avLeftPerFight": 6.4697,
+         "limitPerFight": 100
+        }
+       },
+       "bossVsCombat": {
+        "P1": {
+         "all": {
+          "combat": {
+           "fights": 200,
+           "wins": 100,
+           "winRate": 0.5,
+           "wilson95": [
+            0.4314,
+            0.5686
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 72,
+           "winRate": 0.72,
+           "wilson95": [
+            0.6251,
+            0.7986
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 100,
+          "combat": {
+           "fights": 200,
+           "wins": 100,
+           "winRate": 0.5,
+           "wilson95": [
+            0.4314,
+            0.5686
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 72,
+           "winRate": 0.72,
+           "wilson95": [
+            0.6251,
+            0.7986
+           ]
+          }
+         }
+        },
+        "P2": {
+         "all": {
+          "combat": {
+           "fights": 198,
+           "wins": 114,
+           "winRate": 0.5758,
+           "wilson95": [
+            0.5061,
+            0.6425
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 66,
+           "winRate": 0.66,
+           "wilson95": [
+            0.5628,
+            0.7454
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 100,
+          "combat": {
+           "fights": 198,
+           "wins": 114,
+           "winRate": 0.5758,
+           "wilson95": [
+            0.5061,
+            0.6425
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 66,
+           "winRate": 0.66,
+           "wilson95": [
+            0.5628,
+            0.7454
+           ]
+          }
+         }
+        },
+        "P3": {
+         "all": {
+          "combat": {
+           "fights": 159,
+           "wins": 64,
+           "winRate": 0.4025,
+           "wilson95": [
+            0.3295,
+            0.4802
+           ]
+          },
+          "boss": {
+           "fights": 56,
+           "wins": 43,
+           "winRate": 0.7679,
+           "wilson95": [
+            0.6423,
+            0.859
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 56,
+          "combat": {
+           "fights": 111,
+           "wins": 64,
+           "winRate": 0.5766,
+           "wilson95": [
+            0.4836,
+            0.6644
+           ]
+          },
+          "boss": {
+           "fights": 56,
+           "wins": 43,
+           "winRate": 0.7679,
+           "wilson95": [
+            0.6423,
+            0.859
+           ]
+          }
+         }
+        }
+       }
+      },
+      "A4-1": {
+       "seeds": "s0…s99 (100)",
+       "runs": 100,
+       "completed": 100,
+       "cleared": 22,
+       "clearRate": 0.22,
+       "wilson95": [
+        0.15,
+        0.3107
+       ],
+       "choicesTaken": 4,
+       "fights": {
+        "fights": 1505,
+        "wins": 756,
+        "winRate": 0.5023,
+        "ultimatesPerFight": 1.2771,
+        "avLeftPerFight": 9.3518,
+        "limitPerFight": 136.4261
+       },
+       "nonReward": {
+        "fights": 1178,
+        "wins": 429,
+        "winRate": 0.3642,
+        "ultimatesPerFight": 1.5246,
+        "avLeftPerFight": 9.3518,
+        "limitPerFight": 136.4261
+       },
+       "byKind": {
+        "Boss": {
+         "fights": 209,
+         "wins": 100,
+         "winRate": 0.4785,
+         "ultimatesPerFight": 2.4354,
+         "avLeftPerFight": 16.8451,
+         "limitPerFight": 164.2584
+        },
+        "Combat": {
+         "fights": 495,
+         "wins": 146,
+         "winRate": 0.2949,
+         "ultimatesPerFight": 1.2909,
+         "avLeftPerFight": 6.7066,
+         "limitPerFight": 129.697
+        },
+        "Encounter": {
+         "fights": 227,
+         "wins": 102,
+         "winRate": 0.4493,
+         "ultimatesPerFight": 1.4581,
+         "avLeftPerFight": 10.4812,
+         "limitPerFight": 132.4449
+        },
+        "Reward": {
+         "fights": 327,
+         "wins": 327,
+         "winRate": 1,
+         "ultimatesPerFight": 0.3853,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "Strategy": {
+         "fights": 247,
+         "wins": 81,
+         "winRate": 0.3279,
+         "ultimatesPerFight": 1.2834,
+         "avLeftPerFight": 7.2746,
+         "limitPerFight": 130.0202
+        }
+       },
+       "byPlaneAndKind": {
+        "P1 Boss": {
+         "fights": 100,
+         "wins": 49,
+         "winRate": 0.49,
+         "ultimatesPerFight": 2.24,
+         "avLeftPerFight": 19.1283,
+         "limitPerFight": 179.9
+        },
+        "P1 Combat": {
+         "fights": 200,
+         "wins": 61,
+         "winRate": 0.305,
+         "ultimatesPerFight": 1.17,
+         "avLeftPerFight": 9.9011,
+         "limitPerFight": 149.7
+        },
+        "P1 Encounter": {
+         "fights": 100,
+         "wins": 47,
+         "winRate": 0.47,
+         "ultimatesPerFight": 1.32,
+         "avLeftPerFight": 15.2767,
+         "limitPerFight": 150.2
+        },
+        "P1 Reward": {
+         "fights": 251,
+         "wins": 251,
+         "winRate": 1,
+         "ultimatesPerFight": 0.3546,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P1 Strategy": {
+         "fights": 100,
+         "wins": 34,
+         "winRate": 0.34,
+         "ultimatesPerFight": 1.12,
+         "avLeftPerFight": 9.8935,
+         "limitPerFight": 149.7
+        },
+        "P2 Boss": {
+         "fights": 81,
+         "wins": 34,
+         "winRate": 0.4198,
+         "ultimatesPerFight": 2.321,
+         "avLeftPerFight": 12.9494,
+         "limitPerFight": 149.8765
+        },
+        "P2 Combat": {
+         "fights": 194,
+         "wins": 61,
+         "winRate": 0.3144,
+         "ultimatesPerFight": 1.5464,
+         "avLeftPerFight": 4.8433,
+         "limitPerFight": 124.6907
+        },
+        "P2 Encounter": {
+         "fights": 93,
+         "wins": 36,
+         "winRate": 0.3871,
+         "ultimatesPerFight": 1.6667,
+         "avLeftPerFight": 5.9941,
+         "limitPerFight": 125.2151
+        },
+        "P2 Reward": {
+         "fights": 49,
+         "wins": 49,
+         "winRate": 1,
+         "ultimatesPerFight": 0.4082,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P2 Strategy": {
+         "fights": 99,
+         "wins": 29,
+         "winRate": 0.2929,
+         "ultimatesPerFight": 1.5354,
+         "avLeftPerFight": 5.0106,
+         "limitPerFight": 124.697
+        },
+        "P3 Boss": {
+         "fights": 28,
+         "wins": 17,
+         "winRate": 0.6071,
+         "ultimatesPerFight": 3.4643,
+         "avLeftPerFight": 19.9605,
+         "limitPerFight": 150
+        },
+        "P3 Combat": {
+         "fights": 101,
+         "wins": 24,
+         "winRate": 0.2376,
+         "ultimatesPerFight": 1.0396,
+         "avLeftPerFight": 3.96,
+         "limitPerFight": 99.703
+        },
+        "P3 Encounter": {
+         "fights": 34,
+         "wins": 19,
+         "winRate": 0.5588,
+         "ultimatesPerFight": 1.2941,
+         "avLeftPerFight": 8.6504,
+         "limitPerFight": 100
+        },
+        "P3 Reward": {
+         "fights": 27,
+         "wins": 27,
+         "winRate": 1,
+         "ultimatesPerFight": 0.6296,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P3 Strategy": {
+         "fights": 48,
+         "wins": 18,
+         "winRate": 0.375,
+         "ultimatesPerFight": 1.1042,
+         "avLeftPerFight": 6.4879,
+         "limitPerFight": 100
+        }
+       },
+       "bossVsCombat": {
+        "P1": {
+         "all": {
+          "combat": {
+           "fights": 200,
+           "wins": 61,
+           "winRate": 0.305,
+           "wilson95": [
+            0.2454,
+            0.372
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 49,
+           "winRate": 0.49,
+           "wilson95": [
+            0.3942,
+            0.5865
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 100,
+          "combat": {
+           "fights": 200,
+           "wins": 61,
+           "winRate": 0.305,
+           "wilson95": [
+            0.2454,
+            0.372
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 49,
+           "winRate": 0.49,
+           "wilson95": [
+            0.3942,
+            0.5865
+           ]
+          }
+         }
+        },
+        "P2": {
+         "all": {
+          "combat": {
+           "fights": 194,
+           "wins": 61,
+           "winRate": 0.3144,
+           "wilson95": [
+            0.2532,
+            0.3828
+           ]
+          },
+          "boss": {
+           "fights": 81,
+           "wins": 34,
+           "winRate": 0.4198,
+           "wilson95": [
+            0.3183,
+            0.5285
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 81,
+          "combat": {
+           "fights": 161,
+           "wins": 61,
+           "winRate": 0.3789,
+           "wilson95": [
+            0.3076,
+            0.4558
+           ]
+          },
+          "boss": {
+           "fights": 81,
+           "wins": 34,
+           "winRate": 0.4198,
+           "wilson95": [
+            0.3183,
+            0.5285
+           ]
+          }
+         }
+        },
+        "P3": {
+         "all": {
+          "combat": {
+           "fights": 101,
+           "wins": 24,
+           "winRate": 0.2376,
+           "wilson95": [
+            0.1652,
+            0.3293
+           ]
+          },
+          "boss": {
+           "fights": 28,
+           "wins": 17,
+           "winRate": 0.6071,
+           "wilson95": [
+            0.4241,
+            0.7643
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 28,
+          "combat": {
+           "fights": 55,
+           "wins": 22,
+           "winRate": 0.4,
+           "wilson95": [
+            0.2812,
+            0.5319
+           ]
+          },
+          "boss": {
+           "fights": 28,
+           "wins": 17,
+           "winRate": 0.6071,
+           "wilson95": [
+            0.4241,
+            0.7643
+           ]
+          }
+         }
+        }
+       }
+      },
+      "A6-1": {
+       "seeds": "s0…s99 (100)",
+       "runs": 100,
+       "completed": 100,
+       "cleared": 2,
+       "clearRate": 0.02,
+       "wilson95": [
+        0.0055,
+        0.07
+       ],
+       "choicesTaken": 3,
+       "fights": {
+        "fights": 1120,
+        "wins": 388,
+        "winRate": 0.3464,
+        "ultimatesPerFight": 1.4098,
+        "avLeftPerFight": 3.2027,
+        "limitPerFight": 142.4324
+       },
+       "nonReward": {
+        "fights": 851,
+        "wins": 119,
+        "winRate": 0.1398,
+        "ultimatesPerFight": 1.6557,
+        "avLeftPerFight": 3.2027,
+        "limitPerFight": 142.4324
+       },
+       "byKind": {
+        "Boss": {
+         "fights": 130,
+         "wins": 25,
+         "winRate": 0.1923,
+         "ultimatesPerFight": 2.3846,
+         "avLeftPerFight": 4.264,
+         "limitPerFight": 172.9231
+        },
+        "Combat": {
+         "fights": 386,
+         "wins": 39,
+         "winRate": 0.101,
+         "ultimatesPerFight": 1.4637,
+         "avLeftPerFight": 2.59,
+         "limitPerFight": 135.6477
+        },
+        "Encounter": {
+         "fights": 143,
+         "wins": 30,
+         "winRate": 0.2098,
+         "ultimatesPerFight": 1.6923,
+         "avLeftPerFight": 4.5334,
+         "limitPerFight": 141.5385
+        },
+        "Reward": {
+         "fights": 269,
+         "wins": 269,
+         "winRate": 1,
+         "ultimatesPerFight": 0.632,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "Strategy": {
+         "fights": 192,
+         "wins": 25,
+         "winRate": 0.1302,
+         "ultimatesPerFight": 1.5208,
+         "avLeftPerFight": 2.7249,
+         "limitPerFight": 136.0938
+        }
+       },
+       "byPlaneAndKind": {
+        "P1 Boss": {
+         "fights": 100,
+         "wins": 17,
+         "winRate": 0.17,
+         "ultimatesPerFight": 2.31,
+         "avLeftPerFight": 3.996,
+         "limitPerFight": 179.8
+        },
+        "P1 Combat": {
+         "fights": 200,
+         "wins": 21,
+         "winRate": 0.105,
+         "ultimatesPerFight": 1.325,
+         "avLeftPerFight": 3.7382,
+         "limitPerFight": 149.4
+        },
+        "P1 Encounter": {
+         "fights": 100,
+         "wins": 17,
+         "winRate": 0.17,
+         "ultimatesPerFight": 1.6,
+         "avLeftPerFight": 4.7642,
+         "limitPerFight": 150.4
+        },
+        "P1 Reward": {
+         "fights": 251,
+         "wins": 251,
+         "winRate": 1,
+         "ultimatesPerFight": 0.6335,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P1 Strategy": {
+         "fights": 100,
+         "wins": 15,
+         "winRate": 0.15,
+         "ultimatesPerFight": 1.32,
+         "avLeftPerFight": 3.4241,
+         "limitPerFight": 149.4
+        },
+        "P2 Boss": {
+         "fights": 26,
+         "wins": 7,
+         "winRate": 0.2692,
+         "ultimatesPerFight": 2.5385,
+         "avLeftPerFight": 5.3079,
+         "limitPerFight": 150
+        },
+        "P2 Combat": {
+         "fights": 160,
+         "wins": 16,
+         "winRate": 0.1,
+         "ultimatesPerFight": 1.7125,
+         "avLeftPerFight": 1.4628,
+         "limitPerFight": 124.25
+        },
+        "P2 Encounter": {
+         "fights": 36,
+         "wins": 12,
+         "winRate": 0.3333,
+         "ultimatesPerFight": 2.1111,
+         "avLeftPerFight": 4.565,
+         "limitPerFight": 125
+        },
+        "P2 Reward": {
+         "fights": 14,
+         "wins": 14,
+         "winRate": 1,
+         "ultimatesPerFight": 0.6429,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P2 Strategy": {
+         "fights": 82,
+         "wins": 7,
+         "winRate": 0.0854,
+         "ultimatesPerFight": 1.8171,
+         "avLeftPerFight": 1.9655,
+         "limitPerFight": 124.2683
+        },
+        "P3 Boss": {
+         "fights": 4,
+         "wins": 1,
+         "winRate": 0.25,
+         "ultimatesPerFight": 3.25,
+         "avLeftPerFight": 4.1765,
+         "limitPerFight": 150
+        },
+        "P3 Combat": {
+         "fights": 26,
+         "wins": 2,
+         "winRate": 0.0769,
+         "ultimatesPerFight": 1,
+         "avLeftPerFight": 0.6942,
+         "limitPerFight": 100
+        },
+        "P3 Encounter": {
+         "fights": 7,
+         "wins": 1,
+         "winRate": 0.1429,
+         "ultimatesPerFight": 0.8571,
+         "avLeftPerFight": 1.0729,
+         "limitPerFight": 100
+        },
+        "P3 Reward": {
+         "fights": 4,
+         "wins": 4,
+         "winRate": 1,
+         "ultimatesPerFight": 0.5,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P3 Strategy": {
+         "fights": 10,
+         "wins": 3,
+         "winRate": 0.3,
+         "ultimatesPerFight": 1.1,
+         "avLeftPerFight": 1.961,
+         "limitPerFight": 100
+        }
+       },
+       "bossVsCombat": {
+        "P1": {
+         "all": {
+          "combat": {
+           "fights": 200,
+           "wins": 21,
+           "winRate": 0.105,
+           "wilson95": [
+            0.0697,
+            0.1552
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 17,
+           "winRate": 0.17,
+           "wilson95": [
+            0.1089,
+            0.2555
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 100,
+          "combat": {
+           "fights": 200,
+           "wins": 21,
+           "winRate": 0.105,
+           "wilson95": [
+            0.0697,
+            0.1552
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 17,
+           "winRate": 0.17,
+           "wilson95": [
+            0.1089,
+            0.2555
+           ]
+          }
+         }
+        },
+        "P2": {
+         "all": {
+          "combat": {
+           "fights": 160,
+           "wins": 16,
+           "winRate": 0.1,
+           "wilson95": [
+            0.0625,
+            0.1563
+           ]
+          },
+          "boss": {
+           "fights": 26,
+           "wins": 7,
+           "winRate": 0.2692,
+           "wilson95": [
+            0.137,
+            0.4608
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 26,
+          "combat": {
+           "fights": 52,
+           "wins": 14,
+           "winRate": 0.2692,
+           "wilson95": [
+            0.1677,
+            0.4025
+           ]
+          },
+          "boss": {
+           "fights": 26,
+           "wins": 7,
+           "winRate": 0.2692,
+           "wilson95": [
+            0.137,
+            0.4608
+           ]
+          }
+         }
+        },
+        "P3": {
+         "all": {
+          "combat": {
+           "fights": 26,
+           "wins": 2,
+           "winRate": 0.0769,
+           "wilson95": [
+            0.0214,
+            0.2414
+           ]
+          },
+          "boss": {
+           "fights": 4,
+           "wins": 1,
+           "winRate": 0.25,
+           "wilson95": [
+            0.0456,
+            0.6994
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 4,
+          "combat": {
+           "fights": 8,
+           "wins": 1,
+           "winRate": 0.125,
+           "wilson95": [
+            0.0224,
+            0.4709
+           ]
+          },
+          "boss": {
+           "fights": 4,
+           "wins": 1,
+           "winRate": 0.25,
+           "wilson95": [
+            0.0456,
+            0.6994
+           ]
+          }
+         }
+        }
+       }
+      },
+      "A8-1": {
+       "seeds": "s0…s99 (100)",
+       "runs": 100,
+       "completed": 100,
+       "cleared": 0,
+       "clearRate": 0,
+       "wilson95": [
+        0,
+        0.037
+       ],
+       "choicesTaken": 1,
+       "fights": {
+        "fights": 942,
+        "wins": 278,
+        "winRate": 0.2951,
+        "ultimatesPerFight": 1.5743,
+        "avLeftPerFight": 0.6207,
+        "limitPerFight": 146.5552
+       },
+       "nonReward": {
+        "fights": 688,
+        "wins": 24,
+        "winRate": 0.0349,
+        "ultimatesPerFight": 1.7602,
+        "avLeftPerFight": 0.6207,
+        "limitPerFight": 146.5552
+       },
+       "byKind": {
+        "Boss": {
+         "fights": 106,
+         "wins": 2,
+         "winRate": 0.0189,
+         "ultimatesPerFight": 2.3113,
+         "avLeftPerFight": 0.2441,
+         "limitPerFight": 177.8302
+        },
+        "Combat": {
+         "fights": 315,
+         "wins": 11,
+         "winRate": 0.0349,
+         "ultimatesPerFight": 1.6032,
+         "avLeftPerFight": 0.5538,
+         "limitPerFight": 138.9365
+        },
+        "Encounter": {
+         "fights": 113,
+         "wins": 5,
+         "winRate": 0.0442,
+         "ultimatesPerFight": 2.0265,
+         "avLeftPerFight": 1.0417,
+         "limitPerFight": 148.0088
+        },
+        "Reward": {
+         "fights": 254,
+         "wins": 254,
+         "winRate": 1,
+         "ultimatesPerFight": 1.0709,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "Strategy": {
+         "fights": 154,
+         "wins": 6,
+         "winRate": 0.039,
+         "ultimatesPerFight": 1.5065,
+         "avLeftPerFight": 0.7079,
+         "limitPerFight": 139.5455
+        }
+       },
+       "byPlaneAndKind": {
+        "P1 Boss": {
+         "fights": 100,
+         "wins": 2,
+         "winRate": 0.02,
+         "ultimatesPerFight": 2.27,
+         "avLeftPerFight": 0.2587,
+         "limitPerFight": 179.5
+        },
+        "P1 Combat": {
+         "fights": 200,
+         "wins": 8,
+         "winRate": 0.04,
+         "ultimatesPerFight": 1.59,
+         "avLeftPerFight": 0.7012,
+         "limitPerFight": 148.5
+        },
+        "P1 Encounter": {
+         "fights": 100,
+         "wins": 3,
+         "winRate": 0.03,
+         "ultimatesPerFight": 2.03,
+         "avLeftPerFight": 0.7616,
+         "limitPerFight": 151
+        },
+        "P1 Reward": {
+         "fights": 251,
+         "wins": 251,
+         "winRate": 1,
+         "ultimatesPerFight": 1.0637,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P1 Strategy": {
+         "fights": 100,
+         "wins": 6,
+         "winRate": 0.06,
+         "ultimatesPerFight": 1.42,
+         "avLeftPerFight": 1.0902,
+         "limitPerFight": 148.5
+        },
+        "P2 Boss": {
+         "fights": 6,
+         "wins": 0,
+         "winRate": 0,
+         "ultimatesPerFight": 3,
+         "avLeftPerFight": 0,
+         "limitPerFight": 150
+        },
+        "P2 Combat": {
+         "fights": 111,
+         "wins": 3,
+         "winRate": 0.027,
+         "ultimatesPerFight": 1.6036,
+         "avLeftPerFight": 0.3082,
+         "limitPerFight": 123.1081
+        },
+        "P2 Encounter": {
+         "fights": 13,
+         "wins": 2,
+         "winRate": 0.1538,
+         "ultimatesPerFight": 2,
+         "avLeftPerFight": 3.1967,
+         "limitPerFight": 125
+        },
+        "P2 Reward": {
+         "fights": 3,
+         "wins": 3,
+         "winRate": 1,
+         "ultimatesPerFight": 1.6667,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P2 Strategy": {
+         "fights": 52,
+         "wins": 0,
+         "winRate": 0,
+         "ultimatesPerFight": 1.7115,
+         "avLeftPerFight": 0,
+         "limitPerFight": 123.8462
+        },
+        "P3 Combat": {
+         "fights": 4,
+         "wins": 0,
+         "winRate": 0,
+         "ultimatesPerFight": 2.25,
+         "avLeftPerFight": 0,
+         "limitPerFight": 100
+        },
+        "P3 Strategy": {
+         "fights": 2,
+         "wins": 0,
+         "winRate": 0,
+         "ultimatesPerFight": 0.5,
+         "avLeftPerFight": 0,
+         "limitPerFight": 100
+        }
+       },
+       "bossVsCombat": {
+        "P1": {
+         "all": {
+          "combat": {
+           "fights": 200,
+           "wins": 8,
+           "winRate": 0.04,
+           "wilson95": [
+            0.0204,
+            0.0769
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 2,
+           "winRate": 0.02,
+           "wilson95": [
+            0.0055,
+            0.07
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 100,
+          "combat": {
+           "fights": 200,
+           "wins": 8,
+           "winRate": 0.04,
+           "wilson95": [
+            0.0204,
+            0.0769
+           ]
+          },
+          "boss": {
+           "fights": 100,
+           "wins": 2,
+           "winRate": 0.02,
+           "wilson95": [
+            0.0055,
+            0.07
+           ]
+          }
+         }
+        },
+        "P2": {
+         "all": {
+          "combat": {
+           "fights": 111,
+           "wins": 3,
+           "winRate": 0.027,
+           "wilson95": [
+            0.0092,
+            0.0765
+           ]
+          },
+          "boss": {
+           "fights": 6,
+           "wins": 0,
+           "winRate": 0,
+           "wilson95": [
+            0,
+            0.3903
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 6,
+          "combat": {
+           "fights": 12,
+           "wins": 1,
+           "winRate": 0.0833,
+           "wilson95": [
+            0.0149,
+            0.3539
+           ]
+          },
+          "boss": {
+           "fights": 6,
+           "wins": 0,
+           "winRate": 0,
+           "wilson95": [
+            0,
+            0.3903
+           ]
+          }
+         }
+        },
+        "P3": {
+         "all": {
+          "combat": {
+           "fights": 4,
+           "wins": 0,
+           "winRate": 0,
+           "wilson95": [
+            0,
+            0.4899
+           ]
+          },
+          "boss": {
+           "fights": 0,
+           "wins": 0,
+           "winRate": null,
+           "wilson95": [
+            0,
+            1
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 0,
+          "combat": {
+           "fights": 0,
+           "wins": 0,
+           "winRate": null,
+           "wilson95": [
+            0,
+            1
+           ]
+          },
+          "boss": {
+           "fights": 0,
+           "wins": 0,
+           "winRate": null,
+           "wilson95": [
+            0,
+            1
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "final-sz200": {
+     "arranged": {
+      "A0-1": {
+       "seeds": "s0…z99 (200)",
+       "runs": 200,
+       "completed": 200,
+       "cleared": 200,
+       "clearRate": 1,
+       "wilson95": [
+        0.9812,
+        1
+       ],
+       "choicesTaken": 13,
+       "fights": {
+        "fights": 3831,
+        "wins": 3810,
+        "winRate": 0.9945,
+        "ultimatesPerFight": 0.65,
+        "avLeftPerFight": 53.2533,
+        "limitPerFight": 132.0047
+       },
+       "nonReward": {
+        "fights": 2998,
+        "wins": 2977,
+        "winRate": 0.993,
+        "ultimatesPerFight": 0.8055,
+        "avLeftPerFight": 53.2533,
+        "limitPerFight": 132.0047
+       },
+       "byKind": {
+        "Boss": {
+         "fights": 600,
+         "wins": 599,
+         "winRate": 0.9983,
+         "ultimatesPerFight": 1.6983,
+         "avLeftPerFight": 66.0532,
+         "limitPerFight": 160
+        },
+        "Combat": {
+         "fights": 1798,
+         "wins": 1781,
+         "winRate": 0.9905,
+         "ultimatesPerFight": 0.6107,
+         "avLeftPerFight": 49.9318,
+         "limitPerFight": 125
+        },
+        "Reward": {
+         "fights": 833,
+         "wins": 833,
+         "winRate": 1,
+         "ultimatesPerFight": 0.09,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "Strategy": {
+         "fights": 600,
+         "wins": 597,
+         "winRate": 0.995,
+         "ultimatesPerFight": 0.4967,
+         "avLeftPerFight": 50.4069,
+         "limitPerFight": 125
+        }
+       },
+       "byPlaneAndKind": {
+        "P1 Boss": {
+         "fights": 200,
+         "wins": 200,
+         "winRate": 1,
+         "ultimatesPerFight": 1.7,
+         "avLeftPerFight": 72.7574,
+         "limitPerFight": 180
+        },
+        "P1 Combat": {
+         "fights": 600,
+         "wins": 599,
+         "winRate": 0.9983,
+         "ultimatesPerFight": 0.485,
+         "avLeftPerFight": 66.719,
+         "limitPerFight": 150
+        },
+        "P1 Reward": {
+         "fights": 513,
+         "wins": 513,
+         "winRate": 1,
+         "ultimatesPerFight": 0.0429,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P1 Strategy": {
+         "fights": 200,
+         "wins": 199,
+         "winRate": 0.995,
+         "ultimatesPerFight": 0.275,
+         "avLeftPerFight": 64.4805,
+         "limitPerFight": 150
+        },
+        "P2 Boss": {
+         "fights": 200,
+         "wins": 200,
+         "winRate": 1,
+         "ultimatesPerFight": 1.43,
+         "avLeftPerFight": 64.5444,
+         "limitPerFight": 150
+        },
+        "P2 Combat": {
+         "fights": 598,
+         "wins": 598,
+         "winRate": 1,
+         "ultimatesPerFight": 0.6438,
+         "avLeftPerFight": 50.0998,
+         "limitPerFight": 125
+        },
+        "P2 Reward": {
+         "fights": 134,
+         "wins": 134,
+         "winRate": 1,
+         "ultimatesPerFight": 0.1119,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P2 Strategy": {
+         "fights": 200,
+         "wins": 200,
+         "winRate": 1,
+         "ultimatesPerFight": 0.63,
+         "avLeftPerFight": 50.5718,
+         "limitPerFight": 125
+        },
+        "P3 Boss": {
+         "fights": 200,
+         "wins": 199,
+         "winRate": 0.995,
+         "ultimatesPerFight": 1.965,
+         "avLeftPerFight": 60.8577,
+         "limitPerFight": 150
+        },
+        "P3 Combat": {
+         "fights": 600,
+         "wins": 584,
+         "winRate": 0.9733,
+         "ultimatesPerFight": 0.7033,
+         "avLeftPerFight": 32.9771,
+         "limitPerFight": 100
+        },
+        "P3 Reward": {
+         "fights": 186,
+         "wins": 186,
+         "winRate": 1,
+         "ultimatesPerFight": 0.2043,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P3 Strategy": {
+         "fights": 200,
+         "wins": 198,
+         "winRate": 0.99,
+         "ultimatesPerFight": 0.585,
+         "avLeftPerFight": 36.1685,
+         "limitPerFight": 100
+        }
+       },
+       "bossVsCombat": {
+        "P1": {
+         "all": {
+          "combat": {
+           "fights": 600,
+           "wins": 599,
+           "winRate": 0.9983,
+           "wilson95": [
+            0.9906,
+            0.9997
+           ]
+          },
+          "boss": {
+           "fights": 200,
+           "wins": 200,
+           "winRate": 1,
+           "wilson95": [
+            0.9812,
+            1
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 200,
+          "combat": {
+           "fights": 600,
+           "wins": 599,
+           "winRate": 0.9983,
+           "wilson95": [
+            0.9906,
+            0.9997
+           ]
+          },
+          "boss": {
+           "fights": 200,
+           "wins": 200,
+           "winRate": 1,
+           "wilson95": [
+            0.9812,
+            1
+           ]
+          }
+         }
+        },
+        "P2": {
+         "all": {
+          "combat": {
+           "fights": 598,
+           "wins": 598,
+           "winRate": 1,
+           "wilson95": [
+            0.9936,
+            1
+           ]
+          },
+          "boss": {
+           "fights": 200,
+           "wins": 200,
+           "winRate": 1,
+           "wilson95": [
+            0.9812,
+            1
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 200,
+          "combat": {
+           "fights": 598,
+           "wins": 598,
+           "winRate": 1,
+           "wilson95": [
+            0.9936,
+            1
+           ]
+          },
+          "boss": {
+           "fights": 200,
+           "wins": 200,
+           "winRate": 1,
+           "wilson95": [
+            0.9812,
+            1
+           ]
+          }
+         }
+        },
+        "P3": {
+         "all": {
+          "combat": {
+           "fights": 600,
+           "wins": 584,
+           "winRate": 0.9733,
+           "wilson95": [
+            0.9571,
+            0.9835
+           ]
+          },
+          "boss": {
+           "fights": 200,
+           "wins": 199,
+           "winRate": 0.995,
+           "wilson95": [
+            0.9722,
+            0.9991
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 200,
+          "combat": {
+           "fights": 600,
+           "wins": 584,
+           "winRate": 0.9733,
+           "wilson95": [
+            0.9571,
+            0.9835
+           ]
+          },
+          "boss": {
+           "fights": 200,
+           "wins": 199,
+           "winRate": 0.995,
+           "wilson95": [
+            0.9722,
+            0.9991
+           ]
+          }
+         }
+        }
+       }
+      },
+      "A2-1": {
+       "seeds": "s0…z99 (200)",
+       "runs": 200,
+       "completed": 200,
+       "cleared": 199,
+       "clearRate": 0.995,
+       "wilson95": [
+        0.9722,
+        0.9991
+       ],
+       "choicesTaken": 13,
+       "fights": {
+        "fights": 3831,
+        "wins": 3731,
+        "winRate": 0.9739,
+        "ultimatesPerFight": 0.9457,
+        "avLeftPerFight": 43.8845,
+        "limitPerFight": 132.0047
+       },
+       "nonReward": {
+        "fights": 2998,
+        "wins": 2898,
+        "winRate": 0.9666,
+        "ultimatesPerFight": 1.1728,
+        "avLeftPerFight": 43.8845,
+        "limitPerFight": 132.0047
+       },
+       "byKind": {
+        "Boss": {
+         "fights": 599,
+         "wins": 581,
+         "winRate": 0.9699,
+         "ultimatesPerFight": 2.2554,
+         "avLeftPerFight": 54.104,
+         "limitPerFight": 160.0167
+        },
+        "Combat": {
+         "fights": 1200,
+         "wins": 1148,
+         "winRate": 0.9567,
+         "ultimatesPerFight": 0.9808,
+         "avLeftPerFight": 39.2514,
+         "limitPerFight": 125
+        },
+        "Encounter": {
+         "fights": 599,
+         "wins": 588,
+         "winRate": 0.9816,
+         "ultimatesPerFight": 0.8481,
+         "avLeftPerFight": 45.9895,
+         "limitPerFight": 125.0417
+        },
+        "Reward": {
+         "fights": 833,
+         "wins": 833,
+         "winRate": 1,
+         "ultimatesPerFight": 0.1285,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "Strategy": {
+         "fights": 600,
+         "wins": 581,
+         "winRate": 0.9683,
+         "ultimatesPerFight": 0.8,
+         "avLeftPerFight": 40.8469,
+         "limitPerFight": 125
+        }
+       },
+       "byPlaneAndKind": {
+        "P1 Boss": {
+         "fights": 200,
+         "wins": 198,
+         "winRate": 0.99,
+         "ultimatesPerFight": 2.295,
+         "avLeftPerFight": 63.3209,
+         "limitPerFight": 180
+        },
+        "P1 Combat": {
+         "fights": 400,
+         "wins": 390,
+         "winRate": 0.975,
+         "ultimatesPerFight": 0.8575,
+         "avLeftPerFight": 54.6853,
+         "limitPerFight": 150
+        },
+        "P1 Encounter": {
+         "fights": 200,
+         "wins": 200,
+         "winRate": 1,
+         "ultimatesPerFight": 0.715,
+         "avLeftPerFight": 64.0753,
+         "limitPerFight": 150
+        },
+        "P1 Reward": {
+         "fights": 513,
+         "wins": 513,
+         "winRate": 1,
+         "ultimatesPerFight": 0.0741,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P1 Strategy": {
+         "fights": 200,
+         "wins": 193,
+         "winRate": 0.965,
+         "ultimatesPerFight": 0.615,
+         "avLeftPerFight": 53.545,
+         "limitPerFight": 150
+        },
+        "P2 Boss": {
+         "fights": 200,
+         "wins": 197,
+         "winRate": 0.985,
+         "ultimatesPerFight": 1.895,
+         "avLeftPerFight": 52.369,
+         "limitPerFight": 150
+        },
+        "P2 Combat": {
+         "fights": 400,
+         "wins": 399,
+         "winRate": 0.9975,
+         "ultimatesPerFight": 1.0175,
+         "avLeftPerFight": 40.1407,
+         "limitPerFight": 125
+        },
+        "P2 Encounter": {
+         "fights": 200,
+         "wins": 200,
+         "winRate": 1,
+         "ultimatesPerFight": 0.895,
+         "avLeftPerFight": 46.4271,
+         "limitPerFight": 125
+        },
+        "P2 Reward": {
+         "fights": 134,
+         "wins": 134,
+         "winRate": 1,
+         "ultimatesPerFight": 0.1343,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P2 Strategy": {
+         "fights": 200,
+         "wins": 199,
+         "winRate": 0.995,
+         "ultimatesPerFight": 0.91,
+         "avLeftPerFight": 41.6442,
+         "limitPerFight": 125
+        },
+        "P3 Boss": {
+         "fights": 199,
+         "wins": 186,
+         "winRate": 0.9347,
+         "ultimatesPerFight": 2.5779,
+         "avLeftPerFight": 46.5844,
+         "limitPerFight": 150
+        },
+        "P3 Combat": {
+         "fights": 400,
+         "wins": 359,
+         "winRate": 0.8975,
+         "ultimatesPerFight": 1.0675,
+         "avLeftPerFight": 22.9283,
+         "limitPerFight": 100
+        },
+        "P3 Encounter": {
+         "fights": 199,
+         "wins": 188,
+         "winRate": 0.9447,
+         "ultimatesPerFight": 0.9347,
+         "avLeftPerFight": 27.373,
+         "limitPerFight": 100
+        },
+        "P3 Reward": {
+         "fights": 186,
+         "wins": 186,
+         "winRate": 1,
+         "ultimatesPerFight": 0.2742,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P3 Strategy": {
+         "fights": 200,
+         "wins": 189,
+         "winRate": 0.945,
+         "ultimatesPerFight": 0.875,
+         "avLeftPerFight": 27.3516,
+         "limitPerFight": 100
+        }
+       },
+       "bossVsCombat": {
+        "P1": {
+         "all": {
+          "combat": {
+           "fights": 400,
+           "wins": 390,
+           "winRate": 0.975,
+           "wilson95": [
+            0.9546,
+            0.9864
+           ]
+          },
+          "boss": {
+           "fights": 200,
+           "wins": 198,
+           "winRate": 0.99,
+           "wilson95": [
+            0.9643,
+            0.9973
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 200,
+          "combat": {
+           "fights": 400,
+           "wins": 390,
+           "winRate": 0.975,
+           "wilson95": [
+            0.9546,
+            0.9864
+           ]
+          },
+          "boss": {
+           "fights": 200,
+           "wins": 198,
+           "winRate": 0.99,
+           "wilson95": [
+            0.9643,
+            0.9973
+           ]
+          }
+         }
+        },
+        "P2": {
+         "all": {
+          "combat": {
+           "fights": 400,
+           "wins": 399,
+           "winRate": 0.9975,
+           "wilson95": [
+            0.986,
+            0.9996
+           ]
+          },
+          "boss": {
+           "fights": 200,
+           "wins": 197,
+           "winRate": 0.985,
+           "wilson95": [
+            0.9568,
+            0.9949
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 200,
+          "combat": {
+           "fights": 400,
+           "wins": 399,
+           "winRate": 0.9975,
+           "wilson95": [
+            0.986,
+            0.9996
+           ]
+          },
+          "boss": {
+           "fights": 200,
+           "wins": 197,
+           "winRate": 0.985,
+           "wilson95": [
+            0.9568,
+            0.9949
+           ]
+          }
+         }
+        },
+        "P3": {
+         "all": {
+          "combat": {
+           "fights": 400,
+           "wins": 359,
+           "winRate": 0.8975,
+           "wilson95": [
+            0.8639,
+            0.9235
+           ]
+          },
+          "boss": {
+           "fights": 199,
+           "wins": 186,
+           "winRate": 0.9347,
+           "wilson95": [
+            0.8915,
+            0.9614
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 199,
+          "combat": {
+           "fights": 398,
+           "wins": 359,
+           "winRate": 0.902,
+           "wilson95": [
+            0.8688,
+            0.9275
+           ]
+          },
+          "boss": {
+           "fights": 199,
+           "wins": 186,
+           "winRate": 0.9347,
+           "wilson95": [
+            0.8915,
+            0.9614
+           ]
+          }
+         }
+        }
+       }
+      },
+      "A4-1": {
+       "seeds": "s0…z99 (200)",
+       "runs": 200,
+       "completed": 200,
+       "cleared": 178,
+       "clearRate": 0.89,
+       "wilson95": [
+        0.8391,
+        0.9262
+       ],
+       "choicesTaken": 12,
+       "fights": {
+        "fights": 3783,
+        "wins": 3430,
+        "winRate": 0.9067,
+        "ultimatesPerFight": 1.3204,
+        "avLeftPerFight": 34.1535,
+        "limitPerFight": 131.7781
+       },
+       "nonReward": {
+        "fights": 2961,
+        "wins": 2608,
+        "winRate": 0.8808,
+        "ultimatesPerFight": 1.6255,
+        "avLeftPerFight": 34.1535,
+        "limitPerFight": 131.7781
+       },
+       "byKind": {
+        "Boss": {
+         "fights": 583,
+         "wins": 509,
+         "winRate": 0.8731,
+         "ultimatesPerFight": 2.7136,
+         "avLeftPerFight": 41.9921,
+         "limitPerFight": 159.8628
+        },
+        "Combat": {
+         "fights": 1193,
+         "wins": 1029,
+         "winRate": 0.8625,
+         "ultimatesPerFight": 1.4032,
+         "avLeftPerFight": 30.3652,
+         "limitPerFight": 124.5222
+        },
+        "Encounter": {
+         "fights": 587,
+         "wins": 544,
+         "winRate": 0.9267,
+         "ultimatesPerFight": 1.3373,
+         "avLeftPerFight": 37.356,
+         "limitPerFight": 126.0647
+        },
+        "Reward": {
+         "fights": 822,
+         "wins": 822,
+         "winRate": 1,
+         "ultimatesPerFight": 0.2214,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "Strategy": {
+         "fights": 598,
+         "wins": 526,
+         "winRate": 0.8796,
+         "ultimatesPerFight": 1.291,
+         "avLeftPerFight": 30.9257,
+         "limitPerFight": 124.4816
+        }
+       },
+       "byPlaneAndKind": {
+        "P1 Boss": {
+         "fights": 200,
+         "wins": 194,
+         "winRate": 0.97,
+         "ultimatesPerFight": 2.615,
+         "avLeftPerFight": 51.757,
+         "limitPerFight": 179.65
+        },
+        "P1 Combat": {
+         "fights": 400,
+         "wins": 379,
+         "winRate": 0.9475,
+         "ultimatesPerFight": 1.2725,
+         "avLeftPerFight": 45.0647,
+         "limitPerFight": 149.4
+        },
+        "P1 Encounter": {
+         "fights": 200,
+         "wins": 196,
+         "winRate": 0.98,
+         "ultimatesPerFight": 1.08,
+         "avLeftPerFight": 54.5483,
+         "limitPerFight": 150.5
+        },
+        "P1 Reward": {
+         "fights": 513,
+         "wins": 513,
+         "winRate": 1,
+         "ultimatesPerFight": 0.1462,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P1 Strategy": {
+         "fights": 200,
+         "wins": 185,
+         "winRate": 0.925,
+         "ultimatesPerFight": 0.995,
+         "avLeftPerFight": 42.4674,
+         "limitPerFight": 149.4
+        },
+        "P2 Boss": {
+         "fights": 200,
+         "wins": 175,
+         "winRate": 0.875,
+         "ultimatesPerFight": 2.44,
+         "avLeftPerFight": 39.6286,
+         "limitPerFight": 149.65
+        },
+        "P2 Combat": {
+         "fights": 399,
+         "wins": 361,
+         "winRate": 0.9048,
+         "ultimatesPerFight": 1.4887,
+         "avLeftPerFight": 30.4811,
+         "limitPerFight": 124.3985
+        },
+        "P2 Encounter": {
+         "fights": 200,
+         "wins": 192,
+         "winRate": 0.96,
+         "ultimatesPerFight": 1.425,
+         "avLeftPerFight": 36.7287,
+         "limitPerFight": 125.5
+        },
+        "P2 Reward": {
+         "fights": 134,
+         "wins": 134,
+         "winRate": 1,
+         "ultimatesPerFight": 0.2463,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P2 Strategy": {
+         "fights": 200,
+         "wins": 183,
+         "winRate": 0.915,
+         "ultimatesPerFight": 1.48,
+         "avLeftPerFight": 31.3049,
+         "limitPerFight": 124.4
+        },
+        "P3 Boss": {
+         "fights": 183,
+         "wins": 140,
+         "winRate": 0.765,
+         "ultimatesPerFight": 3.1202,
+         "avLeftPerFight": 33.9031,
+         "limitPerFight": 149.3989
+        },
+        "P3 Combat": {
+         "fights": 394,
+         "wins": 289,
+         "winRate": 0.7335,
+         "ultimatesPerFight": 1.4492,
+         "avLeftPerFight": 15.3246,
+         "limitPerFight": 99.3909
+        },
+        "P3 Encounter": {
+         "fights": 187,
+         "wins": 156,
+         "winRate": 0.8342,
+         "ultimatesPerFight": 1.5187,
+         "avLeftPerFight": 19.6395,
+         "limitPerFight": 100.5348
+        },
+        "P3 Reward": {
+         "fights": 175,
+         "wins": 175,
+         "winRate": 1,
+         "ultimatesPerFight": 0.4229,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P3 Strategy": {
+         "fights": 198,
+         "wins": 158,
+         "winRate": 0.798,
+         "ultimatesPerFight": 1.399,
+         "avLeftPerFight": 18.8843,
+         "limitPerFight": 99.3939
+        }
+       },
+       "bossVsCombat": {
+        "P1": {
+         "all": {
+          "combat": {
+           "fights": 400,
+           "wins": 379,
+           "winRate": 0.9475,
+           "wilson95": [
+            0.9211,
+            0.9654
+           ]
+          },
+          "boss": {
+           "fights": 200,
+           "wins": 194,
+           "winRate": 0.97,
+           "wilson95": [
+            0.9361,
+            0.9862
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 200,
+          "combat": {
+           "fights": 400,
+           "wins": 379,
+           "winRate": 0.9475,
+           "wilson95": [
+            0.9211,
+            0.9654
+           ]
+          },
+          "boss": {
+           "fights": 200,
+           "wins": 194,
+           "winRate": 0.97,
+           "wilson95": [
+            0.9361,
+            0.9862
+           ]
+          }
+         }
+        },
+        "P2": {
+         "all": {
+          "combat": {
+           "fights": 399,
+           "wins": 361,
+           "winRate": 0.9048,
+           "wilson95": [
+            0.872,
+            0.9298
+           ]
+          },
+          "boss": {
+           "fights": 200,
+           "wins": 175,
+           "winRate": 0.875,
+           "wilson95": [
+            0.822,
+            0.9139
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 200,
+          "combat": {
+           "fights": 399,
+           "wins": 361,
+           "winRate": 0.9048,
+           "wilson95": [
+            0.872,
+            0.9298
+           ]
+          },
+          "boss": {
+           "fights": 200,
+           "wins": 175,
+           "winRate": 0.875,
+           "wilson95": [
+            0.822,
+            0.9139
+           ]
+          }
+         }
+        },
+        "P3": {
+         "all": {
+          "combat": {
+           "fights": 394,
+           "wins": 289,
+           "winRate": 0.7335,
+           "wilson95": [
+            0.6877,
+            0.7748
+           ]
+          },
+          "boss": {
+           "fights": 183,
+           "wins": 140,
+           "winRate": 0.765,
+           "wilson95": [
+            0.6985,
+            0.8206
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 183,
+          "combat": {
+           "fights": 365,
+           "wins": 288,
+           "winRate": 0.789,
+           "wilson95": [
+            0.7443,
+            0.8278
+           ]
+          },
+          "boss": {
+           "fights": 183,
+           "wins": 140,
+           "winRate": 0.765,
+           "wilson95": [
+            0.6985,
+            0.8206
+           ]
+          }
+         }
+        }
+       }
+      },
+      "A6-1": {
+       "seeds": "s0…z99 (200)",
+       "runs": 200,
+       "completed": 200,
+       "cleared": 90,
+       "clearRate": 0.45,
+       "wilson95": [
+        0.3826,
+        0.5192
+       ],
+       "choicesTaken": 12,
+       "fights": {
+        "fights": 3436,
+        "wins": 2550,
+        "winRate": 0.7421,
+        "ultimatesPerFight": 1.9031,
+        "avLeftPerFight": 20.8243,
+        "limitPerFight": 133.1896
+       },
+       "nonReward": {
+        "fights": 2690,
+        "wins": 1804,
+        "winRate": 0.6706,
+        "ultimatesPerFight": 2.3201,
+        "avLeftPerFight": 20.8243,
+        "limitPerFight": 133.1896
+       },
+       "byKind": {
+        "Boss": {
+         "fights": 496,
+         "wins": 321,
+         "winRate": 0.6472,
+         "ultimatesPerFight": 3.3286,
+         "avLeftPerFight": 23.89,
+         "limitPerFight": 161.0081
+        },
+        "Combat": {
+         "fights": 1117,
+         "wins": 702,
+         "winRate": 0.6285,
+         "ultimatesPerFight": 2.1101,
+         "avLeftPerFight": 17.8021,
+         "limitPerFight": 126.0072
+        },
+        "Encounter": {
+         "fights": 521,
+         "wins": 405,
+         "winRate": 0.7774,
+         "ultimatesPerFight": 2.1305,
+         "avLeftPerFight": 25.719,
+         "limitPerFight": 129.5969
+        },
+        "Reward": {
+         "fights": 746,
+         "wins": 746,
+         "winRate": 1,
+         "ultimatesPerFight": 0.3995,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "Strategy": {
+         "fights": 556,
+         "wins": 376,
+         "winRate": 0.6763,
+         "ultimatesPerFight": 2.0198,
+         "avLeftPerFight": 19.5747,
+         "limitPerFight": 126.1691
+        }
+       },
+       "byPlaneAndKind": {
+        "P1 Boss": {
+         "fights": 200,
+         "wins": 145,
+         "winRate": 0.725,
+         "ultimatesPerFight": 3.23,
+         "avLeftPerFight": 29.1852,
+         "limitPerFight": 179.1
+        },
+        "P1 Combat": {
+         "fights": 400,
+         "wins": 291,
+         "winRate": 0.7275,
+         "ultimatesPerFight": 1.87,
+         "avLeftPerFight": 27.6745,
+         "limitPerFight": 149.1
+        },
+        "P1 Encounter": {
+         "fights": 200,
+         "wins": 173,
+         "winRate": 0.865,
+         "ultimatesPerFight": 1.9,
+         "avLeftPerFight": 38.2874,
+         "limitPerFight": 151
+        },
+        "P1 Reward": {
+         "fights": 513,
+         "wins": 513,
+         "winRate": 1,
+         "ultimatesPerFight": 0.3333,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P1 Strategy": {
+         "fights": 200,
+         "wins": 152,
+         "winRate": 0.76,
+         "ultimatesPerFight": 1.635,
+         "avLeftPerFight": 29.6877,
+         "limitPerFight": 149.1
+        },
+        "P2 Boss": {
+         "fights": 186,
+         "wins": 111,
+         "winRate": 0.5968,
+         "ultimatesPerFight": 3.1882,
+         "avLeftPerFight": 21.3836,
+         "limitPerFight": 148.8172
+        },
+        "P2 Combat": {
+         "fights": 398,
+         "wins": 259,
+         "winRate": 0.6508,
+         "ultimatesPerFight": 2.3141,
+         "avLeftPerFight": 15.9988,
+         "limitPerFight": 124.0955
+        },
+        "P2 Encounter": {
+         "fights": 196,
+         "wins": 142,
+         "winRate": 0.7245,
+         "ultimatesPerFight": 2.301,
+         "avLeftPerFight": 20.8034,
+         "limitPerFight": 126.0204
+        },
+        "P2 Reward": {
+         "fights": 127,
+         "wins": 127,
+         "winRate": 1,
+         "ultimatesPerFight": 0.4882,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P2 Strategy": {
+         "fights": 200,
+         "wins": 131,
+         "winRate": 0.655,
+         "ultimatesPerFight": 2.35,
+         "avLeftPerFight": 16.8829,
+         "limitPerFight": 124.1
+        },
+        "P3 Boss": {
+         "fights": 110,
+         "wins": 65,
+         "winRate": 0.5909,
+         "ultimatesPerFight": 3.7455,
+         "avLeftPerFight": 18.5007,
+         "limitPerFight": 148.7273
+        },
+        "P3 Combat": {
+         "fights": 319,
+         "wins": 152,
+         "winRate": 0.4765,
+         "ultimatesPerFight": 2.1567,
+         "avLeftPerFight": 7.6727,
+         "limitPerFight": 99.4357
+        },
+        "P3 Encounter": {
+         "fights": 125,
+         "wins": 90,
+         "winRate": 0.72,
+         "ultimatesPerFight": 2.232,
+         "avLeftPerFight": 13.3172,
+         "limitPerFight": 100.96
+        },
+        "P3 Reward": {
+         "fights": 106,
+         "wins": 106,
+         "winRate": 1,
+         "ultimatesPerFight": 0.6132,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P3 Strategy": {
+         "fights": 156,
+         "wins": 93,
+         "winRate": 0.5962,
+         "ultimatesPerFight": 2.0897,
+         "avLeftPerFight": 10.0605,
+         "limitPerFight": 99.4231
+        }
+       },
+       "bossVsCombat": {
+        "P1": {
+         "all": {
+          "combat": {
+           "fights": 400,
+           "wins": 291,
+           "winRate": 0.7275,
+           "wilson95": [
+            0.6819,
+            0.7688
+           ]
+          },
+          "boss": {
+           "fights": 200,
+           "wins": 145,
+           "winRate": 0.725,
+           "wilson95": [
+            0.6593,
+            0.7822
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 200,
+          "combat": {
+           "fights": 400,
+           "wins": 291,
+           "winRate": 0.7275,
+           "wilson95": [
+            0.6819,
+            0.7688
+           ]
+          },
+          "boss": {
+           "fights": 200,
+           "wins": 145,
+           "winRate": 0.725,
+           "wilson95": [
+            0.6593,
+            0.7822
+           ]
+          }
+         }
+        },
+        "P2": {
+         "all": {
+          "combat": {
+           "fights": 398,
+           "wins": 259,
+           "winRate": 0.6508,
+           "wilson95": [
+            0.6027,
+            0.6959
+           ]
+          },
+          "boss": {
+           "fights": 186,
+           "wins": 111,
+           "winRate": 0.5968,
+           "wilson95": [
+            0.525,
+            0.6646
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 186,
+          "combat": {
+           "fights": 371,
+           "wins": 258,
+           "winRate": 0.6954,
+           "wilson95": [
+            0.6468,
+            0.74
+           ]
+          },
+          "boss": {
+           "fights": 186,
+           "wins": 111,
+           "winRate": 0.5968,
+           "wilson95": [
+            0.525,
+            0.6646
+           ]
+          }
+         }
+        },
+        "P3": {
+         "all": {
+          "combat": {
+           "fights": 319,
+           "wins": 152,
+           "winRate": 0.4765,
+           "wilson95": [
+            0.4223,
+            0.5313
+           ]
+          },
+          "boss": {
+           "fights": 110,
+           "wins": 65,
+           "winRate": 0.5909,
+           "wilson95": [
+            0.4975,
+            0.6782
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 110,
+          "combat": {
+           "fights": 219,
+           "wins": 149,
+           "winRate": 0.6804,
+           "wilson95": [
+            0.6159,
+            0.7386
+           ]
+          },
+          "boss": {
+           "fights": 110,
+           "wins": 65,
+           "winRate": 0.5909,
+           "wilson95": [
+            0.4975,
+            0.6782
+           ]
+          }
+         }
+        }
+       }
+      },
+      "A8-1": {
+       "seeds": "s0…z99 (200)",
+       "runs": 200,
+       "completed": 200,
+       "cleared": 12,
+       "clearRate": 0.06,
+       "wilson95": [
+        0.0347,
+        0.1019
+       ],
+       "choicesTaken": 10,
+       "fights": {
+        "fights": 2530,
+        "wins": 1188,
+        "winRate": 0.4696,
+        "ultimatesPerFight": 2.1194,
+        "avLeftPerFight": 8.3463,
+        "limitPerFight": 139.3313
+       },
+       "nonReward": {
+        "fights": 1944,
+        "wins": 602,
+        "winRate": 0.3097,
+        "ultimatesPerFight": 2.5545,
+        "avLeftPerFight": 8.3463,
+        "limitPerFight": 139.3313
+       },
+       "byKind": {
+        "Boss": {
+         "fights": 308,
+         "wins": 76,
+         "winRate": 0.2468,
+         "ultimatesPerFight": 3.3831,
+         "avLeftPerFight": 8.2532,
+         "limitPerFight": 168.2143
+        },
+        "Combat": {
+         "fights": 851,
+         "wins": 242,
+         "winRate": 0.2844,
+         "ultimatesPerFight": 2.389,
+         "avLeftPerFight": 6.8288,
+         "limitPerFight": 132.5617
+        },
+        "Encounter": {
+         "fights": 351,
+         "wins": 157,
+         "winRate": 0.4473,
+         "ultimatesPerFight": 2.6239,
+         "avLeftPerFight": 13.3615,
+         "limitPerFight": 138.9601
+        },
+        "Reward": {
+         "fights": 586,
+         "wins": 586,
+         "winRate": 1,
+         "ultimatesPerFight": 0.6758,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "Strategy": {
+         "fights": 434,
+         "wins": 127,
+         "winRate": 0.2926,
+         "ultimatesPerFight": 2.235,
+         "avLeftPerFight": 7.3318,
+         "limitPerFight": 132.4078
+        }
+       },
+       "byPlaneAndKind": {
+        "P1 Boss": {
+         "fights": 200,
+         "wins": 46,
+         "winRate": 0.23,
+         "ultimatesPerFight": 3.32,
+         "avLeftPerFight": 7.1737,
+         "limitPerFight": 179.05
+        },
+        "P1 Combat": {
+         "fights": 400,
+         "wins": 132,
+         "winRate": 0.33,
+         "ultimatesPerFight": 2.335,
+         "avLeftPerFight": 10.5484,
+         "limitPerFight": 148.5
+        },
+        "P1 Encounter": {
+         "fights": 200,
+         "wins": 95,
+         "winRate": 0.475,
+         "ultimatesPerFight": 2.575,
+         "avLeftPerFight": 16.5254,
+         "limitPerFight": 151.3
+        },
+        "P1 Reward": {
+         "fights": 513,
+         "wins": 513,
+         "winRate": 1,
+         "ultimatesPerFight": 0.6667,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P1 Strategy": {
+         "fights": 200,
+         "wins": 71,
+         "winRate": 0.355,
+         "ultimatesPerFight": 2.02,
+         "avLeftPerFight": 11.4039,
+         "limitPerFight": 148.5
+        },
+        "P2 Boss": {
+         "fights": 93,
+         "wins": 25,
+         "winRate": 0.2688,
+         "ultimatesPerFight": 3.3226,
+         "avLeftPerFight": 9.7608,
+         "limitPerFight": 148.2796
+        },
+        "P2 Combat": {
+         "fights": 360,
+         "wins": 89,
+         "winRate": 0.2472,
+         "ultimatesPerFight": 2.4972,
+         "avLeftPerFight": 3.746,
+         "limitPerFight": 123.3333
+        },
+        "P2 Encounter": {
+         "fights": 127,
+         "wins": 50,
+         "winRate": 0.3937,
+         "ultimatesPerFight": 2.811,
+         "avLeftPerFight": 9.0565,
+         "limitPerFight": 126.5748
+        },
+        "P2 Reward": {
+         "fights": 58,
+         "wins": 58,
+         "winRate": 1,
+         "ultimatesPerFight": 0.7069,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P2 Strategy": {
+         "fights": 189,
+         "wins": 42,
+         "winRate": 0.2222,
+         "ultimatesPerFight": 2.4921,
+         "avLeftPerFight": 3.9247,
+         "limitPerFight": 123.4127
+        },
+        "P3 Boss": {
+         "fights": 15,
+         "wins": 5,
+         "winRate": 0.3333,
+         "ultimatesPerFight": 4.6,
+         "avLeftPerFight": 13.2995,
+         "limitPerFight": 147.3333
+        },
+        "P3 Combat": {
+         "fights": 91,
+         "wins": 21,
+         "winRate": 0.2308,
+         "ultimatesPerFight": 2.1978,
+         "avLeftPerFight": 2.6748,
+         "limitPerFight": 99.011
+        },
+        "P3 Encounter": {
+         "fights": 24,
+         "wins": 12,
+         "winRate": 0.5,
+         "ultimatesPerFight": 2.0417,
+         "avLeftPerFight": 9.7757,
+         "limitPerFight": 101.6667
+        },
+        "P3 Reward": {
+         "fights": 15,
+         "wins": 15,
+         "winRate": 1,
+         "ultimatesPerFight": 0.8667,
+         "avLeftPerFight": null,
+         "limitPerFight": null
+        },
+        "P3 Strategy": {
+         "fights": 45,
+         "wins": 14,
+         "winRate": 0.3111,
+         "ultimatesPerFight": 2.1111,
+         "avLeftPerFight": 3.5431,
+         "limitPerFight": 98.6667
+        }
+       },
+       "bossVsCombat": {
+        "P1": {
+         "all": {
+          "combat": {
+           "fights": 400,
+           "wins": 132,
+           "winRate": 0.33,
+           "wilson95": [
+            0.2857,
+            0.3775
+           ]
+          },
+          "boss": {
+           "fights": 200,
+           "wins": 46,
+           "winRate": 0.23,
+           "wilson95": [
+            0.1771,
+            0.2931
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 200,
+          "combat": {
+           "fights": 400,
+           "wins": 132,
+           "winRate": 0.33,
+           "wilson95": [
+            0.2857,
+            0.3775
+           ]
+          },
+          "boss": {
+           "fights": 200,
+           "wins": 46,
+           "winRate": 0.23,
+           "wilson95": [
+            0.1771,
+            0.2931
+           ]
+          }
+         }
+        },
+        "P2": {
+         "all": {
+          "combat": {
+           "fights": 360,
+           "wins": 89,
+           "winRate": 0.2472,
+           "wilson95": [
+            0.2055,
+            0.2943
+           ]
+          },
+          "boss": {
+           "fights": 93,
+           "wins": 25,
+           "winRate": 0.2688,
+           "wilson95": [
+            0.1892,
+            0.3668
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 93,
+          "combat": {
+           "fights": 182,
+           "wins": 83,
+           "winRate": 0.456,
+           "wilson95": [
+            0.3853,
+            0.5286
+           ]
+          },
+          "boss": {
+           "fights": 93,
+           "wins": 25,
+           "winRate": 0.2688,
+           "wilson95": [
+            0.1892,
+            0.3668
+           ]
+          }
+         }
+        },
+        "P3": {
+         "all": {
+          "combat": {
+           "fights": 91,
+           "wins": 21,
+           "winRate": 0.2308,
+           "wilson95": [
+            0.1562,
+            0.3272
+           ]
+          },
+          "boss": {
+           "fights": 15,
+           "wins": 5,
+           "winRate": 0.3333,
+           "wilson95": [
+            0.1518,
+            0.5829
+           ]
+          }
+         },
+         "reachedBoss": {
+          "runs": 15,
+          "combat": {
+           "fights": 30,
+           "wins": 17,
+           "winRate": 0.5667,
+           "wilson95": [
+            0.392,
+            0.7262
+           ]
+          },
+          "boss": {
+           "fights": 15,
+           "wins": 5,
+           "winRate": 0.3333,
+           "wilson95": [
+            0.1518,
+            0.5829
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}
