@@ -169,16 +169,28 @@ The player buys and equips. "Arranged" uses Strongest line-up (`autoArrange`); "
   The real-roster reload to the first win chance takes 775 ms at 1× and 2,846 ms at 4× (medians).
 - **Known follow-up:** at 4× the real roster crosses stage 3's threshold for reconsidering background work. The advisor is the first candidate. No worker was added. No physical phone was measured.
 
-### Verified
-- **Typecheck, lint and the offline suite** pass on the release code.
-- **`CW_DOCS_CHECK=1` passes against the snapshot.** The three generated documents were regenerated from it. Only the generic Energy entries in `CURRENCY_WARS_MISSING_AND_ASSUMED.txt` changed (0.5/30/10 → 0.8/60/20).
-- **At the stage 3b challenge (Codex):**
-  - the full suite with the snapshot passed: 1,238 tests, including the 370-plan investment audit;
-  - the kit sweep passed;
-  - the desktop and phone-emulation browser tests passed against the production build.
-- **`next build` compiles and lints** and generates all 31 pages. On this computer it then fails at the standalone copy (EPERM on the `@next/env` symlink), so standalone packaging is unverified.
-- **The independent v-seed sweep** was reproduced from scratch in a second process (1,000 runs, 316,760 paired trials).
-- **Same seed, same run.** The 500 runs the two final cohorts share are identical fight by fight.
+### Verified (release check on the final tree, `a2944da`, 2026-12-24)
+Commands and details are in `docs/CURRENCY_WARS_STAGE3.md`, "Release check (3.0.0)".
+- **Typecheck and lint** (`tsc --noEmit`, `eslint src`, the package's `typecheck` and `lint` scripts) pass.
+- **Offline suite:** 72 files, 1,167 passed, 67 skipped. The skipped tests need the snapshot or an opt-in variable.
+- **Full suite on the approved snapshot, with `CW_DOCS_CHECK=1`:** 72 files, 1,242 passed, 10 skipped (opt-in recording and measurement runs), exit 0, 311 s. This includes the 370-plan investment audit and the generated-documents check.
+  - The first attempt also passed every test but exited 1, on Vitest's "Timeout calling onTaskUpdate". A `next build` was running alongside it. Rerun alone, it was clean.
+- **Version 3.0.0:** package.json, the announcement, Dev Status, the browser test's title and the kit summary agree (`cw-stage3-release.test.ts`, `teams-kits-summary.test.ts`). The release test also checks every number in the announcement against the committed summaries.
+- **Same seed, same run, and no clock or `Math.random` in the simulation.**
+  - The 500 runs the two final cohorts share are identical fight by fight. The 1,000 independent v-seed runs replayed exactly in a second process.
+  - Replay tests pass in the suites: cohorts, the calibration player, Energy and Plot Armor save/load.
+  - The only `new Date()` under `src/lib/currencywars` is the download timestamp in `sim.ts`.
+- **2.0.1 saves:** `cw-saved-run.test.tsx` passes (12 tests). The 2.0.1 preparation board opens unchanged and plays on; the old result is not replayed or paid again; the unusable save is explained, cleared without granting orbs, and a new run can start.
+- **Frozen files are byte-identical to the starting tree `5eac971`** (same git blobs): `baseline-2.0.1.json`, the three 2.0.1 saves, `clear-rates-stage1.json`, `clear-rates-stage2-final.json`, `clear-rates-stage2-countdown.json`, `coverage-before.json`, `golden-stage2.json` and the earlier stage 3 summaries. The working copies differ only by the CRLF line endings Windows checkout adds.
+- **Production build:** `next build` compiled in 24.6 s and passed lint, the type check and generation of all 31 pages. It then **failed at the standalone copy**: `EPERM: operation not permitted, symlink` (the final error is on `@next/env`; react, next and @opentelemetry/api were refused too). Standalone packaging, and so the desktop app's server, is **unverified** on this computer.
+- **Browser tests:** desktop and mobile projects from `playwright.config.ts` on a `next start` production server: **17 passed**, 1 skipped (the opt-in timing test, measured separately at the stage 3b challenge). This used two fallbacks:
+  - the configured standalone server doesn't exist (EPERM above), so the tests ran against `next start`;
+  - Playwright's own Chromium isn't installed here and downloading it needs network access, so the tests ran on the installed Edge 159 through a git-ignored config that changes only `channel`.
+  
+  The `local-ai` project (WebGPU) was not run.
+- **Measurements are current.** No simulation, page or calibration-script file changed after `c7529fd`, the code the independent check and the browser timings measured. The final cohorts' battle code (`0d941a8`) differs from it only in advice and display.
+- **Nothing raw is tracked:** no snapshot, `.cw-data/`, `.next/`, `test-results/` or scratch output is in git.
+- Not tagged, pushed or published.
 
 ### Still assumed or missing
 - **Every value says where it comes from:** VERIFIED (the HSR Wiki), ASSUMED (chosen by the simulator), NOT PLAYED (read, but no fight plays it) or MISSING (no data). See `docs/CURRENCY_WARS_MISSING_AND_ASSUMED.txt` and the roster audit.

@@ -1143,3 +1143,48 @@ CW_CAL_SUMMARY=src/lib/__tests__/fixtures/cw/calibration-stage3-final.json \
 
 A run takes 0.3–0.45 s on the snapshot. A batch of 200 runs at one rank takes 1–1.5 minutes. Vitest may report
 "Timeout calling onTaskUpdate" after a long batch. The results file is written before it, and is complete.
+
+## Release check (3.0.0)
+
+Run by Claude on 2026-12-24 on the final tree, `a2944da` (the merged announcement task). The machine is Windows 11,
+Node v26.13.1, Git Bash. The snapshot is the approved file (sha256 `a3f088c3…d141af`, checked before use), read in
+place and never copied into git. Every output went to the git-ignored `.cw-data/release/`.
+
+```sh
+V='node --import data:text/javascript,globalThis.__dirname=process.cwd() node_modules/vitest/vitest.mjs run --configLoader runner'
+S=<path to the approved snapshot .json>
+node_modules/.bin/tsc --noEmit && node_modules/.bin/eslint src && $V          # the package's typecheck, lint, offline suite
+CW_PACK=$S CW_DOCS_CHECK=1 $V --no-cache                                         # the full suite on the snapshot
+NODE_PATH="$(node -p "require('path').resolve(require.resolve('eslint-config-next'),'../..')")" node_modules/.bin/next build
+PORT=3100 HOSTNAME=127.0.0.1 ASTRAL_LOCAL_ONLY=1 node_modules/.bin/next start -p 3100 -H 127.0.0.1   # after the build stopped
+node_modules/.bin/playwright test -c .cw-data/release/playwright.edge.config.ts --project=desktop --project=mobile --trace off
+```
+
+| Check | Result |
+| --- | --- |
+| Typecheck and lint | Pass |
+| Offline suite | 72 files; 1,167 passed, 67 skipped (they need the snapshot or an opt-in variable); exit 0 |
+| Full suite on the snapshot with `CW_DOCS_CHECK=1` | 72 files; 1,242 passed, 10 skipped (opt-in recording and measurement runs); exit 0; 311 s |
+| Generated documents (`cw-docs.test.ts`, `CW_DOCS_CHECK=1`) | Pass, inside the snapshot suite |
+| Version 3.0.0 | Pass: package.json, `LATEST_UPDATE`, Dev Status, the browser test's title and the kit summary (`cw-stage3-release.test.ts`, `teams-kits-summary.test.ts`), and every number the announcement states against the committed summaries |
+| Same seed, same run | Pass: the replay tests in both suites. The only `new Date()` in `src/lib/currencywars` is the download timestamp (`sim.ts`). |
+| 2.0.1 saves | Pass: `cw-saved-run.test.tsx`, 12 tests. The 2.0.1 board loads and plays on, and the unusable save is explained and cleared without granting orbs. |
+| Frozen files against `5eac971` | Identical git blobs: `baseline-2.0.1.json`, the three saves in `saved-runs-2.0.1/`, `clear-rates-stage1.json`, `clear-rates-stage2-final.json`, `clear-rates-stage2-countdown.json`, `coverage-before.json`, `golden-stage2.json` and `calibration-stage3-{before,energy,kit}.json`. The working copies differ from the committed bytes only by the CRLF line endings Windows checkout adds (equal after removing CR). |
+| `next build`: compile | Pass: "Compiled successfully in 24.6s", lint and type check, 31/31 static pages |
+| `next build`: standalone copy | **Fail**, exit 1: `EPERM: operation not permitted, symlink …\node_modules\.pnpm\@next+env@15.5.29\node_modules\@next\env -> …\.next\standalone\…\@next\env` (also refused for react, next and @opentelemetry/api). Standalone packaging, which the desktop app and Playwright's configured `webServer` use, is unverified. |
+| Browser tests, desktop and mobile projects | 17 passed, 1 skipped (`CW_BROWSER_TIMING` opt-in), exit 0, 68 s, on `next start` and Edge 159 (fallbacks below) |
+| Tracked scratch | None: `git ls-files` lists no snapshot, `.cw-data/`, `.next/`, `test-results/` or `dist-desktop/` |
+
+**Fallbacks and what was not run:**
+- **The server.** Playwright's configured server is the standalone `node dist-desktop/server/server.js`, which cannot be built here (EPERM). The tests used `reuseExistingServer` against a `next start` server on the same build, port and environment. It was started only after the build had stopped, and stopped after the tests. `next start` prints that it "does not work with output: standalone", but it served every page the tests opened.
+- **The browser.** The first Playwright run failed all 17 tests before any page opened: Playwright 1.63's Chromium (headless shell 1243) is not downloaded on this computer. Downloading it needs network access, which I did not request. The run that passed used the installed Edge 159 (`channel: "msedge"`) through the git-ignored `.cw-data/release/playwright.edge.config.ts`. That config imports `playwright.config.ts` and changes only the channel, the test and output folders' absolute paths and the web server. Projects, the Pixel 7 device, viewports, timeouts and the tests are the repository's.
+- **Not run:**
+  - the `local-ai` project (WebGPU, opt-in with `E2E_LOCAL_AI`);
+  - the opt-in browser timing test. Its numbers are Codex's, on `c7529fd` ("Final production browser timings" in `CURRENCY_WARS_STAGE3_CHECKS.md`). No page or simulation file changed since.
+  
+  No physical phone was used: "mobile" is Chromium's Pixel 7 emulation.
+- **The first snapshot pass.** It passed every test but exited 1 on Vitest's "Timeout calling onTaskUpdate", after the 302-second 370-plan investment test. A `next build` was running at the same time. That test already yields between plans. Rerun with nothing else running, the suite was clean, which is the result in the table. No test was changed.
+
+**Measurements are current.** No file under `src/lib/currencywars`, `src/components` or `src/app`, nor the calibration script, changed after `c7529fd`, the code of the independent v-seed check and the final browser timings. The final cohorts were played on `0d941a8`. From there to `c7529fd` the battle code changed only by exporting `planetActivates`; the other changes are in advice (`advisor.ts`), the report notice (`RunSim.tsx`) and summary fields in the calibration script. So `calibration-stage3-final.json` and `calibration-stage3-check.json` describe the release.
+
+Nothing was tagged, pushed or published.
