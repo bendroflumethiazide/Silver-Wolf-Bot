@@ -159,6 +159,43 @@ describe("the estimates the preparation page shows", () => {
     expect(line).not.toMatch(/simulated fights|win chance ≈/);
     expect(text("win-basis")).toBe("No win chance yet: nobody is deployed, so there is no fight to simulate. Deploy at least one character.");
     expect(screen.queryByText(/of 40\)/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ask the advisor" }));
+    const region = await screen.findByRole("region", { name: "Advisor" });
+    expect(region.textContent).toContain("Deploy at least one character");
+    expect(region.textContent).toContain("Deploy your strongest line-up");
+    expect(region.textContent).not.toMatch(/%|replay|a little safer|sooner|Nothing in the shop/i);
+    expect(screen.queryByTestId("advisor-trials")).toBeNull();
+  });
+
+  it("asks for a deployment instead of giving odds or savings advice on an empty roster", async () => {
+    const s = board("odds2");
+    await mount({ ...s, on: s.on.map(() => null), off: s.off.map(() => null), bench: s.bench.map(() => null), gold: 0 }, SP);
+    fireEvent.click(await screen.findByRole("button", { name: "Ask the advisor" }));
+    const region = await screen.findByRole("region", { name: "Advisor" });
+    await waitFor(() => expect(screen.getByLabelText("Silver Wolf says").textContent).toContain("Deploy someone first"), { timeout: 3000 });
+    expect(region.textContent).toContain("Deploy at least one character");
+    expect(region.textContent).not.toMatch(/%|replay|Nothing in the shop/i);
+  });
+
+  it("says there is no fight ahead when only Reward and Supply remain", async () => {
+    const s0 = board("odds2");
+    const s: RunState = { ...s0, node: 0, layout: RULES.planes.map((p, i) => i === s0.plane ? ["Reward", "Supply", "Reward"] : [...p]) };
+    await mount(s, SP);
+    fireEvent.click(await screen.findByRole("button", { name: "Ask the advisor" }));
+    const region = await screen.findByRole("region", { name: "Advisor" });
+    expect(region.textContent).toContain("No fights left on this plane");
+    expect(region.textContent).not.toMatch(/%|replay|deploy at least|next fight/i);
+    expect(screen.queryByTestId("advisor-trials")).toBeNull();
+  });
+
+  it("still shows a simulated 0% when the deployed squad loses every advisor trial", async () => {
+    const s = SCENARIOS.find(sc => sc.name === "main-boss-p3-loss")!.state();
+    expect(advise(s, SP).now).toMatchObject({ fight: true, win: 0 });
+    await mount(s, SP);
+    fireEvent.click(await screen.findByRole("button", { name: "Ask the advisor" }));
+    const region = await screen.findByRole("region", { name: "Advisor" });
+    expect(region.textContent).toContain("(Boss): 0% win chance");
+    expect(text("advisor-trials")).toContain(`${ADVISOR_TRIALS} simulated replays`);
   });
 
   it("on a Reward node before a Strategy node, says the advisor looks ahead and keeps the disclaimer", async () => {
@@ -187,6 +224,23 @@ describe("the estimates the preparation page shows", () => {
 });
 
 describe("the page's enemy and the fight report agree", () => {
+  it("shows the same nontrivial 40-trial chance before and after an ordinary fight", async () => {
+    const s = SCENARIOS.find(sc => sc.name === "main-twin-dragons")!.state();
+    const win = fightOdds(s, SP, 40).win;
+    expect(win).toBeGreaterThan(0);
+    expect(win).toBeLessThan(1);
+    await mount(s, SP);
+    const button = await screen.findByRole("button", { name: "Battle" });
+    const chance = strip().chance;
+    expect(chance).toBe(Math.round(win * 100));
+    fireEvent.click(button);
+    await waitFor(async () => expect((await stored())?.phase).toBe("result"));
+    expect((await stored())!.last).toMatchObject({ chance: win, trotter: false });
+    fireEvent.click(screen.getByRole("button", { name: "Skip" }));
+    fireEvent.click(screen.getByRole("button", { name: /See results/ }));
+    expect(screen.getByText(/^Estimated strength/).textContent).toContain(`estimated win chance ${chance}%`);
+  });
+
   it.each([["odds2", false], ["odds0", true]] as const)("on %s (Trotters %s)", async (seed, trotter) => {
     const s = board(seed);
     const want = expected(s, SP);
@@ -202,6 +256,11 @@ describe("the page's enemy and the fight report agree", () => {
     fireEvent.click(screen.getByRole("button", { name: "Skip" }));
     fireEvent.click(screen.getByRole("button", { name: /See results/ }));
     const line = text("report-estimates");
+    // This board can only get Trotters from Fantastic Fauna. The report records no source.
+    expect(s.escapade?.trotters).toBeFalsy();
+    const notice = screen.queryByText(/^Trotters!/);
+    expect(!!notice).toBe(trotter);
+    if (trotter) expect(notice!.textContent).not.toContain("Bubble Wolf");
     expect(screen.getByText(/^Estimated strength/).textContent).toBe(`Estimated strength ${Math.round(report.power)} vs ${Math.round(report.enemy)} · estimated win chance ${Math.round(report.chance * 100)}%`);
     expect(line).toContain(`the share of ${ODDS_TRIALS} simulated replays of this fight won, all ${trotter ? "with Trotters, as this fight had them" : "without Trotters, as this fight had none"}`);
     expect(line).toContain(trotter

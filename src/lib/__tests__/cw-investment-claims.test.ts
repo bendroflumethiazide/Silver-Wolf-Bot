@@ -600,17 +600,22 @@ for (const [label, pack0] of PACKS) {
           const start = picked(data, p);
           // Keep both boards alive for the full walk, including a pick that costs HP.
           let s: RunState = { ...start, hp: start.hp + 500, maxHp: maxHpOf(start) + 500, interestCap: 0 };
-          // Match the extra Strategy pick and its RNG step on the other side of a banked refresh.
-          if (refresh && p.name === CONTROL) s = given(s, data, "");
+          // Both walks take LATER in the loop. A free control pick skipped the card's difficulty
+          // increase, changing the hit count and the ore rolls before the banked refresh was due.
+          if (refresh && p.name === CONTROL) s = { ...s, phase: "strategy", offers: {} };
           if (refresh && p.name !== CONTROL) {
             expect(s.offers.strategyMeta?.refreshes).toBe(num(plan, /with (\d+) refresh/));
             expect(s.bankedStrategyRefreshes).toEqual([{ at: later[0].nodes, n: 1 }]);
           }
           const steps = [];
+          const fights: [number, number][] = [];
           for (let g = 0; g < 200 && s.phase !== "over" && steps.length < last; g++) {
             const prev = s;
             if (s.phase === "result") s = advance(s, data);
-            else if (s.phase === "prep") s = battle(s, data);
+            else if (s.phase === "prep") {
+              fights.push([s.tick, enemyLevel(s, data)]);
+              s = battle(s, data);
+            }
             else if (s.phase === "strategy") s = pickStrategy({ ...s, offers: { ...s.offers, strategies: [LATER] } }, data, 0);
             else if (s.phase === "supply") s = skipSupply(s, data);
             else if (s.phase === "encounter") s = { ...s, phase: "prep", encounter: "easy" };
@@ -622,16 +627,17 @@ for (const [label, pack0] of PACKS) {
               steps.push({ from: ledger(prev), to: ledger(s), kind: nodeKind(s), at: [s.plane, s.node], refreshes: s.offers.strategyMeta?.refreshes });
           }
           expect(steps, key(p)).toHaveLength(last);
-          return steps;
+          return { steps, fights };
         };
         const mine = walk(plan, pack), base = walk(control(plan), controlPackOf(pack, plan));
+        if (refresh) expect(mine.fights, key(plan) + " battle ticks and difficulty").toEqual(base.fights);
         const pickedLedger = ledger(picked(pack, plan));
         const initial = minus(pickedLedger.bag, bare.bag);
         let previous = pickedLedger;
         let gold = pickedLedger.gold - bare.gold;
-        for (const [i, step] of mine.entries()) {
+        for (const [i, step] of mine.steps.entries()) {
           const node = i + 1, msg = key(plan) + " node " + node;
-          const other = base[i];
+          const other = base.steps[i];
           expect(step.at, msg).toEqual(other.at);
           expect(step.from.copies, msg).toEqual(previous.copies);
           expect(step.from.gold - other.from.gold, msg).toBe(gold);

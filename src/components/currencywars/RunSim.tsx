@@ -277,7 +277,7 @@ function Report({ run, pack, onNext }: { run: RunState; pack: CwPack; onNext: ()
         <div><p className="text-xs text-muted">Squad</p><p className="text-xs">{!r.won && `Cleared ${Math.round(r.cleared * 100)}%. `}{r.hpLost ? `−${r.hpLost} squad HP.` : "No HP lost."} +{xp} XP.</p>
           {r.combat && <p className="text-xs text-muted">{r.combat.kills} defeated · {r.combat.falls} falls{r.combat.avLeft !== null && ` · ${Math.floor(r.combat.avLeft)} AV left`}</p>}
           {r.saved && <p className="mt-1 text-xs text-ok">Woof Woof Dan turned this failed fight into a Perfect Clear!</p>}
-          {r.trotter && <p className="mt-1 text-xs text-amber-200">Trotters! (Bubble Wolf) Easier fight{r.won && ", extra ore"}.</p>}
+          {r.trotter && <p className="mt-1 text-xs text-amber-200">Trotters! Easier fight{r.won && ", extra ore"}.</p>}
           {r.elation && <p className="mt-1 text-xs text-[#ffb3a5]">Elation: {r.elation.instants} Aha Instant{r.elation.instants === 1 ? "" : "s"} (Aha SPD {r.elation.ahaSpd}), Punchline {r.elation.punchlineStart} → {r.elation.punchlinePeak}, {r.elation.luckyStrikes} Lucky Strike{r.elation.luckyStrikes === 1 ? "" : "s"}, {r.elation.damage === undefined ? `about ${Math.round(r.elation.share * 100)}% of the squad's strength (an estimate from an older version)` : `${r.elation.damage.toLocaleString()} Elation DMG (${Math.round(r.elation.share * 100)}% of the squad's DMG)`}{r.elation.hiddenMmr !== undefined ? `, Hidden MMR ${r.elation.hiddenMmr}` : ""}{r.elation.ore ? ", Aha dropped a crystal ore" : ""}.</p>}
           {r.express && <p className="mt-1 text-xs text-amber-200">Astral Express: {r.express.collisions} collision{r.express.collisions === 1 ? "" : "s"}{r.express.bonus !== undefined ? ` (older estimate, +${Math.round(r.express.bonus * 100)}% strength)` : ` · ${r.express.rail} Light Rail stacks · +${r.express.fuel} TP from Fuel`}.</p>}
           {run.tsr && <p className="mt-1 text-xs text-muted">Trailblaze Power now {run.tsr.tp}.</p>}</div>
@@ -467,6 +467,7 @@ export function RunSim({ pack }: { pack: CwPack }) {
   const { weakened = 0, gmHp } = opposition?.modifiers ?? {};
   const enemy = opposition?.enemy ?? 0;
   const chance = prep && tp ? (kind === "Reward" ? 1 : fights?.win ?? 0) : 0;
+  const forecast = kind !== "Reward" && !fights ? "Deploy someone first" : `I give u ${Math.round(chance * 100)}%`;
   const av = countdownOf(run, kind);
   const selUnit = sel?.kind === "unit" ? at(run, sel.spot) : null;
 
@@ -527,7 +528,7 @@ export function RunSim({ pack }: { pack: CwPack }) {
     <div className="space-y-4">
       {!simple && <WolfComment comment={run.phase === "over"
         ? { mood: run.result === "cleared" ? "hyped" : "smug", line: run.result === "cleared" ? `Cleared with ${run.hp} HP|Not bad for a sandbox` : "Squad HP gone|Run it back, different econ", facts: [`Seed ${run.seed}, ${run.rank}.`] }
-        : { mood: chance >= 0.6 ? "smug" : "neutral", line: prep ? `${NODE_LABEL[kind]} next|I give u ${Math.round(chance * 100)}%${tp?.idle.length ? `|${tp.idle[0]} is IDLE there btw` : ""}` : "Pick one|Choices matter", facts: [`Seed ${run.seed}, ${run.rank}.`] }} />}
+        : { mood: chance >= 0.6 ? "smug" : "neutral", line: prep ? `${NODE_LABEL[kind]} next|${forecast}${tp?.idle.length ? `|${tp.idle[0]} is IDLE there btw` : ""}` : "Pick one|Choices matter", facts: [`Seed ${run.seed}, ${run.rank}.`] }} />}
 
       <Hud run={run} />
       {run.choices?.length ? (() => {
@@ -704,7 +705,11 @@ export function RunSim({ pack }: { pack: CwPack }) {
                   <p className="flex flex-wrap items-center gap-2 text-muted">The board changed since the advisor looked. <Button size="sm" variant="ghost" onClick={() => setAdvice({ at: run, report: advise(run, pack) })}>Ask again</Button></p>
                 ) : (
                   <>
-                    <p className="text-muted">Next fight ({NODE_LABEL[advice.report.next]}): <b className="text-text">{Math.round(advice.report.now.win * 100)}%</b> win chance{advice.report.now.fight && advice.report.now.win < 1 ? `, ${Math.round(advice.report.now.cleared * 100)}% of the enemy cleared on average` : ""}. Each option below was tried on a copy of your board and the fight replayed with the same luck.</p>
+                    {advice.report.now.fight ? (
+                      <p className="text-muted">Next fight ({NODE_LABEL[advice.report.next]}): <b className="text-text">{Math.round(advice.report.now.win * 100)}%</b> win chance{advice.report.now.win < 1 ? `, ${Math.round(advice.report.now.cleared * 100)}% of the enemy cleared on average` : ""}. Each option below was tried on a copy of your board and the fight replayed with the same luck.</p>
+                    ) : (
+                      <p className="text-muted">{advice.report.next === "Reward" ? "No fights left on this plane." : "Deploy at least one character to see your win chance."}</p>
+                    )}
                     {advice.report.now.fight && <p data-testid="advisor-trials" className="mt-0.5 text-[11px] text-faint">{advice.report.node !== run.node
                       ? `This is a ${NODE_LABEL[kind]} node, so the advisor looks ahead to the next fight, the ${NODE_LABEL[advice.report.next]} node P${run.plane + 1}-${advice.report.node + 1}: its own ${advice.report.trials} simulated replays of that fight, the same luck for every option. The strip above is about this node.`
                       : `The advisor's own ${advice.report.trials} simulated replays, the same luck for every option, so its win chance can differ from the ${ODDS_TRIALS}-fight one above.`} {UNCHECKED}</p>}
@@ -713,14 +718,14 @@ export function RunSim({ pack }: { pack: CwPack }) {
                         {advice.report.list.map((a) => (
                           <li key={a.id} className="flex flex-wrap items-center gap-2 rounded-md border border-line px-2 py-1">
                             <span className="min-w-0 flex-1"><b className="text-text">{a.label}</b>{a.cost ? <span className="text-amber-200"> · {a.cost} gold</span> : null}<span className="block text-muted">{a.detail}</span></span>
-                            <span className="text-emerald-300">{adviceEffect(a)}</span>
+                            {advice.report.now.fight && <span className="text-emerald-300">{adviceEffect(a)}</span>}
                             <Button size="sm" onClick={() => { update(a.apply); const cur = runRef.current; if (cur) setAdvice({ at: cur, report: advise(cur, pack) }); }}>Do it</Button>
                           </li>
                         ))}
                       </ul>
-                    ) : <p className="mt-1 text-muted">Nothing in the shop or your Items would improve the next fight. Saving gold for interest is fine here.</p>}
+                    ) : advice.report.now.fight && <p className="mt-1 text-muted">The advisor found no clear improvement among the moves it compared for this fight.</p>}
                     {advice.report.tips.length > 0 && <ul className="mt-1.5 list-disc pl-4 text-muted">{advice.report.tips.map((t) => <li key={t}>{t}</li>)}</ul>}
-                    <Verbose><p className="mt-1 text-[10px] text-faint">The advisor uses this simulator&apos;s own fights, so it is only as right as the simulator. It looks at the next fight, not the whole run.</p></Verbose>
+                    {advice.report.now.fight && <Verbose><p className="mt-1 text-[10px] text-faint">The advisor uses this simulator&apos;s own fights, so it is only as right as the simulator. It looks at the next fight, not the whole run.</p></Verbose>}
                   </>
                 )}
               </div>

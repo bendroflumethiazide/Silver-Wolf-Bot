@@ -117,16 +117,14 @@ No snapshot was in this worktree or any other on this computer. The one memory n
 - It was asked once more as `act_72d47be8a7`. That request was **still waiting for the human when this section was
   written**.
 
-So every number below is on `STAGE2_PACK`, the offline roster that has ability pages.
+So every number in this "Starting measurements" section is on `STAGE2_PACK`, the offline roster that has ability
+pages. It is kept as the record of what was measured then, with that limit.
 
-**Not measured on the real 60-character roster**, and so not reproduced:
-
-- the brief's four columns ("2.0.1" and "Now", with and without arranging);
-- its Ultimates per fight (0.89 → 0.02 at A0-1, 2.19 → 0.23 at A6-1);
-- the real roster's Boss-versus-Combat rates.
-
-Once a snapshot is approved, the commands above with `CW_CALIBRATE=<path>` fill them in, and this section gets a
-second table.
+**Stage 3b correction.** The stage 3 brief's real-roster table, its Ultimates and its original target were
+measured by a player that stopped handing out equipment at the starting wrench. They are wrong and are no longer
+repeated here. The approved snapshot (sha256 `a3f088c3…d141af`, 60 characters) became available in stage 3b; the
+real-roster figures are measured with this script and recorded in the stage 3b sections below
+(`calibration-stage3-final.json`).
 
 ### Results on STAGE2_PACK (seeds s0–s99, 100 runs per cell, 95% Wilson intervals)
 
@@ -180,10 +178,11 @@ A0-1 has no Encounter column because the player meets no Encounter there.
 The committed summary has the fight counts and the other ranks. Few runs reach Plane 3 at A8-1: 38 Boss fights
 today, 16 in 2.0.1.
 
-### What these show, and how they compare with the brief
+### What these show
 
-- **Ultimates have almost vanished.** This is reproduced on this roster: below 0.01 per fight at any rank and node
-  kind today, against 0.35 to 1.15 in 2.0.1. The brief's real-roster figures (0.89 → 0.02 at A0-1) say the same.
+- **Ultimates have almost vanished.** On this roster: below 0.01 per fight at any rank and node kind today, against
+  0.35 to 1.15 in 2.0.1. (The real roster showed the same fall in stage 3b's corrected measurement: 0.90 → 0.07 per
+  fight at A0-1, 2.40 → 0.28 at A6-1.)
   - Today's few casts rise with the rank.
   - I have not traced which Energy source gives them.
 - **Boss nodes are easier than the Combat nodes before them.** This is reproduced. Today every plane's Boss win rate
@@ -201,33 +200,30 @@ today, 16 in 2.0.1.
     boards. Plane 1 has no such bias: all 100 runs fight its Boss.
     - There, today's Boss is easier than Combat by 15 to 38 points at every rank.
     - In 2.0.1 it was 1 to 13 points harder.
-- **Clear rates are not comparable with the brief's table.** `STAGE2_PACK` is a test roster with pages, not the real
-  one: 23 characters, each with a fixture page written for stage 2's reader. 2.0.1's reader never
+- **Clear rates on this roster are not comparable with the real roster's.** `STAGE2_PACK` is a test roster with
+  pages, not the real one: 23 characters, each with a fixture page written for stage 2's reader. 2.0.1's reader never
   saw those pages.
-  - On it, today's code clears far more than 2.0.1's: 99% against 85% at A0-1, 35% against 8% at A8-1. On the real
-    roster the brief measured the two at the same level (99% against 100%, 69% against 74% at A4-1).
-  - I have not measured why they differ here. A likely reason, not verified, is that stage 2's reader reads much more
-    of these pages than 2.0.1's did.
-  - So this roster cannot reproduce the 2.0.1 column, and it must not be used to tune toward it. The reproduction of
-    the brief's table, and the explanation of any difference, wait for the snapshot.
+  - On it, today's code clears far more than 2.0.1's: 99% against 85% at A0-1, 35% against 8% at A8-1.
+  - I have not measured why. A likely reason, not verified, is that stage 2's reader reads much more of these pages
+    than 2.0.1's did.
+  - Its difficulty table also has only A0 rows (`cw-stage3-balance.test.ts`), so enemy HP does not grow with the rank
+    on it. This roster must not be used to tune toward the 2.0.1 column. The real-roster figures are in the stage 3b
+    sections below.
 - **Margin of error.** 100 runs give a 95% interval about ±10 points wide at 50%, and about ±4 near 95% (see the
   intervals above). That is wider than the ±5-point target. The tuning set (tune0–tune99) and the report set (s0–s99)
   are separate, so noise fitted on one shows on the other.
-- **The targets are a judgement.** Within about 5 points of the 2.0.1 column with `autoArrange` at A0–A6, and A8 below
-  5%, are a judgement, not data from the game. Nothing here was checked against real Currency Wars fights.
+- **The target is the human's judgement, not data from the game:** with `autoArrange` on the real wiki snapshot,
+  clear rates within about 5 points of 2.0.1 at A0-1 to A6-1, and A8-1 below 5% within its margin of error. Nothing
+  here was checked against real Currency Wars fights.
 
-### Questions for the human
+### Questions for the human, and the answers
 
-Both were first asked through `propose_action` at the start of the stage:
+Two questions were asked through `propose_action` in stage 3 (`act_cd631eaf09`, `act_2d838d859d`, then together as
+`act_7f9689a0a9`): Ultimates and countdown left in real Plane 1 and Plane 2 Combat nodes, and whether the Express cap
+(`EXPRESS_ASSUMED.expressCap` 1.5) should limit Forward IV. They expired unanswered during stage 3.
 
-- `act_cd631eaf09`: from a 4.7 recording, Ultimates and countdown left in ordinary Plane 1 and Plane 2 Combat nodes.
-- `act_2d838d859d`: should the Express cap (`EXPRESS_ASSUMED.expressCap` 1.5) limit Forward IV?
-
-Both expired unanswered. They were asked once more, together, as `act_7f9689a0a9`, which was still waiting when this
-section was written. Without an answer:
-
-- the Energy task picks its values from the listed Ultimate costs and the countdowns, and labels them ASSUMED;
-- the Express cap stays as it is.
+The human answered in the stage 3b brief (2026-12-23): no numbers from real fights are available, and the Energy values
+and the Express cap stay as they are. Both stay labelled ASSUMED.
 
 ## Page timings, before
 
@@ -371,12 +367,12 @@ that was 50 + 10 per hit, against a cost of 100.
 ### The values
 
 No observation of real fights arrived. The question was asked twice (`act_7f9689a0a9` and earlier) and expired both
-times. So the values map 2.0.1's Energy onto the halved clock: the same share of the fight gives the same Energy.
+times; in stage 3b the human confirmed that none is available and that these values stay. So the values map 2.0.1's Energy onto the halved clock: the same share of the fight gives the same Energy.
 Each is the smallest change that does this. None was fitted to a target.
 
 | Value | Stage 2 | Stage 3 | Arithmetic |
 | --- | --- | --- | --- |
-| `start` | 0.5 | 0.8 | 0.5 + 30/100. On 2.0.1's doubled clock the second turn followed one action's 30; on the halved clock that turn is the first. 100 is every listed cost on the offline roster. On a real roster this is to be recomputed as 30 / its median listed cost. |
+| `start` | 0.5 | 0.8 | 0.5 + 30/100. On 2.0.1's doubled clock the second turn followed one action's 30; on the halved clock that turn is the first. 100 is every listed cost on the offline roster. Kept on the real roster too: the human decided in stage 3b that the Energy values stay. |
 | `perAction` | 30 | 60 | 30 × 2. The countdown was halved and SPD was not, so one action is twice the share of the fight it was. |
 | `perHitTaken` | 10 | 20 | 10 × 2. Half as many incoming hits per fight. |
 
@@ -458,6 +454,7 @@ The committed summary has the unarranged policy, the Strategy and Encounter colu
     third: Welt at `main-strategy-p1`, 525.9 → 355.9.
   - Whether the reference fight now credits more Ultimates than the run's fights reach was not measured here.
   - That is a balance question for the tuning task. It is not tuned here: neither the kit sizing nor the enemies.
+    (Stage 3b changed only `MODEL.kind.boss`; see "Tuning difficulty".)
 - **The countdown left** moved by at most 0.7 AV on Combat. On Boss fights, arranged, 2.8–4.6 fewer AV are left at the
   end, penalties included, out of an average countdown that moved by 0.6 AV at most (A0-1: 61.9 → 58.2 of 160.0).
 - **Boss versus Combat** is almost unchanged. Arranged, every plane's Boss is still won more often than its Combat
@@ -753,6 +750,11 @@ These run at CPU throttling 1× (this computer) and 4× (Chromium's emulation of
 
 ### The worker: none was needed
 
+**Stage 3b update.** This was the decision on the earlier fixture measurements.
+The later production test on the approved wiki snapshot crossed the thresholds below
+at 4× CPU throttling. See the final browser table in `CURRENCY_WARS_STAGE3_CHECKS.md`
+before using these numbers to judge performance on slower devices.
+
 No `estimates.worker.ts` was added. My yardsticks are the usual web ones, not a project rule: a task over 50 ms
 counts as a Long Task, and a response within 200 ms counts as good. The measurements against them:
 
@@ -786,3 +788,403 @@ results stay the same.
 - The cold reload includes the page's whole start-up. It is not the win chance alone.
 - **The simulator has not been checked against real Currency Wars fights.** No observation of real fights was
   available (stage 3 Energy task). The page now says this wherever it shows an estimate.
+
+## Tuning difficulty (stage 3b): `MODEL.kind.boss` 1.2 → 1.6
+
+### The decision and the target
+
+**One value changed:** `MODEL.kind.boss` (run.ts), the enemy strength of a Boss node, from **1.2 to 1.6**. The human
+chose it on 2026-12-23. The old value and the reason are written beside it in the code. Its status stays ASSUMED.
+
+- **Why:** on the real wiki snapshot with 1.2, Boss nodes were won more often than the Combat nodes before them
+  (A6-1 Plane 1, 87% against 72%). With 1.6 they are level or harder on Planes 1 and 2, within noise. On Plane 3 they
+  are still won a little more often (A6-1, 57% against 46%). That remaining difference is to be reported on matched
+  boards, not tuned away: the overall difficulty is not raised to remove it. It is reported in "Final difficulty
+  (stage 3b)", "Boss against Combat by plane".
+- **Unchanged:** `ENEMY_ASSUMED.hpScale` 1.08, `ENEMY_ASSUMED.hpExponent` 0.36, `MODEL.kind.combat` 0.95, the generic
+  Energy values (`GENERIC_ENERGY` 0.8 / 60 / 20) and the Express cap (`EXPRESS_ASSUMED.expressCap` 1.5). The human
+  decided that the Energy values and the Express cap stay as they are, because no numbers from real fights are
+  available. VERIFIED Ultimate Instant and the countdowns are untouched.
+- **The target is a judgement by the human, not data from the game:** with `autoArrange` on the real wiki snapshot,
+  clear rates within about 5 points of 2.0.1 at A0-1 to A6-1, and A8-1 below 5% within its margin of error. Nothing
+  here was checked against real Currency Wars fights.
+- The human replaced the original target after finding that the old player stopped handing out equipment at the
+  starting wrench.
+
+### The real-roster figures
+
+Measured by the human on the approved snapshot, outside the repository, with a corrected player and `autoArrange`
+(clear rates in percent; 100 runs use seeds s0–s99, 200 runs add z0–z99):
+
+| Code | A0-1 | A2-1 | A4-1 | A6-1 | A8-1 | Runs per rank |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2.0.1 | 100 | 98.5 | 93 | 45 | 3 | 200 |
+| Start of stage 3 (`4eb808d`) | 100 | 98 | 88 | 31 | 4 | 100 |
+| After Energy and kit size (`3a588d9`) | 100 | 99 | 94 | 43 | 6 | 100 |
+| The same with `MODEL.kind.boss` 1.6 | 100 | 98 | 89 | 41.5 | 4.5 | 200 |
+
+Ultimates per fight at A0/A2/A4/A6/A8: 2.0.1 0.90/1.18/1.73/2.40/2.39; start of stage 3 0.07/0.10/0.21/0.28/0.36;
+`3a588d9` 0.73/1.15/1.64/2.28/2.47.
+
+These are the brief's figures, not reproduced by this task. Their reproduction with `scripts/cw-calibrate.ts`
+(`calibration-stage3-reference.json`), the final cohorts of both arranging policies (`calibration-stage3-final.json`)
+and the verdict against the target are recorded in "Final difficulty (stage 3b)" below.
+
+### Why the offline rosters are not tuning targets
+
+`PACK` and `STAGE2_PACK` take their difficulty table from the fixture wiki page (`packs.ts`, `OPP`), and that page
+lists only A0-1 and A0-2. At A2-1 to A8-1 the enemy difficulty level stays 1 (plus what Strategies add), so the wiki's
+rank HP boosts never apply offline, and `hpExponent` does almost nothing there (0.36 → 0.8 moves A8-1 from 60% to
+50%). The rank curve offline comes only from the rank rules (affixes, 80 Squad HP from A5, Strategy difficulty ×3
+from A7, Frenzy nodes, minimum progress). `cw-stage3-balance.test.ts` pins this: if the fixture ever gains rank rows,
+it fails. The difficulty was therefore set on the real snapshot, and no offline clear rate is a target.
+
+### The offline scan (historical, STAGE2_PACK, tune0–tune99, arranged; 95% Wilson intervals)
+
+Measured before the decision, on the code at `5eac971`, on a roster without rank rows (above). It is kept as the
+record of what the offline levers do there, not as a basis for the chosen value. `PACK` = how many of PACK's 40 A0-1
+sensible runs clear (12 at the time). `live` = STAGE2_PACK arranged A0-1 s0–s39 by the calibration player.
+
+| Values (others as at `5eac971`) | A0-1 | A2-1 | A4-1 | A6-1 | A8-1 | PACK | live |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| hpScale 1.08, boss 1.2, hpExponent 0.36 | 100% (96–100) | 100% (96–100) | 87% (79–92) | 77% (68–84) | 60% (50–69) | 12 | 40/40 |
+| hpExponent 0.6 | 100% (96–100) | 100% (96–100) | 87% (79–92) | 77% (68–84) | 53% (43–62) | 8 | 40/40 |
+| hpExponent 0.8 | 100% (96–100) | 100% (96–100) | 84% (76–90) | 75% (66–82) | 50% (40–60) | 7 | 40/40 |
+| hpScale 1.3 | 98% (93–99) | 95% (89–98) | 80% (71–87) | 63% (53–72) | 50% (40–60) | 0 | 40/40 |
+| boss 1.6 | 100% (96–100) | 100% (96–100) | 86% (78–91) | 75% (66–82) | 50% (40–60) | 6 | 40/40 |
+| boss 1.8 | 100% (96–100) | 99% (95–100) | 85% (77–91) | 72% (63–80) | 48% (38–58) | 2 | 40/40 |
+| boss 2.0 | 99% (95–100) | 99% (95–100) | 84% (76–90) | 69% (59–77) | 42% (33–52) | 2 | 40/40 |
+| boss 2.2 | 98% (93–99) | 98% (93–99) | 84% (76–90) | 64% (54–73) | 40% (31–50) | 2 | 40/40 |
+| hpScale 1.2, boss 2.0 | 99% (95–100) | 96% (90–98) | 73% (64–81) | 56% (46–65) | 35% (26–45) | 0 | 40/40 |
+| hpScale 1.3, boss 2.0 | 94% (88–97) | 91% (84–95) | 72% (63–80) | 46% (37–56) | 33% (25–43) | 0 | 38/40 |
+| hpScale 1.4, boss 2.0 | 89% (81–94) | 85% (77–91) | 65% (55–74) | 45% (36–55) | 28% (20–37) | 0 | 38/40 |
+| hpScale 1.4, boss 1.7 | 92% (85–96) | 86% (78–91) | 70% (60–78) | 50% (40–60) | 31% (23–41) | 0 | 38/40 |
+| hpScale 1.5, boss 2.0 | 84% (76–90) | 81% (72–87) | 57% (47–66) | 34% (25–44) | 22% (15–31) | 0 | 34/40 |
+| hpScale 1.8, boss 2.0 | 61% (51–70) | 51% (41–61) | 30% (22–40) | 18% (12–27) | 7% (3–14) | 0 | 23/40 |
+| hpScale 2.2, boss 2.0 | 32% (24–42) | 25% (18–34) | 16% (10–24) | 7% (3–14) | 4% (2–10) | 0 | 14/40 |
+| hpScale 1.3, hpExponent 1.5, boss 2.0 | 78% (69–85) | 74% (65–82) | 50% (40–60) | 34% (25–44) | 17% (11–26) | 0 | 34/40 |
+| hpExponent 3.0, boss 2.0 | 74% (65–82) | 61% (51–70) | 44% (35–54) | 29% (21–39) | 12% (7–20) | 0 | 27/40 |
+
+- On this roster, `hpScale` and `MODEL.kind.boss` move every rank together, and the A2→A6 drop is never more than
+  47 points.
+- **Boss against Combat offline, at 1.2** (fights won / fought, Combat / Boss, all runs): every plane's Boss is won more
+  often than its Combat nodes at every rank, for example A6-1 Plane 1 142/200 (71%) / 90/100 (90%), A8-1 Plane 2
+  108/199 (54%) / 89/93 (96%). On matched runs (only the runs that reached a plane's Boss, with their own Combat
+  fights there) the Boss is still won more often: A8-1 Plane 3 95/120 (79%) against 56/60 (93%). Even boss 2.0 leaves
+  Plane 2 at A8-1 with the Boss ahead (Combat 106/193, Boss 52/85). So the Boss rule cannot be asserted offline, and no
+  test does.
+- The scan overrode the values in memory with a temporary harness that was not kept. It used the same
+  `playRun`/`summarize` as the calibration runner, the same seeds and the arranged policy.
+
+### The tests
+
+- **`cw-stage3-boss.test.ts`** (new): the mechanism, on PACK and STAGE2_PACK, on all three planes. Every node kind
+  is read at the plane's Boss node, at A0-1, with no affix, Strategy, Environment, Frenzy or companion, so progression,
+  board and rank are the same and the Combat there is ordinary (five Normal enemies, no Elite, no affix enemy). It
+  checks:
+  - a Boss node's strength is exactly 1.6/0.95 of that Combat's, and the default kind there is the Boss;
+  - the Boss fight's total enemy HP is that ratio times the Boss node's base Action Value over the Combat node's
+    (180/150, 150/125, 150/100), because enemy HP is sized from the node's own base countdown;
+  - Combat, Strategy, easy and hard Encounter and Reward strengths equal the values recorded on `5eac971`, and the Boss
+    equals its recorded 1.2 value × 1.6/1.2: only the Boss node moved.
+
+  With 1.2 put back in run.ts, all 13 of its tests failed; with 1.6 all 13 pass. It asserts no win rate: the
+  "Boss no easier than Combat" rule is a fact about the real roster, and fails offline at every value scanned.
+- **`cw-stage3-balance.test.ts`** (from `abdfe40`): the offline difficulty table has exactly A0-1 and A0-2, so level
+  and HP factor stay flat by rank on both offline packs; and the four enemy values are pinned at the chosen
+  [1.08, 0.36, 0.95, 1.6], so a later change has to come with its reason.
+- **`cw-stage3-cohorts.test.ts`** (from `abdfe40`): live on every run, of 40 sensible A0-1 runs on `STAGE2_PACK`
+  (s0–s39, the fixture player `cohortOn`), more than half clear and fewer than a fifth of the passive ones; the seeds
+  replay. It also pins today's counts exactly, 35 and 0 (37 and 0 at `5eac971`), so a change shows by name. PACK has no ability pages (0) and STAGE2_PACK one for each of its 23 characters. PACK cannot cast an
+  Ultimate, so the "more than half" sentence belongs to STAGE2_PACK. `cohortOn` moved from `cw-stage3-live.test.ts`
+  into `fixtures/cw/cohorts.ts`, so both tests play the same player.
+- **`cw-stage3-live.test.ts`** (and the cohort test above): unchanged in what they measure. Each long pass now hands
+  the worker back to the event loop before the next one: one unbroken pass of 60–80 s under load made Vitest report "Timeout calling onTaskUpdate"
+  after every test had passed (reported by Codex). The passes run in the same order.
+
+### Records, pins and expectations that changed, and why
+
+Every change below comes from the Boss value alone: each was compared with its old value before it was recorded
+again, and every difference is at a Boss node or follows from one. `CW_GOLDEN_UPDATE=1` was used only with
+`cw-golden.test.ts` and `cw-stage3-live.test.ts`, and both were run again with recording off.
+
+- **`golden-fights.json`** (13 differences, all Boss fights or the Boss fights of a whole run):
+  - `main-boss-p1`: still won, now at 179.6 of 180 instead of 98.9 (more enemy HP, 19 events instead of 15). "Since
+    2.0.1" now also lists its chance and enemy as moved.
+  - `main-affix-showdown-boss`: **lost** at 90.2% cleared, where it was won at 99 of 150; Squad HP 100 → 89. Its witness
+    (Showdown Impending takes 30 off a Boss countdown: 150, not 180) is unchanged.
+  - `main-affix-brawl-boss`: still won, at 198.8 of 200 (was 192); Satisfying Brawl's +20 still shows.
+  - `main-boss-p3`, `main-boss-p3-rewards`, `main-revive35-falls` and `elation-bond5-boss-early-win`: the same result,
+    end, kills, falls and events count in the index; only the damage dealt, the enemy HP and the time left inside the
+    fight moved. `express-forward2-boss` is still won at 99.1 of 150, with one event more (14). `main-boss-p3` still wins
+    inside the last 100 AV with Ultimate Instant and zero character Ultimates. `main-revive35-falls` still falls twice
+    (70 AV of penalty).
+  - `main-boss-p3-loss`: still lost, 9.3% cleared instead of 12.5%.
+  - `run-s3-smart`: loses its Plane 2 Boss and is over after 12 fights, not 16 (its 7th battle's chance 17.5% → 0).
+  - `run-full47`: its Plane 1 Boss, lost before, is lost with 20.3% cleared instead of 27.1%.
+- **`cw-report-oracle.test.ts`**, the whole-run witnesses: `run-s3-smart` is now `RW RW SL CL CL CL BL CL SL CL CL BL`
+  (12 fights). `run-47-buying` (seed `oracle-47-11`) loses its Plane 1 Boss and still wins Plane 2's: 14 fights, not
+  15. It is still the longest of full47 and oracle-47-0 to oracle-47-11 (the others end after 11 to 13), so the seed
+  stays, and each pack still has a run of more than 10 fights. Total fights 41 → 36.
+- **`cw-report-oracle.test.ts`**, the stage 2 fixture cohort: 83 fights / 59 won → 82 / 58 (24 lost either way;
+  Combat 39 → 38). Traced run by run at 1.2 and 1.6: s2 with buying loses its Plane 2 Boss (won before); s13 without
+  buying is over one fight sooner (its last Combat, a loss, is not reached); the other three runs play the same fights.
+- **`currencywars-run.test.ts`**, PACK's pinned sensible clears: 12 of 40 → **6 of 40**, `s2, s11, s27, s29, s31, s32`.
+  The human allowed this list to be recorded again. s5, s10, s22, s25, s28 and s36 no longer clear and now end on
+  Plane 3 (s22 and s25 at its Boss); no seed is gained. The passive cohort still clears none. The stage 1 thresholds
+  (more than half, under a fifth), counted from the frozen `clear-rates-stage2-countdown.json`, are unchanged. The
+  list is a record, not a target: PACK casts no Ultimate.
+- **`cw-run-combat.test.ts`**, "Surplus Value and Cost Control pay for the Action Value the clock shows": seed
+  `settle:2` now loses the First Plane Boss fight under Boss Enhancement. Of `settle:0`–`settle:39` at A3-1,
+  `settle:33` is the only one-fall win, and it gives the same witness: won, 180 AV, one fall, 35 AV of penalty, paid
+  1 gold and 4 HP where 2.0.1 would pay 2 and 8. The test uses it and says why.
+- **`clear-rates-stage3.json`** (the frozen 2.0.1 seeds and boards on today's code): PACK's sensible cohort 12 → 6 of
+  40 (the same six seeds as the pin above; against 2.0.1's record, 31 runs now end differently, 25 before: the file's
+  `resultChanged`), the passive one still 0. Of the 48 odds boards, the 7 Boss boards moved and no other:
+  `main-boss-p1` 100% → 70%, `main-affix-showdown-boss` 100% → 23%; `main-boss-p3`, `main-affix-brawl-boss` and
+  `express-forward2-boss` stay at 100% and `main-revive35-falls` and `main-boss-p3-loss` at 0%, with other fight
+  details. Average win 0.589 → 0.567; 25 of 48 boards above one half (26 before). Of the 36 team lab rows, the 4 that
+  moved are all Boss rows of the "mid" board: A0-1 P1 100% → 63%, A0-1 P2 33% → 0%, A2-1 P1 50% → 3%, A2-1 P2 3% → 0%.
+  Average 0.493 → 0.459.
+- **`boards-stage3.json`** (the stage 2 cohorts and boards): the 6 Boss enemy-HP boards rise by exactly 1.6/1.2
+  (final / countdown alone 1 → 1.333; Plane 1 Boss 26,277 → 35,035 HP); no Combat board moved. PACK's sensible cohort
+  12 → 6, as above. In PACK's passive cohort s9 is defeated one node sooner (P2-5 → P2-4).
+  The STAGE2_PACK cohort with buying clears **35 of 40** (37 before, losing s13 and s39), still more than half.
+  Without buying it still clears none, with changed records for s13, s18, s24 and s25.
+- **Unchanged:** `golden-stage2.json` (its test passes as it was), `baseline-2.0.1.json`, the 2.0.1 saves,
+  `clear-rates-stage1.json`, `clear-rates-stage2-final.json` and `clear-rates-stage2-countdown.json`. Their hash and
+  content tests pass.
+
+### Commands
+
+```sh
+# The Boss regression, and the offline checks that read the Boss value:
+node --import "data:text/javascript,globalThis.__dirname=process.cwd()" node_modules/vitest/vitest.mjs run \
+  --configLoader runner src/lib/__tests__/cw-stage3-boss.test.ts src/lib/__tests__/cw-stage3-balance.test.ts \
+  src/lib/__tests__/cw-stage3-cohorts.test.ts
+# Recording an intended change of the working records (then run again without the variable):
+CW_GOLDEN_UPDATE=1 node --import "data:text/javascript,globalThis.__dirname=process.cwd()" node_modules/vitest/vitest.mjs \
+  run --configLoader runner src/lib/__tests__/cw-golden.test.ts src/lib/__tests__/cw-stage3-live.test.ts
+```
+
+## Final difficulty (stage 3b)
+
+The final measurement of `MODEL.kind.boss` 1.6 on the approved wiki snapshot (sha256 `a3f088c3…d141af`, 60
+characters), on the merged tune and snapshot code (`0d941a8`). The runs are simulated, not real Currency Wars fights.
+The committed summary is `src/lib/__tests__/fixtures/cw/calibration-stage3-final.json`. Every figure below is read
+from it or from `calibration-stage3-reference.json`. Clear rates are in percent with 95% Wilson intervals. Ultimates
+are character Ultimates per non-Reward fight. Countdown is the average Action Value left at the end of a non-Reward
+fight over the average countdown.
+
+### How it was measured
+
+- `scripts/cw-calibrate.ts` through the gated runner in `cw-calibration.test.ts`, one fresh process per rank
+  (`CW_CAL_RANKS`), the five even ranks A0-1 to A8-1, each rank into its own results file under `.cw-data/final/`.
+- Two labels, so `tableOf` keeps them apart:
+  - `final-s100`: `arranged` and `unarranged`, seeds s0–s99, 100 runs per rank and policy;
+  - `final-sz200`: `arranged`, seeds s0–s99 then z0–z99, 200 runs per rank, for the comparison with the brief's 200-run
+    1.6 row.
+- **Checked:**
+  - every expected key is present, exactly: 2 × 100 × 5 for `final-s100` and 200 × 5 for `final-sz200`;
+  - every run completed;
+  - all ten files carry the same snapshot hash;
+  - the 500 arranged s0–s99 runs that both labels played, in different processes, are identical fight by fight
+    (500 of 500).
+  
+  The summary was generated twice from the ten files, and the two outputs are byte-identical.
+- **Added for this task:** `summarize` now also reports `bossVsCombat`, Boss against Combat by plane, in two ways:
+  - over all runs;
+  - over only the runs that fought that plane's Boss, with their own Combat fights on that plane.
+  
+  "Combat" is the Combat node kind alone. Strategy and Encounter stay in `byPlaneAndKind`. The offline test is "Boss
+  against Combat by plane: over all runs, and only over the runs that reached that plane's Boss" in
+  `cw-calibration.test.ts`. The historical summaries (`calibration-stage3-before`, `-energy`, `-kit`, `-reference`) are
+  unchanged.
+
+### The two policies, 100 runs (`final-s100`, s0–s99)
+
+| Policy | | A0-1 | A2-1 | A4-1 | A6-1 | A8-1 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `arranged` | Clears | 100 (96.3–100) | 99 (94.6–99.8) | 89 (81.4–93.7) | 39 (30.0–48.8) | 7 (3.4–13.7) |
+| | Ultimates | 0.82 | 1.18 | 1.65 | 2.33 | 2.51 |
+| | Countdown | 52.8 / 132.0 | 43.3 / 132.0 | 33.7 / 131.9 | 21.7 / 133.6 | 8.6 / 139.4 |
+| `unarranged` | Clears | 70 (60.4–78.1) | 48 (38.5–57.7) | 22 (15.0–31.1) | 2 (0.6–7.0) | 0 (0–3.7) |
+| | Ultimates | 0.98 | 1.29 | 1.52 | 1.66 | 1.76 |
+| | Countdown | 20.9 / 132.7 | 15.1 / 133.6 | 9.4 / 136.4 | 3.2 / 142.4 | 0.6 / 146.6 |
+
+The target applies to `arranged` only. `unarranged` is the same player without `autoArrange`, and is reported for
+reference.
+
+### The 200-run comparison (`final-sz200`, s0–s99 and z0–z99, `arranged`)
+
+| | A0-1 | A2-1 | A4-1 | A6-1 | A8-1 |
+| --- | --- | --- | --- | --- | --- |
+| Clears, measured | 100 (98.1–100) | 99.5 (97.2–99.9) | 89.0 (83.9–92.6) | 45.0 (38.3–51.9) | 6.0 (3.5–10.2) |
+| Clears, the brief's 1.6 row | 100 | 98 | 89 | 41.5 | 4.5 |
+| Ultimates | 0.81 | 1.17 | 1.63 | 2.32 | 2.55 |
+| Countdown | 53.3 / 132.0 | 43.9 / 132.0 | 34.2 / 131.8 | 20.8 / 133.2 | 8.3 / 139.3 |
+
+- In runs, the measured clears are 200, 199, 178, 90 and 12 of 200. The brief's row is 200, 196, 178, 83 and 9.
+- **Every brief value lies inside the measured interval.** The differences are 3 runs at A2-1, 7 at A6-1 and 3 at
+  A8-1. All three are in the same direction as the historical rows below, where this runner also clears more than the
+  brief at A6-1 for every revision.
+- The same-seed differences are not resolved. The external player's code and per-seed traces are not available.
+- What the target needs is the difference between revisions, and it agrees across the two players. 1.6 minus 2.0.1
+  at A2/A4/A6/A8:
+  - measured here: 0 / −4.5 / −4.0 / +2.0 points;
+  - the brief's own figures: −0.5 / −4.0 / −3.5 / +1.5.
+- The A6-1 gap between the two cohorts (39% on s0–s99 against 45% on 200 runs) is sampling. The z0–z99 half alone
+  clears 51 of 100, and the two halves' intervals overlap.
+
+### The historical rows, reproduced (`calibration-stage3-reference.json`, `arranged`)
+
+These were played by the reference task with `scripts/cw-calibrate.ts` at `8f2f65f`, one fresh process per rank, with
+`CW_CAL_CODE` pointing to each revision's archived `src/lib/currencywars`. The brief's figures are in brackets.
+
+| Revision (key) | Runs per rank | A0-1 | A2-1 | A4-1 | A6-1 | A8-1 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2.0.1 (`v2.0.1-0a6eecc`) | 200 | 100 (98.1–100) [100] | 99.5 (97.2–99.9) [98.5] | 93.5 (89.2–96.2) [93] | 49.0 (42.2–55.9) [45] | 4.0 (2.0–7.7) [3] |
+| Start of stage 3 (`4eb808d`) | 100 | 100 (96.3–100) [100] | 99 (94.6–99.8) [98] | 91 (83.8–95.2) [88] | 32 (23.7–41.7) [31] | 4 (1.6–9.8) [4] |
+| Energy and kit size (`3a588d9`) | 100 | 100 (96.3–100) [100] | 99 (94.6–99.8) [99] | 93 (86.3–96.6) [94] | 45 (35.6–54.8) [43] | 6 (2.8–12.5) [6] |
+| `MODEL.kind.boss` 1.6 (`0d941a8`) | 200 | 100 (98.1–100) [100] | 99.5 (97.2–99.9) [98] | 89.0 (83.9–92.6) [89] | 45.0 (38.3–51.9) [41.5] | 6.0 (3.5–10.2) [4.5] |
+
+Ultimates at A0/A2/A4/A6/A8, measured [brief]:
+
+| Revision | Ultimates, measured | Ultimates, brief |
+| --- | --- | --- |
+| 2.0.1 | 0.83/1.17/1.64/2.30/2.47 | 0.90/1.18/1.73/2.40/2.39 |
+| `4eb808d` | 0.07/0.10/0.21/0.27/0.38 | 0.07/0.10/0.21/0.28/0.36 |
+| `3a588d9` | 0.70/1.05/1.54/2.25/2.48 | 0.73/1.15/1.64/2.28/2.47 |
+| 1.6 | 0.81/1.17/1.63/2.32/2.55 | none given |
+
+- 2.0.1's countdown left is 122.7 / 264.0 at A0-1 and 15.8 / 281.1 at A8-1. Its countdowns are on a scale about
+  twice as long, so only the fraction left compares with today's: 46% against 1.6's 40% at A0-1, and 5.6% against
+  6.0% at A8-1.
+- 2.0.1 was played as one s0–s99, z0–z99 batch per rank. Its rounded kit-size cache makes batch order matter. Today's
+  exact cache is checked in both orders in `cw-fight-kitsize.test.ts`. The 500 repeated runs check the same seed order.
+
+### Boss against Combat by plane (`arranged`, 200 runs)
+
+Wins / fights. "Combat, all runs" counts every Combat fight on the plane. "Combat, matched" counts only the Combat
+fights of the runs that went on to fight that plane's Boss. The Boss column is the same either way.
+
+| Rank | Plane | Combat, all runs | Combat, matched | Boss |
+| --- | --- | --- | --- | --- |
+| A4-1 | P1 | 379/400 (94.8%) | the same | 194/200 (97.0%) |
+| A4-1 | P2 | 361/399 (90.5%) | the same | 175/200 (87.5%) |
+| A4-1 | P3 | 289/394 (73.4%) | 288/365 (78.9%, 74.4–82.8) | 140/183 (76.5%, 69.9–82.1) |
+| A6-1 | P1 | 291/400 (72.8%) | the same | 145/200 (72.5%) |
+| A6-1 | P2 | 259/398 (65.1%) | 258/371 (69.5%, 64.7–74.0) | 111/186 (59.7%, 52.5–66.5) |
+| A6-1 | P3 | 152/319 (47.6%) | 149/219 (68.0%, 61.6–73.9) | 65/110 (59.1%, 49.8–67.8) |
+| A8-1 | P1 | 132/400 (33.0%) | the same | 46/200 (23.0%) |
+| A8-1 | P2 | 89/360 (24.7%) | 83/182 (45.6%) | 25/93 (26.9%) |
+| A8-1 | P3 | 21/91 (23.1%) | 17/30 (56.7%) | 5/15 (33.3%) |
+
+- **The Plane 3 comparison depends on which runs are counted.** At A6-1 the Boss win rate is 59.1% against
+  47.6% for all Combat fights (the brief reported 57% against 46%). The Combat figure includes runs that ended
+  before the Boss.
+- Restricting Combat to runs that fought that plane's Boss raises the Combat rate to 68.0% at A6-1. The Boss win rate
+  is also lower in this comparison at A4-1 (76.5 against 78.9) and A8-1 (5 of 15 against 17 of 30).
+- This matches runs only. Squads, equipment and progression can change between fights, and reaching the Boss depends
+  on earlier results. Neither comparison establishes which fight is harder on an identical board.
+- **Identical boards, measured later** (`CURRENCY_WARS_STAGE3_CHECKS.md`, "Independent stage 3b check on v0–v99";
+  `calibration-stage3-check.json`): every prepared squad was replayed against both kinds with the same 40 seeds. On
+  Plane 3 the Boss is still won more often: +9.2 points at A6-1 (95% run-level interval −1.9 to +19.8), +11.3 at
+  A2-1 and +16.3 at A4-1 (both intervals above zero), most of it against the plane's last, Elite Combat. So
+  selection does not explain the whole gap. Planes 1 and 2 at A6-1 are −2.3 and −5.8, both intervals including zero.
+- As decided, no further difficulty change was made for it.
+- The 100-run cohort shows the same pattern. At A6-1 Plane 3: Combat 69/152 over all runs, 69/101 matched, Boss
+  31/51.
+
+### The verdict against the target
+
+**The target is the human's judgement, not data from the game:** `arranged` within about 5 points of 2.0.1 at A0-1
+to A6-1, and A8-1 below 5% within its margin of error.
+
+The comparison uses the 200-run row, the most precise one. It is set against both the corrected 2.0.1 figures of the
+brief and 2.0.1 measured here on the same 200 seeds. The ± is an approximate 95% margin of the difference, treating
+the two cohorts as independent. Shared seeds can correlate the results, so the paired margin can differ.
+
+| Rank | 1.6 | 2.0.1, brief | Difference | 2.0.1, measured | Difference ± margin |
+| --- | --- | --- | --- | --- | --- |
+| A0-1 | 100 | 100 | 0 | 100 | 0 |
+| A2-1 | 99.5 | 98.5 | +1.0 | 99.5 | 0 ± 1.4 |
+| A4-1 | 89.0 | 93 | −4.0 | 93.5 | −4.5 ± 5.5 |
+| A6-1 | 45.0 | 45 | 0.0 | 49.0 | −4.0 ± 9.8 |
+| A8-1 | 6.0 (3.5–10.2) | 3 | +3.0 | 4.0 (2.0–7.7) | +2.0 ± 4.3 |
+
+- **A0-1 to A6-1: met.** Every difference is within 5 points, against either 2.0.1 figure. The largest is A4-1,
+  −4.0 / −4.5.
+- **A8-1: met within its margin of error, and the borderline cell.**
+  - The point estimate, 6.0%, is 1 point above 5%. Its interval (3.5–10.2) includes values below 5%, so it is not
+    missed beyond the margin.
+  - The brief's 1.6 row is 4.5%, and 2.0.1 measured here is 4.0% (2.0–7.7), which also straddles 5%.
+  - On 100 runs (s0–s99) A8-1 is 7% (3.4–13.7), again with 5% inside its interval.
+- **The 100-run A6-1, 39% (30.0–48.8),** is 6 points under the brief's 2.0.1 and 10 under the measured 2.0.1 on point
+  estimates. Its interval includes 45% and just excludes 49%. On the same s0–s99 alone the 2.0.1 reference cleared
+  46 of 100. The 200-run 1.6 cohort, which contains these 100 runs, is 45.0%.
+
+The target is not missed beyond the margin, so no question was sent to the human.
+
+### Commands
+
+```sh
+V='node --import data:text/javascript,globalThis.__dirname=process.cwd() node_modules/vitest/vitest.mjs run --configLoader runner src/lib/__tests__/cw-calibration.test.ts'
+S=<path to the approved snapshot .json>   # never copied into the repository
+# One fresh process per rank R in A0-1 A2-1 A4-1 A6-1 A8-1:
+CW_CALIBRATE=$S CW_CAL_LABEL=final-s100 CW_CAL_RANKS=$R CW_CAL_POLICIES=arranged,unarranged CW_CAL_SEEDS=s0-s99 \
+  CW_CALIBRATE_OUT=.cw-data/final/final-s100-$R.json $V -t local
+CW_CALIBRATE=$S CW_CAL_LABEL=final-sz200 CW_CAL_RANKS=$R CW_CAL_POLICIES=arranged CW_CAL_SEEDS=s0-s99,z0-z99 \
+  CW_CALIBRATE_OUT=.cw-data/final/final-sz200-$R.json $V -t local
+# The committed summary from the ten results files (a disagreement between files is an error):
+CW_CAL_SUMMARY=src/lib/__tests__/fixtures/cw/calibration-stage3-final.json \
+  CW_CAL_INPUTS=.cw-data/final/final-s100-A0-1.json,…,.cw-data/final/final-sz200-A8-1.json CW_CAL_ABOUT="…" $V -t summary
+```
+
+A run takes 0.3–0.45 s on the snapshot. A batch of 200 runs at one rank takes 1–1.5 minutes. Vitest may report
+"Timeout calling onTaskUpdate" after a long batch. The results file is written before it, and is complete.
+
+## Release check (3.0.0)
+
+Run by Claude on 2026-12-24 on the final tree, `a2944da` (the merged announcement task). The machine is Windows 11,
+Node v26.13.1, Git Bash. The snapshot is the approved file (sha256 `a3f088c3…d141af`, checked before use), read in
+place and never copied into git. Every output went to the git-ignored `.cw-data/release/`.
+
+```sh
+V='node --import data:text/javascript,globalThis.__dirname=process.cwd() node_modules/vitest/vitest.mjs run --configLoader runner'
+S=<path to the approved snapshot .json>
+node_modules/.bin/tsc --noEmit && node_modules/.bin/eslint src && $V          # the package's typecheck, lint, offline suite
+CW_PACK=$S CW_DOCS_CHECK=1 $V --no-cache                                         # the full suite on the snapshot
+NODE_PATH="$(node -p "require('path').resolve(require.resolve('eslint-config-next'),'../..')")" node_modules/.bin/next build
+PORT=3100 HOSTNAME=127.0.0.1 ASTRAL_LOCAL_ONLY=1 node_modules/.bin/next start -p 3100 -H 127.0.0.1   # after the build stopped
+node_modules/.bin/playwright test -c .cw-data/release/playwright.edge.config.ts --project=desktop --project=mobile --trace off
+```
+
+| Check | Result |
+| --- | --- |
+| Typecheck and lint | Pass |
+| Offline suite | 72 files; 1,167 passed, 67 skipped (they need the snapshot or an opt-in variable); exit 0 |
+| Full suite on the snapshot with `CW_DOCS_CHECK=1` | 72 files; 1,242 passed, 10 skipped (opt-in recording and measurement runs); exit 0; 311 s |
+| Generated documents (`cw-docs.test.ts`, `CW_DOCS_CHECK=1`) | Pass, inside the snapshot suite |
+| Version 3.0.0 | Pass: package.json, `LATEST_UPDATE`, Dev Status, the browser test's title and the kit summary (`cw-stage3-release.test.ts`, `teams-kits-summary.test.ts`), and every number the announcement states against the committed summaries |
+| Same seed, same run | Pass: the replay tests in both suites. The only `new Date()` in `src/lib/currencywars` is the download timestamp (`sim.ts`). |
+| 2.0.1 saves | Pass: `cw-saved-run.test.tsx`, 12 tests. The 2.0.1 board loads and plays on, and the unusable save is explained and cleared without granting orbs. |
+| Frozen files against `5eac971` | Identical git blobs: `baseline-2.0.1.json`, the three saves in `saved-runs-2.0.1/`, `clear-rates-stage1.json`, `clear-rates-stage2-final.json`, `clear-rates-stage2-countdown.json`, `coverage-before.json`, `golden-stage2.json` and `calibration-stage3-{before,energy,kit}.json`. The working copies differ from the committed bytes only by the CRLF line endings Windows checkout adds (equal after removing CR). |
+| `next build`: compile | Pass: "Compiled successfully in 24.6s", lint and type check, 31/31 static pages |
+| `next build`: standalone copy | **Fail**, exit 1: `EPERM: operation not permitted, symlink …\node_modules\.pnpm\@next+env@15.5.29\node_modules\@next\env -> …\.next\standalone\…\@next\env` (also refused for react, next and @opentelemetry/api). Standalone packaging, which the desktop app and Playwright's configured `webServer` use, is unverified. |
+| Browser tests, desktop and mobile projects | 17 passed, 1 skipped (`CW_BROWSER_TIMING` opt-in), exit 0, 68 s, on `next start` and Edge 159 (fallbacks below) |
+| Tracked scratch | None: `git ls-files` lists no snapshot, `.cw-data/`, `.next/`, `test-results/` or `dist-desktop/` |
+
+**Fallbacks and what was not run:**
+- **The server.** Playwright's configured server is the standalone `node dist-desktop/server/server.js`, which cannot be built here (EPERM). The tests used `reuseExistingServer` against a `next start` server on the same build, port and environment. It was started only after the build had stopped, and stopped after the tests. `next start` prints that it "does not work with output: standalone", but it served every page the tests opened.
+- **The browser.** The first Playwright run failed all 17 tests before any page opened: Playwright 1.63's Chromium (headless shell 1243) is not downloaded on this computer. Downloading it needs network access, which I did not request. The run that passed used the installed Edge 159 (`channel: "msedge"`) through the git-ignored `.cw-data/release/playwright.edge.config.ts`. That config imports `playwright.config.ts` and changes only the channel, the test and output folders' absolute paths and the web server. Projects, the Pixel 7 device, viewports, timeouts and the tests are the repository's.
+- **Not run:**
+  - the `local-ai` project (WebGPU, opt-in with `E2E_LOCAL_AI`);
+  - the opt-in browser timing test. Its numbers are Codex's, on `c7529fd` ("Final production browser timings" in `CURRENCY_WARS_STAGE3_CHECKS.md`). No page or simulation file changed since.
+  
+  No physical phone was used: "mobile" is Chromium's Pixel 7 emulation.
+- **The first snapshot pass.** It passed every test but exited 1 on Vitest's "Timeout calling onTaskUpdate", after the 302-second 370-plan investment test. A `next build` was running at the same time. That test already yields between plans. Rerun with nothing else running, the suite was clean, which is the result in the table. No test was changed.
+
+**Measurements are current.** No file under `src/lib/currencywars`, `src/components` or `src/app`, nor the calibration script, changed after `c7529fd`, the code of the independent v-seed check and the final browser timings. The final cohorts were played on `0d941a8`. From there to `c7529fd` the battle code changed only by exporting `planetActivates`; the other changes are in advice (`advisor.ts`), the report notice (`RunSim.tsx`) and summary fields in the calibration script. So `calibration-stage3-final.json` and `calibration-stage3-check.json` describe the release.
+
+Nothing was tagged, pushed or published.

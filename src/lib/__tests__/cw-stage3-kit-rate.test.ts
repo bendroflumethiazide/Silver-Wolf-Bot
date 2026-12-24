@@ -88,6 +88,26 @@ describe("kit estimates on the corrected clock", () => {
     expect(cache.size()).toBe(queries.length);
   });
 
+  it("samples a computed SPD grid point once, preserving fractional neighbours and exact cache keys", () => {
+    const samples: number[] = [];
+    const cache = createKitSizeCache((input, rng) => {
+      samples.push(input.allies[0].spd);
+      return simulateFight(input, rng);
+    });
+    const factor = (spd: number) => cache.profileFactor(topaz, { ...ref, spd, enemySpd: 130 });
+    const exact = factor(0.3);
+    for (const spd of [0.1 + 0.2, 0.7 - 0.4]) {
+      expect(factor(spd)).toBe(exact);
+      expect(factor(spd)).toBe(exact);
+    }
+    expect(cache.size()).toBe(3);
+    expect(samples).toEqual([0.3, 0.3, 0.3]);
+    const below = factor(0.299999);
+    expect(below).not.toBe(exact);
+    expect(factor(0.299999)).toBe(below);
+    expect(samples.slice(3)).toEqual([0.2, 0.3]);
+  });
+
   it("weights both speeds and Energy independently and caches one result for all eight samples", () => {
     // SPD 102.5 is a quarter of the way to 110. Enemy SPD 107.5 and
     // 15 bonus Energy are three quarters of their respective intervals.

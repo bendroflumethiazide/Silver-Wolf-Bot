@@ -249,7 +249,33 @@ export function summarize(rows: RunRow[]) {
     runs, completed, cleared, clearRate: runs ? r4(cleared / runs) : null, wilson95: [r4(lo), r4(hi)],
     choicesTaken: rows.reduce((n, r) => n + r.choices, 0),
     fights: out(all), nonReward: out(fighting), byKind: sorted(byKind), byPlaneAndKind: sorted(byPlane),
+    bossVsCombat: bossVsCombat(rows),
   };
+}
+
+/** Fights won of fought, with the 95% Wilson interval of the win share. */
+function wins(fights: readonly FightRow[]) {
+  const n = fights.length, k = fights.filter((f) => f.won).length;
+  const [lo, hi] = wilson(k, n);
+  return { fights: n, wins: k, winRate: n ? r4(k / n) : null, wilson95: [r4(lo), r4(hi)] };
+}
+
+/**
+ * Boss against Combat on each plane, two ways. `all`: every Combat and every Boss fight on that plane (a later plane
+ * has only the runs that got there). `reachedBoss`: only the runs that fought that plane's Boss, with their own Combat
+ * fights on the same plane. These are the same runs, but squads can change between fights.
+ * "Combat" is the node kind Combat alone. Strategy and Encounter nodes are counted apart in byPlaneAndKind.
+ */
+export function bossVsCombat(rows: readonly RunRow[]) {
+  const planes = [...new Set(rows.flatMap((r) => r.fights.map((f) => f.plane)))].sort((a, b) => a - b);
+  return Object.fromEntries(planes.map((plane) => {
+    const on = (r: RunRow, kind: string) => r.fights.filter((f) => f.plane === plane && f.kind === kind);
+    const reached = rows.filter((r) => on(r, "Boss").length > 0);
+    return [`P${plane + 1}`, {
+      all: { combat: wins(rows.flatMap((r) => on(r, "Combat"))), boss: wins(rows.flatMap((r) => on(r, "Boss"))) },
+      reachedBoss: { runs: reached.length, combat: wins(reached.flatMap((r) => on(r, "Combat"))), boss: wins(reached.flatMap((r) => on(r, "Boss"))) },
+    }];
+  }));
 }
 
 /** "s0-s99" → s0 … s99; "s3,s7" → s3, s7; both can be mixed ("s0-s9,v4"). */

@@ -8,7 +8,7 @@
 import { isOre, itemKind, combineResult } from "./items";
 import {
   ASSUMED, autoArrange, fightTrial, buy, buyXp, chooseEnvironment, combineBag, deployed, equip, newRun, nodeKind, nodeKinds, RULES, teamPower, teamSize, units, xpToNext,
-  type NodeKind, type RunState, type Spot, type Unit,
+  planetActivates, type NodeKind, type RunState, type Spot, type Unit,
 } from "./run";
 import type { CwPack } from "./sim";
 import { specialItem } from "./specialItems";
@@ -50,7 +50,9 @@ export interface AdviceReport { now: Outlook; next: NodeKind; node: number; list
 function fightAhead(s: RunState): { state: RunState; kind: NodeKind } {
   const kinds = nodeKinds(s.plane, s);
   if (nodeKind(s) !== "Reward") return { state: s, kind: nodeKind(s) };
-  const next = kinds.findIndex((k, i) => i > s.node && k !== "Reward" && k !== "Supply");
+  // Entering this Reward battle can turn every later non-Boss node into a Reward.
+  const converts = planetActivates(s);
+  const next = kinds.findIndex((k, i) => i > s.node && (converts ? k === "Boss" : k !== "Reward" && k !== "Supply"));
   return next >= 0 ? { state: { ...s, node: next }, kind: nodeKind({ ...s, node: next }) } : { state: s, kind: "Reward" };
 }
 
@@ -64,11 +66,18 @@ export function advise(s: RunState, pack: CwPack, n = ADVISOR_TRIALS): AdviceRep
   const now = view(s);
   const base = outlookScore(now);
   const list: Advice[] = [];
+  let changesFight = false;
   // Buying is compared with your best line-up from what you already own, so a purchase is listed for what it adds.
   let ref = { o: now, score: base };
   const consider = (id: string, label: string, detail: string, cost: number, apply: (x: RunState) => RunState, against = { o: now, score: base }) => {
     const after = apply(s);
     if (after === s || after.phase !== "prep") return null;
+    // A purchase below the Planet threshold can change the next opponent.
+    // A gain against a different fight would not be a like-for-like comparison.
+    if (nodeKind(s) === "Reward" && fightAhead(after).state.node !== ahead.state.node) {
+      changesFight = true;
+      return null;
+    }
     const o = view(after);
     const a: Advice = { id, label, detail, cost, apply, gain: outlookScore(o) - against.score, winGain: o.win - against.o.win, clearedGain: o.cleared - against.o.cleared, faster: o.win >= 1 && against.o.win >= 1 ? against.o.end - o.end : 0 };
     list.push(a);
@@ -113,7 +122,9 @@ export function advise(s: RunState, pack: CwPack, n = ADVISOR_TRIALS): AdviceRep
   // One suggestion per purpose, best first; nothing that makes the fight worse.
   const best = new Map<string, Advice>();
   for (const a of list.filter((x) => x.gain > 0.4).sort((x, y) => y.gain - x.gain)) { const key = a.id.startsWith("equip-") ? `equip-${a.id.split("-")[1]}` : a.id; if (!best.has(key)) best.set(key, a); }
-  return { now, next: ahead.kind, node: ahead.state.node, list: [...best.values()].slice(0, 6), tips: tips(s), trials: n };
+  const reminders = tips(s);
+  if (changesFight) reminders.push("Planet of Entertainment changes which fight comes next. Purchases that leave less than 180 gold are excluded from this comparison.");
+  return { now, next: ahead.kind, node: ahead.state.node, list: [...best.values()].slice(0, 6), tips: reminders, trials: n };
 }
 
 /** Plain reminders that need no simulation. */

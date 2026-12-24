@@ -144,7 +144,7 @@ describe("Currency Wars run simulator", () => {
     expect(at("A0-2")).toBeGreaterThan(at("A0-1"));
   });
 
-  it("on the wiki's countdown, untuned, a sensible player clears 12 of 40 A0 runs and a passive one none; the stage 1 cohort cleared more than half; runs replay from their seed", () => {
+  it("on the wiki's countdown, untuned, a sensible player clears 6 of 40 A0 runs and a passive one none; the stage 1 cohort cleared more than half; runs replay from their seed", () => {
     const smart = Array.from({ length: 40 }, (_, i) => autoplay(`s${i}`));
     const idle = Array.from({ length: 40 }, (_, i) => autoplay(`s${i}`, "A0-1", false));
     const rate = (xs: { result: string | null }[]) => xs.filter((x) => x.result === "cleared").length / xs.length;
@@ -163,13 +163,17 @@ describe("Currency Wars run simulator", () => {
     expect(stage1.passive.runs.map((r) => r.seed)).toEqual(idle.map((_, i) => `s${i}`));
     expect(rate(stage1.smart.runs)).toBeGreaterThan(0.5);
     expect(rate(stage1.passive.runs)).toBeLessThan(0.2);
-    // 2. Today's code, pinned exactly: which of the 40 sensible runs clear on the wiki's countdown with every balance
-    //    number as stage 1 left it. 12 of 40 is below the "more than half" target, and that is the measured cost of
-    //    the correction, not a target. Stage 3's live > 0.5 check belongs to STAGE2_PACK, which has ability pages.
-    //    Keep PACK pinned independently of clear-rates-stage3.json so recording new measurements cannot silently
-    //    accept a different set of clears. Explain each intended change in the stage 3 notes.
-    const SMART_CLEARS = ["s2", "s5", "s10", "s11", "s22", "s25", "s27", "s28", "s29", "s31", "s32", "s36"];
-    expect(SMART_CLEARS).toHaveLength(12);
+    // 2. Today's code, pinned exactly: which of the 40 sensible runs clear on the wiki's countdown. Stage 2 left 12 of
+    //    40 ("s2", "s5", "s10", "s11", "s22", "s25", "s27", "s28", "s29", "s31", "s32", "s36"), the measured cost of the
+    //    countdown correction. Stage 3b raised MODEL.kind.boss from 1.2 to 1.6 (the human's decision, set on the real
+    //    wiki roster, which allowed this list to be recorded again): 6 of the 12 no longer clear and none is gained.
+    //    s5, s10, s22, s25, s28 and s36 now end on Plane 3 (s22 and s25 at its Boss, the other four before it).
+    //    This is a record, not a target: PACK has no ability pages, so its runs cast no Ultimate, and the "more than
+    //    half" check belongs to STAGE2_PACK (cw-stage3-cohorts.test.ts). Keep PACK pinned independently of
+    //    clear-rates-stage3.json so recording new measurements cannot silently accept a different set of clears.
+    //    Explain each intended change in the stage 3 notes.
+    const SMART_CLEARS = ["s2", "s11", "s27", "s29", "s31", "s32"];
+    expect(SMART_CLEARS).toHaveLength(6);
     expect(clearedSeeds(smart)).toEqual(SMART_CLEARS);
     expect(clearedSeeds(idle)).toEqual([]);
     expect(smart.every((x) => x.phase === "over")).toBe(true);
