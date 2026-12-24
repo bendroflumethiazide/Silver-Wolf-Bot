@@ -75,15 +75,22 @@ describe("release 3.0.0", () => {
     expect(line).toContain(`2.0.1 on the same seeds: ${at(v201).join(", ")}`);
     expect(line).toContain(`Fresh seeds: ${at(v).join(", ")}`);
     const u0 = (t: Record<string, Cell>) => t["A0-1"].nonReward.ultimatesPerFight.toFixed(2);
-    expect(line).toContain(`${u0(start)} a fight`);
-    expect(line).toContain(`${u0(final)} now, 2.0.1 had ${u0(v201)}`);
+    // These are A0 figures, and the bubbles say so.
+    expect(line).toContain(`${u0(start)} a fight at A0`);
+    expect(line).toContain(`A0: ${u0(final)} now, 2.0.1 had ${u0(v201)}`);
     // Plane 3 Boss against Combat on identical boards (paired replays, run-level bootstrap interval).
     const p3 = (r: string) => v[r].planes.P3.paired.all;
     const signed = (x: number) => `${x < 0 ? "−" : "+"}${Math.abs(x).toFixed(1)}`;
     const [l6, h6] = p3("A6-1").cluster95;
     expect(text).toContain(`${signed(p3("A6-1").differencePoints)} points at A6 (95% interval ${signed(l6)} to ${signed(h6)}), ${signed(p3("A2-1").differencePoints)} at A2 and ${signed(p3("A4-1").differencePoints)} at A4`);
     // The values the facts name are the code's.
-    expect(text).toContain(`enemy strength ${MODEL.kind.boss} (was 1.2; Combat nodes ${MODEL.kind.combat})`);
+    // MODEL.kind sizes enemy HP only (fight/opposition.ts); enemy ATK does not read it, so Bosses are tougher, not harder-hitting.
+    expect(text).toContain(`enemy strength, which sets their enemies' HP, is ${MODEL.kind.boss} times the base (was 1.2; Combat nodes ${MODEL.kind.combat}), ASSUMED. Enemy ATK is unchanged.`);
+    expect([line, ...facts].join(" ")).not.toMatch(/hit(?:s)? harder/i);
+    // Page and report agree on ordinary fights; with a possible Trotter roll the page mixes outcomes and the report conditions on it.
+    expect(text).toContain("For an ordinary fight the page and the fight report give the same win chance from the same 40 replays.");
+    expect(text).toContain("Where Trotters can appear, the page mixes both outcomes");
+    expect(text).toContain("the report replays knowing whether they came, so the two can differ");
     expect(text).toContain(`starts at ${GENERIC_ENERGY.start.value} of the Ultimate cost, +${GENERIC_ENERGY.perAction.value} per action, +${GENERIC_ENERGY.perHitTaken.value} per hit taken; all ASSUMED`);
     expect([GENERIC_ENERGY.start.status, GENERIC_ENERGY.perAction.status, GENERIC_ENERGY.perHitTaken.status]).toEqual(["ASSUMED", "ASSUMED", "ASSUMED"]);
     expect(text).toContain(`Express cap of ${EXPRESS_ASSUMED.expressCap}`);
@@ -101,5 +108,7 @@ describe("release 3.0.0", () => {
     expect(facts.join(" ")).toMatch(/not been checked against real Currency Wars fights/);
     expect(line).toMatch(/Not checked against real Currency Wars fights/);
     expect([line, ...facts].join(" ")).not.toMatch(/(?:fully|partly) simulated/i);
+    // The parser's caveat itself: a plan read in full is not proof that every effect works in a fight.
+    expect(facts.join(" ")).toMatch(/how much of each plan the run parser reads\. Even a full reading doesn[’']t prove every effect works in a fight/);
   });
 });

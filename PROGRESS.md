@@ -106,13 +106,13 @@ A rebuilt battle core for the Currency Wars simulator, and everything that rests
 - **Ultimates came back.** On the halved countdowns the old generic Energy left characters casting about 0.07 Ultimates per fight at A0. The generic gains now map 2.0.1's Energy onto the shorter clock: a fight starts at 0.8 of the cost, +60 per action and +20 per hit taken. All three are ASSUMED.
 - **Kit size is estimated smoothly** across Energy and SPD thresholds, through an exact bounded cache. On the real roster, the largest change in kit ratio across an SPD boundary is 12.5, against 788 with a single sample (`CW_KIT_SWEEP`).
 - **Odds:**
-  - the preparation strip and the fight report give the same win chance from the same 40 replays;
-  - Trotters are rolled apart from a fight's own luck, and the report conditions on whether they came;
+  - for an ordinary fight, the preparation strip and the fight report give the same win chance from the same 40 replays;
+  - Trotters are rolled apart from a fight's own luck. Where they can appear, the strip mixes both outcomes, because the roll stays hidden until the battle. The report replays knowing whether they came, so the two can differ (on two offline test boards, 47.5% on the strip against 100% in the report when Trotters came, 45% against 32.5% when they didn't);
   - the advisor looks past Reward nodes, keeps the same luck for every option and gives no 0% on an empty board.
 - **Enemy strength, explained on the page:** the wiki's HP boost and the ASSUMED applied value sit side by side, each with its source.
 
 ### Stage 3b: difficulty, the independent check and the release
-- **Boss nodes are stronger.** `MODEL.kind.boss` went 1.2 → 1.6, with Combat at 0.95 and `hpScale` kept at 1.08 (all ASSUMED). This was the human's decision, because Boss nodes had been won more often than Combat nodes.
+- **Boss nodes are tougher.** `MODEL.kind.boss` went 1.2 → 1.6, with Combat at 0.95 and `hpScale` kept at 1.08 (all ASSUMED). The factor sizes enemy HP only; enemy ATK is unchanged (Plane 1 Boss: 26,277 → 35,035 HP). This was the human's decision, because Boss nodes had been won more often than Combat nodes.
 - The Energy values and the Express cap (1.5) stay as they are. No numbers from real fights are available.
 - **Codex's challenge** found and fixed two defects:
   - Planet of Entertainment advice on a Reward node;
