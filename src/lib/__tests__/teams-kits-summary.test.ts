@@ -119,7 +119,7 @@ describe("latest update announcement (home page)", () => {
     const { latestUpdateComment, LATEST_UPDATE } = await import("../companion/comments");
     const { bubbles } = await import("../companion/voice");
     const c = latestUpdateComment();
-    expect(bubbles(c.line)[0]).toBe("Latest update: Currency Wars 2.0 Rework");
+    expect(bubbles(c.line)[0]).toBe("Latest update: Currency Wars 3.0");
     expect(c.action).toEqual({ label: "Play Currency Wars", href: LATEST_UPDATE.href });
     expect(c.facts[0]).toContain(LATEST_UPDATE.version);
   });

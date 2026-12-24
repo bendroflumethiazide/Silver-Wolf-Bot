@@ -2089,7 +2089,7 @@ The earlier version of this section named a second fetch (`827217c1…`). That f
 
 Each objection was reproduced on `506f49b` first, with the code of that commit where its test needed it. It was then checked at `11a3590`, and then on the final code.
 
-**1. Exempt claims. Partly answered at `11a3590`, answered after the claims audit.**
+**1. Exempt claims. Answered at `11a3590`, made stricter after the claims audit.**
 - *Case reproduced.* The audit at `506f49b`, run with its own code, passes with five claim ids in `RETURNED`:
   - `banger-action`;
   - `elation-banger-cap`;
@@ -2098,7 +2098,9 @@ Each objection was reproduced on `506f49b` first, with the code of that commit w
   - `true-share`.
 
   It also passes with 23 entries in `LOUD`: offline roster 1, Elation pages 3, invented team pages 4, snapshot 15.
-- *At `11a3590`* neither list exists.
+- *At `11a3590`* neither list exists, and the audit already requires every claimed variant to have a witness that runs
+  ("every variant of every claim has a witness that runs" in its `cw-coverage-claims.test.ts`). The claims audit
+  kept that answer. It made the audit stricter: one witness per source, every star, and the removal controls of objection 3.
 - *Final.* The snapshot carries 77 claim ids: the 76 of the objection and `reader-input`. Every one has a witness. Nothing is exempt:
   - `cw-coverage-claims.test.ts` requires every claimed variant to have a witness that runs.
   - The two roster-wide tests require their list of unclaimed clauses that act and their list of claims that show nothing to be empty.
@@ -2312,6 +2314,8 @@ The boards and seeds are the frozen ones of `clear-rates-stage2-countdown.json`.
 
 **Assembled enemy HP of the 35 frozen boards**: 16 at A0-1 and 19 at A2-1, including the easy and hard Encounters.
 - On every board, the enemy HP is exactly strength × countdown base / 100 × 1.08 × 10 in all three measurements.
+  A Reward node has no countdown. There the base is `ENEMY_ASSUMED.openCountdown`, 100 (`fight/opposition.ts:87`),
+  which is why the Reward board (P1-2) did not halve with the countdown change.
 - The ratio between the countdown change and stage 1 is exactly 0.5 on every combat board.
 - The last two columns are equal on every board, and so are the countdown, the limit and the node's strength (tested).
 
@@ -2480,7 +2484,13 @@ No assertion was loosened to make a test pass. The two failing tests of the impo
 
 - `golden-fights.json`, `golden-stage2.json` and `clear-rates-stage1.json`: `git diff 90c21d8` is empty, so stage 2b re-recorded nothing. Their changes within stage 2 are explained in the tasks that made them (Task 1, Task 3, Task 4, Task 5 and Task 7, each under "Working records").
 - `clear-rates-stage2-final.json`: new in Task B, written once by `11a3590` and unchanged since.
-- `scenarios-stage2.ts`: invented pages for the audit only (`KIT_PAGES`, `TABLE_PAGES`). Every name and number in them is invented, and no wiki sentence is copied.
+- `scenarios-stage2.ts`: pages for the audit only (`KIT_PAGES`, `TABLE_PAGES`). No wiki sentence is copied.
+  - In `KIT_PAGES` every name and number is invented.
+  - In `TABLE_PAGES` the wording is invented: the row name "Gleam", the sentence forms, the 20% chance to deal 99%,
+    the 50% chance, the HP-below-50% condition and the 99%/99%/99%/99% amounts.
+  - The pages are keyed to Pearl, a name the built-in Elation table knows. Their 20%/25%/36%/56% is that table's
+    own value: Pearl's `bangerHit` in `ELATION_KITS` (`elation.ts`), copied from her 4.7 page. The test needs the
+    table's real number, so that only the one invented difference decides the claim.
 - All comparisons run without `CW_GOLDEN_UPDATE`, and all are equal.
 
 ### What did not change

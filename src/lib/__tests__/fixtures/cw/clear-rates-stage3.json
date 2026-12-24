@@ -1,0 +1,828 @@
+{
+ "format": 1,
+ "about": "Stage 3 on the frozen 2.0.1 seeds and boards. Recorded by cw-stage3-live.test.ts with CW_GOLDEN_UPDATE=1.",
+ "order": [
+  "1. buildGolden() with an empty kit cache: SCENARIOS in listed order (battle, then the input rebuilt and replayed); ENGINE_CASES in listed order; WHOLE_RUNS in listed order",
+  "2. clearCohort(true): autoplay(seed) for s0 to s39 in that order, A0-1, with the buying policy",
+  "3. clearCohort(false): the same seeds in the same order without the buying policy",
+  "4. oddsTable(): fightOdds(n = 30) for every scenario's board in the listed order",
+  "5. labTable(): teamLab(n = 30, seed \"team-lab\") for LAB_BOARDS in the listed order, LAB_RANKS inside each"
+ ],
+ "against 2.0.1": {
+  "about": "`points` are percentage points of the clear rate or the win share (after minus before). Rows that did not move are counted, not listed.",
+  "clearRates": {
+   "passive": {
+    "after": {
+     "cleared": 0,
+     "of": 40,
+     "rate": 0
+    },
+    "before": {
+     "cleared": 0,
+     "of": 40,
+     "rate": 0
+    },
+    "points": 0,
+    "resultChanged": []
+   },
+   "smart": {
+    "after": {
+     "cleared": 12,
+     "of": 40,
+     "rate": 0.3
+    },
+    "before": {
+     "cleared": 37,
+     "of": 40,
+     "rate": 0.925
+    },
+    "points": -62.5,
+    "resultChanged": [
+     "s0: cleared with 40 HP -> defeated at P3-1",
+     "s1: cleared with 39 HP -> defeated at P3-4",
+     "s3: cleared with 50 HP -> defeated at P3-5",
+     "s6: cleared with 48 HP -> defeated at P3-4",
+     "s7: cleared with 60 HP -> defeated at P3-5",
+     "s8: cleared with 73 HP -> defeated at P3-5",
+     "s9: cleared with 52 HP -> defeated at P3-1",
+     "s12: cleared with 23 HP -> defeated at P3-2",
+     "s13: cleared with 28 HP -> defeated at P3-5",
+     "s14: cleared with 34 HP -> defeated at P3-7",
+     "s15: cleared with 55 HP -> defeated at P3-2",
+     "s16: cleared with 57 HP -> defeated at P3-7",
+     "s17: cleared with 58 HP -> defeated at P3-4",
+     "s18: cleared with 21 HP -> defeated at P3-5",
+     "s20: cleared with 96 HP -> defeated at P3-4",
+     "s21: cleared with 64 HP -> defeated at P3-4",
+     "s23: cleared with 62 HP -> defeated at P3-5",
+     "s24: cleared with 37 HP -> defeated at P3-5",
+     "s26: cleared with 52 HP -> defeated at P3-4",
+     "s30: cleared with 36 HP -> defeated at P3-4",
+     "s33: cleared with 73 HP -> defeated at P3-4",
+     "s35: cleared with 68 HP -> defeated at P3-5",
+     "s37: cleared with 84 HP -> defeated at P3-7",
+     "s38: cleared with 100 HP -> defeated at P3-2",
+     "s39: cleared with 30 HP -> defeated at P3-1"
+    ]
+   }
+  },
+  "fightOdds": {
+   "moved": [
+    {
+     "cleared": {"after":0.4437427263834648,"before":0.6501700411824011},
+     "end": {"after":150,"before":300},
+     "falls": {"after":0,"before":0},
+     "name": "main-combat-p1",
+     "points": 0,
+     "win": {"after":0,"before":0}
+    },
+    {
+     "cleared": {"after":0.4814346795293499,"before":0.7407324640857476},
+     "end": {"after":150,"before":300},
+     "falls": {"after":0,"before":0},
+     "name": "main-strategy-p1",
+     "points": 0,
+     "win": {"after":0,"before":0}
+    },
+    {
+     "cleared": {"after":1,"before":1},
+     "end": {"after":99.04541123156669,"before":108.72571114879237},
+     "falls": {"after":0,"before":0},
+     "name": "main-combat-p1-elite",
+     "points": 0,
+     "win": {"after":1,"before":1}
+    },
+    {
+     "cleared": {"after":1,"before":1},
+     "end": {"after":99.11333912062692,"before":146.0675016692861},
+     "falls": {"after":0,"before":0},
+     "name": "main-encounter-easy",
+     "points": 0,
+     "win": {"after":1,"before":1}
+    },
+    {
+     "cleared": {"after":0.9405351433163445,"before":1},
+     "end": {"after":129.84296206953005,"before":214.33644304596635},
+     "falls": {"after":0,"before":0},
+     "name": "main-encounter-hard",
+     "points": -60,
+     "win": {"after":0.4,"before":1}
+    },
+    {
+     "cleared": {"after":1,"before":1},
+     "end": {"after":99.21038933199597,"before":287.58633018897984},
+     "falls": {"after":0,"before":0},
+     "name": "main-boss-p1",
+     "points": 0,
+     "win": {"after":1,"before":1}
+    },
+    {
+     "cleared": {"after":1,"before":1},
+     "end": {"after":99.23131758832605,"before":271.80880678455406},
+     "falls": {"after":0,"before":0},
+     "name": "main-boss-p3",
+     "points": 0,
+     "win": {"after":1,"before":1}
+    },
+    {
+     "cleared": {"after":1,"before":1},
+     "end": {"after":0,"before":1},
+     "falls": {"after":0,"before":0},
+     "name": "main-boss-p3-rewards",
+     "points": 0,
+     "win": {"after":1,"before":1}
+    },
+    {
+     "cleared": {"after":0.023959160017364412,"before":0.013419782938350467},
+     "end": {"after":100.3401920637125,"before":184.5},
+     "falls": {"after":1.6666666666666667,"before":3.3},
+     "name": "main-revive35-falls",
+     "points": 0,
+     "win": {"after":0,"before":0}
+    },
+    {
+     "cleared": {"after":0.11445749973950736,"before":0.06698530958518469},
+     "end": {"after":150,"before":285.5},
+     "falls": {"after":0,"before":0.9666666666666667},
+     "name": "main-boss-p3-loss",
+     "points": 0,
+     "win": {"after":0,"before":0}
+    },
+    {
+     "cleared": {"after":0.5252995895418533,"before":0.8308752716705162},
+     "end": {"after":150,"before":299.99115972357106},
+     "falls": {"after":0,"before":0},
+     "name": "main-star-shifting",
+     "points": -3.33,
+     "win": {"after":0,"before":0.03333333333333333}
+    },
+    {
+     "cleared": {"after":0.49317750979860747,"before":0.8615587161198877},
+     "end": {"after":150,"before":293.8428132115708},
+     "falls": {"after":0,"before":0},
+     "name": "main-natural-3star",
+     "points": -26.67,
+     "win": {"after":0,"before":0.26666666666666666}
+    },
+    {
+     "cleared": {"after":0.49450878541920146,"before":0.932774321328293},
+     "end": {"after":150,"before":299.5777560623712},
+     "falls": {"after":0,"before":0},
+     "name": "main-ftl-4star-page",
+     "points": -66.67,
+     "win": {"after":0,"before":0.6666666666666666}
+    },
+    {
+     "cleared": {"after":0.8328992590192765,"before":0.9981695337939924},
+     "end": {"after":131.4879358889574,"before":299.19205536766674},
+     "falls": {"after":0,"before":0},
+     "name": "main-ftl-no-4star-page",
+     "points": -56.67,
+     "win": {"after":0.36666666666666664,"before":0.9333333333333333}
+    },
+    {
+     "cleared": {"after":0.5061727333026953,"before":0.9871610496238165},
+     "end": {"after":150,"before":288.3532737282992},
+     "falls": {"after":0,"before":0.03333333333333333},
+     "name": "main-wrong-placement",
+     "points": -96.67,
+     "win": {"after":0,"before":0.9666666666666667}
+    },
+    {
+     "cleared": {"after":1,"before":1},
+     "end": {"after":88.67973651283786,"before":133.35902512351436},
+     "falls": {"after":0,"before":0},
+     "name": "main-store-stats",
+     "points": 0,
+     "win": {"after":1,"before":1}
+    },
+    {
+     "cleared": {"after":1,"before":1},
+     "end": {"after":50,"before":74.81253908606304},
+     "falls": {"after":0,"before":0},
+     "name": "main-summons-dot-quintet",
+     "points": 0,
+     "win": {"after":1,"before":1}
+    },
+    {
+     "cleared": {"after":0.7777998663609609,"before":1},
+     "end": {"after":143.26870434461938,"before":285.68921174790984},
+     "falls": {"after":0,"before":0},
+     "name": "main-quintet-level2",
+     "points": -86.67,
+     "win": {"after":0.13333333333333333,"before":1}
+    },
+    {
+     "cleared": {"after":0.8151068154058569,"before":0.8139362645529398},
+     "end": {"after":119.89508382572095,"before":250},
+     "falls": {"after":0,"before":0},
+     "name": "main-twin-dragons",
+     "points": 20,
+     "win": {"after":0.2,"before":0}
+    },
+    {
+     "cleared": {"after":1,"before":1},
+     "end": {"after":98.7005094915306,"before":106.24500138634272},
+     "falls": {"after":0,"before":0},
+     "name": "main-belobog-robot",
+     "points": 0,
+     "win": {"after":1,"before":1}
+    },
+    {
+     "cleared": {"after":0.9390681190304431,"before":1},
+     "end": {"after":134.81873505257536,"before":209.1379725563107},
+     "falls": {"after":0,"before":0},
+     "name": "main-adjacent-kit",
+     "points": -70,
+     "win": {"after":0.3,"before":1}
+    },
+    {
+     "cleared": {"after":1,"before":1},
+     "end": {"after":99.54697309739421,"before":149.3453059776686},
+     "falls": {"after":0,"before":0},
+     "name": "main-overkill",
+     "points": 0,
+     "win": {"after":1,"before":1}
+    },
+    {
+     "cleared": {"after":1,"before":1},
+     "end": {"after":99.39229160731193,"before":287.6991487917706},
+     "falls": {"after":0,"before":0},
+     "name": "main-affix-showdown-boss",
+     "points": 0,
+     "win": {"after":1,"before":1}
+    },
+    {
+     "cleared": {"after":1,"before":1},
+     "end": {"after":99.06037400013301,"before":188.9803865480714},
+     "falls": {"after":0,"before":0},
+     "name": "main-affix-showdown-encounter",
+     "points": 0,
+     "win": {"after":1,"before":1}
+    },
+    {
+     "cleared": {"after":1,"before":1},
+     "end": {"after":99.0302311129868,"before":99.25435848877532},
+     "falls": {"after":0,"before":0},
+     "name": "main-affix-brawl-combat",
+     "points": 0,
+     "win": {"after":1,"before":1}
+    },
+    {
+     "cleared": {"after":1,"before":1},
+     "end": {"after":191.64769539373364,"before":297.70922113373837},
+     "falls": {"after":0,"before":0},
+     "name": "main-affix-brawl-boss",
+     "points": 0,
+     "win": {"after":1,"before":1}
+    },
+    {
+     "cleared": {"after":0.610783650352878,"before":1},
+     "end": {"after":150,"before":258.4694836647042},
+     "falls": {"after":0,"before":0},
+     "name": "main-affix-jail",
+     "points": -100,
+     "win": {"after":0,"before":1}
+    },
+    {
+     "cleared": {"after":1,"before":1},
+     "end": {"after":98.23035824804519,"before":123.00611681558776},
+     "falls": {"after":0,"before":0},
+     "name": "main-lucky-items",
+     "points": 0,
+     "win": {"after":1,"before":1}
+    },
+    {
+     "cleared": {"after":1,"before":1},
+     "end": {"after":98.94543386021276,"before":154.2535514720051},
+     "falls": {"after":0,"before":0},
+     "name": "main-affix-lost-luck",
+     "points": 0,
+     "win": {"after":1,"before":1}
+    },
+    {
+     "cleared": {"after":1,"before":1},
+     "end": {"after":98.44242183445186,"before":153.79004048415624},
+     "falls": {"after":0,"before":0},
+     "name": "main-affix-lead-by-example",
+     "points": 0,
+     "win": {"after":1,"before":1}
+    },
+    {
+     "cleared": {"after":0.3623883249418377,"before":0.3528288361675458},
+     "end": {"after":146.26666666666668,"before":289.1},
+     "falls": {"after":0,"before":0.16666666666666666},
+     "name": "main-affix-time-assassin",
+     "points": 0,
+     "win": {"after":0,"before":0}
+    },
+    {
+     "cleared": {"after":1,"before":1},
+     "end": {"after":98.93473978179972,"before":99.26847580717876},
+     "falls": {"after":0,"before":0},
+     "name": "main-ore-on-kill",
+     "points": 0,
+     "win": {"after":1,"before":1}
+    },
+    {
+     "cleared": {"after":0.9879864531964802,"before":1},
+     "end": {"after":104.58071519440273,"before":199.16864154052456},
+     "falls": {"after":0,"before":0},
+     "name": "elation-pearl",
+     "points": -10,
+     "win": {"after":0.9,"before":1}
+    },
+    {
+     "cleared": {"after":0.5892039841876731,"before":0.5727580181187514},
+     "end": {"after":125,"before":250},
+     "falls": {"after":0,"before":0},
+     "name": "elation-yao-guang",
+     "points": 0,
+     "win": {"after":0,"before":0}
+    },
+    {
+     "cleared": {"after":0.7874846874707687,"before":0.9714157857606299},
+     "end": {"after":119.31479450647504,"before":237.15475984836792},
+     "falls": {"after":0,"before":0},
+     "name": "elation-bond3-aha1",
+     "points": -6.67,
+     "win": {"after":0.2,"before":0.26666666666666666}
+    },
+    {
+     "cleared": {"after":1,"before":1},
+     "end": {"after":95.65981218677912,"before":177.86913198953977},
+     "falls": {"after":0,"before":0},
+     "name": "elation-bond5-aha2",
+     "points": 0,
+     "win": {"after":1,"before":1}
+    },
+    {
+     "cleared": {"after":1,"before":1},
+     "end": {"after":87.98271133606609,"before":88.16043265012142},
+     "falls": {"after":0,"before":0},
+     "name": "elation-silver-wolf-mmr",
+     "points": 0,
+     "win": {"after":1,"before":1}
+    },
+    {
+     "cleared": {"after":0.9251594209437154,"before":1},
+     "end": {"after":118.78396877086077,"before":183.98179868569474},
+     "falls": {"after":0,"before":0},
+     "name": "elation-malevolent-smirk",
+     "points": -56.67,
+     "win": {"after":0.43333333333333335,"before":1}
+    },
+    {
+     "cleared": {"after":0.511761485181474,"before":0.688782802793444},
+     "end": {"after":150,"before":300},
+     "falls": {"after":0,"before":0},
+     "name": "elation-sparkle-laughter",
+     "points": 0,
+     "win": {"after":0,"before":0}
+    },
+    {
+     "cleared": {"after":1,"before":1},
+     "end": {"after":88.37059433892136,"before":88.6064835520249},
+     "falls": {"after":0,"before":0},
+     "name": "elation-bond5-boss-early-win",
+     "points": 0,
+     "win": {"after":1,"before":1}
+    },
+    {
+     "cleared": {"after":0.7815355351857216,"before":1},
+     "end": {"after":150,"before":217.2891162010264},
+     "falls": {"after":0,"before":0},
+     "name": "express-warp",
+     "points": -100,
+     "win": {"after":0,"before":1}
+    },
+    {
+     "cleared": {"after":1,"before":1},
+     "end": {"after":99.5743735563592,"before":199.31493001017952},
+     "falls": {"after":0,"before":0},
+     "name": "express-forward2-fuel-rail",
+     "points": 0,
+     "win": {"after":1,"before":1}
+    },
+    {
+     "cleared": {"after":1,"before":1},
+     "end": {"after":16.68056713928274,"before":99.22366504226811},
+     "falls": {"after":0,"before":0},
+     "name": "express-forward4-spd",
+     "points": 0,
+     "win": {"after":1,"before":1}
+    },
+    {
+     "cleared": {"after":0.8120186368026096,"before":1},
+     "end": {"after":120.77982324577945,"before":199.45698469571846},
+     "falls": {"after":0,"before":0},
+     "name": "express-whistle",
+     "points": -83.33,
+     "win": {"after":0.16666666666666666,"before":1}
+    },
+    {
+     "cleared": {"after":0.8287728937793427,"before":1},
+     "end": {"after":141.59809972211175,"before":199.13140429264166},
+     "falls": {"after":0,"before":0},
+     "name": "express-whistle-only",
+     "points": -83.33,
+     "win": {"after":0.16666666666666666,"before":1}
+    },
+    {
+     "cleared": {"after":1,"before":1},
+     "end": {"after":98.85653180012014,"before":186.3381211997625},
+     "falls": {"after":0,"before":0},
+     "name": "express-forward2-boss",
+     "points": 0,
+     "win": {"after":1,"before":1}
+    }
+   ],
+   "same": 2
+  },
+  "teamLab": {
+   "moved": [
+    {
+     "at": "low A0-1 P1 Combat",
+     "cleared": {"after":0.2410240222256294,"before":0.4608947699007938},
+     "falls": {"after":0,"before":0.06666666666666667},
+     "points": 0,
+     "win": {"after":0,"before":0}
+    },
+    {
+     "at": "low A0-1 P1 Boss",
+     "cleared": {"after":0.23489074338294724,"before":0.3440058479633905},
+     "falls": {"after":0,"before":0.2},
+     "points": 0,
+     "win": {"after":0,"before":0}
+    },
+    {
+     "at": "low A0-1 P2 Combat",
+     "cleared": {"after":0.16148756938136966,"before":0.1399058669102166},
+     "falls": {"after":0,"before":0},
+     "points": 0,
+     "win": {"after":0,"before":0}
+    },
+    {
+     "at": "low A0-1 P2 Boss",
+     "cleared": {"after":0.16710839368499045,"before":0.16590646599786735},
+     "falls": {"after":0,"before":0.5},
+     "points": 0,
+     "win": {"after":0,"before":0}
+    },
+    {
+     "at": "low A0-1 P3 Combat",
+     "cleared": {"after":0.14545062947004347,"before":0.11774258547217283},
+     "falls": {"after":0,"before":0},
+     "points": 0,
+     "win": {"after":0,"before":0}
+    },
+    {
+     "at": "low A0-1 P3 Boss",
+     "cleared": {"after":0.11775450680271177,"before":0.06539274555662315},
+     "falls": {"after":0,"before":0.9666666666666667},
+     "points": 0,
+     "win": {"after":0,"before":0}
+    },
+    {
+     "at": "low A2-1 P1 Combat",
+     "cleared": {"after":0.20889159535508536,"before":0.27678520822033487},
+     "falls": {"after":0,"before":0.4666666666666667},
+     "points": 0,
+     "win": {"after":0,"before":0}
+    },
+    {
+     "at": "low A2-1 P1 Boss",
+     "cleared": {"after":0.1676229442714648,"before":0.24207716019346118},
+     "falls": {"after":0.1,"before":0.8333333333333334},
+     "points": 0,
+     "win": {"after":0,"before":0}
+    },
+    {
+     "at": "low A2-1 P2 Combat",
+     "cleared": {"after":0.15772966936921343,"before":0.12486758907495323},
+     "falls": {"after":0,"before":0},
+     "points": 0,
+     "win": {"after":0,"before":0}
+    },
+    {
+     "at": "low A2-1 P2 Boss",
+     "cleared": {"after":0.14170575900333923,"before":0.10059470531192162},
+     "falls": {"after":0,"before":0.8},
+     "points": 0,
+     "win": {"after":0,"before":0}
+    },
+    {
+     "at": "low A2-1 P3 Combat",
+     "cleared": {"after":0.1353876185794062,"before":0.10101277991170289},
+     "falls": {"after":0,"before":0.03333333333333333},
+     "points": 0,
+     "win": {"after":0,"before":0}
+    },
+    {
+     "at": "low A2-1 P3 Boss",
+     "cleared": {"after":0.09858604507384582,"before":0.05386789904909547},
+     "falls": {"after":0,"before":1},
+     "points": 0,
+     "win": {"after":0,"before":0}
+    },
+    {
+     "at": "mid A0-1 P2 Boss",
+     "cleared": {"after":0.9309971457014578,"before":1},
+     "falls": {"after":0,"before":0},
+     "points": -66.67,
+     "win": {"after":0.3333333333333333,"before":1}
+    },
+    {
+     "at": "mid A0-1 P3 Combat",
+     "cleared": {"after":0.8569536966309124,"before":0.8871156622945676},
+     "falls": {"after":0,"before":0.03333333333333333},
+     "points": -20,
+     "win": {"after":0.13333333333333333,"before":0.3333333333333333}
+    },
+    {
+     "at": "mid A0-1 P3 Boss",
+     "cleared": {"after":0.6881450996085731,"before":0.8317099836014233},
+     "falls": {"after":0,"before":0.1},
+     "points": 0,
+     "win": {"after":0,"before":0}
+    },
+    {
+     "at": "mid A2-1 P1 Boss",
+     "cleared": {"after":0.9671990563263324,"before":1},
+     "falls": {"after":0,"before":0.06666666666666667},
+     "points": -50,
+     "win": {"after":0.5,"before":1}
+    },
+    {
+     "at": "mid A2-1 P2 Combat",
+     "cleared": {"after":0.9591242480068013,"before":0.9553273386669506},
+     "falls": {"after":0,"before":0},
+     "points": -3.33,
+     "win": {"after":0.7333333333333333,"before":0.7666666666666667}
+    },
+    {
+     "at": "mid A2-1 P2 Boss",
+     "cleared": {"after":0.8119586015674529,"before":0.9985069733257593},
+     "falls": {"after":0,"before":0},
+     "points": -90,
+     "win": {"after":0.03333333333333333,"before":0.9333333333333333}
+    },
+    {
+     "at": "mid A2-1 P3 Combat",
+     "cleared": {"after":0.6656599431555058,"before":0.6943252865741381},
+     "falls": {"after":0,"before":0},
+     "points": 0,
+     "win": {"after":0,"before":0}
+    },
+    {
+     "at": "mid A2-1 P3 Boss",
+     "cleared": {"after":0.5761266014303802,"before":0.7106972574662557},
+     "falls": {"after":0,"before":0.1},
+     "points": 0,
+     "win": {"after":0,"before":0}
+    }
+   ],
+   "same": 16
+  }
+ },
+ "clearRates": {
+  "passive": {
+   "allOver": true,
+   "cleared": 0,
+   "of": 40,
+   "rate": 0,
+   "runs": [
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s0","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s1","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s2","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s3","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s4","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s5","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s6","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s7","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s8","wins":0},
+    {"hp":0,"losses":9,"node":4,"phase":"over","plane":1,"result":"defeated","seed":"s9","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s10","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s11","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s12","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s13","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s14","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s15","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s16","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s17","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s18","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s19","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s20","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s21","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s22","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s23","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s24","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s25","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s26","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s27","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s28","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s29","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s30","wins":0},
+    {"hp":0,"losses":13,"node":3,"phase":"over","plane":2,"result":"defeated","seed":"s31","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s32","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s33","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s34","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s35","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s36","wins":0},
+    {"hp":0,"losses":13,"node":3,"phase":"over","plane":2,"result":"defeated","seed":"s37","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s38","wins":0},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":1,"result":"defeated","seed":"s39","wins":0}
+   ]
+  },
+  "smart": {
+   "allOver": true,
+   "cleared": 12,
+   "of": 40,
+   "rate": 0.3,
+   "runs": [
+    {"hp":0,"losses":9,"node":0,"phase":"over","plane":2,"result":"defeated","seed":"s0","wins":2},
+    {"hp":0,"losses":10,"node":3,"phase":"over","plane":2,"result":"defeated","seed":"s1","wins":3},
+    {"hp":77,"losses":2,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s2","wins":13},
+    {"hp":0,"losses":11,"node":4,"phase":"over","plane":2,"result":"defeated","seed":"s3","wins":3},
+    {"hp":0,"losses":10,"node":0,"phase":"over","plane":2,"result":"defeated","seed":"s4","wins":1},
+    {"hp":19,"losses":8,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s5","wins":7},
+    {"hp":0,"losses":9,"node":3,"phase":"over","plane":2,"result":"defeated","seed":"s6","wins":4},
+    {"hp":0,"losses":9,"node":4,"phase":"over","plane":2,"result":"defeated","seed":"s7","wins":5},
+    {"hp":0,"losses":8,"node":4,"phase":"over","plane":2,"result":"defeated","seed":"s8","wins":6},
+    {"hp":0,"losses":10,"node":0,"phase":"over","plane":2,"result":"defeated","seed":"s9","wins":1},
+    {"hp":4,"losses":8,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s10","wins":7},
+    {"hp":53,"losses":5,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s11","wins":10},
+    {"hp":0,"losses":10,"node":1,"phase":"over","plane":2,"result":"defeated","seed":"s12","wins":2},
+    {"hp":0,"losses":9,"node":4,"phase":"over","plane":2,"result":"defeated","seed":"s13","wins":5},
+    {"hp":0,"losses":9,"node":6,"phase":"over","plane":2,"result":"defeated","seed":"s14","wins":6},
+    {"hp":0,"losses":9,"node":1,"phase":"over","plane":2,"result":"defeated","seed":"s15","wins":3},
+    {"hp":0,"losses":9,"node":6,"phase":"over","plane":2,"result":"defeated","seed":"s16","wins":6},
+    {"hp":0,"losses":8,"node":3,"phase":"over","plane":2,"result":"defeated","seed":"s17","wins":5},
+    {"hp":0,"losses":9,"node":4,"phase":"over","plane":2,"result":"defeated","seed":"s18","wins":5},
+    {"hp":0,"losses":8,"node":0,"phase":"over","plane":2,"result":"defeated","seed":"s19","wins":3},
+    {"hp":0,"losses":7,"node":3,"phase":"over","plane":2,"result":"defeated","seed":"s20","wins":6},
+    {"hp":0,"losses":9,"node":3,"phase":"over","plane":2,"result":"defeated","seed":"s21","wins":4},
+    {"hp":2,"losses":8,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s22","wins":7},
+    {"hp":0,"losses":10,"node":4,"phase":"over","plane":2,"result":"defeated","seed":"s23","wins":4},
+    {"hp":0,"losses":10,"node":4,"phase":"over","plane":2,"result":"defeated","seed":"s24","wins":4},
+    {"hp":38,"losses":7,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s25","wins":8},
+    {"hp":0,"losses":9,"node":3,"phase":"over","plane":2,"result":"defeated","seed":"s26","wins":4},
+    {"hp":37,"losses":6,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s27","wins":9},
+    {"hp":9,"losses":9,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s28","wins":6},
+    {"hp":34,"losses":6,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s29","wins":9},
+    {"hp":0,"losses":10,"node":3,"phase":"over","plane":2,"result":"defeated","seed":"s30","wins":3},
+    {"hp":58,"losses":10,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s31","wins":5},
+    {"hp":1,"losses":8,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s32","wins":7},
+    {"hp":0,"losses":9,"node":3,"phase":"over","plane":2,"result":"defeated","seed":"s33","wins":4},
+    {"hp":0,"losses":9,"node":1,"phase":"over","plane":2,"result":"defeated","seed":"s34","wins":2},
+    {"hp":0,"losses":9,"node":4,"phase":"over","plane":2,"result":"defeated","seed":"s35","wins":5},
+    {"hp":4,"losses":8,"node":6,"phase":"over","plane":2,"result":"cleared","seed":"s36","wins":7},
+    {"hp":0,"losses":12,"node":6,"phase":"over","plane":2,"result":"defeated","seed":"s37","wins":3},
+    {"hp":0,"losses":10,"node":1,"phase":"over","plane":2,"result":"defeated","seed":"s38","wins":2},
+    {"hp":0,"losses":10,"node":0,"phase":"over","plane":2,"result":"defeated","seed":"s39","wins":1}
+   ]
+  }
+ },
+ "fightOdds": [
+  {"cleared":0.4437427263834648,"end":150,"falls":0,"n":30,"name":"main-combat-p1","win":0},
+  {"cleared":0.4814346795293499,"end":150,"falls":0,"n":30,"name":"main-strategy-p1","win":0},
+  {"cleared":1,"end":99.04541123156669,"falls":0,"n":30,"name":"main-combat-p1-elite","win":1},
+  {"cleared":1,"end":0,"falls":0,"n":30,"name":"main-reward-p1","win":1},
+  {"cleared":1,"end":99.11333912062692,"falls":0,"n":30,"name":"main-encounter-easy","win":1},
+  {"cleared":0.9405351433163445,"end":129.84296206953005,"falls":0,"n":30,"name":"main-encounter-hard","win":0.4},
+  {"cleared":1,"end":99.21038933199597,"falls":0,"n":30,"name":"main-boss-p1","win":1},
+  {"cleared":1,"end":99.23131758832605,"falls":0,"n":30,"name":"main-boss-p3","win":1},
+  {"cleared":1,"end":0,"falls":0,"n":30,"name":"main-boss-p3-rewards","win":1},
+  {"cleared":0.023959160017364412,"end":100.3401920637125,"falls":1.6666666666666667,"n":30,"name":"main-revive35-falls","win":0},
+  {"cleared":0.11445749973950736,"end":150,"falls":0,"n":30,"name":"main-boss-p3-loss","win":0},
+  {"cleared":0.5252995895418533,"end":150,"falls":0,"n":30,"name":"main-star-shifting","win":0},
+  {"cleared":0.49317750979860747,"end":150,"falls":0,"n":30,"name":"main-natural-3star","win":0},
+  {"cleared":0.49450878541920146,"end":150,"falls":0,"n":30,"name":"main-ftl-4star-page","win":0},
+  {"cleared":0.8328992590192765,"end":131.4879358889574,"falls":0,"n":30,"name":"main-ftl-no-4star-page","win":0.36666666666666664},
+  {"cleared":0.5061727333026953,"end":150,"falls":0,"n":30,"name":"main-wrong-placement","win":0},
+  {"cleared":1,"end":88.67973651283786,"falls":0,"n":30,"name":"main-store-stats","win":1},
+  {"cleared":1,"end":50,"falls":0,"n":30,"name":"main-summons-dot-quintet","win":1},
+  {"cleared":0.7777998663609609,"end":143.26870434461938,"falls":0,"n":30,"name":"main-quintet-level2","win":0.13333333333333333},
+  {"cleared":0.8151068154058569,"end":119.89508382572095,"falls":0,"n":30,"name":"main-twin-dragons","win":0.2},
+  {"cleared":1,"end":98.7005094915306,"falls":0,"n":30,"name":"main-belobog-robot","win":1},
+  {"cleared":0.9390681190304431,"end":134.81873505257536,"falls":0,"n":30,"name":"main-adjacent-kit","win":0.3},
+  {"cleared":1,"end":99.54697309739421,"falls":0,"n":30,"name":"main-overkill","win":1},
+  {"cleared":1,"end":99.39229160731193,"falls":0,"n":30,"name":"main-affix-showdown-boss","win":1},
+  {"cleared":1,"end":99.06037400013301,"falls":0,"n":30,"name":"main-affix-showdown-encounter","win":1},
+  {"cleared":1,"end":99.0302311129868,"falls":0,"n":30,"name":"main-affix-brawl-combat","win":1},
+  {"cleared":1,"end":191.64769539373364,"falls":0,"n":30,"name":"main-affix-brawl-boss","win":1},
+  {"cleared":0.610783650352878,"end":150,"falls":0,"n":30,"name":"main-affix-jail","win":0},
+  {"cleared":1,"end":98.23035824804519,"falls":0,"n":30,"name":"main-lucky-items","win":1},
+  {"cleared":1,"end":98.94543386021276,"falls":0,"n":30,"name":"main-affix-lost-luck","win":1},
+  {"cleared":1,"end":98.44242183445186,"falls":0,"n":30,"name":"main-affix-lead-by-example","win":1},
+  {"cleared":0.3623883249418377,"end":146.26666666666668,"falls":0,"n":30,"name":"main-affix-time-assassin","win":0},
+  {"cleared":1,"end":98.93473978179972,"falls":0,"n":30,"name":"main-ore-on-kill","win":1},
+  {"cleared":0.9879864531964802,"end":104.58071519440273,"falls":0,"n":30,"name":"elation-pearl","win":0.9},
+  {"cleared":0.5892039841876731,"end":125,"falls":0,"n":30,"name":"elation-yao-guang","win":0},
+  {"cleared":0.7874846874707687,"end":119.31479450647504,"falls":0,"n":30,"name":"elation-bond3-aha1","win":0.2},
+  {"cleared":1,"end":95.65981218677912,"falls":0,"n":30,"name":"elation-bond5-aha2","win":1},
+  {"cleared":1,"end":87.98271133606609,"falls":0,"n":30,"name":"elation-silver-wolf-mmr","win":1},
+  {"cleared":0.9251594209437154,"end":118.78396877086077,"falls":0,"n":30,"name":"elation-malevolent-smirk","win":0.43333333333333335},
+  {"cleared":0.511761485181474,"end":150,"falls":0,"n":30,"name":"elation-sparkle-laughter","win":0},
+  {"cleared":1,"end":88.37059433892136,"falls":0,"n":30,"name":"elation-bond5-boss-early-win","win":1},
+  {"cleared":0.7815355351857216,"end":150,"falls":0,"n":30,"name":"express-warp","win":0},
+  {"cleared":1,"end":99.5743735563592,"falls":0,"n":30,"name":"express-forward2-fuel-rail","win":1},
+  {"cleared":1,"end":98.88005258850754,"falls":0,"n":30,"name":"express-forward2-early-win","win":1},
+  {"cleared":1,"end":16.68056713928274,"falls":0,"n":30,"name":"express-forward4-spd","win":1},
+  {"cleared":0.8120186368026096,"end":120.77982324577945,"falls":0,"n":30,"name":"express-whistle","win":0.16666666666666666},
+  {"cleared":0.8287728937793427,"end":141.59809972211175,"falls":0,"n":30,"name":"express-whistle-only","win":0.16666666666666666},
+  {"cleared":1,"end":98.85653180012014,"falls":0,"n":30,"name":"express-forward2-boss","win":1}
+ ],
+ "teamLab": [
+  {
+   "board": "low",
+   "level": 5,
+   "n": 30,
+   "rank": "A0-1",
+   "rows": [
+    {"cleared":0.2410240222256294,"falls":0,"kind":"Combat","plane":0,"win":0},
+    {"cleared":0.23489074338294724,"falls":0,"kind":"Boss","plane":0,"win":0},
+    {"cleared":0.16148756938136966,"falls":0,"kind":"Combat","plane":1,"win":0},
+    {"cleared":0.16710839368499045,"falls":0,"kind":"Boss","plane":1,"win":0},
+    {"cleared":0.14545062947004347,"falls":0,"kind":"Combat","plane":2,"win":0},
+    {"cleared":0.11775450680271177,"falls":0,"kind":"Boss","plane":2,"win":0}
+   ],
+   "seed": "team-lab"
+  },
+  {
+   "board": "low",
+   "level": 5,
+   "n": 30,
+   "rank": "A2-1",
+   "rows": [
+    {"cleared":0.20889159535508536,"falls":0,"kind":"Combat","plane":0,"win":0},
+    {"cleared":0.1676229442714648,"falls":0.1,"kind":"Boss","plane":0,"win":0},
+    {"cleared":0.15772966936921343,"falls":0,"kind":"Combat","plane":1,"win":0},
+    {"cleared":0.14170575900333923,"falls":0,"kind":"Boss","plane":1,"win":0},
+    {"cleared":0.1353876185794062,"falls":0,"kind":"Combat","plane":2,"win":0},
+    {"cleared":0.09858604507384582,"falls":0,"kind":"Boss","plane":2,"win":0}
+   ],
+   "seed": "team-lab"
+  },
+  {
+   "board": "mid",
+   "level": 7,
+   "n": 30,
+   "rank": "A0-1",
+   "rows": [
+    {"cleared":1,"falls":0,"kind":"Combat","plane":0,"win":1},
+    {"cleared":1,"falls":0,"kind":"Boss","plane":0,"win":1},
+    {"cleared":1,"falls":0,"kind":"Combat","plane":1,"win":1},
+    {"cleared":0.9309971457014578,"falls":0,"kind":"Boss","plane":1,"win":0.3333333333333333},
+    {"cleared":0.8569536966309124,"falls":0,"kind":"Combat","plane":2,"win":0.13333333333333333},
+    {"cleared":0.6881450996085731,"falls":0,"kind":"Boss","plane":2,"win":0}
+   ],
+   "seed": "team-lab"
+  },
+  {
+   "board": "mid",
+   "level": 7,
+   "n": 30,
+   "rank": "A2-1",
+   "rows": [
+    {"cleared":1,"falls":0,"kind":"Combat","plane":0,"win":1},
+    {"cleared":0.9671990563263324,"falls":0,"kind":"Boss","plane":0,"win":0.5},
+    {"cleared":0.9591242480068013,"falls":0,"kind":"Combat","plane":1,"win":0.7333333333333333},
+    {"cleared":0.8119586015674529,"falls":0,"kind":"Boss","plane":1,"win":0.03333333333333333},
+    {"cleared":0.6656599431555058,"falls":0,"kind":"Combat","plane":2,"win":0},
+    {"cleared":0.5761266014303802,"falls":0,"kind":"Boss","plane":2,"win":0}
+   ],
+   "seed": "team-lab"
+  },
+  {
+   "board": "high",
+   "level": 9,
+   "n": 30,
+   "rank": "A0-1",
+   "rows": [
+    {"cleared":1,"falls":0,"kind":"Combat","plane":0,"win":1},
+    {"cleared":1,"falls":0,"kind":"Boss","plane":0,"win":1},
+    {"cleared":1,"falls":0,"kind":"Combat","plane":1,"win":1},
+    {"cleared":1,"falls":0,"kind":"Boss","plane":1,"win":1},
+    {"cleared":1,"falls":0,"kind":"Combat","plane":2,"win":1},
+    {"cleared":1,"falls":0,"kind":"Boss","plane":2,"win":1}
+   ],
+   "seed": "team-lab"
+  },
+  {
+   "board": "high",
+   "level": 9,
+   "n": 30,
+   "rank": "A2-1",
+   "rows": [
+    {"cleared":1,"falls":0,"kind":"Combat","plane":0,"win":1},
+    {"cleared":1,"falls":0,"kind":"Boss","plane":0,"win":1},
+    {"cleared":1,"falls":0,"kind":"Combat","plane":1,"win":1},
+    {"cleared":1,"falls":0,"kind":"Boss","plane":1,"win":1},
+    {"cleared":1,"falls":0,"kind":"Combat","plane":2,"win":1},
+    {"cleared":1,"falls":0,"kind":"Boss","plane":2,"win":1}
+   ],
+   "seed": "team-lab"
+  }
+ ]
+}

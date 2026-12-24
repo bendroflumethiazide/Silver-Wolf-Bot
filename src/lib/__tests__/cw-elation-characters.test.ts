@@ -25,7 +25,7 @@ import { coverageOf } from "../currencywars/coverage";
 import { createElation, ELATION_ASSUMED, ELATION_KITS, elationPageOf, elationPlayedSentences, elationPrep, type AhaState, type ElationAlly, type ElationHost, type ElationIn } from "../currencywars/elation";
 import { simulateFight, type EnemyIn, type FighterIn, type FightIn, type FightOut, type Profile } from "../currencywars/engine";
 import { ELATION_PAGE_ASSUMED, ELATION_PAGE_SOURCES, elationAttackEnergy, readElationPage, type ElationAbility, type ElationPage } from "../currencywars/fight/elationAbilities";
-import { ENERGY_ASSUMED, energyCostOf, energyRoom, GENERIC_ENERGY } from "../currencywars/fight/energy";
+import { ENERGY_ASSUMED, energyCostOf, energyRoom } from "../currencywars/fight/energy";
 import { kitEffect } from "../currencywars/kits";
 import { moveSet } from "../currencywars/moves";
 import type { CwAbility } from "../currencywars/parse";
@@ -33,6 +33,7 @@ import { profileFor, profileOf } from "../currencywars/profiles";
 import type { CwPack } from "../currencywars/sim";
 import { createRng } from "../warp/simulator";
 import { fa, fe } from "./fixtures/cw/packs";
+import { atStage1, STAGE1_ENERGY } from "./fixtures/cw/energy";
 import { ELATION_PACK as pack, STAGE2_PACK } from "./fixtures/cw/roster-stage2";
 
 const TB = "Trailblazer (Elation)", EV = "Evanescia";
@@ -683,7 +684,7 @@ describe("defect 5: who makes a fight an Elation fight", () => {
 
 // --------------------------------------------------------------------------------------------- whole fights
 
-const play = (input: FightIn, seed = "elation-characters"): FightOut => simulateFight(input, createRng(seed));
+const play = (input: FightIn, seed = "elation-characters"): FightOut => simulateFight(atStage1(input), createRng(seed));
 const ahaActor = (): FighterIn => fa("Aha", 0, 0, { summon: { emoji: "🎭", bond: "Elation", spd: 0 } });
 /** A wall that never acts within the fights below (SPD 20: its first action is at 500) and is not Weakness Broken early. */
 const WALL = (): EnemyIn[] => [fe("Wall", 1e12, { atk: 1, spd: 20, boss: true, phases: 1 })];
@@ -704,7 +705,8 @@ describe("defect 5, in whole fights", () => {
     const out = play(elFight([fighter(TB, 1, "on", 4, profile)]));
     // SPD ×5: a turn every 20. Energy starts at half the cost (80). Ten per attack: full after 8 turns, cast with the
     // 9th. The Ultimate is an attack (10) and so is the turn move after it (10): 14 more turns, cast with the 24th.
-    expect(GENERIC_ENERGY.perAction.value).toBe(30);
+    // `play` plays the stage 1 generic set (fixtures/cw/energy.ts), whose gain per action this arithmetic uses.
+    expect(STAGE1_ENERGY.perAction).toBe(30);
     expect(at(out, "ultimate", "a0").map((e) => e.t)).toEqual([180, 480]);
     // With the generic 30 added on top of the 10 it would have been full after 2 turns and cast with the 3rd (60).
     const turns = out.turns!.filter((x) => x.id === "a0").length;

@@ -16,6 +16,7 @@ import { battle, buildFight, nodeKind, step, teamPower, type RunState } from "..
 import { elationSummary, type TlEvent } from "../currencywars/timeline";
 import { createRng } from "../warp/simulator";
 import { fa, fe } from "./fixtures/cw/packs";
+import { atStage1 } from "./fixtures/cw/energy";
 import type { CwPack } from "../currencywars/sim";
 import { SCENARIOS, SP } from "./fixtures/cw/scenarios";
 import { TABLE_PAGES } from "./fixtures/cw/scenarios-stage2";
@@ -510,7 +511,7 @@ describe("Elation state on its own (elation.ts)", () => {
 
 // --------------------------------------------------------------------------------------------- whole fights
 
-const play = (input: FightIn, seed = "elation"): FightOut => simulateFight(input, createRng(seed));
+const play = (input: FightIn, seed = "elation"): FightOut => simulateFight(atStage1(input), createRng(seed));
 const ahaActor = (bond: boolean): FighterIn => fa("Aha", 0, 0, { summon: { emoji: "🎭", bond: "Elation", spd: 0, ...(bond ? { once: "bond:Elation" } : {}) } });
 const WALL = (): EnemyIn[] => [fe("Wall", 1e9, { atk: 1 })];
 /** A fight with Elation: `members` then the Aha actor. Flat (no spread, no Lucky Strike) unless said otherwise. */

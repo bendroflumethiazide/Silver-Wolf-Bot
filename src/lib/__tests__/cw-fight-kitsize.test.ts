@@ -18,16 +18,19 @@ describe("reference measurements (defect 13)", () => {
     expect(dependsOnOrder).toBe(false);
   });
 
-  it("separates the last turn and first Ultimate on either side of the old rounded keys", () => {
+  it("keeps distinct estimates on either side of the old rounded keys without a whole cast jump", () => {
     const ctx = { limit: 300, spd: 0, boss: false };
-    // Three actions just above base SPD, two just below. At 110 AV the caster
-    // gets only one turn and starts at 50 Energy plus the supplied amount.
+    // In a discrete fight, three actions just above base SPD, two just below. At 110 AV the caster
+    // gets only one turn and starts at 80 Energy (GENERIC_ENERGY.start, 0.8 × the cost of 100) plus the supplied
+    // amount, so it casts before that turn when the amount is at least 20. (Stage 1's start was half the cost, and the
+    // pair was 49.99 / 50.01: the same boundary, moved with the start.)
     for (const [low, high] of [
       [{ ...ctx, spd: -0.001 }, { ...ctx, spd: 0.001 }],
-      [{ ...ctx, limit: 110, energy: 49.99 }, { ...ctx, limit: 110, energy: 50.01 }],
+      [{ ...ctx, limit: 110, energy: 19.99 }, { ...ctx, limit: 110, energy: 20.01 }],
     ]) {
       const a = profileFactor(caster, low), b = profileFactor(caster, high);
       expect(a).not.toBe(b);
+      expect(Math.abs(a - b)).toBeLessThan(0.1);
       const twin = { ...caster, taunt: false };
       expect([profileFactor(twin, high), profileFactor(twin, low)]).toEqual([b, a]);
     }
@@ -67,12 +70,15 @@ describe("reference measurements (defect 13)", () => {
     for (let i = 1; i < KIT_SIZE_CAPACITY; i++) ask(i);
     expect(cache.size()).toBe(KIT_SIZE_CAPACITY);
     expect(ask(0)).toBe(first);
-    expect(plays).toBe(KIT_SIZE_CAPACITY);
+    // Only variation(0) lands on a grid point. Every other miss samples two
+    // enemy speeds. Reads must replay neither, even at capacity.
+    const filled = 2 * KIT_SIZE_CAPACITY - 1;
+    expect(plays).toBe(filled);
     ask(KIT_SIZE_CAPACITY);
     ask(1);
-    expect(plays).toBe(KIT_SIZE_CAPACITY + 1);
+    expect(plays).toBe(filled + 2);
     expect(ask(0)).toBe(first);
-    expect(plays).toBe(KIT_SIZE_CAPACITY + 2);
+    expect(plays).toBe(filled + 3);
     for (let i = KIT_SIZE_CAPACITY + 1; i <= 2 * KIT_SIZE_CAPACITY; i++) {
       ask(i);
       expect(cache.size()).toBe(KIT_SIZE_CAPACITY);

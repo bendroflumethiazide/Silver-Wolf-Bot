@@ -241,7 +241,8 @@ export const SCENARIOS: Scenario[] = [
   sc("main-combat-p1-elite", "main", "last Combat node of the First Plane (elites, second wave)", () => ({ plane: 0, node: 5, ...squadB() })),
   sc("main-reward-p1", "main", "Reward node: no countdown, gold and ores", () => ({ plane: 0, node: 1, ...squadA() })),
   sc("main-encounter-easy", "main", "Encounter node at A2, the easy fight", () => ({ rank: "A2-1", plane: 0, node: 6, ...squadB(), extra: { encounter: "easy" } })),
-  sc("main-encounter-hard", "main", "Encounter node at A2, the hard fight", () => ({ rank: "A2-1", plane: 0, node: 6, ...squadB(), extra: { encounter: "hard" } })),
+  // Stage 3 kit sizes: ticks 2 and 3 lose, so use the next win to keep the equipment settlement checks.
+  sc("main-encounter-hard", "main", "Encounter node at A2, the hard fight", () => ({ rank: "A2-1", plane: 0, node: 6, ...squadB(), extra: { encounter: "hard", tick: 4 } })),
   sc("main-boss-p1", "main", "Boss node, First Plane (2 phases)", () => ({ plane: 0, node: 8, ...squadB() })),
   sc("main-boss-p3", "main", "Boss node, Third Plane (3 phases), the last node of the run: won inside the last 100 Action Value (Ultimate Instant)", () => ({ plane: 2, node: 6, on: [U(1, "Feixiao", 3), U(2, "Welt", 3), U(3, "Luocha", 3)], off: [U(4, "Natasha", 3)] })),
   sc("main-boss-p3-rewards", "main", "the same Boss won at once (3-star Kafka's entry move), with after-fight rewards: Victory Commendation, Surplus Value, Cost Control, Cleared With No DMG Taken", () => ({ plane: 2, node: 6, ...squadC(), extra: { hp: 55, advantage: ["victory"], strategies: [strat("Surplus Value"), strat("Cost Control"), strat("Cleared With No DMG Taken")] } })),
@@ -268,7 +269,10 @@ export const SCENARIOS: Scenario[] = [
   sc("main-affix-lost-luck", "main", "the same board under Lost Luck", () => ({ rank: "A2-1", plane: 0, node: 5, ...lucky(), extra: { affixes: ["Lost Luck"] } })),
   sc("main-affix-lead-by-example", "main", "Lead by Example", () => ({ rank: "A2-1", plane: 0, node: 5, ...squadB(), extra: { affixes: ["Lead by Example"] } })),
   // Tick 6 is a roll on which the Time Assassin spawns (it has a 50% chance); the early board lets both assassins attack.
-  sc("main-affix-time-assassin", "main", "Time Assassin and Squad Life Assassin at a Combat node: countdown and Squad HP lost to their attacks, and a fall", () => ({ rank: "A2-1", plane: 0, node: 3, ...squadA(), extra: { affixes: ["Time Assassin", "Squad Life Assassin"], tick: 6 } })),
+  // Tick 7 (stage 3): at tick 6, with the stage 3 generic Energy, Welt's Ultimate at 99 AV defeats the Time Assassin
+  // before its first turn, and the board no longer shows what it is for. Tick 7 is the next one whose fight has both.
+  // Stage 3 kit sizes: tick 7 kills the Squad Life Assassin early. At 8 both charges land.
+  sc("main-affix-time-assassin", "main", "Time Assassin and Squad Life Assassin at a Combat node: countdown and Squad HP lost to their attacks", () => ({ rank: "A2-1", plane: 0, node: 3, ...squadA(), extra: { affixes: ["Time Assassin", "Squad Life Assassin"], tick: 8 } })),
   sc("main-ore-on-kill", "main", "settlement: an ore chance per defeated enemy", () => ({ plane: 0, node: 3, ...squadB(), extra: { oreOnKill: 0.5 } })),
 
   // ---- (b) Elation: no Express

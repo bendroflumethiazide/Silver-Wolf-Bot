@@ -70,6 +70,14 @@ export function enemySpeed(ctx: OppositionContext, type: EnemyType): number {
   return ENEMY_ASSUMED.spd[type] * (1 + boost.spd / 100) * (companion < 1 ? companion : 1) * modifiers(ctx, type).spd * (1 - weakened);
 }
 
+/** Node strength before per-enemy affixes. For actual HP, convert before applying the Chip and GM Console
+ * to preserve the fight's multiplication order (including rounding at damage thresholds). */
+export function oppositionStrength(ctx: Pick<OppositionContext, "strength" | "trotterMult" | "weakened" | "gmHp">, enemyMult: number, hpCountdown?: number) {
+  const strength = ctx.strength * ctx.trotterMult * enemyMult;
+  const value = hpCountdown === undefined ? strength : strength * (hpCountdown / 100) * ENEMY_ASSUMED.hpScale * ENGINE_ASSUMED.dmgScale;
+  return value * (1 - ctx.weakened) * ((ctx.gmHp ?? 100) / 100);
+}
+
 /**
  * Builds the enemies of the node's plan (describeNode): names and stats are added here, and nothing here decides who
  * is there. Enemy names consume the fight's RNG, in plan order, before the Time Assassin roll.
@@ -83,8 +91,7 @@ export function buildOpposition(ctx: OppositionContext, rng: () => number, enemy
   const weak = 1 - ctx.weakened;
   // Enemies: the node's strength becomes HP over the node's own countdown; ATK and SPD rise with the difficulty level (enemies.ts).
   // The base, not the limit: Showdown Impending and Satisfying Brawl change how long the squad has, never how much HP there is to remove.
-  const strength = ctx.strength * ctx.trotterMult * enemyMult;
-  const totalHp = strength * ((ctx.countdown?.base ?? ENEMY_ASSUMED.openCountdown) / 100) * ENEMY_ASSUMED.hpScale * ENGINE_ASSUMED.dmgScale * weak * ((ctx.gmHp ?? 100) / 100);
+  const totalHp = oppositionStrength(ctx, enemyMult, ctx.countdown?.base ?? ENEMY_ASSUMED.openCountdown);
   // The 0.3 and the 1.2 belong to the node's type (a Reward node, the hard Encounter fight); the rest to the enemy's class.
   const atk = (t: EnemyType) => ENEMY_ASSUMED.refHp * ENEMY_ASSUMED.atkShare[t] * ENEMY_ASSUMED.atkByPlane[plane] * (1 + boost.atk / 100) * (node.rewardNode ? 0.3 : 1) * (node.encounterNode && ctx.hardEncounter ? 1.2 : 1) * (companion < 1 ? companion : 1) * mods(t).dmg * weak;
   let enemies: EnemyIn[];

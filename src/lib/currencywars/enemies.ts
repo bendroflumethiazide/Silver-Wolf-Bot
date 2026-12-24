@@ -32,6 +32,37 @@ export const ENEMY_ASSUMED = {
 
 export interface Boost { atk: number; hp: number; spd: number }
 
+/**
+ * Where a boost `enemyBoost` gives comes from, stat by stat, so the page can tell the wiki's number from the simulator's:
+ * - `listed`: the wiki's own row for this level and plane, unchanged;
+ * - `corrected`: the wiki has a row for this level, but enemyBoost replaced the value (a typo or a dip, see there);
+ * - `between`: no row for this level (Strategies add levels); interpolated between rows `from` and `to`;
+ * - `beyond`: past the table's last row `from`, extended at its last pace;
+ * - `first`: below the table's first row `to`, which is used as it is;
+ * - `none`: the data pack has no table; the per-level stand-in.
+ * `listed` holds the wiki's row values when there is a row for this level (`listed`/`corrected`) or the first row (`first`).
+ */
+export type BoostSource = "listed" | "corrected" | "between" | "beyond" | "first" | "none";
+export interface BoostOrigin { source: Record<keyof Boost, BoostSource>; listed?: Boost; from?: number; to?: number }
+
+export function boostOrigin(steps: CwDifficulty[] | undefined, level: number, plane: number, used: Boost): BoostOrigin {
+  const rows = (steps ?? []).filter((d) => d.difficulty > 0 && d.planes[plane]).sort((a, b) => a.difficulty - b.difficulty);
+  const all = (s: BoostSource) => ({ atk: s, hp: s, spd: s });
+  if (!rows.length) return { source: all("none") };
+  const raw = (d: CwDifficulty): Boost => ({ atk: d.planes[plane].atk, hp: d.planes[plane].hp, spd: d.planes[plane].spd });
+  const exact = rows.find((d) => d.difficulty === level);
+  if (exact) {
+    const listed = raw(exact);
+    const one = (k: keyof Boost): BoostSource => (Math.abs(listed[k] - used[k]) < 1e-9 ? "listed" : "corrected");
+    return { source: { atk: one("atk"), hp: one("hp"), spd: one("spd") }, listed };
+  }
+  if (level < rows[0].difficulty) return { source: all("first"), listed: raw(rows[0]), to: rows[0].difficulty };
+  const last = rows[rows.length - 1];
+  if (level > last.difficulty) return { source: all("beyond"), from: last.difficulty };
+  const hi = rows.findIndex((d) => d.difficulty > level);
+  return { source: all("between"), from: rows[hi - 1].difficulty, to: rows[hi].difficulty };
+}
+
 /** Stat boosts (in percent) at an enemy difficulty level on a plane, interpolated between the wiki's rank steps. */
 export function enemyBoost(steps: CwDifficulty[] | undefined, level: number, plane: number): Boost {
   const rows = (steps ?? []).filter((d) => d.difficulty > 0 && d.planes[plane]).map((d) => {

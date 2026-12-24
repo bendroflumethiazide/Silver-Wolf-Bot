@@ -5,11 +5,9 @@
  * Every number here comes from the simulator's own fights (engine.ts), so it is as right as the simulator is.
  * Each option is replayed with the same luck (the same random seeds), so the differences come from the move itself.
  */
-import { createRng } from "../warp/simulator";
-import { simulateFight } from "./engine";
 import { isOre, itemKind, combineResult } from "./items";
 import {
-  ASSUMED, autoArrange, buildFight, buy, buyXp, chooseEnvironment, combineBag, deployed, equip, newRun, nodeKind, nodeKinds, RULES, teamPower, teamSize, units, xpToNext,
+  ASSUMED, autoArrange, fightTrial, buy, buyXp, chooseEnvironment, combineBag, deployed, equip, newRun, nodeKind, nodeKinds, RULES, teamPower, teamSize, units, xpToNext,
   type NodeKind, type RunState, type Spot, type Unit,
 } from "./run";
 import type { CwPack } from "./sim";
@@ -22,8 +20,7 @@ export function outlook(s: RunState, pack: CwPack, n = 30, kind: NodeKind = node
   const tp = teamPower(s, pack);
   let win = 0, cleared = 0, falls = 0, end = 0, limit: number | null = null;
   for (let i = 0; i < n; i++) {
-    const rng = createRng(`advisor:${s.seed}:${s.plane}-${s.node}:${i}`);
-    const out = simulateFight(buildFight(s, pack, tp, kind, rng).input, rng);
+    const out = fightTrial(s, pack, tp, kind, `advisor:${s.seed}:${s.plane}-${s.node}:${i}`);
     if (out.won) win++;
     cleared += out.cleared; falls += out.falls; end += out.end; limit = out.limit;
   }
@@ -40,13 +37,20 @@ export interface Advice {
 }
 /** What a suggestion changes, in words. */
 export const adviceEffect = (a: Advice) => (a.winGain >= 0.01 ? `+${Math.round(a.winGain * 100)}% win chance` : a.clearedGain >= 0.01 ? `+${Math.round(a.clearedGain * 100)}% of the enemy cleared` : a.faster >= 1 ? `wins ${Math.round(a.faster)} Action Value sooner` : "a little safer");
-export interface AdviceReport { now: Outlook; next: NodeKind; list: Advice[]; tips: string[] }
+/**
+ * Replays per option on the page (advise's default). Its own seeds (`advisor:…`), the same for every option, so its
+ * win chance for the board as it is can differ from the preparation strip's (ODDS_TRIALS replays, `…:odds:…` seeds).
+ */
+export const ADVISOR_TRIALS = 24;
+/** `trials`: the replays behind `now` and every option. `node`: the node (on this plane) whose fight they replay, which is
+ * a later node than the board's when the board stands at a Reward node (fightAhead). */
+export interface AdviceReport { now: Outlook; next: NodeKind; node: number; list: Advice[]; tips: string[]; trials: number }
 
 /** The node whose fight the advice is about: this one, or the next fight when this node has none. */
 function fightAhead(s: RunState): { state: RunState; kind: NodeKind } {
   const kinds = nodeKinds(s.plane, s);
   if (nodeKind(s) !== "Reward") return { state: s, kind: nodeKind(s) };
-  const next = kinds.findIndex((k, i) => i > s.node && (k === "Combat" || k === "Boss" || k === "Encounter"));
+  const next = kinds.findIndex((k, i) => i > s.node && k !== "Reward" && k !== "Supply");
   return next >= 0 ? { state: { ...s, node: next }, kind: nodeKind({ ...s, node: next }) } : { state: s, kind: "Reward" };
 }
 
@@ -54,7 +58,7 @@ function fightAhead(s: RunState): { state: RunState; kind: NodeKind } {
  * What would help most right now. Tries: your strongest line-up, each character you can afford in the shop, buying
  * Experience, and each piece of equipment (and each pair you can combine) on the characters it could go to.
  */
-export function advise(s: RunState, pack: CwPack, n = 24): AdviceReport {
+export function advise(s: RunState, pack: CwPack, n = ADVISOR_TRIALS): AdviceReport {
   const ahead = fightAhead(s);
   const view = (x: RunState) => outlook({ ...x, node: ahead.state.node }, pack, n, ahead.kind);
   const now = view(s);
@@ -109,7 +113,7 @@ export function advise(s: RunState, pack: CwPack, n = 24): AdviceReport {
   // One suggestion per purpose, best first; nothing that makes the fight worse.
   const best = new Map<string, Advice>();
   for (const a of list.filter((x) => x.gain > 0.4).sort((x, y) => y.gain - x.gain)) { const key = a.id.startsWith("equip-") ? `equip-${a.id.split("-")[1]}` : a.id; if (!best.has(key)) best.set(key, a); }
-  return { now, next: ahead.kind, list: [...best.values()].slice(0, 6), tips: tips(s) };
+  return { now, next: ahead.kind, node: ahead.state.node, list: [...best.values()].slice(0, 6), tips: tips(s), trials: n };
 }
 
 /** Plain reminders that need no simulation. */

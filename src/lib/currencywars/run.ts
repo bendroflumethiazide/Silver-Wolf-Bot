@@ -10,11 +10,11 @@ import { createRng } from "../warp/simulator";
 import { fieldOf, type CwAdvancedItem, type CwCharInfo, type CwNamed, type CwStrategy, type StrategyRarity } from "./parse";
 import { combatPromotion, combatRules, RULE_ASSUMED, RULE_INFO, ruleHandled, type CombatUnit } from "./rules";
 import { simulateFight } from "./engine";
-import { ENEMY_ASSUMED, enemyBoost } from "./enemies";
+import { boostOrigin, ENEMY_ASSUMED, enemyBoost } from "./enemies";
 import { activeAffixes, AFFIX_ASSUMED, rollAffixes } from "./affixes";
 import { assembleFight } from "./fight/assemble";
 import { describeNode, encounterOrBossNode, type NodeContext } from "./fight/nodeContext";
-import { countdown, type NodeKind } from "./fight/opposition";
+import { countdown, oppositionStrength, type NodeKind } from "./fight/opposition";
 import * as squad from "./fight/squad";
 import { kitScale } from "./profiles";
 import { baseItem, combineResult, emblemBond, goldOreName, isOre, isPrivileged, itemKind, privileged, WISHPOWER_REWARDS, wishOreLevel, wishOreName, ORE_DROP_ODDS, ORE_REWARDS, ORE_TIERS, oreGold, oreName, oreTier, type OreTier } from "./items";
@@ -117,6 +117,8 @@ export const ASSUMED = {
   rewardOres: 2,
   /** "Gold Miner": the "very small chance" of a Prismatic ore when opening one. */
   goldMinerPrismatic: 0.03,
+  /** Fantastic Fauna lists a chance without a rate. Keep the simulator's original 15%. */
+  faunaTrotter: 0.15,
   strategyRarity: { Silver: 0.5, Gold: 0.35, Prismatic: 0.15 } as Record<StrategyRarity, number>,
   encounter: { easy: { power: 0.9, gold: 2, item: false }, hard: { power: 1.3, gold: 5, item: true } },
   /** Selling returns what the copies cost. */
@@ -2343,8 +2345,14 @@ export function equipAha(s0: RunState, pack: CwPack, bagIndex: number): RunState
   return note(s0, "Aha takes basic or advanced equipment.");
 }
 
-/** The plane's last Combat node: the one whose second wave brings Elite enemies. */
-const isLastCombat = (s: RunState, kind: NodeKind) => kind === "Combat" && nodeKinds(s.plane, s).lastIndexOf("Combat") === s.node;
+const planetActivates = (s: RunState) => owns(s, "Resolution: Planet of Entertainment") && s.gold >= 180 && !ruleN(s, "planet");
+
+/** Planet converts all later Combat nodes on entry. Preview the same Elite wave before battle rewrites the layout. */
+function isLastCombat(s: RunState, kind: NodeKind) {
+  if (kind !== "Combat") return false;
+  const kinds = nodeKinds(s.plane, s);
+  return kinds.lastIndexOf("Combat") === s.node || (kinds[s.node] === "Combat" && planetActivates(s));
+}
 
 /**
  * The node the run stands on, described twice: its type, and the enemy classes its fight is built with
@@ -2400,6 +2408,10 @@ function avgStrength(pack: CwPack, cost: number, star: number): number {
 
 /** Enemy strength for a node: what a typical board at that point would have, scaled by difficulty. */
 export function enemyPower(s: RunState, pack: CwPack, kind: NodeKind = nodeKind(s)): number {
+  return nodeStrength(s, pack, kind, enemyFactors(s, pack, kind).hpFactor);
+}
+
+function nodeStrength(s: RunState, pack: CwPack, kind: NodeKind, hpFactor: number): number {
   // Inserted nodes (Personal Accident Insurance) map back onto the base plane for the difficulty curve.
   const g = globalIndex(s.plane, Math.min(s.node, RULES.planes[s.plane].length - 1));
   const bosses = [0, ...RULES.planes.map((_, p) => globalIndex(p, RULES.planes[p].length - 1))];
@@ -2410,19 +2422,31 @@ export function enemyPower(s: RunState, pack: CwPack, kind: NodeKind = nodeKind(
   const odds = pack.odds.find((o) => o.level === Math.round(level))?.odds ?? [1, 0, 0, 0, 0];
   const unit = odds.reduce((n, p, c) => n + p * avgStrength(pack, c + 1, star), 0);
   const kindMult: Record<NodeKind, number> = { Reward: 0.3, Strategy: MODEL.kind.combat, Combat: MODEL.kind.combat, Supply: 0, Encounter: MODEL.kind.combat * (s.encounter === "hard" ? (s.advantage?.includes("risk-hedging") ? 1.15 : ASSUMED.encounter.hard.power) : ASSUMED.encounter.easy.power), Boss: MODEL.kind.boss };
-  const third = kind === "Combat" && nodeKinds(s.plane, s).lastIndexOf("Combat") === s.node ? 1.1 : 1;
-  // Enemy HP follows the wiki's difficulty table at this node's level (rank step + Strategy difficulty), softened by ENEMY_ASSUMED.hpExponent.
-  const diff = (1 + enemyBoost(pack.difficulty, enemyLevel(s, pack, kind), s.plane).hp / 100) ** ENEMY_ASSUMED.hpExponent;
-  const elite = kind === "Combat" && nodeKinds(s.plane, s).lastIndexOf("Combat") === s.node;
+  const elite = isLastCombat(s, kind);
+  const third = elite ? 1.1 : 1;
   const companion = s.escapade ? (s.escapade.enemyMult ?? 1) * (s.escapade.variant === "bw-weaken" && elite ? ESCAPADE_ASSUMED.weakenedMult : 1) : 1;
-  return level * unit * 1.15 * kindMult[kind] * third * diff * MODEL.enemyScale * companion;
+  return level * unit * 1.15 * kindMult[kind] * third * hpFactor * MODEL.enemyScale * companion;
 }
 
-/** The enemy's difficulty level at this node and its stat boosts from the wiki's table (shown next to the win chance). */
+/** The enemy's difficulty level at this node and its stat boosts from the wiki's table (shown next to the win chance).
+ * `origin` says, stat by stat, whether the boost is the wiki's row or a simulator correction or extension of it. */
 export function enemyFactors(s: RunState, pack: CwPack, kind: NodeKind = nodeKind(s)) {
   const level = enemyLevel(s, pack, kind);
   const base = pack.difficulty?.find((d) => d.id === s.rank)?.difficulty ?? 1;
-  return { rank: s.rank, level, fromStrategies: level - base, boost: enemyBoost(pack.difficulty, level, s.plane), kind };
+  const boost = enemyBoost(pack.difficulty, level, s.plane);
+  const hpFactor = (1 + boost.hp / 100) ** ENEMY_ASSUMED.hpExponent;
+  return { rank: s.rank, level, fromStrategies: level - base, boost, origin: boostOrigin(pack.difficulty, level, s.plane, boost), kind, hpFactor, appliedHp: (hpFactor - 1) * 100 };
+}
+
+/** The page shows ordinary opposition while the Trotter roll is hidden. A played fight has a known multiplier. */
+export function enemyStrengthOf(s: RunState, pack: CwPack, tp: squad.SquadPower, kind = nodeKind(s), trotter = false) {
+  const factors = enemyFactors(s, pack, kind);
+  const modifiers = {
+    strength: nodeStrength(s, pack, kind, factors.hpFactor),
+    trotterMult: trotter ? ESCAPADE_ASSUMED.trotterMult : 1,
+    ...enemyItemEffects(s, tp),
+  };
+  return { factors, modifiers, enemy: oppositionStrength(modifiers, tp.rules?.enemyMult ?? 1) };
 }
 
 export const winChance = (power: number, enemy: number) => (enemy <= 0 ? 1 : 1 / (1 + Math.exp(-MODEL.steepness * (power / enemy - 1))));
@@ -2454,8 +2478,7 @@ export function countdownOf(s: RunState, kind: NodeKind = nodeKind(s)): number |
  * kit profile from their stats), summons and helpers, Elation hits, and the enemies with their HP, ATK and SPD.
  */
 export function buildFight(s: RunState, pack: CwPack, tp: ReturnType<typeof teamPower>, kind: NodeKind, rng: () => number, trotter = false) {
-  const level = enemyLevel(s, pack, kind);
-  const boost = enemyBoost(pack.difficulty, level, s.plane);
+  const { factors: { level, boost }, modifiers, enemy } = enemyStrengthOf(s, pack, tp, kind, trotter);
   const { active, siphoned } = affixesOf(s);
   const frenzied = isFrenzied(s);
   const lastCombat = isLastCombat(s, kind);
@@ -2468,22 +2491,40 @@ export function buildFight(s: RunState, pack: CwPack, tp: ReturnType<typeof team
     idleItems: s.bag.filter((i) => !specialItem(i) && !isOre(i)).length,
     opposition: {
       kind, plane: s.plane, countdown: countdownPartsOf(s, kind), boost, active, siphoned, frenzied, companion, lastCombat,
-      strength: enemyPower(s, pack, kind), trotterMult: trotter ? ESCAPADE_ASSUMED.trotterMult : 1,
-      ...enemyItemEffects(s, tp),
+      ...modifiers,
       opponent: oppData, hardEncounter: s.encounter === "hard",
     },
   }, rng);
-  return { input, placed, enemyNames, level, boost, frenzied, weak, node };
+  return { input, placed, enemyNames, level, boost, frenzied, weak, node, enemy };
 }
 
+/** Bubble Wolf rolls first. Only a miss can draw for Fantastic Fauna, then the active Virus wearer. */
+function rollTrotter(s: RunState, tp: squad.SquadPower, kind: NodeKind, rng: () => number): boolean {
+  if (enemyMods(s, kind, false, rng).trotter) return true;
+  if (kind === "Boss" || kind === "Reward") return false;
+  if (s.advantage?.includes("fauna") && rng() < ASSUMED.faunaTrotter) return true;
+  const virus = combatItem(tp, "Trotter Virus")?.name;
+  return !!virus && rng() < (virus.endsWith("+") ? ITEM_ASSUMED.trotterVirusPlus : ITEM_ASSUMED.trotterVirus);
+}
+
+/** A trial's Trotter stream is independent of both its combat rolls and the real battle's hidden roll.
+ * The advisor supplies a seed independent of candidate actions. Reports already know both hits and misses. */
+export function fightTrial(s: RunState, pack: CwPack, tp: squad.SquadPower, kind: NodeKind, seed: string, knownTrotter?: boolean) {
+  const trotter = knownTrotter ?? rollTrotter(s, tp, kind, createRng(`${seed}:trotter`));
+  const rng = createRng(seed);
+  return simulateFight(buildFight(s, pack, tp, kind, rng, trotter).input, rng);
+}
+
+/** Keep the page's existing sampling budget for both displayed estimates. */
+export const ODDS_TRIALS = 40;
+
 /** How this fight goes when replayed `n` times with different luck: the share won, and averages. */
-export function fightOdds(s: RunState, pack: CwPack, n = 30, tp: ReturnType<typeof teamPower> = teamPower(s, pack)) {
+export function fightOdds(s: RunState, pack: CwPack, n = 30, tp: ReturnType<typeof teamPower> = teamPower(s, pack), knownTrotter?: boolean) {
   const kind = nodeKind(s);
   if (kind === "Reward" || !deployed(s).length) return { win: kind === "Reward" ? 1 : 0, cleared: 1, falls: 0, end: 0 };
   let win = 0, cleared = 0, falls = 0, end = 0;
   for (let i = 0; i < n; i++) {
-    const rng = createRng(`${s.seed}:${s.tick}:odds:${i}`);
-    const out = simulateFight(buildFight(s, pack, tp, kind, rng).input, rng);
+    const out = fightTrial(s, pack, tp, kind, `${s.seed}:${s.tick}:odds:${i}`, knownTrotter);
     if (out.won) win++;
     cleared += out.cleared; falls += out.falls; end += out.end;
   }
@@ -2547,23 +2588,20 @@ export function battle(s0: RunState, pack: CwPack): RunState {
   let s = s1;
   const kind = nodeKind(s);
   // Resolution: Planet of Entertainment: entering combat with 180 gold turns the rest of the run's non-Boss nodes into Reward nodes.
-  if (owns(s, "Resolution: Planet of Entertainment") && s.gold >= 180 && !ruleN(s, "planet")) {
+  if (planetActivates(s)) {
     const at0 = { plane: s.plane, node: s.node };
     s = log(setRule({ ...s, layout: RULES.planes.map((_, p) => nodeKinds(p, s).map((k, i) => (k !== "Boss" && (p > at0.plane || (p === at0.plane && i > at0.node)) ? "Reward" : k))) }, "planet", 1), "Resolution: Planet of Entertainment: the remaining non-Boss nodes become Reward nodes.");
   }
   const tp = teamPower(s, pack);
   const { power } = tp;
-  // Bubble Wolf's Trotters (own RNG stream, so other rolls stay the same).
-  const trotterRng = createRng(`${s.seed}:trotter:${s.tick}`);
-  const virus = combatItem(tp, "Trotter Virus")?.name;
-  const trotter = enemyMods(s, kind, false, trotterRng).trotter || (!!s.advantage?.includes("fauna") && kind !== "Boss" && kind !== "Reward" && trotterRng() < 0.15)
-    || (!!virus && kind !== "Boss" && kind !== "Reward" && trotterRng() < (virus.endsWith("+") ? ITEM_ASSUMED.trotterVirusPlus : ITEM_ASSUMED.trotterVirus));
-  const enemy = enemyPower(s, pack, kind) * (trotter ? ESCAPADE_ASSUMED.trotterMult : 1) * (tp.rules?.enemyMult ?? 1);
+  const trotter = rollTrotter(s, tp, kind, createRng(`${s.seed}:trotter:${s.tick}`));
   // The node's type, for what a lost fight costs: both the Squad HP table and minimum progress name nodes.
   const bossNode = kind === "Boss";
   // The fight itself decides the result (engine.ts). The chance shown is how often this fight is won when replayed.
-  const chance = kind === "Reward" ? 1 : fightOdds(s, pack, 24, tp).win;
+  // Replay the page's preparation tick, conditioning only on the now-visible Trotter result.
+  const chance = fightOdds(s0, pack, ODDS_TRIALS, tp, trotter).win;
   const setup = buildFight(s, pack, tp, kind, rng, trotter);
+  const { enemy } = setup;
   const timeline = simulateFight(setup.input, rng);
   const { elation: el, express, ...combat } = settleFight(timeline);
   const payments: Payment[] = [];
