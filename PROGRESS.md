@@ -81,6 +81,115 @@ See docs/08-roadmap.md → "Next tasks".
 - Prydwen blocks automated access (Cloudflare) and its content isn't licensed, so nothing is copied; the user supplied screenshots for layout reference.
 - SU offer odds and Currency Wars shop slot counts aren't published; the simulators state their assumptions.
 
+## 2026-12-24 · 3.0.0 Currency Wars 3.0
+
+A rebuilt battle core for the Currency Wars simulator, and everything that rests on it: characters, rules, Ultimates, odds, the advisor and difficulty. It was built in five stages by Claude and Codex, each change reviewed by the agent that did not write it. The working notes are `docs/CURRENCY_WARS_STAGE1.md`, `STAGE2.md`, `STAGE3.md` and `STAGE3_CHECKS.md`. Every figure below is from the simulator. **Nothing here was checked against real Currency Wars fights.**
+
+### Stage 1: the battle core
+- 2.0.1 was recorded untouched first (`baseline-2.0.1.json`, its saves and the stage 1 measurements stay byte-identical).
+- A fight is assembled in one place (`fight/assemble.ts`) and played on **one forward-only clock**. Every effect has an owner.
+- Combat stars, eligibility and Store stats are resolved once. Elation and Aha, the Express and the other helpers, targets, Lucky Strike, protection and overkill play on the fight's own timeline (defects 1–14).
+- Kit sizes are repeatable, from a bounded cache. Played battles settle the run from their events. **A run saved by 2.0.1 loads**, or is explained and ended cleanly.
+
+### Stage 2: characters, rules and data on the new core
+- **Countdowns follow the game.** 2.0.1's were twice as long.
+- A node's kind (Combat, Strategy, Encounter, Boss) is kept apart from its enemy class.
+- Abilities share one execution path, with corrected Counters and target rules. Every summon and memosprite acts on its own. Team buffs and enemy debuffs have real timing and real recipients.
+- Trailblazer (Elation) and Evanescia are read from their own pages. Damage clauses and the Counter-related investments that can be supported are played.
+- One coverage record generates the three documents: the roster audit, investment coverage, and missing and assumed.
+
+### Stage 2b: the independent verification
+- Codex checked the stage 2 result in nine tasks against the approved wiki snapshot (4.7, 60 characters, SHA-256 `a3f088c3…`): the baseline, wording, Certified Banger hits, coverage labels, investment grants, every claim id, all 370 investments read and unread, and per-hit mutations.
+- All eight review objections were reproduced and then answered. "Simulated" in investment coverage became "Read in full": it is the parser's reading, not a tested result.
+
+### Stage 3: Ultimates, win odds, kit size and the page
+- **Ultimates came back.** On the halved countdowns the old generic Energy left characters casting about 0.07 Ultimates per fight at A0. The generic gains now map 2.0.1's Energy onto the shorter clock: a fight starts at 0.8 of the cost, +60 per action and +20 per hit taken. All three are ASSUMED.
+- **Kit size is estimated smoothly** across Energy and SPD thresholds, through an exact bounded cache. On the real roster, the largest change in kit ratio across an SPD boundary is 12.5, against 788 with a single sample (`CW_KIT_SWEEP`).
+- **Odds:**
+  - the preparation strip and the fight report give the same win chance from the same 40 replays;
+  - Trotters are rolled apart from a fight's own luck, and the report conditions on whether they came;
+  - the advisor looks past Reward nodes, keeps the same luck for every option and gives no 0% on an empty board.
+- **Enemy strength, explained on the page:** the wiki's HP boost and the ASSUMED applied value sit side by side, each with its source.
+
+### Stage 3b: difficulty, the independent check and the release
+- **Boss nodes are stronger.** `MODEL.kind.boss` went 1.2 → 1.6, with Combat at 0.95 and `hpScale` kept at 1.08 (all ASSUMED). This was the human's decision, because Boss nodes had been won more often than Combat nodes.
+- The Energy values and the Express cap (1.5) stay as they are. No numbers from real fights are available.
+- **Codex's challenge** found and fixed two defects:
+  - Planet of Entertainment advice on a Reward node;
+  - a Trotter notice that credited Bubble Wolf without evidence.
+- Each stage 3 regression was shown to fail on the old behaviour: 65 distinct failures from 40 restored faults.
+- **The correction:** the stage 3 brief's real-roster table and its target of 100/97/74/31 came from a player that stopped equipping at the starting wrench. They are wrong and are no longer used.
+
+### Clear rates (real wiki roster, simulated)
+The player buys and equips. "Arranged" uses Strongest line-up (`autoArrange`); "unarranged" does not. Each cell is the percentage of runs cleared, with its 95% Wilson interval.
+
+| Code | Policy | Runs per rank | A0 | A2 | A4 | A6 | A8 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 2.0.1 (`0a6eecc`) | arranged | 200 (s0–s99, z0–z99) | 100 (98.1–100) | 99.5 (97.2–99.9) | 93.5 (89.2–96.2) | 49.0 (42.2–55.9) | 4.0 (2.0–7.7) |
+| Start of stage 3 (`4eb808d`) | arranged | 100 (s0–s99) | 100 (96.3–100) | 99 (94.6–99.8) | 91 (83.8–95.2) | 32 (23.7–41.7) | 4 (1.6–9.8) |
+| **3.0.0** | arranged | 200 (s0–s99, z0–z99) | 100 (98.1–100) | 99.5 (97.2–99.9) | 89.0 (83.9–92.6) | 45.0 (38.3–51.9) | 6.0 (3.5–10.2) |
+| 3.0.0 | arranged | 100 (v0–v99, independent) | 100 (96.3–100) | 98 (93.0–99.4) | 89 (81.4–93.7) | 50 (40.4–59.6) | 2 (0.6–7.0) |
+| 3.0.0 | unarranged | 100 (s0–s99) | 70 (60.4–78.1) | 48 (38.5–57.7) | 22 (15.0–31.1) | 2 (0.6–7.0) | 0 (0–3.7) |
+
+- **Character Ultimates per fight**, arranged, Reward fights left out, A0/A2/A4/A6/A8:
+  - 2.0.1: 0.83/1.17/1.64/2.30/2.47;
+  - start of stage 3: 0.07/0.10/0.21/0.27/0.38;
+  - 3.0.0: 0.81/1.17/1.63/2.32/2.55.
+- **The target is the human's judgement, not data from the game:** arranged within about 5 points of 2.0.1 from A0 to A6, and A8 below 5% within its margin of error.
+  - **It is met within the margins.** A0–A6 are within 5 points of 2.0.1, whether compared with the brief's figures or with 2.0.1 measured on the same seeds. The largest gap is A4 (−4.5).
+  - **A8 is the closest call:** 6.0% on 200 runs, but its interval includes values below 5%. 2.0.1's own A8 interval also straddles 5%.
+- **The brief's own figures differ slightly.** The human measured outside the repository, with another corrected player. Those figures (2.0.1 100/98.5/93/45/3) lie inside every interval above, but the same-seed differences are unexplained: that player's code and traces aren't available. The difference between versions agrees within 0.5 points.
+- Sources: `calibration-stage3-reference.json`, `calibration-stage3-final.json` and `calibration-stage3-check.json` under `src/lib/__tests__/fixtures/cw/`. They are reproducible with `scripts/cw-calibrate.ts` and `cw-stage3-independent.test.ts`. The release test checks the announcement's numbers against them.
+
+### Boss against Combat, on identical boards
+- **Planes 1 and 2:** with 1.6 the Boss is level with Combat or harder, within noise. On the independent seeds at A6, paired on identical boards: −2.3 and −5.8 points, both intervals including zero.
+- **Plane 3 Bosses are still won more often than Plane 3 Combat on identical boards.** Each prepared squad was replayed against both kinds with the same 40 seeds:
+  - A6: +9.2 points (95% interval −1.9 to +19.8, from 82 runs and 206 boards);
+  - A2: +11.3 (+6.6 to +16.3);
+  - A4: +16.3 (+10.3 to +22.4).
+  
+  The gap is largest against the last Combat of the plane, the one with Elites.
+- **Selection explains only part of it.** Counted over all runs, Plane 3 Combat looks harder still, because runs that fall early pull its rate down.
+- As decided, this is **reported, not tuned away.**
+
+### Page timings (final code)
+- **Node harness, seven repetitions on a Ryzen 5 5600X** (medians in ms; win chance = team power plus 40 trials, advisor = 24 trials per option):
+
+  | Roster | Win chance, cold | Win chance, warm | Advisor, cold | Advisor, warm |
+  | --- | --- | --- | --- | --- |
+  | Offline roster | 19.5–24.7 | 8.5–11.4 | 94–109 | 74–96 |
+  | Real 60-character roster | 170–192 | 14–29 | 322–416 | 139–262 |
+- **Production browser** (Edge 159; median / max over five repeats; desktop at 1× and Chromium's 4× CPU throttling):
+
+  | Roster | Change one slot, 1× | Change one slot, 4× | Ask the advisor, 1× | Ask the advisor, 4× |
+  | --- | --- | --- | --- | --- |
+  | Fixture | 31 / 59 ms, no Long Task | 165 / 177 ms | 97 / 122 ms | 526 / 541 ms |
+  | Real roster, A8 Plane 3 Boss | 63 / 95 ms | 318 / 388 ms | 280 / 295 ms | 1,689 / 1,809 ms |
+
+  The real-roster reload to the first win chance takes 775 ms at 1× and 2,846 ms at 4× (medians).
+- **Known follow-up:** at 4× the real roster crosses stage 3's threshold for reconsidering background work. The advisor is the first candidate. No worker was added. No physical phone was measured.
+
+### Verified
+- **Typecheck, lint and the offline suite** pass on the release code.
+- **`CW_DOCS_CHECK=1` passes against the snapshot.** The three generated documents were regenerated from it. Only the generic Energy entries in `CURRENCY_WARS_MISSING_AND_ASSUMED.txt` changed (0.5/30/10 → 0.8/60/20).
+- **At the stage 3b challenge (Codex):**
+  - the full suite with the snapshot passed: 1,238 tests, including the 370-plan investment audit;
+  - the kit sweep passed;
+  - the desktop and phone-emulation browser tests passed against the production build.
+- **`next build` compiles and lints** and generates all 31 pages. On this computer it then fails at the standalone copy (EPERM on the `@next/env` symlink), so standalone packaging is unverified.
+- **The independent v-seed sweep** was reproduced from scratch in a second process (1,000 runs, 316,760 paired trials).
+- **Same seed, same run.** The 500 runs the two final cohorts share are identical fight by fight.
+
+### Still assumed or missing
+- **Every value says where it comes from:** VERIFIED (the HSR Wiki), ASSUMED (chosen by the simulator), NOT PLAYED (read, but no fight plays it) or MISSING (no data). See `docs/CURRENCY_WARS_MISSING_AND_ASSUMED.txt` and the roster audit.
+- **ASSUMED:**
+  - the generic Energy (0.8 / 60 / 20) and the Express cap (1.5);
+  - the Boss and Combat strengths (1.6 / 0.95) and enemy HP scale and growth (1.08 / 0.36);
+  - the interpolated kit size, the wave sizes, and the moves the wiki leaves out.
+- **Not checked against real fights:** no real Currency Wars fight was observed. The difficulty target is a judgement.
+- **Unexplained:** the small same-seed differences from the human's external figures (see above).
+- **The parser's limit:** investments and Data check show how much of each plan the run parser reads. A full reading doesn't prove every effect works in a fight.
+
 ## 2026-12-03 · 2.0.1 Damage forms the move reader skipped
 
 ### Why
