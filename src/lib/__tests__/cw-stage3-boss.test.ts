@@ -28,7 +28,10 @@ const BOSS = 1.6, COMBAT = 0.95, OLD_BOSS = 1.2;
 /** The plane's Boss node at A0-1, with every unrelated modifier removed. */
 function at(pack: CwPack, plane: number): RunState {
   const s = newRun(pack, "boss0", "A0-1");
-  return { ...s, phase: "prep", plane, node: RULES.planes[plane].length - 1, affixes: [], affixOff: [], strategies: [], extraDifficulty: 0, environment: undefined, escapade: undefined, frenzy: undefined, encounter: "easy" } as RunState;
+  const out: RunState = { ...s, phase: "prep", plane, node: RULES.planes[plane].length - 1, affixes: [], affixOff: [], strategies: [], extraDifficulty: 0, environment: null, encounter: "easy" };
+  delete out.escapade;
+  delete out.frenzy;
+  return out;
 }
 
 /** Recorded on 5eac971 (MODEL.kind.boss 1.2): Combat, Strategy, easy Encounter, hard Encounter, Reward, and the old Boss. */

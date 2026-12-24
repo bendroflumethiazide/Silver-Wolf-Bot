@@ -25,11 +25,22 @@ function checkRecord(name: "clear-rates-stage3.json" | "boards-stage3.json", tex
 }
 
 const moved = (before: number, after: number) => ({ before, after });
+/**
+ * Each pass below is a long synchronous computation. Between passes the test hands the worker back to the event loop,
+ * so Vitest's own messages (onTaskUpdate) are answered: one unbroken pass of 60-80 s under load made Vitest report an
+ * error after every test had passed. Yielding changes nothing that is measured; the passes run in the same order.
+ */
+const breathe = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 /** The frozen cohorts and boards on the current code, in the baseline's order (after the golden build), next to 2.0.1. */
-function ratesNow(was: Rates) {
-  const smart = clearCohort(true), passive = clearCohort(false);
-  const odds = oddsTable(), lab = labTable();
+async function ratesNow(was: Rates) {
+  const smart = clearCohort(true);
+  await breathe();
+  const passive = clearCohort(false);
+  await breathe();
+  const odds = oddsTable();
+  await breathe();
+  const lab = labTable();
   const where = (r: Cohort["runs"][number]) => (r.result === "cleared" ? `cleared with ${r.hp} HP` : `${r.result ?? r.phase} at P${r.plane + 1}-${r.node + 1}`);
   const cohort = (before: Cohort, after: Cohort) => ({
     before: { cleared: before.cleared, of: before.of, rate: before.rate }, after: { cleared: after.cleared, of: after.of, rate: after.rate },
@@ -59,7 +70,7 @@ function ratesNow(was: Rates) {
     teamLab: lab,
   };
 }
-type LiveRates = ReturnType<typeof ratesNow>;
+type LiveRates = Awaited<ReturnType<typeof ratesNow>>;
 const ratesText = (v: LiveRates): string => {
   const part = (key: string, x: unknown, expand: number) => ` ${JSON.stringify(key)}: ${pretty(canon(x), expand, " ")}`;
   return `{\n${[part("format", v.format, 0), part("about", v.about, 0), part("order", v.order, 1), part("against 2.0.1", v["against 2.0.1"], 4),
@@ -68,9 +79,12 @@ const ratesText = (v: LiveRates): string => {
 
 const FINAL_ABOUT = "Stage 3 on the stage 2 boards and cohorts, including the STAGE2_PACK roster with ability pages. Recorded by cw-stage3-live.test.ts with CW_GOLDEN_UPDATE=1.";
 const short = (c: Cohort) => ({ cleared: c.cleared, of: c.of, rate: c.rate });
-function finalNow(frozen: CountdownRecord) {
+async function finalNow(frozen: CountdownRecord) {
   const final = measure("stage 3");
-  const fixture = { smart: cohortOn(STAGE2_PACK, true), passive: cohortOn(STAGE2_PACK, false) };
+  await breathe();
+  const smart = cohortOn(STAGE2_PACK, true);
+  await breathe();
+  const fixture = { smart, passive: cohortOn(STAGE2_PACK, false) };
   const stage1 = frozen.before!, alone = frozen.after!;
   return {
     format: 1, about: FINAL_ABOUT,
@@ -88,7 +102,7 @@ function finalNow(frozen: CountdownRecord) {
     fixtureCohort: { pack: STAGE2_PACK.source, characters: STAGE2_PACK.characters.length, clearRates: fixture },
   };
 }
-type Final = ReturnType<typeof finalNow>;
+type Final = Awaited<ReturnType<typeof finalNow>>;
 const finalText = (v: Final): string => {
   const part = (key: string, x: unknown, expand: number) => ` ${JSON.stringify(key)}: ${pretty(canon(x), expand, " ")}`;
   return `{\n${[part("format", v.format, 0), part("about", v.about, 0), part("order", v.order, 1), part("summary", v.summary, 3), part("since the countdown change alone", v["since the countdown change alone"], 3),
@@ -96,11 +110,12 @@ const finalText = (v: Final): string => {
 };
 
 describe("Currency Wars stage 3 live measurements", () => {
-  it("replays the original cohorts, odds and team lab with warm, empty and full kit caches", () => {
+  it("replays the original cohorts, odds and team lab with warm, empty and full kit caches", async () => {
     const baseline = JSON.parse(readFileSync(join(DIR, "baseline-2.0.1.json"), "utf8")) as Rates;
     resetKitSizeCache();
     buildGolden(); // Preserve the first step of MEASURE_ORDER before measuring the cohorts.
-    const now = ratesNow(baseline);
+    await breathe();
+    const now = await ratesNow(baseline);
     expect(rateInputs(now)).toEqual(rateInputs(baseline));
     expect(now.clearRates.smart.allOver && now.clearRates.passive.allOver).toBe(true);
     checkRecord("clear-rates-stage3.json", ratesText(now));
@@ -110,22 +125,27 @@ describe("Currency Wars stage 3 live measurements", () => {
     const warm = kitSizeCacheSize();
     expect(warm).toBeGreaterThan(0);
     expect(warm).toBeLessThan(KIT_SIZE_CAPACITY);
-    const again = () => { expect(stable(clearCohort(true))).toBe(stable(now.clearRates.smart)); expect(stable(oddsTable())).toBe(stable(now.fightOdds)); };
-    again();
+    const again = async () => {
+      await breathe();
+      expect(stable(clearCohort(true))).toBe(stable(now.clearRates.smart));
+      await breathe();
+      expect(stable(oddsTable())).toBe(stable(now.fightOdds));
+    };
+    await again();
     resetKitSizeCache();
-    again();
+    await again();
     resetKitSizeCache();
     for (let i = 0; i < KIT_SIZE_CAPACITY; i++) profileFactor({ ult: { cost: 100, aoe: false } }, { limit: 200, spd: 100 + i / 1000, boss: false });
     expect(kitSizeCacheSize()).toBe(KIT_SIZE_CAPACITY);
-    again();
+    await again();
     expect(kitSizeCacheSize()).toBe(KIT_SIZE_CAPACITY);
   }, 300_000);
 
-  it("replays the stage 2 cohorts and measures enemy HP on the same boards", () => {
+  it("replays the stage 2 cohorts and measures enemy HP on the same boards", async () => {
     const frozen = JSON.parse(readFileSync(join(DIR, "clear-rates-stage2-countdown.json"), "utf8")) as CountdownRecord;
     const alone = frozen.after!;
     resetKitSizeCache();
-    const now = finalNow(frozen);
+    const now = await finalNow(frozen);
     const { final, fixtureCohort } = now;
     // Like for like: the same seeds in the same order, and the same boards with the same enemies.
     for (const c of [final.clearRates.smart, final.clearRates.passive, fixtureCohort.clearRates.smart, fixtureCohort.clearRates.passive]) {

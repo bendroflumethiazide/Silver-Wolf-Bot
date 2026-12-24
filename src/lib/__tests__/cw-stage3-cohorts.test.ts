@@ -18,9 +18,15 @@ import { STAGE2_PACK } from "./fixtures/cw/roster-stage2";
 import { COHORT_SEEDS } from "./fixtures/cw/scenarios";
 
 describe("Currency Wars stage 3 cohorts", () => {
-  it("on STAGE2_PACK, more than half of 40 sensible A0-1 runs clear and fewer than a fifth of the passive ones; the same seeds replay", () => {
+  it("on STAGE2_PACK, more than half of 40 sensible A0-1 runs clear and fewer than a fifth of the passive ones; the same seeds replay", async () => {
+    // Each cohort is a long synchronous pass; the worker is handed back to the event loop between them so Vitest's own
+    // messages are answered under load (as in cw-stage3-live.test.ts). Nothing measured depends on it.
+    const breathe = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
     expect(COHORT_SEEDS).toEqual(Array.from({ length: 40 }, (_, i) => `s${i}`));
-    const smart = cohortOn(STAGE2_PACK, true), passive = cohortOn(STAGE2_PACK, false);
+    const smart = cohortOn(STAGE2_PACK, true);
+    await breathe();
+    const passive = cohortOn(STAGE2_PACK, false);
+    await breathe();
     for (const c of [smart, passive]) {
       expect(c.of).toBe(40);
       expect(c.allOver).toBe(true);
@@ -28,7 +34,9 @@ describe("Currency Wars stage 3 cohorts", () => {
     }
     expect(smart.rate).toBeGreaterThan(0.5);
     expect(passive.rate).toBeLessThan(0.2);
-    // Deterministic: the same seed plays the same run.
+    // Deterministic: the same seed plays the same run. Since stage 3b's Boss value: 35 of 40 sensible, 0 passive.
+    expect(smart.cleared).toBe(35);
+    expect(passive.cleared).toBe(0);
     expect(cohortOn(STAGE2_PACK, true).runs).toEqual(smart.runs);
   }, 120_000);
 
